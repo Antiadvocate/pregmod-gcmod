@@ -47,3 +47,13 @@ check("an act reads as somebody doing it to her", /^The man soaks Irina's feet/.
   check("a woman owner is drawn as a woman", /the woman/.test(ownerSignature(s, "natural").clause));
   s.player.pronouns = "he/him";
 }
+
+{
+  // A woman with a cock is drawn with one, attached to her.
+  const ana = Object.values(s.people).find((p) => p.status === "owned")!;
+  ana.name = "Anastasia"; ana.pronouns = "she/her"; ana.body.dick = 4; ana.body.balls = 3;
+  const sp = framePrompt(s, { people: [ana.id], you: true, action: "She sits back on the couch; the man kneels between her knees and licks her penis." });
+  check("a futa slave's picture says she has a penis of her own", /futanari/.test(sp.prompt) && /penis/.test(sp.prompt), sp.prompt);
+  ana.body.dick = 0; ana.body.balls = 0;
+  check("and a woman without one isn't given one", !/penis|futanari/.test(framePrompt(s, { people: [ana.id], you: false, action: "She stretches." }).prompt));
+}

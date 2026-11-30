@@ -17,8 +17,8 @@ import { modelsAvailable } from "../config";
 import { call, parseJson } from "../llm";
 import { generateLocalImage } from "../lib/diffusion";
 import { ACT_BY_ID } from "../data/intimacy";
-import { actLine, framePrompt, lockSignature, thirdPerson, type Frame } from "./portrait";
-import { isOwnerName } from "./you";
+import { actLine, anatomyClause, framePrompt, lockSignature, thirdPerson, type Frame } from "./portrait";
+import { isOwnerName, playerBody } from "./you";
 
 const HANDS_ON = /\byou(?:'re)?\s+(?:\w+ly\s+)?(kneel|crouch|take|took|hold|pull|push|fuck|suck|lick|kiss|grab|work|paint|rub|press|pin|slap|put|lift|lie|lay|sit|touch|stroke|bend|spread|wrap|cum|come|finish|reach|tie|spank|use|carry|pick|cup|squeeze|bite|spit|piss|stand|step|wash|soak|massage|feed|choke|lean|climb|straddle|mount|ride|enter|slide|thrust|hand|give)\b/i;
 
@@ -54,6 +54,8 @@ const DIRECTOR = `You turn a passage of an adult game's prose into ONE picture f
 - "you" in the passage is THE OWNER, a real person who must be in the picture whenever they're touching, holding, kneeling to or doing something with anyone. Call them "the owner".
 - Only the people physically in that moment. Someone in the room who is only watching or talking is left out, unless watching is the point.
 - The action in plain third person, present tense, one or two sentences, saying who does what to whom with which body part, and how they're positioned relative to each other ("the owner kneels on the floor holding Irina's foot in both hands and paints her toenails; she sits on the edge of the bed above him"). No feelings, no dialogue, no "you".
+- Where every body is: who is sitting, kneeling, lying or standing, on what, and where each one is relative to the other ("she sits back on the couch with her thighs open; he kneels on the floor between her knees, his face at her crotch"). An image model can't work this out for itself, and leaving it out gets two people standing side by side.
+- Body parts by whose they are and where they are: "her erect penis, rising from her crotch, in his mouth", never "a cock" on its own. Use the anatomy given for each person exactly; a woman listed with a penis has one, and nobody has parts they aren't listed with.
 - A camera line: the shot and angle that shows the action ("low angle from the floor", "close-up on her foot in his hands", "over his shoulder").
 Output JSON only: {"people":["names exactly as given, and/or \\"the owner\\""],"action":"...","shot":"..."}`;
 
@@ -64,7 +66,7 @@ export async function directFrame(s: SaveState, o: { prose: string; people: stri
   const names = o.people.map((id) => s.people[id]).filter(Boolean).map((p) => (p as Person).name);
   const res = await call({
     system: DIRECTOR,
-    user: `PEOPLE WHO COULD BE IN IT: ${names.join(", ") || "none named"}, and the owner.${o.act ? `\nWHAT THE OWNER IS DOING: ${ACT_BY_ID[o.act]?.what ?? o.act} (here "you" is the owner)` : ""}${o.reply ? `\nWHAT THE OWNER SAID OR DID: ${o.reply}` : ""}\nWHERE: ${s.scene.location}\n\nTHE PASSAGE:\n${o.prose.slice(-2500)}`,
+    user: `PEOPLE WHO COULD BE IN IT: ${names.join(", ") || "none named"}, and the owner.\nTHEIR BODIES: ${[...o.people.map((id) => s.people[id]).filter((x): x is Person => !!x).map((p) => `${p.name}: ${p.pronouns === "he/him" ? "a man" : "a woman"}${anatomyClause(p.body, p.pronouns !== "he/him", "natural").replace(/^(she|he) (is|has)/, ", who $2") || ", with breasts and a pussy"}`), `the owner: ${s.player.pronouns === "she/her" ? "a woman" : "a man"}${anatomyClause(playerBody(s), s.player.pronouns === "she/her", "natural").replace(/^(she|he) (is|has)/, ", who $2")}, wearing ${s.player.clothes && s.player.clothes !== "no clothing" ? s.player.clothes : "nothing"}`].join(" | ")}${o.act ? `\nWHAT THE OWNER IS DOING: ${ACT_BY_ID[o.act]?.what ?? o.act} (here "you" is the owner)` : ""}${o.reply ? `\nWHAT THE OWNER SAID OR DID: ${o.reply}` : ""}\nWHERE: ${s.scene.location}\n\nTHE PASSAGE:\n${o.prose.slice(-2500)}`,
     model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true, maxTokens: 400, temperature: 0.3, signal: o.signal, tag: "frame",
   });
   const j = res.ok ? parseJson<{ people?: string[]; action?: string; shot?: string }>(res.text) : null;
