@@ -83,6 +83,15 @@ export function anatomyClause(b: { dick?: number | null; balls?: number | null; 
   return "";
 }
 
+/** Her anatomy for a whole-body picture of her: when she's naked, or always when it's a cock on a
+ *  woman, because that's what she is under anything. Her locked face-and-build clause never says,
+ *  so "make her real" came back with a woman who had none. */
+export function shownAnatomy(p: Person, dialect: "natural" | "tags"): string {
+  const woman = p.pronouns !== "he/him";
+  const parts = anatomyClause(p.body, woman, dialect);
+  return parts && (p.clothes === "no clothing" || (woman && (p.body.dick ?? 0) > 0)) ? parts : "";
+}
+
 /* ── you, in the frame ──────────────────────────────────────────────────────────────────────── */
 
 /** The owner as the sampler should see them, from the body on the You screen. Built fresh each time

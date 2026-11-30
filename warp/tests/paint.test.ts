@@ -68,3 +68,12 @@ check("an act reads as somebody doing it to her", /^The man soaks Irina's feet/.
   check("but what the scene did to it wins", /boyshorts pulled down to her knees/.test(after) && !/wearing boyshorts\b(?! pulled)/.test(after), after);
   check("and yours too, with what that bares", /combat trousers open/.test(after) && /penis/.test(after), after);
 }
+
+{
+  const her = Object.values(s.people).find((p) => p.status === "owned")!;
+  her.pronouns = "she/her"; her.body.dick = 4; her.body.balls = 3; her.clothes = "no clothing";
+  const { shownAnatomy } = await import("../src/engine/portrait.ts");
+  check("make her real says what she has between her legs", /futanari/.test(shownAnatomy(her, "natural")) && /penis/.test(shownAnatomy(her, "natural")));
+  her.body.dick = 0; her.body.balls = 0;
+  check("and says nothing extra for a woman without one", !/penis/.test(shownAnatomy(her, "natural")));
+}
