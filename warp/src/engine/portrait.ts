@@ -87,15 +87,15 @@ export function anatomyClause(b: { dick?: number | null; balls?: number | null; 
 
 /** The owner as the sampler should see them, from the body on the You screen. Built fresh each time
  *  (the body is yours to change), short, and never confused with a slave's bedrock clause. */
-export function ownerSignature(s: SaveState, dialect: "natural" | "tags"): { who: string; clause: string; tag: string } {
+export function ownerSignature(s: SaveState, dialect: "natural" | "tags", now?: string): { who: string; clause: string; tag: string } {
   const b = playerBody(s);
   const man = s.player.pronouns === "he/him" || (s.player.pronouns === "they/them" && hasCock(s) && !hasPussy(s));
   const w = buildOf(b.weight);
   const build = w === "slim" ? (b.muscle > 40 ? "muscular" : "fit") : { skinny: "skinny", thin: "lean", plump: "heavy-set", chubby: "chubby", fat: "fat", obese: "obese" }[w];
   const hair = `${b.hair_length > 40 ? "long" : b.hair_length > 12 ? "medium-length" : "short"} ${b.hair_color} hair`;
-  const naked = (s.player.clothes ?? "no clothing") === "no clothing";
+  const naked = now ? BARE.test(now) : (s.player.clothes ?? "no clothing") === "no clothing";
   const parts = anatomyClause(b, !man, dialect);
-  const worn = naked ? (dialect === "tags" ? "nude" : "naked") : `wearing ${s.player.clothes}`;
+  const worn = now ? (/^(wearing|naked|nude)\b/i.test(now) ? now : `wearing ${now}`) : naked ? (dialect === "tags" ? "nude" : "naked") : `wearing ${s.player.clothes}`;
   const age = `${s.player.age}`;
   const futa = !man && hasCock(s);
   const who = man ? "the man" : "the woman";
@@ -103,7 +103,7 @@ export function ownerSignature(s: SaveState, dialect: "natural" | "tags"): { who
     return { who, tag: man ? "1boy" : "1girl", clause: [man ? "1boy, adult man" : futa ? "futanari woman" : "adult woman", `${age} years old`, `${b.skin} skin`, hair, build, man ? "" : b.boobs > 700 ? "large breasts" : "", worn, parts].filter(Boolean).join(", ") };
   }
   const kind = man ? "man" : futa ? "woman with a cock" : "woman";
-  return { who, tag: man ? "1boy" : "1girl", clause: `${who} is a ${age}-year-old ${build} ${kind} with ${b.skin} skin and ${hair}, ${worn}${parts && !(man && !naked) ? `; ${parts}` : ""}` };
+  return { who, tag: man ? "1boy" : "1girl", clause: `${who} is a ${age}-year-old ${build} ${kind} with ${b.skin} skin and ${hair}, ${worn}${parts && (naked || !man) ? `; ${parts}` : ""}` };
 }
 
 
@@ -160,16 +160,26 @@ export function actLine(s: SaveState, actId: string, her: Person): string {
 
 /** A frame: who is in it and what's happening, in plain words. Written by a model from the prose,
  *  or built from the act without one (engine/paint). */
-export interface Frame { people: string[]; you: boolean; action: string; shot?: string }
+export interface Frame {
+  people: string[]; you: boolean; action: string; shot?: string;
+  /** What each one has on in this moment, by person id or "you", when the scene changed it from the
+   *  outfit they were given ("her boyshorts pulled down to her knees"). Wins over the outfit. */
+  wearing?: Record<string, string>;
+}
+
+/** Whether what someone has on leaves them bare where it matters, so their anatomy shows. */
+const BARE = /\b(naked|nude|nothing|bare|topless|bottomless|pulled (down|aside|off|up)|down (to|around) (her|his)|open|undone|unzipped|out\b|off\b|hiked up|pushed (up|aside))/i;
 
 /** The picture for a frame: bedrock for every slave in it, you as you are, and the one moment. */
 export function framePrompt(s: SaveState, f: Frame): { prompt: string; negative: string; seed: number; refs: string[] } {
   const dialect = style();
   const cast = f.people.map((id) => s.people[id]).filter(Boolean).slice(0, f.you ? 2 : 3) as Person[];
-  const me = f.you ? ownerSignature(s, dialect) : undefined;
+  const me = f.you ? ownerSignature(s, dialect, f.wearing?.you) : undefined;
   const bodies = cast.map((p) => {
     const bits: string[] = [visualSignature(p, dialect)];
-    bits.push(p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "naked") : `wearing ${p.clothes}`);
+    // What the scene has done to her outfit wins over the outfit.
+    const now = f.wearing?.[p.id];
+    bits.push(now ? (/^(wearing|naked|nude)\b/i.test(now) ? now : `wearing ${now}`) : p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "naked") : `wearing ${p.clothes}`);
     if (p.womb.weeks > 16) bits.push(dialect === "tags" ? "pregnant, big belly" : "visibly pregnant");
     if (p.collar && p.collar !== "none") bits.push(`wearing ${p.collar}`);
     const parts = anatomyClause(p.body, p.pronouns !== "he/him", dialect);

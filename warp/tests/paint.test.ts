@@ -57,3 +57,14 @@ check("an act reads as somebody doing it to her", /^The man soaks Irina's feet/.
   ana.body.dick = 0; ana.body.balls = 0;
   check("and a woman without one isn't given one", !/penis|futanari/.test(framePrompt(s, { people: [ana.id], you: false, action: "She stretches." }).prompt));
 }
+
+{
+  // What the scene did to her clothes wins over the outfit she was given.
+  const her = Object.values(s.people).find((p) => p.status === "owned")!;
+  her.clothes = "boyshorts";
+  const before = framePrompt(s, { people: [her.id], you: false, action: "She sits back." }).prompt;
+  const after = framePrompt(s, { people: [her.id], you: true, action: "She sits back.", wearing: { [her.id]: "boyshorts pulled down to her knees, otherwise naked", you: "combat trousers open, cock out, jacket still on" } }).prompt;
+  check("her outfit is the default", /wearing boyshorts/.test(before));
+  check("but what the scene did to it wins", /boyshorts pulled down to her knees/.test(after) && !/wearing boyshorts\b(?! pulled)/.test(after), after);
+  check("and yours too, with what that bares", /combat trousers open/.test(after) && /penis/.test(after), after);
+}
