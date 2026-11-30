@@ -37,7 +37,7 @@ import { ACT_BY_ID } from "../data/intimacy";
 import { getLocalImage } from "../config";
 import { generateLocalImage, DEFAULT_NEGATIVE } from "../lib/diffusion";
 import { controlPrompt, CONTROL_NEGATIVE } from "../lib/dollrender";
-import { scenePrompt, lockSignature, portraitPrompt, visualSignature } from "./portrait";
+import { scenePrompt, lockSignature, portraitPrompt, visualSignature, shownAnatomy } from "./portrait";
 import { captureAllowance, spendPurse } from "./allowance";
 
 export interface Diff {
@@ -296,7 +296,7 @@ export async function paintRealistic(
   lockSignature(p, dialect);
   const worn = p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "wearing nothing") : `wearing ${p.clothes}`;
   const img = await generateLocalImage({
-    prompt: controlPrompt(`${p.body.visual_signature ?? visualSignature(p, dialect)}, ${worn}`),
+    prompt: controlPrompt(`${p.body.visual_signature ?? visualSignature(p, dialect)}, ${worn}${shownAnatomy(p, dialect) ? `, ${shownAnatomy(p, dialect)}` : ""}`),
     negative: `${CONTROL_NEGATIVE}, ${DEFAULT_NEGATIVE}`,
     pose: poseDataUrl,
     denoise: opts?.denoise ?? getLocalImage()?.pose_denoise ?? 0.72,
