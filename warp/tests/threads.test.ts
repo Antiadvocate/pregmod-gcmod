@@ -53,6 +53,8 @@ function house(seed: string, n = 6) {
 {
   const run = () => {
     const s = house("determinism", 6);
+    // The same save: the save id seeds the other powers, and they reach the household now.
+    s.id = "determinism";
     for (let w = 0; w < 40; w++) {
       for (const p of Object.values(s.people)) if (p.status === "owned") resolveAct(s, p, "discipline");
       endWeek(s);

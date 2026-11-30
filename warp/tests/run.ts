@@ -87,6 +87,7 @@ import "./family.test.ts";
 import "./age.test.ts";
 import "./citizens.test.ts";
 import "./fronts.test.ts";
+import "./kinks.test.ts";
 import { report } from "./harness.ts";
 
 process.exit(report() ? 1 : 0);

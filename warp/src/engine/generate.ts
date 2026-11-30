@@ -13,6 +13,7 @@
  * other direction and you get forty women who are all quietly "guarded but kind" with randomised
  * hair, which is what most character generators produce and why they all feel the same.
  */
+import { rollFetishes } from "./kinks";
 import { seedOwnLife } from "./ownlife";
 import { seedCharacter } from "./character";
 import { applyAlbinism, featureFacts, rollFeatures } from "./features";
@@ -25,19 +26,6 @@ import { QUIRKS, FLAWS } from "../data/intimacy";
 import { buildOf, kgFor } from "./build";
 import { newFeet } from "./genitals";
 
-/** How common each thing is. Submissive and cumslut are the two the trade selects for, because the
- *  trade selects for what sells; sadist and dom are rare in a population that is being sold. */
-const FETISH_POOL = [
-  { id: "submissive", w: 5 }, { id: "cumslut", w: 4 }, { id: "buttslut", w: 3 },
-  { id: "boobs", w: 3 }, { id: "humiliation", w: 2.5 }, { id: "masochist", w: 2 },
-  { id: "pregnancy", w: 1.5 }, { id: "dom", w: 1.2 }, { id: "sadist", w: 0.8 },
-  // The wider list: none of them common, together about a third of everyone who has a kink.
-  { id: "armpits", w: 0.7 }, { id: "musk", w: 0.6 }, { id: "facesitting", w: 0.8 }, { id: "assworship", w: 0.6 },
-  { id: "goddess", w: 0.7 }, { id: "pegging", w: 0.6 }, { id: "keyholder", w: 0.6 }, { id: "spit", w: 0.4 },
-  { id: "ballbusting", w: 0.35 }, { id: "findom", w: 0.4 }, { id: "sph", w: 0.5 }, { id: "cuckoldress", w: 0.5 },
-  { id: "petplay", w: 0.6 }, { id: "breathplay", w: 0.5 }, { id: "voyeur", w: 0.6 }, { id: "tickling", w: 0.5 }, { id: "furniture", w: 0.4 },
-  { id: "scat", w: 0.25 }, { id: "watersports", w: 0.6 }, { id: "trampling", w: 0.35 }, { id: "boots", w: 0.4 }, { id: "bondage", w: 1.0 }, { id: "rigger", w: 0.35 }, { id: "spanking", w: 1.0 }, { id: "disciplinarian", w: 0.4 }, { id: "exhibitionism", w: 1.2 }, { id: "freeuse", w: 0.9 }, { id: "sissy", w: 0.45 }, { id: "cei", w: 0.4 }, { id: "denial", w: 0.8 }, { id: "praise", w: 1.3 }, { id: "degradation", w: 1.3 }, { id: "ravishment", w: 0.7 }, { id: "lactation", w: 0.8 }, { id: "mommydom", w: 0.5 }, { id: "latex", w: 0.4 }, { id: "knifeplay", w: 0.25 }, { id: "wax", w: 0.4 }, { id: "gangbang", w: 0.7 }, { id: "footworship", w: 0.9 }, { id: "chastity", w: 0.4 },
-];
 
 /**
  * A PERSON'S ID COMES FROM HER SEED, NOT FROM THE CLOCK.
@@ -357,7 +345,7 @@ function generatePersona(r: Rng, career: (typeof CAREERS)[number], origin: (type
     "can't sleep with the door open", "hates heights", "reads anything she can get", "afraid of elevators",
     "good with her hands", "sings badly and often", "likes plants"];
 
-  return {
+  const per: Persona = {
     background: `She was a ${career.name}, and she's ${career.arrives}.`,
     life_history: "",
     core_traits: r.shuffle([...traitPool]).slice(0, 3),
@@ -386,25 +374,18 @@ function generatePersona(r: Rng, career: (typeof CAREERS)[number], origin: (type
       "smart people",
       "people who remind her of home",
     ]),
-    // The base game's own lists. Most people have one thing; a few have two; `none` is a real
-    // answer and roughly a third of the population gets it, because a world where everybody has a
-    // kink is a world where the kink means nothing.
-    fetishes: (() => {
-      const roll = r();
-      if (roll < 0.32) return [{ name: "none", strength: 0, known: false }];
-      const first = r.weighted(FETISH_POOL, (f) => f.w);
-      const out = [{ name: first.id, strength: Math.round(clamp(r.normal(55, 25), 10, 100)), known: false }];
-      if (r.chance(0.18)) {
-        const second = r.weighted(FETISH_POOL.filter((f) => f.id !== first.id), (f) => f.w);
-        out.push({ name: second.id, strength: Math.round(clamp(r.normal(35, 18), 10, 80)), known: false });
-      }
-      return out;
-    })(),
+    // Rolled below, once her quirk and flaw are known, so what she's into fits who she is (engine/kinks).
+    fetishes: [],
     quirk: r.chance(0.42) ? { id: r.pick(QUIRKS).id, known: false } : undefined,
     flaw: r.chance(0.38) ? { id: r.pick(FLAWS).id, known: false, worn: 0 } : undefined,
     preferred_hole: { hole: r.weighted(["mouth", "vagina", "anus", "boobs"] as const, (h) => (h === "vagina" ? 4 : h === "mouth" ? 3 : h === "anus" ? 1.5 : 1)), known: false },
     gregariousness: +clamp(r.normal(0.5, 0.22), 0.02, 1).toFixed(2),
   };
+  per.fetishes = rollFetishes(r, {
+    career: career.name, traits: per.core_traits, conscience: per.conscience, education: per.education, intelligence: per.intelligence,
+    attachment: per.attachment.style, attracted_to: per.attracted_to, gregariousness: per.gregariousness, quirk: per.quirk?.id, flaw: per.flaw?.id,
+  });
+  return per;
 }
 
 /** The resting point comes from who they are and how they arrived — not from a flat roll.

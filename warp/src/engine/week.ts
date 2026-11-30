@@ -16,6 +16,7 @@
  * afterwards to work out what must have happened, which is how the old end-of-week text and the
  * old budget screen ended up describing two different weeks.
  */
+import { tickAwakening } from "./kinks";
 import { tickFronts, syndicateCut } from "./fronts";
 import { tickMarks } from "./marks";
 import "./grandevents";
@@ -442,6 +443,8 @@ export function endWeek(s: SaveState): WeekReport {
   // The threats your own state has grown, and the watch bringing you the city (engine/fronts). After
   // the powers and the wars, so a power that has just made peace isn't also still threatening you.
   for (const l of tickFronts(s)) push(l, "warning", 11);
+  // Now and then one of them finds a taste she didn't have, fitted to her (engine/kinks).
+  for (const a of tickAwakening(s)) push(a.text, "neutral", 4, a.person);
   const cut = syndicateCut(s);
   if (cut) { led.earn("city", "an envelope from the docks, every Friday", cut); s.arcology.crime = clamp(s.arcology.crime + 0.8, 0, 100); }
   for (const l of wars.lines) push(l, "warning", 11);

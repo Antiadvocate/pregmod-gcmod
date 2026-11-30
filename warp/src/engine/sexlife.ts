@@ -19,6 +19,7 @@
  *   · Her quirk makes her better at the work that fits it, her flaw worse at the work it clashes
  *     with, and the money says so.
  */
+import { leaningOf } from "./kinks";
 import type { Person, SaveState } from "./types";
 import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
 import { clamp, shove } from "./psyche";
@@ -188,6 +189,8 @@ export function desireLines(p: Person, s?: SaveState): string[] {
     const shows = f.strength >= 30 && FETISH_SHOWS[f.name] ? ` ${EVERYDAY.has(f.name) ? "Day to day as much as in bed" : "In bed"}, ${FETISH_SHOWS[f.name]}.` : ` ${d.note}`;
     out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows}${f.known ? "" : ` ${hide}`}`);
   }
+  const lean = leaningOf(p, s?.turn ?? 0);
+  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers. ${fets.length > 2 ? "They" : "Both"} belong in her scenes over time, not only the first. If sex comes up in this one, it leans toward ${FETISH_BY_ID[lean].name}: that's what she reaches for, asks for or steers toward first, unless the owner wants something else. The others can surface too.`);
   const para = p.persona.paraphilia;
   if (para) out.push(`HER PARAPHILIA: ${para}. It isn't a preference any more but a need, because ${PARAPHILIA_SHOWS[para] ?? "she's restless and miserable without it, and she lights up when she gets it"}.`);
   const q = p.persona.quirk ? QUIRK_BY_ID[p.persona.quirk.id] : undefined;
@@ -269,6 +272,10 @@ function jobTags(s: SaveState, p: Person): Set<string> {
 const FEEDS: Record<string, string[]> = {
   humiliation: ["public", "degradation"], submissive: ["submission", "restraint"], cumslut: ["oral", "clients"], buttslut: ["anal"],
   boobs: ["boobs", "milking"], pregnancy: ["pregnant"], dom: ["power"], sadist: ["power"], masochist: ["pain", "restraint"],
+  exhibitionism: ["public", "show"], gangbang: ["clients", "public"], freeuse: ["clients", "sex"], degradation: ["degradation"],
+  bondage: ["restraint"], spanking: ["pain"], lactation: ["milking"], denial: ["tease"], chastity: ["restraint"], voyeur: ["show", "public"],
+  disciplinarian: ["power"], rigger: ["power"], goddess: ["power", "show"], praise: ["owner"], mommydom: ["care"], petplay: ["submission"],
+  ravishment: ["restraint", "fight"], breathplay: ["restraint"], cuckoldress: ["clients"], findom: ["clients"], tickling: ["tease"],
 };
 
 const QUIRK_JOB: Record<string, string[]> = {
