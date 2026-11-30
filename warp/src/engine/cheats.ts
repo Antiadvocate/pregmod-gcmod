@@ -9,6 +9,7 @@
  * looks like it has no fetishes, no quirks and no flaws. That is not the generator being shy, it is
  * a save from before the generator knew about them.
  */
+import { rollFetishes, kinkContext } from "./kinks";
 import { cityOf, cityYield } from "./city";
 import { DISTRICTS } from "../data/districts";
 import type { Person, SaveState } from "./types";
@@ -181,7 +182,6 @@ export function setStanding(s: SaveState, p: Person, standing: Standing, dominio
  */
 export function backfill(s: SaveState): { people: number; fetishes: number; quirks: number; flaws: number } {
   let people = 0, fetishes = 0, quirks = 0, flaws = 0;
-  const FETISH_POOL = ["submissive", "cumslut", "buttslut", "boobs", "humiliation", "masochist", "pregnancy", "dom", "sadist"];
   for (const p of Object.values(s.people)) {
     const r = rng(`backfill:${p.id}`);
     let touched = false;
@@ -192,9 +192,7 @@ export function backfill(s: SaveState): { people: number; fetishes: number; quir
       touched = true;
     }
     if (!p.persona.fetishes?.length) {
-      p.persona.fetishes = r.chance(0.68)
-        ? [{ name: r.pick(FETISH_POOL), strength: Math.round(clamp(r.normal(60, 22), 15, 100)), known: false }]
-        : [{ name: "none", strength: 0, known: false }];
+      p.persona.fetishes = rollFetishes(r, kinkContext(p));
       fetishes++; touched = true;
     }
     if (!p.persona.quirk && r.chance(0.45)) { p.persona.quirk = { id: r.pick(QUIRKS).id, known: false }; quirks++; touched = true; }

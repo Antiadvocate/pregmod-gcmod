@@ -55,6 +55,7 @@ function hand(s: SaveState, h: Person) {
   const s = game("reign-a");
   const h = adults(s)[0];
   h.persona.conscience = 0.8; h.bond.bond = 80; h.bond.resentment = 0;
+  h.persona.fetishes = [{ name: "praise", strength: 60, known: true }];
   hand(s, h);
   check("a kind woman who loves you dotes", styleOf(s, h) === "doting");
   tickReign(s);

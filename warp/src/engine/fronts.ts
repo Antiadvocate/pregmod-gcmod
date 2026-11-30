@@ -87,6 +87,9 @@ export function frontsOf(s: SaveState): FrontsState {
 export const openFronts = (s: SaveState): Front[] => frontsOf(s).list.filter((f) => !f.ended);
 export const frontOf = (s: SaveState, kind: FrontKind): Front | undefined => openFronts(s).find((f) => f.kind === kind);
 
+/** The run's own seed, so the same game plays the same; the save id comes from the clock. */
+const seedOf = (s: SaveState): string => s.story?.seed ?? s.id;
+
 const STAGES = [1.5, 3, 4.5, 6];
 const RATE = 0.6;
 
@@ -141,7 +144,7 @@ function gone(s: SaveState, p: Person, status: "sold" | "free" | "dead", why: st
 
 /** Someone the watch hands you, made one of yours. */
 function enslave(s: SaveState, c: WatchCase, how: string): Person {
-  const p = generatePerson({ seed: `watch:${s.id}:${s.arcology.week}:${c.who}`, week: s.arcology.week, quality: 0, sex: c.sex === "man" ? "male" : "female" });
+  const p = generatePerson({ seed: `watch:${seedOf(s)}:${s.arcology.week}:${c.who}`, week: s.arcology.week, quality: 0, sex: c.sex === "man" ? "male" : "female" });
   const [fn, ...rest] = c.who.split(" ");
   p.name = fn; if (rest.length) p.surname = rest.join(" ");
   p.origin.acquired_how = how;
@@ -183,7 +186,8 @@ function powerPull(s: SaveState): Pull | undefined {
     if (ratio > 1.2) { m += Math.min(0.8, (ratio - 1.2) * 0.4); why.push(`they're ${ratio > 2.5 ? "far " : ""}stronger than you and know it`); }
     if (paid[p.id]) { m += 0.3 * paid[p.id]; why.push("you paid them off before, and they remember how easy it was"); }
     const near = p.kind === "neighbour" ? 1.4 : p.kind === "freecity" ? 1 / (1 + p.km / 4000) : 0.6;
-    m *= near * (week < 8 ? 0.3 : 1);
+    // A new owner gets a season before anyone big comes for them.
+    m *= near * (week < 8 ? 0.2 : week < 20 ? 0.55 : 1);
     if (!best || m > best.push) best = { target: p.id, name: p.name, push: m, why: why.join("; ") || `${p.name} has its eye on you` };
   }
   return best;
@@ -201,7 +205,7 @@ function insurgencyPull(s: SaveState): Pull {
   if (pov > 0.2) { m += (pov - 0.2) * 2; why.push(`${Math.round(pov * 100)}% of the city is poor`); }
   if (harsh) { m += 0.3; why.push("the menials are worked to death"); }
   m -= heldDown(s) * 0.25;
-  const r = rng(`${s.id}:cell-name`);
+  const r = rng(`${seedOf(s)}:cell-name`);
   return { name: r.pick(["the Daughters of Liberty", "the Unbought", "the Lower Deck Committee", "the Free Hands", "the Open Door"]), push: Math.max(0, m) * (s.arcology.week < 6 ? 0.3 : 1), why: why.join("; ") };
 }
 
@@ -215,7 +219,7 @@ function syndicatePull(s: SaveState): Pull {
   if (s.citizens?.border === "open") { m += 0.2; why.push("the border is open"); }
   if (frontsOf(s).watch.temper < -0.3) { m += 0.25; why.push("the watch is soft"); }
   m -= s.arcology.security / 200;
-  const r = rng(`${s.id}:family-name`);
+  const r = rng(`${seedOf(s)}:family-name`);
   return { name: r.pick(["the Marr family", "the Dock Brotherhood", "the Okafor crew", "the Night Market men", "the Castellan family"]), push: Math.max(0, m) * (s.arcology.week < 6 ? 0.3 : 1), why: why.join("; ") };
 }
 
@@ -383,7 +387,7 @@ const POWER_STAGES: EventDef[] = [
         resolve: (s) => {
           const f = pf(s); const p = theirs(s, f); const ruler = p ? rulerOf(s, p) : undefined;
           const odds = clamp(0.25 + sk(s, "charisma") / 150 + (p ? (p.attitude + 30) / 200 : 0), 0.05, 0.9);
-          const ok = rng(`${s.id}:probe-talk:${s.arcology.week}`).chance(odds);
+          const ok = rng(`${seedOf(s)}:probe-talk:${s.arcology.week}`).chance(odds);
           if (ok) { if (p) shift(s, p.id, 15); bump(s, "power", -2); mark(f, s, "probe", "talked", "you talked them down"); return `You get ${ruler?.name ?? "their ruler"} on a secure line and talk for an hour. ${ruler?.manner ? `They're ${ruler.manner}.` : ""} By the end of it the cargo is coming back and the inspection is "a misunderstanding". You both know it wasn't.`; }
           bump(s, "power", 0.5); rep(s, -80); mark(f, s, "probe", "talked_failed", "you tried to talk and were laughed at");
           return `You get ${ruler?.name ?? "their ruler"} on the line. They let you talk, ask after your health, and say the inspections will continue for everyone's safety. Someone on their side was recording it. (−80 reputation)`;
@@ -415,7 +419,7 @@ const POWER_STAGES: EventDef[] = [
         resolve: (s) => {
           const f = pf(s); const d = demandOf(s, f); const p = theirs(s, f);
           const odds = clamp(0.2 + (sk(s, "trading") + sk(s, "charisma")) / 220, 0.05, 0.85);
-          if (rng(`${s.id}:bargain:${s.arcology.week}`).chance(odds)) {
+          if (rng(`${seedOf(s)}:bargain:${s.arcology.week}`).chance(odds)) {
             const half = Math.round((d.cash ?? 30_000) / 2000) * 1000;
             s.arcology.cash -= half; if (p) shift(s, p.id, 12); frontsOf(s).paid[f.target!] = (frontsOf(s).paid[f.target!] ?? 0) + 0.5; rep(s, -150);
             end(s, "power", "you bargained them down");
@@ -451,7 +455,7 @@ function courier(s: SaveState): Person | undefined {
 }
 
 function strikeLands(s: SaveState, f: Front): void {
-  const r = rng(`${s.id}:strike:${s.arcology.week}`);
+  const r = rng(`${seedOf(s)}:strike:${s.arcology.week}`);
   const kind = r.pick(["bomb", "pens", "power", "guard"]);
   f.marks.strike = kind;
   if (kind === "bomb") { prosper(s, -6); s.arcology.cash -= 9000; }
@@ -626,7 +630,7 @@ const friendsOf = (s: SaveState, p: Person) => owned(s).filter((o) => o.id !== p
 function nightOutcome(s: SaveState, f: Front): void {
   const p = s.people[f.target ?? ""];
   if (!p) return;
-  const r = rng(`${s.id}:night:${s.arcology.week}`);
+  const r = rng(`${seedOf(s)}:night:${s.arcology.week}`);
   const watched = f.marks.watched === true;
   const st = obeys(s, p).stance;
   f.marks.plan = st === "fights" && p.bond.resentment >= 70 ? "you" : r.chance(0.6) ? "out" : "overseer";
@@ -679,7 +683,7 @@ function chase(s: SaveState, p: Person): string {
   const odds = clamp(0.35 + control(s) * 0.2 + s.arcology.security / 300, 0.1, 0.9);
   s.arcology.cash -= 6000;
   end(s, "ringleader", "you went after her");
-  if (rng(`${s.id}:chase:${p.id}`).chance(odds)) {
+  if (rng(`${seedOf(s)}:chase:${p.id}`).chance(odds)) {
     applyTreatment(p, { kind: "coercion", size: 8, why: "run down and brought back" }, s.arcology.week);
     p.bond.fear = clamp(p.bond.fear + 25, 0, 100);
     shove(p.psyche, -3, { hard: true });
@@ -698,7 +702,7 @@ const WOMEN = ["Marta Ruiz", "Ilse Brandt", "Adaeze Okafor", "Sabine Moreau", "Y
 
 /** What the watch brings in this time, from what the city is like. */
 function rollCase(s: SaveState): WatchCase {
-  const r = rng(`${s.id}:case:${s.arcology.week}`);
+  const r = rng(`${seedOf(s)}:case:${s.arcology.week}`);
   const pov = poverty(s) / Math.max(1, s.arcology.population);
   const t = frontsOf(s).watch.temper;
   const mine = owned(s).filter((p) => !["please you", "be your Concubine"].includes(p.assignment));
@@ -777,11 +781,11 @@ function tickWatch(s: SaveState): string[] {
   const week = s.arcology.week;
   const lines: string[] = [];
   // A hard watch keeps crime down and the city afraid; a soft one is liked, and bought.
-  if (w.temper > 0.3) { crime(s, -w.temper); if (rng(`${s.id}:temper:${week}`).chance(w.temper * 0.3)) std(s, -0.5); }
-  if (w.temper < -0.3) { crime(s, -w.temper * 1.2); if (rng(`${s.id}:temper:${week}`).chance(-w.temper * 0.3)) std(s, 0.5); }
+  if (w.temper > 0.3) { crime(s, -w.temper); if (rng(`${seedOf(s)}:temper:${week}`).chance(w.temper * 0.3)) std(s, -0.5); }
+  if (w.temper < -0.3) { crime(s, -w.temper * 1.2); if (rng(`${seedOf(s)}:temper:${week}`).chance(-w.temper * 0.3)) std(s, 0.5); }
   w.temper *= 0.97;
   if (week < 2 || s.events.some((e) => e.kind === "watch_case")) return lines;
-  const due = week - w.last_case >= 2 && rng(`${s.id}:watch:${week}`).chance(0.55 + Math.min(0.3, s.arcology.crime / 200));
+  const due = week - w.last_case >= 2 && rng(`${seedOf(s)}:watch:${week}`).chance(0.55 + Math.min(0.3, s.arcology.crime / 200));
   if (!due) return lines;
   w.case = rollCase(s);
   const p = w.case.person ? s.people[w.case.person] : undefined;
