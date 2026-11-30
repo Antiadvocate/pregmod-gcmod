@@ -17,6 +17,7 @@ import { ACT_BY_ID } from "../data/intimacy";
 import { hash } from "./rng";
 import { buildOf } from "./build";
 import { playerBody, hasCock, hasPussy } from "./you";
+import { dickWord } from "./genitals";
 
 /** The bedrock clause. Written once, stored on the person, never regenerated. */
 export function visualSignature(p: Person, style: "natural" | "tags"): string {
@@ -63,6 +64,25 @@ export function portraitPrompt(p: Person): { prompt: string; negative: string; s
   };
 }
 
+/* ── what's between their legs ───────────────────────────────────────────────────────────────── */
+
+/** What a body has, for a picture. Her bedrock clause is her face and build and never says, so a
+ *  frame with "she rubs her cock across his mouth" in it got a cock from nowhere, floating between
+ *  two people. Built fresh each time, because surgery changes it. */
+export function anatomyClause(b: { dick?: number | null; balls?: number | null; vagina?: number | null; boobs?: number }, woman: boolean, dialect: "natural" | "tags"): string {
+  const dick = (b.dick ?? 0) > 0, balls = (b.balls ?? 0) > 0, pussy = b.vagina !== null && b.vagina !== undefined;
+  const size = dick ? (dickWord(b.dick!) === "average-sized" ? "" : `${dickWord(b.dick!)} `) : "";
+  if (dialect === "tags") {
+    if (woman && dick) return ["futanari", `${size}penis`, balls ? "testicles" : "", pussy ? "pussy" : ""].filter(Boolean).join(", ");
+    if (!woman && pussy && !dick) return "trans man, pussy, no penis";
+    return dick && !woman ? `${size}penis` : "";
+  }
+  if (woman && dick) return `she is a futanari: a woman with breasts and a real ${size}penis${balls ? " and balls" : ""} growing from her own crotch${pussy ? ", above her pussy" : ""}`;
+  if (!woman && pussy && !dick) return "he has a pussy and no penis";
+  if (!woman && dick) return `he has a ${size}penis`;
+  return "";
+}
+
 /* ── you, in the frame ──────────────────────────────────────────────────────────────────────── */
 
 /** The owner as the sampler should see them, from the body on the You screen. Built fresh each time
@@ -74,15 +94,16 @@ export function ownerSignature(s: SaveState, dialect: "natural" | "tags"): { who
   const build = w === "slim" ? (b.muscle > 40 ? "muscular" : "fit") : { skinny: "skinny", thin: "lean", plump: "heavy-set", chubby: "chubby", fat: "fat", obese: "obese" }[w];
   const hair = `${b.hair_length > 40 ? "long" : b.hair_length > 12 ? "medium-length" : "short"} ${b.hair_color} hair`;
   const naked = (s.player.clothes ?? "no clothing") === "no clothing";
+  const parts = anatomyClause(b, !man, dialect);
   const worn = naked ? (dialect === "tags" ? "nude" : "naked") : `wearing ${s.player.clothes}`;
   const age = `${s.player.age}`;
   const futa = !man && hasCock(s);
   const who = man ? "the man" : "the woman";
   if (dialect === "tags") {
-    return { who, tag: man ? "1boy" : "1girl", clause: [man ? "1boy, adult man" : futa ? "futanari woman" : "adult woman", `${age} years old`, `${b.skin} skin`, hair, build, man ? "" : b.boobs > 700 ? "large breasts" : "", worn].filter(Boolean).join(", ") };
+    return { who, tag: man ? "1boy" : "1girl", clause: [man ? "1boy, adult man" : futa ? "futanari woman" : "adult woman", `${age} years old`, `${b.skin} skin`, hair, build, man ? "" : b.boobs > 700 ? "large breasts" : "", worn, parts].filter(Boolean).join(", ") };
   }
   const kind = man ? "man" : futa ? "woman with a cock" : "woman";
-  return { who, tag: man ? "1boy" : "1girl", clause: `${who} is a ${age}-year-old ${build} ${kind} with ${b.skin} skin and ${hair}, ${worn}` };
+  return { who, tag: man ? "1boy" : "1girl", clause: `${who} is a ${age}-year-old ${build} ${kind} with ${b.skin} skin and ${hair}, ${worn}${parts && !(man && !naked) ? `; ${parts}` : ""}` };
 }
 
 
@@ -151,7 +172,8 @@ export function framePrompt(s: SaveState, f: Frame): { prompt: string; negative:
     bits.push(p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "naked") : `wearing ${p.clothes}`);
     if (p.womb.weeks > 16) bits.push(dialect === "tags" ? "pregnant, big belly" : "visibly pregnant");
     if (p.collar && p.collar !== "none") bits.push(`wearing ${p.collar}`);
-    const named = dialect === "tags" ? bits.join(", ") : `${p.name.split(" ")[0]} is ${bits.join(", ")}`;
+    const parts = anatomyClause(p.body, p.pronouns !== "he/him", dialect);
+    const named = dialect === "tags" ? [...bits, parts].filter(Boolean).join(", ") : `${p.name.split(" ")[0]} is ${bits.join(", ")}${parts ? `; ${parts}` : ""}`;
     return named;
   });
   const place = s.scene.location;
