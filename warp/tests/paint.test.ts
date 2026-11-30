@@ -1,0 +1,49 @@
+/**
+ * THE PICTURE — the people in the action and nobody else, you in it when you're in it, and an
+ * action the sampler can draw.
+ */
+import { check } from "./harness.ts";
+import { newGame } from "../src/engine/state.ts";
+import { thirdPerson, framePrompt, actLine, ownerSignature } from "../src/engine/portrait.ts";
+import { guessFrame } from "../src/engine/paint.ts";
+
+const s = newGame({ seed: "paint", starting_slaves: 3 });
+s.player.pronouns = "he/him";
+const [irina, thao, madison] = Object.values(s.people).filter((p) => p.status === "owned");
+irina.name = "Irina"; thao.name = "Thao"; madison.name = "Madison";
+s.scene.present = [madison.id, thao.id, irina.id];
+s.scene.location = "the penthouse";
+
+check("'you' becomes a person, verbs and all", thirdPerson("you soak her feet and rub lotion into your palms", s) === "the man soaks her feet and rubs lotion into his palms", thirdPerson("you soak her feet and rub lotion into your palms", s));
+check("and the object 'you' too", /him/.test(thirdPerson("she presses her soles against you", s)));
+check("an act reads as somebody doing it to her", /^The man soaks Irina's feet/.test(actLine(s, "pedicure", irina)), actLine(s, "pedicure", irina));
+
+{
+  const f = guessFrame(s, { prose: "", people: [irina.id], act: "pedicure", focus: irina.id });
+  const sp = framePrompt(s, f);
+  check("an act on her puts you and her in the frame, nobody else", f.you && f.people.length === 1 && f.people[0] === irina.id, f);
+  check("the prompt describes you", /the man is a \d+-year-old/.test(sp.prompt), sp.prompt.slice(0, 300));
+  check("and says how many people", /Exactly 2 people/.test(sp.prompt));
+  check("and bars a crowd", /crowd/.test(sp.negative));
+}
+
+{
+  const prose = `Irina's sitting on the low couch with her knees drawn up, and when you crouch and take her ankle she goes still. You pull her foot to your mouth and take her big toe in and suck it.\n\n"Oh. Fuck." Her toes curl against your tongue.`;
+  const f = guessFrame(s, { prose, people: s.scene.present, focus: irina.id });
+  check("a typed turn frames who it's about, not the whole room", f.people.length === 1 && f.people[0] === irina.id, f.people.map((id) => s.people[id].name));
+  check("and you, when you're the one doing it", f.you);
+  const sp = framePrompt(s, f);
+  check("the others in the room stay out of the picture", !/Thao|Madison/.test(sp.prompt), sp.prompt);
+}
+
+{
+  const prose = `Thao and Madison are on the couch, laughing at something on a phone. Neither of them looks up.`;
+  const f = guessFrame(s, { prose, people: s.scene.present });
+  check("when you're not in it, you're not drawn", !f.you && f.people.length === 2, f);
+}
+
+{
+  s.player.pronouns = "she/her";
+  check("a woman owner is drawn as a woman", /the woman/.test(ownerSignature(s, "natural").clause));
+  s.player.pronouns = "he/him";
+}

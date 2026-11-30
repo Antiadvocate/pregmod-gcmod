@@ -41,7 +41,7 @@ import { whereLine, type Whereabouts } from "./whereabouts";
 import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
 
-export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[] }
+export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
 export interface Moment {
   id: string;

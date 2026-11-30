@@ -34,6 +34,9 @@ import type { Moment } from "../lib/expression";
 import { RoomBackdrop } from "../lib/rooms";
 import { keepLine, rewriteInMoment, saveRewrite } from "../engine/yourvoice";
 import { ProsePara, VoiceSwitch } from "./Rewrite";
+import SceneImage from "./SceneImage";
+import { autoPaint, paintFrame, paintMoment } from "../engine/paint";
+import { getLocalImage } from "../config";
 
 type Entry =
   | { k: "you"; text: string }
@@ -42,7 +45,8 @@ type Entry =
   | { k: "tags"; tags: string[]; tone?: ActOutcome["landing"] }
   | { k: "learned"; text: string }
   | { k: "note"; text: string }
-  | { k: "deed"; id: string };
+  | { k: "deed"; id: string }
+  | { k: "image"; src?: string; painting?: boolean; note?: string; key: string };
 
 const GROUPS: { id: string; label: string }[] = [
   { id: "tenderness", label: "Tender" },
@@ -178,6 +182,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     setLog((l) => [...l, ...entries]);
     setReplies(mo?.options ?? []);
     setBusy(false);
+    if (res.ok && autoPaint()) void paintInto((onProgress, onError) => paintMoment(save, m, { onProgress, onError }));
   }
 
   const retry = () => {
@@ -278,6 +283,17 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     requestAnimationFrame(() => setRx(r));
   }
 
+  /** Paint the moment after the words are on the page: a placeholder goes in the log where it
+   *  happened and the picture replaces it when it's done. */
+  async function paintInto(make: (onProgress: (n: string) => void, onError: (e: string) => void) => Promise<string | null>) {
+    const key = `img-${Date.now()}`;
+    setLog((l) => [...l, { k: "image", key, painting: true }]);
+    let failed = "";
+    const url = await make((n) => setLog((l) => l.map((x) => (x.k === "image" && x.key === key ? { ...x, note: n } : x))), (e) => { failed = e; });
+    setLog((l) => l.flatMap((x): Entry[] => (x.k === "image" && x.key === key ? (url ? [{ k: "image", key, src: url }] : failed ? [{ k: "note", text: `No picture: ${failed}` }] : []) : [x])));
+    mutate(() => {});
+  }
+
   async function doAct(actId: string) {
     if (busy) return;
     const act = ACT_BY_ID[actId];
@@ -323,6 +339,16 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     setLastAct(actId);
     setNext(followupsFor(o));
     setBusy(false);
+    // A button you pressed on her is always painted when there's a sampler, as it always was.
+    if (getLocalImage()) {
+      const prose = entries.filter((e) => e.k === "prose" || e.k === "said").map((e) => ("text" in e ? e.text : "")).join("\n\n");
+      const turn = res.turn;
+      void paintInto(async (onProgress, onError) => {
+        const url = await paintFrame(save, { prose, people: [id], act: actId, focus: id, onProgress, onError });
+        if (url) { const h = save.history.find((x) => x.turn === turn); if (h) h.image = url; }
+        return url;
+      });
+    }
   }
 
   function doFollow(f: Followup) {
@@ -497,6 +523,7 @@ function LogEntry({ e, onRewrite }: { e: Entry; onRewrite?: (t: string) => void 
     case "learned": return <div className="text-[12px] good fade-in">You learned: {e.text}</div>;
     case "note": return <div className="text-[12px] bad fade-in">{e.text}</div>;
     case "deed": return <DeedCard id={e.id} />;
+    case "image": return <SceneImage src={e.src} painting={e.painting} note={e.note} />;
     case "tags": return (
       <div className="flex flex-wrap gap-1.5 fade-in">
         {e.tags.map((t) => <span key={t} className={cx("chip", t === "she came" || t === "found out" ? "good" : t === "changed" ? "bad" : "")}>{t}</span>)}

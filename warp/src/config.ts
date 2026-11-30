@@ -86,6 +86,11 @@ export interface LocalImageEndpoint {
   lock_seed?: boolean;
   /** Paint the moment after every scene turn, automatically. Free on your own GPU. */
   auto_scene?: boolean;
+  /** ComfyUI only: the graph for "make her real", with %pose% where her figure goes in. Blank builds
+   *  one from `workflow` (lib/diffusion poseWorkflow). */
+  pose_workflow?: string;
+  /** How far "make her real" may move from her figure: low keeps her pose exactly, high redraws more. */
+  pose_denoise?: number;
 }
 
 export const LOCAL_IMAGE_DEFAULTS = {
