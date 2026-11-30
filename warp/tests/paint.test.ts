@@ -77,3 +77,10 @@ check("an act reads as somebody doing it to her", /^The man soaks Irina's feet/.
   her.body.dick = 0; her.body.balls = 0;
   check("and says nothing extra for a woman without one", !/penis/.test(shownAnatomy(her, "natural")));
 }
+
+{
+  const { anatomyClause } = await import("../src/engine/portrait.ts");
+  const a = anatomyClause({ dick: 4, balls: 3, vagina: 1 }, true, "natural", true);
+  check("her size is said in real numbers, with her balls", /20 cm \(8 inches\)/.test(a) && /balls/.test(a) && /erect/.test(a), a);
+  check("and soft, it hangs", /hanging down/.test(anatomyClause({ dick: 4, balls: 3, vagina: 1 }, true, "natural", false)));
+}

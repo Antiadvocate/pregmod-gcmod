@@ -17,7 +17,7 @@ import { ACT_BY_ID } from "../data/intimacy";
 import { hash } from "./rng";
 import { buildOf } from "./build";
 import { playerBody, hasCock, hasPussy } from "./you";
-import { dickWord } from "./genitals";
+import { dickWord, dickCM, ballsWord } from "./genitals";
 
 /** The bedrock clause. Written once, stored on the person, never regenerated. */
 export function visualSignature(p: Person, style: "natural" | "tags"): string {
@@ -68,19 +68,31 @@ export function portraitPrompt(p: Person): { prompt: string; negative: string; s
 
 /** What a body has, for a picture. Her bedrock clause is her face and build and never says, so a
  *  frame with "she rubs her cock across his mouth" in it got a cock from nowhere, floating between
- *  two people. Built fresh each time, because surgery changes it. */
-export function anatomyClause(b: { dick?: number | null; balls?: number | null; vagina?: number | null; boobs?: number }, woman: boolean, dialect: "natural" | "tags"): string {
-  const dick = (b.dick ?? 0) > 0, balls = (b.balls ?? 0) > 0, pussy = b.vagina !== null && b.vagina !== undefined;
-  const size = dick ? (dickWord(b.dick!) === "average-sized" ? "" : `${dickWord(b.dick!)} `) : "";
+ *  two people. A size word alone ("large") came back as a nub, so it's said in centimetres and
+ *  inches, against her hand, with her balls and where it sits on her. Built fresh each time,
+ *  because surgery and arousal change it. */
+export function anatomyClause(b: { dick?: number | null; balls?: number | null; vagina?: number | null; boobs?: number }, woman: boolean, dialect: "natural" | "tags", erect = false): string {
+  const dick = (b.dick ?? 0) > 0, balls = (b.balls ?? 0) > 1, pussy = b.vagina !== null && b.vagina !== undefined;
+  const cm = dick ? dickCM(b.dick!) : 0;
+  const shown = erect ? cm : Math.round(cm * 0.75);
+  const inch = Math.round(shown / 2.54);
+  const word = dick ? dickWord(b.dick!) : "";
+  const big = (b.dick ?? 0) >= 4;
+  const bw = balls ? ballsWord(b.balls!) : "";
   if (dialect === "tags") {
-    if (woman && dick) return ["futanari", `${size}penis`, balls ? "testicles" : "", pussy ? "pussy" : ""].filter(Boolean).join(", ");
+    const cock = dick ? [erect ? "erect penis" : "flaccid penis", big ? (b.dick! >= 6 ? "huge penis" : "large penis") : (b.dick! <= 2 ? "small penis" : "penis"), balls ? (b.balls! >= 4 ? "large testicles" : "testicles") : ""] : [];
+    if (woman && dick) return ["futanari", ...cock, pussy ? "pussy behind testicles" : ""].filter(Boolean).join(", ");
     if (!woman && pussy && !dick) return "trans man, pussy, no penis";
-    return dick && !woman ? `${size}penis` : "";
+    return dick && !woman ? cock.filter(Boolean).join(", ") : "";
   }
-  if (woman && dick) return `she is a futanari: a woman with breasts and a real ${size}penis${balls ? " and balls" : ""} growing from her own crotch${pussy ? ", above her pussy" : ""}`;
-  if (!woman && pussy && !dick) return "he has a pussy and no penis";
-  if (!woman && dick) return `he has a ${size}penis`;
-  return "";
+  if (!dick) return !woman && pussy ? "he has a pussy and no penis" : "";
+  const length = `about ${shown} cm (${inch} inches) long${big ? `, ${shown >= 18 ? "longer than her whole hand" : "as long as her hand"}` : ""}`;
+  const how = erect
+    ? `${word} erect penis, ${length}, and thick, standing up and out from the base of her belly`
+    : `${word} soft penis, ${length}, and thick, hanging down heavy between her thighs`;
+  const sack = balls ? `, with ${bw} balls in a loose sack hanging below it` : "";
+  if (woman) return `she is a futanari: a woman with breasts and a real ${how}${sack}. It grows from her own pubic mound where a woman's slit would start, the same skin tone as the rest of her${pussy ? ", and her pussy is hidden behind her balls" : ""}`;
+  return `he has a ${how.replace(/\bher\b/g, "his")}${sack}`;
 }
 
 /** Her anatomy for a whole-body picture of her: when she's naked, or always when it's a cock on a
@@ -88,7 +100,7 @@ export function anatomyClause(b: { dick?: number | null; balls?: number | null; 
  *  so "make her real" came back with a woman who had none. */
 export function shownAnatomy(p: Person, dialect: "natural" | "tags"): string {
   const woman = p.pronouns !== "he/him";
-  const parts = anatomyClause(p.body, woman, dialect);
+  const parts = anatomyClause(p.body, woman, dialect, p.psyche.arousal >= 60);
   return parts && (p.clothes === "no clothing" || (woman && (p.body.dick ?? 0) > 0)) ? parts : "";
 }
 
@@ -103,7 +115,7 @@ export function ownerSignature(s: SaveState, dialect: "natural" | "tags", now?: 
   const build = w === "slim" ? (b.muscle > 40 ? "muscular" : "fit") : { skinny: "skinny", thin: "lean", plump: "heavy-set", chubby: "chubby", fat: "fat", obese: "obese" }[w];
   const hair = `${b.hair_length > 40 ? "long" : b.hair_length > 12 ? "medium-length" : "short"} ${b.hair_color} hair`;
   const naked = now ? BARE.test(now) : (s.player.clothes ?? "no clothing") === "no clothing";
-  const parts = anatomyClause(b, !man, dialect);
+  const parts = anatomyClause(b, !man, dialect, true);
   const worn = now ? (/^(wearing|naked|nude)\b/i.test(now) ? now : `wearing ${now}`) : naked ? (dialect === "tags" ? "nude" : "naked") : `wearing ${s.player.clothes}`;
   const age = `${s.player.age}`;
   const futa = !man && hasCock(s);
@@ -191,7 +203,8 @@ export function framePrompt(s: SaveState, f: Frame): { prompt: string; negative:
     bits.push(now ? (/^(wearing|naked|nude)\b/i.test(now) ? now : `wearing ${now}`) : p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "naked") : `wearing ${p.clothes}`);
     if (p.womb.weeks > 16) bits.push(dialect === "tags" ? "pregnant, big belly" : "visibly pregnant");
     if (p.collar && p.collar !== "none") bits.push(`wearing ${p.collar}`);
-    const parts = anatomyClause(p.body, p.pronouns !== "he/him", dialect);
+    // In a frame with someone else in it she's at least half hard; alone, it's her arousal.
+    const parts = anatomyClause(p.body, p.pronouns !== "he/him", dialect, p.psyche.arousal >= 60 || !!f.you || cast.length > 1);
     const named = dialect === "tags" ? [...bits, parts].filter(Boolean).join(", ") : `${p.name.split(" ")[0]} is ${bits.join(", ")}${parts ? `; ${parts}` : ""}`;
     return named;
   });
