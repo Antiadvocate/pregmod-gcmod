@@ -13,7 +13,7 @@ import { rng } from "../src/engine/rng.ts";
 const HOLE = /undefined|NaN|\{\w+\}|\[object/;
 
 function play(origin: string, seed: string, weeks = 60) {
-  const s = newGame({ seed, origin, starting_slaves: 4 });
+  const s = newGame({ presets: true,  seed, origin, starting_slaves: 4 });
   const r = rng(`play:${seed}`);
   const holes: string[] = [];
   const seen = new Set<string>();
@@ -58,22 +58,22 @@ for (const o of ORIGINS) {
 
 {
   // The same origin twice is not the same story: different cast, different deck.
-  const a = newGame({ seed: "twice-a", origin: "heir" });
-  const b = newGame({ seed: "twice-b", origin: "heir" });
+  const a = newGame({ presets: true,  seed: "twice-a", origin: "heir" });
+  const b = newGame({ presets: true,  seed: "twice-b", origin: "heir" });
   check("two runs from one origin meet different people", a.story?.cast.creditor?.name !== b.story?.cast.creditor?.name, [a.story?.cast.creditor?.name, b.story?.cast.creditor?.name]);
   check("and draw their arcs in a different order", a.story?.deck.join() !== b.story?.deck.join());
 }
 
 {
   // Supplicationism is a choice now, not the spine.
-  const off = newGame({ seed: "sup-off", origin: "heir" });
-  const on = newGame({ seed: "sup-on", origin: "heir", supplication: true });
+  const off = newGame({ presets: true,  seed: "sup-off", origin: "heir" });
+  const on = newGame({ presets: true,  seed: "sup-on", origin: "heir", supplication: true });
   check("the old plot chain is off unless you choose it", off.story?.supplication === false && on.story?.supplication === true);
 }
 
 {
   // An old save with no story gets one, keeps its chain, and does not crash on load.
-  const s = newGame({ seed: "legacy" });
+  const s = newGame({ presets: true,  seed: "legacy" });
   delete s.story;
   const { sanitize } = await import("../src/engine/state.ts");
   const after = sanitize(s);

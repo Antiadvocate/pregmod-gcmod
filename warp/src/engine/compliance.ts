@@ -103,23 +103,63 @@ export function forced(stance: Stance): boolean {
 
 /* ── the week ─────────────────────────────────────────────────────────────────────────────── */
 
-const BASE: Record<Stance, number> = { hollow: 0, eager: 0, obedient: 0.03, reluctant: 0.15, terrified: 0.03, resists: 0.32, fights: 0.5, free: 0 };
+const BASE: Record<Stance, number> = { hollow: 0, eager: 0.02, obedient: 0.06, reluctant: 0.2, terrified: 0.03, resists: 0.32, fights: 0.5, free: 0 };
 
-export interface Misdeed { what: string; kind: "shirked" | "refused" | "flaw" | "mouthed"; cut: number }
+export interface Misdeed { what: string; kind: "shirked" | "refused" | "flaw" | "mouthed" | "drank" | "snuck out" | "fucked" | "bullied" | "fought" | "snooped" | "stole" | "jealous"; cut: number }
+
+const strength = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name)).map((f) => f.strength));
+const housemates = (s: SaveState, p: Person) => Object.values(s.people).filter((o) => o.id !== p.id && (o.status === "owned" || o.status === "indentured") && o.age >= 18 && s.player.owned_by !== o.id);
+const firstName = (p: Person) => p.name.split(" ")[0];
+
+/** What in her makes trouble even when she likes you: a bossy streak, jealousy, a sex drive the
+ *  house doesn't feed, a thief's fingers, a nose in other people's business. A devoted woman isn't
+ *  a good one; she just misbehaves for different reasons from a resentful one. Each with what she
+ *  did, how much of her week's work it cost, and how much it adds to her chance. */
+function temptations(s: SaveState, p: Person, sells: boolean): { d: Misdeed; w: number; add: number }[] {
+  const out: { d: Misdeed; w: number; add: number }[] = [];
+  const mates = housemates(s, p);
+  const r = read(p, s.memory[p.id]);
+  const quirk = p.persona.quirk?.id;
+  const sflaw = p.persona.flaw?.id;
+  const bossy = Math.max(strength(p, "dom", "sadist", "disciplinarian", "rigger"), quirk === "mean girl" ? 60 : 0);
+  if (bossy >= 40 && mates.length) {
+    const v = mates.sort((a, b) => a.bond.fear - b.bond.fear || a.id.localeCompare(b.id))[0];
+    out.push({ d: { what: `bullied ${firstName(v)} all week, made her do her chores and slapped her when she argued`, kind: "bullied", cut: 0.95 }, w: bossy / 30, add: bossy / 900 });
+  }
+  const enemy = s.edges.filter((e) => e.from === p.id && e.warmth < -25 && s.people[e.to] && mates.some((m) => m.id === e.to)).sort((a, b) => a.warmth - b.warmth)[0];
+  if (enemy) out.push({ d: { what: `picked a fight with ${firstName(s.people[enemy.to])} in the dormitory, and it took two guards to pull them apart`, kind: "fought", cut: 0.85 }, w: 2 - enemy.warmth / 40, add: -enemy.warmth / 900 });
+  // Someone else is the favourite, and she isn't.
+  const fav = mates.find((m) => m.romance && m.romance.standing !== "property");
+  if (fav && r.devotion >= 30 && (!p.romance || p.romance.standing === "property")) out.push({ d: { what: `cut up the dress ${firstName(fav)} was going to wear up to your suite, and put it back on the hanger`, kind: "jealous", cut: 1 }, w: 1.5 + r.devotion / 50, add: 0.05 });
+  const horny = Math.max(strength(p, "cumslut", "buttslut", "freeuse", "gangbang", "exhibitionism"), quirk === "perverted" ? 60 : 0, p.persona.paraphilia ? 70 : 0);
+  if (horny >= 45 && !/please you|Concubine/.test(p.assignment)) out.push({ d: { what: "was caught in a supply closet with one of the guards on his shift, and wasn't sorry", kind: "fucked", cut: 0.9 }, w: horny / 30, add: horny / 1000 });
+  if (r.flight_risk > 0.15 || p.bond.hope > 60) out.push({ d: { what: "slipped out past the service desk, spent the night down in the city and came back at dawn smelling of someone's bar", kind: "snuck out", cut: 0.8 }, w: 1 + r.flight_risk * 4, add: r.flight_risk * 0.12 });
+  if (strength(p, "voyeur") >= 40 || p.persona.gregariousness > 0.75) out.push({ d: { what: "was found going through the papers on your desk", kind: "snooped", cut: 1 }, w: 1, add: 0.02 });
+  if (sells || strength(p, "findom") >= 40) out.push({ d: { what: "skimmed her clients' tips and hid the money in her mattress", kind: "stole", cut: 0.9 }, w: 1.2, add: 0.03 });
+  if (p.persona.conscience < 0.4 || sflaw === "crude") out.push({ d: { what: "stole a bottle from your bar and got drunk in the laundry with two of the kitchen staff", kind: "drank", cut: 0.7 }, w: 1, add: 0.03 });
+  if (sflaw === "bratty") out.push({ d: { what: "argued with every order the staff gave her this week and did each one as slowly as she could", kind: "mouthed", cut: 0.8 }, w: 2.5, add: 0.08 });
+  return out;
+}
 
 /** Did she misbehave this week, and what did it cost. Mutates her record when she did. */
 export function misbehave(s: SaveState, p: Person): Misdeed | null {
   if (p.age < 18 || s.player.owned_by === p.id) return null;
   const o = obeys(s, p);
   const flaw = p.persona.behavior?.flaw ? BEHAVIOR_FLAW_BY_ID[p.persona.behavior.flaw] : undefined;
-  const chance = BASE[o.stance] + (o.pushes ? 0.2 : 0) + (flaw && o.stance !== "hollow" && o.stance !== "free" ? 0.08 : 0);
+  const sells = /whore|public servant/.test(p.assignment) || ["brothel", "arcade", "club"].includes(p.facility ?? "");
+  const tempt = o.stance === "hollow" || o.stance === "free" ? [] : temptations(s, p, sells);
+  const chance = clamp(BASE[o.stance] + (o.pushes ? 0.2 : 0) + (flaw && o.stance !== "hollow" && o.stance !== "free" ? 0.08 : 0)
+    + Math.min(0.14, tempt.reduce((n, x) => n + x.add, 0)), 0, 0.7);
   const r = rng(`misbehave:${p.id}:${s.arcology.week}`);
   // Spoiling drifts down on its own, slowly.
   p.bond.indulged = Math.max(0, (p.bond.indulged ?? 0) * 0.96);
   if (!r.chance(chance)) return null;
-  const sells = /whore|public servant/.test(p.assignment) || ["brothel", "arcade", "club"].includes(p.facility ?? "");
   let d: Misdeed;
-  if (flaw && r.chance(0.45)) d = { what: flaw.misdeed, kind: "flaw", cut: 0.85 };
+  // What she does comes from who she is first; a woman who simply won't do as she's told does the
+  // old things, shirking, mouthing off and turning clients away.
+  const defiant = ["reluctant", "resists", "fights"].includes(o.stance);
+  if (flaw && r.chance(0.35)) d = { what: flaw.misdeed, kind: "flaw", cut: 0.85 };
+  else if (tempt.length && r.chance(defiant ? 0.45 : 0.85)) d = r.weighted(tempt, (x) => x.w).d;
   else if (sells && r.chance(0.6)) d = { what: "turned clients away and wouldn't do what they paid for", kind: "refused", cut: 0.6 };
   else if (o.pushes || r.chance(0.4)) d = { what: "talked back to the staff in front of the others, and made a point of it", kind: "mouthed", cut: 0.9 };
   else d = { what: "did half her work and hid the rest", kind: "shirked", cut: 0.55 };

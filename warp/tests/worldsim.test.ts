@@ -12,7 +12,7 @@ import { EVENTS } from "../src/engine/events.ts";
 import type { PendingEvent } from "../src/engine/types.ts";
 
 function run(seed: string, weeks: number) {
-  const s = newGame({ seed, starting_slaves: 5 } as never);
+  const s = newGame({ seed, starting_slaves: 5, presets: true } as never);
   s.arcology.cash = 300000;
   for (let w = 0; w < weeks; w++) {
     endWeek(s);

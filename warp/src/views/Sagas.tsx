@@ -42,7 +42,7 @@ export default function Sagas() {
         <div className="text-[11px] uppercase tracking-wider dim mb-1 flex items-center gap-1.5"><BookOpen size={12} /> This arcology's stories</div>
         <p className="text-[13px] mid">{modelsAvailable()
           ? `Long stories grow out of what this arcology becomes: the laws you write, the people who hate or love you, the strangers who keep turning up. The first begins around week ${st.next_start}.`
-          : "Long stories for this arcology need a narrator model (Settings). The written story below runs without one."}</p>
+          : "Long stories for this arcology need a narrator model (Settings). Without one, the threats below still grow out of what you make of the city."}</p>
       </div>
     );
   }

@@ -16,7 +16,7 @@ check("with no telling title, a cock means he", inferPronouns("cock", "Owner") =
 check("and a pussy or both means she", inferPronouns("pussy", "Owner") === "she/her" && inferPronouns("both") === "she/her");
 
 {
-  const s = newGame({ seed: "own-pussy", kit: "pussy", address: "Mistress" });
+  const s = newGame({ presets: true,  seed: "own-pussy", kit: "pussy", address: "Mistress" });
   check("a new game with a pussy and Mistress is a woman", s.player.pronouns === "she/her" && genderWord(s) === "a woman");
   const line = ownerLine(s);
   check("the owner line says what she has", /HAS a pussy/.test(line) && /DOES NOT HAVE a cock, balls/.test(line), line);
@@ -25,14 +25,14 @@ check("and a pussy or both means she", inferPronouns("pussy", "Owner") === "she/
 }
 
 {
-  const s = newGame({ seed: "own-chosen", kit: "both", pronouns: "he/him", address: "Master" });
+  const s = newGame({ presets: true,  seed: "own-chosen", kit: "both", pronouns: "he/him", address: "Master" });
   check("a chosen pronoun is kept", s.player.pronouns === "he/him" && s.player.pronouns_set === true);
   check("and both halves are said", /a man who has a pussy as well as a cock/.test(ownerLine(s)));
 }
 
 {
   // A save from before the choice: "they", a pussy, called Mistress.
-  const s = newGame({ seed: "own-old", kit: "pussy" });
+  const s = newGame({ presets: true,  seed: "own-old", kit: "pussy" });
   s.player.pronouns = "they/them"; s.player.pronouns_set = undefined; s.player.address = "Mistress";
   const loaded = sanitize(JSON.parse(JSON.stringify(s)));
   check("an old save is settled from body and title", loaded.player.pronouns === "she/her" && loaded.player.pronouns_set === true);
@@ -43,7 +43,7 @@ check("and a pussy or both means she", inferPronouns("pussy", "Owner") === "she/
 }
 
 {
-  const s = newGame({ seed: "own-call", kit: "pussy", address: "Mistress" });
+  const s = newGame({ presets: true,  seed: "own-call", kit: "pussy", address: "Mistress" });
   setOwnerContext(ownerLine(s));
   const out = withOwner({ system: "You write a scene.", user: "She kneels." });
   check("every model call is told who the owner is", out.system.includes("THE OWNER. This is the player") && out.system.includes("HAS a pussy"));
@@ -61,7 +61,7 @@ check("and a pussy or both means she", inferPronouns("pussy", "Owner") === "she/
   const { takeBible, cleanOption, chapterPrompt, biblePrompt, forgetOwnerAsStranger, sagasOf } = await import("../src/engine/saga.ts");
   const { isOwnerName } = await import("../src/engine/you.ts");
   const { facesOf, meet } = await import("../src/engine/faces.ts");
-  const s = newGame({ seed: "own-one", kit: "pussy", player_name: "Aurelia Vance", address: "Mistress" });
+  const s = newGame({ presets: true,  seed: "own-one", kit: "pussy", player_name: "Aurelia Vance", address: "Mistress" });
 
   check("the owner's names are all the owner", ["Aurelia Vance", "Aurelia", "you", "the Owner", "Mistress", "the player"].every((n) => isOwnerName(s, n)));
   check("and nobody else is", !isOwnerName(s, "Mira Kovač") && !isOwnerName(s, "Aurelian"));

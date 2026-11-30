@@ -8,7 +8,7 @@ import { endWeek } from "../src/engine/week.ts";
 import { answer, pendingBeat, optionsFor, pickable } from "../src/engine/story.ts";
 
 function play(seed: string, weeks: number, prefer: Record<string, string>, plot = true) {
-  const s = newGame({ seed, starting_slaves: 6, plot } as never);
+  const s = newGame({ presets: true,  seed, starting_slaves: 6, plot } as never);
   s.arcology.cash = 500000;
   const opened: Record<string, number> = {};
   for (let w = 0; w < weeks; w++) {

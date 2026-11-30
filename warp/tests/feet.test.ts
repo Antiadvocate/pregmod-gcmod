@@ -15,7 +15,7 @@ import { tickPodolatry } from "../src/engine/podolatry.ts";
 const script: Record<string, string> = { sermon: "listen", audience: "kneel", petition: "adopt", test: "honour", heretic: "denounce", festival: "lead" };
 
 function play(seed: string, weeks: number) {
-  const s = newGame({ seed, starting_slaves: 5 } as never);
+  const s = newGame({ presets: true,  seed, starting_slaves: 5 } as never);
   s.arcology.cash = 400000;
   const seen: string[] = [];
   for (let w = 0; w < weeks; w++) {
@@ -44,7 +44,7 @@ function play(seed: string, weeks: number) {
 }
 
 {
-  const s = newGame({ seed: "feet-b", starting_slaves: 3 } as never);
+  const s = newGame({ presets: true,  seed: "feet-b", starting_slaves: 3 } as never);
   const her = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18)!;
   const f = feetOf(her);
   f.soles = "soft"; f.toenails = "red"; her.shoes = "barefoot"; f.heels_clipped = false;

@@ -16,7 +16,7 @@ check("an order's wording is read as a fate", asFate("kill") === "dead" && asFat
 
 // The governor who keeps saying she'll deal with the dock boss.
 {
-  const s = newGame({ seed: "fates-gov", starting_slaves: 4 } as never);
+  const s = newGame({ presets: true,  seed: "fates-gov", starting_slaves: 4 } as never);
   const place = powers(s).find((p) => p.kind === "neighbour")!;
   empireOf(s).powers[place.id].status = "vassal";
   const her = governorCandidates(s)[0];
@@ -41,7 +41,7 @@ check("an order's wording is read as a fate", asFate("kill") === "dead" && asFat
 
 // A story whose antagonist you had killed is over; a job somebody else can hold passes on.
 {
-  const s = newGame({ seed: "fates-heir", origin: "heir", starting_slaves: 4 } as never);
+  const s = newGame({ presets: true,  seed: "fates-heir", origin: "heir", starting_slaves: 4 } as never);
   const creditor = s.story!.cast.creditor!;
   settle(s, creditor.name, "dead", "Your guards put two bullets in him on his yacht.");
   check("the creditor is dead in the story", creditor.status === "dead" && !!creditor.outside);
@@ -54,7 +54,7 @@ check("an order's wording is read as a fate", asFate("kill") === "dead" && asFat
 
 check("the house style says people outside know who they're dealing with", /OUTSIDERS AND RIVALS/.test(HOUSE_STYLE));
 {
-  const s = newGame({ seed: "fates-weight", starting_slaves: 2 } as never);
+  const s = newGame({ presets: true,  seed: "fates-weight", starting_slaves: 2 } as never);
   check("the owner's weight is written out", /THE OWNER'S WEIGHT/.test(weightBrief(s)));
   s.arcology.security = 10; s.arcology.cash = -5000;
   check("and a weak owner is told so", /weaker than they should be/.test(weightBrief(s)));

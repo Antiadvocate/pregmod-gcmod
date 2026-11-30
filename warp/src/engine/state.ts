@@ -27,7 +27,7 @@ import { newPsyche } from "./psyche";
 import { defaultOrders } from "./rules";
 import { rollMarkets } from "./market";
 import { rng } from "./rng";
-import { newStory } from "./story";
+import { newStory, closePresets } from "./story";
 import { newRun } from "./run";
 import { ORIGIN_BY_ID } from "../data/story";
 import { settleBody, settlePronouns, type Kit } from "./you";
@@ -55,6 +55,8 @@ export interface NewGameOptions {
   supplication?: boolean;
   /** The main plot; on unless turned off at the start. */
   plot?: boolean;
+  /** Run the hand-written arcs (the origin's chain, the deck, the world crises, the main plot). Off by default. */
+  presets?: boolean;
   /** Up to two twists on the world. See engine/run.ts. */
   twists?: string[];
   /** What you have between your legs, which the scenes follow. The rest is shaped on the You screen. */
@@ -207,7 +209,7 @@ export function newGame(opts: NewGameOptions = {}): SaveState {
   }
   newRun(state, seed, opts.twists ?? []);
   if (opts.no_slaves && state.run) state.run.free = true;
-  newStory(state, origin?.id ?? "none", seed, opts.supplication ?? false, opts.plot ?? true);
+  newStory(state, origin?.id ?? "none", seed, opts.supplication ?? false, opts.plot ?? true, opts.presets ?? false);
   for (const p of Object.values(state.people)) refresh(p, state.memory[p.id]);
   // The city starts with its people housed. It used to start 1,200 against room for 400 and spend
   // the first months emptying out.
@@ -331,6 +333,9 @@ export function sanitize(raw: SaveState): SaveState {
   // A save from before the story existed keeps the plot chain it was playing and joins the deck
   // from here, with no origin arc — it already has a history.
   if (!s.story && s.arcology) newStory(s, "none", s.id, true, s.arcology.week < 6);
+  // The written arcs are off unless a game chose them: a save from before the switch closes the
+  // ones it was in the middle of (engine/story), and the fronts carry the story from here.
+  closePresets(s);
   if (!s.run && s.arcology) newRun(s, s.id, []);
   // A story with another man from before every word of it was the model's.
   repairCuckold(s);

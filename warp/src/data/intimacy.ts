@@ -20,12 +20,15 @@ export type FetishId =
   // Past the base game's list: the tastes it never had a word for, most of them hers to enjoy and
   // a good half of them about being served, worshipped or obeyed.
   | "armpits" | "musk" | "facesitting" | "assworship" | "goddess" | "pegging" | "keyholder" | "spit" | "ballbusting"
-  | "findom" | "sph" | "cuckoldress" | "petplay" | "breathplay" | "voyeur" | "tickling" | "furniture";
+  | "findom" | "sph" | "cuckoldress" | "petplay" | "breathplay" | "voyeur" | "tickling" | "furniture"
+  // And the rest of what people actually get off on, femdom, submissive and the filthy end.
+  | "scat" | "watersports" | "trampling" | "boots" | "bondage" | "rigger" | "spanking" | "disciplinarian" | "exhibitionism" | "freeuse" | "sissy" | "cei" | "denial" | "praise" | "degradation" | "ravishment" | "lactation" | "mommydom" | "latex" | "knifeplay" | "wax" | "gangbang" | "footworship" | "chastity";
 
 /** Its paraphilias — a fetish that has gone past appetite into need. */
 export type ParaphiliaId =
   | "abusive" | "anal addict" | "attention whore" | "breast growth" | "breeder" | "cum addict" | "malicious" | "neglectful" | "self hating"
-  | "scent obsessed" | "goddess complex" | "throne" | "keyholder for life" | "humiliatrix" | "cuckqueen" | "pet for life" | "breath addict" | "tribute junkie";
+  | "scent obsessed" | "goddess complex" | "throne" | "keyholder for life" | "humiliatrix" | "cuckqueen" | "pet for life" | "breath addict" | "tribute junkie"
+  | "filth pig" | "piss slut";
 
 /** Sexual quirks: the good half of a specific taste. */
 export type QuirkId =
@@ -76,6 +79,30 @@ export const FETISHES: FetishDef[] = [
   { id: "breathplay", name: "breathplay", note: "She wants a hand on her throat, or her own hand on yours. The edge of air is where she comes.", acts: ["choking", "smother"], becomes: "breath addict" },
   { id: "voyeur", name: "voyeur", note: "She gets off watching other people fuck, you with someone else, or anyone who doesn't know she's there.", acts: ["watching", "servicing", "group", "cuckold"], becomes: "attention whore" },
   { id: "tickling", name: "tickling", note: "Being tickled until she can't breathe does something to her that she can't explain and won't stop asking for.", acts: ["tickle", "ticklish"] },
+  { id: "scat", name: "scat", note: "She gets off on shit: hers on someone, someone's on her, the smell, the mess and how filthy it is.", acts: ["scat"], becomes: "filth pig" },
+  { id: "watersports", name: "watersports", note: "She loves piss: pissing on someone, being pissed on, drinking it and being made to.", acts: ["watersports", "piss"], becomes: "piss slut" },
+  { id: "trampling", name: "trampling", note: "She wants to stand on people: on chests, stomachs, faces and hands, with all her weight, in bare feet or heels.", acts: ["trample", "trampling", "feet"], becomes: "throne" },
+  { id: "boots", name: "boot worship", note: "She wants her boots and heels licked, kissed and worshipped, and her partner on the floor to do it.", acts: ["boots", "feet", "worship"], becomes: "goddess complex" },
+  { id: "bondage", name: "bondage", note: "She wants rope: tied tight, unable to move, used in it or left in it.", acts: ["restraint", "bondage", "rope"], becomes: "self hating" },
+  { id: "rigger", name: "rigger", note: "She wants to tie people up, to truss them tight and leave them there and do as she likes with them.", acts: ["rope", "bondage", "domination"], becomes: "abusive" },
+  { id: "spanking", name: "spanking", note: "She wants to be put over a knee and spanked, hard and for a long time, until she's red and crying.", acts: ["spanking", "discipline", "pain"], becomes: "self hating" },
+  { id: "disciplinarian", name: "disciplinarian", note: "She wants to punish people: bend them over, spank or cane them, and make them count and thank her.", acts: ["spanking", "punishing another", "pain on another", "domination"], becomes: "malicious" },
+  { id: "exhibitionism", name: "exhibitionism", note: "She wants to be seen naked and seen fucking, by strangers, in public, with the curtains open.", acts: ["exposure", "public use", "exhibition"], becomes: "attention whore" },
+  { id: "freeuse", name: "free use", note: "She wants to be used whenever someone feels like it, without asking or warning, while she's cooking, sleeping or on the phone.", acts: ["free use", "orders", "servicing"], becomes: "cum addict" },
+  { id: "sissy", name: "sissification", note: "She wants to dress a man up as a girl: panties, makeup, a skirt and heels, and to make him act like one for her.", acts: ["sissy", "humiliating you", "femdom"], becomes: "humiliatrix" },
+  { id: "cei", name: "cum eating", note: "She wants a man to eat his own cum: off her feet, off her hand, out of her or straight off his own stomach.", acts: ["cei", "humiliating you", "cum"], becomes: "humiliatrix" },
+  { id: "denial", name: "orgasm denial", note: "She wants to be kept on the edge and not allowed to come, for hours or days, and to beg for it.", acts: ["denial", "teasing", "edging"], becomes: "self hating" },
+  { id: "praise", name: "praise", note: "Being told she's good, beautiful and doing well gets her wetter than anything done to her body.", acts: ["praise", "kissing", "worship"] },
+  { id: "degradation", name: "degradation", note: "She wants to be called a whore, a slut, a cunt, a hole, and treated like it.", acts: ["degradation", "humiliation", "name calling"], becomes: "self hating" },
+  { id: "ravishment", name: "ravishment", note: "She wants to be taken, ambushed, held down and fucked while she fights it, and to lose.", acts: ["rough", "restraint", "ravish"], becomes: "self hating" },
+  { id: "lactation", name: "lactation", note: "She loves being milked, nursing someone and the feeling of her breasts full and leaking.", acts: ["milking", "suckle", "boobs"], becomes: "breast growth" },
+  { id: "mommydom", name: "mommy dom", note: "She wants to mother a man: to call him her good boy, nurse him, put him to bed, and fuck him like he's hers.", acts: ["caretaking", "worship", "femdom", "suckle"], becomes: "goddess complex" },
+  { id: "latex", name: "latex", note: "She wants to be sealed in latex and rubber, gloves to hood, shining and tight and anonymous.", acts: ["latex"] },
+  { id: "knifeplay", name: "knifeplay", note: "She wants the edge of a blade on her skin: drawn, pressed, and never quite cutting.", acts: ["knife", "fear"], becomes: "breath addict" },
+  { id: "wax", name: "wax", note: "She wants hot wax dripped on her skin, onto her breasts and her belly and between her legs.", acts: ["wax", "pain"], becomes: "self hating" },
+  { id: "gangbang", name: "gangbang", note: "She wants to be used by a crowd of men at once, one after another, until she's dripping.", acts: ["group", "gangbang", "public use"], becomes: "cum addict" },
+  { id: "footworship", name: "foot worship", note: "She wants her feet worshipped: rubbed, kissed, licked, toes sucked and soles adored.", acts: ["feet", "worship"], becomes: "goddess complex" },
+  { id: "chastity", name: "chastity", note: "She wants to be locked: a belt or a cage she can't take off, the key on someone else's neck.", acts: ["chastity", "denial"], becomes: "self hating" },
   { id: "furniture", name: "human furniture", note: "She wants to use a person as furniture, as a footstool, a seat or a table for her drink, and to forget they're there.", acts: ["furniture", "feet"], becomes: "goddess complex" },
 ];
 
@@ -113,13 +140,13 @@ export const FLAWS: FlawDef[] = [
   { id: "hates oral", note: "She hates oral sex and gags on it.", hates: ["oral", "throat", "facial"], softens_to: "gagfuck queen" },
   { id: "hates anal", note: "She hates anal. She'll do it, but she resents it.", hates: ["anal", "painal", "rimming"], softens_to: "painal queen" },
   { id: "hates penetration", note: "She hates being penetrated.", hates: ["vaginal", "anal"], softens_to: "strugglefuck queen" },
-  { id: "repressed", note: "She's sexually repressed and thinks most sex is dirty.", hates: ["public use", "exposure", "group", "watersports", "feet"], softens_to: "perverted" },
-  { id: "idealistic", note: "She's idealistic and thinks sex should mean something, so being used by strangers horrifies her.", hates: ["public use", "group", "degradation", "watersports"], softens_to: "romantic" },
-  { id: "shamefast", note: "She's shamefast and can't stand being looked at naked.", hates: ["exposure", "public use"], softens_to: "tease" },
+  { id: "repressed", note: "She's sexually repressed and thinks most sex is dirty.", hates: ["public use", "exposure", "group", "watersports", "piss", "scat", "feet", "exhibition", "gangbang"], softens_to: "perverted" },
+  { id: "idealistic", note: "She's idealistic and thinks sex should mean something, so being used by strangers horrifies her.", hates: ["public use", "group", "degradation", "watersports", "piss", "scat", "name calling", "gangbang"], softens_to: "romantic" },
+  { id: "shamefast", note: "She's shamefast and can't stand being looked at naked.", hates: ["exposure", "public use", "exhibition"], softens_to: "tease" },
   { id: "apathetic", note: "She's apathetic in bed and just lies there.", hates: [], softens_to: "caring" },
   { id: "crude", note: "She's crude, and says disgusting things during sex that ruin the mood.", hates: [], softens_to: "perverted" },
   { id: "judgemental", note: "She's judgemental about other people's kinks and says so.", hates: ["unusual", "group"], softens_to: "unflinching" },
-  { id: "fastidious", note: "She's fastidious about bodies, and sweat, spit, smell and feet make her gag.", hates: ["musk", "armpits", "spit", "feet", "watersports"], softens_to: "scent proud" },
+  { id: "fastidious", note: "She's fastidious about bodies, and sweat, spit, smell and feet make her gag.", hates: ["musk", "armpits", "spit", "feet", "watersports", "piss", "scat", "latex"], softens_to: "scent proud" },
   { id: "bratty", note: "She's a brat. When she's told to do something, she argues, stalls and makes you work for it.", hates: ["orders", "submission", "petplay"], softens_to: "good pet" },
   { id: "prissy", note: "She's prissy about being on top of anyone, and sitting on a face or standing on a man embarrasses her.", hates: ["facesitting", "furniture", "domination"], softens_to: "throne queen" },
 ];
@@ -339,6 +366,58 @@ export const ACTS: ActDef[] = [
     base: { arousal: 9, relaxation: 0.5, bond: 2, resentment: -1, release: 3 }, wants_devotion: 10 },
   { id: "tribute", name: "Pay her tribute", what: "you hand her ¤1,500 because she told you to, and thank her for taking it", group: "hers", tags: ["tribute", "worship", "hers", "femdom"],
     base: { arousal: 6, relaxation: 1.0, bond: 3, resentment: -2, release: 0 }, wants_devotion: 0 },
+  // ── the rest of it ─────────────────────────────────────────────────────────────────────────
+  // Femdom, submissive and the filthy end: what the fetish list above names and nothing fed.
+  { id: "scat on you", name: "Let her shit on you", what: "you lie in the shower and she squats over your chest and shits on you, and makes you stay there and smell it while she watches your face", group: "hers", tags: ["scat", "degradation", "humiliating you", "domination", "hers", "femdom", "unusual"],
+    base: { arousal: 4, relaxation: 0.2, bond: 1, resentment: 0, release: 0 }, wants_devotion: 10 },
+  { id: "scat her", name: "Shit on her", what: "you make her lie in the shower and you shit on her, on her tits and her belly, and make her smear it and thank you", group: "discipline", tags: ["scat", "degradation", "humiliation", "unusual"],
+    base: { arousal: 1, relaxation: -2.6, bond: -5, resentment: 14, release: 2 } },
+  { id: "piss on you", name: "Let her piss on you", what: "you kneel in the shower and she stands over you and pisses on your chest and face and in your open mouth, and tells you to swallow", group: "hers", tags: ["watersports", "piss", "degradation", "humiliating you", "domination", "hers", "femdom"],
+    base: { arousal: 6, relaxation: 0.4, bond: 1.5, resentment: 0, release: 0 }, wants_devotion: 0 },
+  { id: "piss on her", name: "Piss on her", what: "you make her kneel in the shower and piss on her tits and face while she holds still and keeps her eyes open", group: "discipline", tags: ["watersports", "piss", "degradation", "humiliation", "unusual"],
+    base: { arousal: 2, relaxation: -1.6, bond: -2.5, resentment: 8, release: 2 } },
+  { id: "heel trample", name: "Let her trample you in heels", what: "you lie on the floor and she walks over you in her heels, grinding a heel into your stomach and standing on your hands", group: "feet", tags: ["trampling", "feet", "pain on another", "domination", "hers", "femdom"], needs: ["standing"],
+    base: { arousal: 6, relaxation: 0.5, bond: 2, resentment: -1, release: 1 }, wants_devotion: 10 },
+  { id: "lick boots", name: "Lick her boots", what: "you kneel and lick her boots clean, toe, sole and heel, and kiss them and thank her", group: "hers", tags: ["boots", "feet", "worship", "domination", "hers", "femdom"],
+    base: { arousal: 4, relaxation: 0.9, bond: 2.5, resentment: -1, release: 0 }, wants_devotion: -10 },
+  { id: "rope her", name: "Rope her up", what: "you tie her in rope, wrists to ankles and breasts bound, and leave her helpless while you do what you like", group: "discipline", tags: ["rope", "bondage", "restraint", "submission"],
+    base: { arousal: 7, relaxation: -0.6, bond: 0.5, resentment: 3, release: 3 } },
+  { id: "tied by her", name: "Let her tie you up", what: "she ties you to the bed spread out and gagged, and uses you, teases you or leaves you there as she likes", group: "hers", tags: ["rope", "bondage", "domination", "hers", "femdom"],
+    base: { arousal: 9, relaxation: 0.5, bond: 2.5, resentment: -1, release: 2 }, wants_devotion: 15 },
+  { id: "spank her", name: "Put her over your knee", what: "you put her over your knee with her ass bare and spank her, hard and for a long time, and make her count", group: "discipline", tags: ["spanking", "discipline", "pain", "punishment"],
+    base: { arousal: 5, relaxation: -1.0, bond: 0, resentment: 4, release: 2 } },
+  { id: "spanked by her", name: "Let her punish you", what: "she bends you over her knee or the desk and spanks or canes you, and makes you count every stroke and thank her", group: "hers", tags: ["spanking", "punishing another", "pain on another", "domination", "hers", "femdom"],
+    base: { arousal: 7, relaxation: 0.5, bond: 2, resentment: -1, release: 0 }, wants_devotion: 15 },
+  { id: "at the window", name: "Fuck her against the window", what: "you fuck her pressed against the glass of your suite with the lights on, where the whole concourse can look up and see", group: "display", tags: ["exhibition", "exposure", "public use"],
+    base: { arousal: 9, relaxation: -0.3, bond: 0.5, resentment: 3, release: 6 } },
+  { id: "free use", you: "cock", name: "Use her without asking", what: "you bend her over wherever she is, whatever she's doing, and use her without a word, and she carries on when you're done", group: "use", tags: ["free use", "orders", "servicing"], needs: ["vagina"],
+    base: { arousal: 4, relaxation: -0.5, bond: 0, resentment: 4, release: 7 } },
+  { id: "sissy you", name: "Let her dress you as a girl", what: "she puts you in panties, a skirt and heels, does your makeup and gives you a girl's name, and makes you act it for her", group: "hers", tags: ["sissy", "humiliating you", "domination", "hers", "femdom"],
+    base: { arousal: 6, relaxation: 0.4, bond: 2, resentment: 0, release: 0 }, wants_devotion: 20 },
+  { id: "sissify her", name: "Make her a sissy", what: "you put her in frilly panties and makeup and make her act like a little girl with her cock locked away", group: "discipline", tags: ["sissy", "humiliation", "degradation", "hers"], needs: ["dick"],
+    base: { arousal: 3, relaxation: -1.0, bond: -1, resentment: 6, release: 1 } },
+  { id: "eat your cum", you: "cock", name: "Let her make you eat your cum", what: "she makes you come on her feet or her hand and lick every drop off while she watches", group: "hers", tags: ["cei", "cum", "humiliating you", "domination", "hers", "femdom"],
+    base: { arousal: 5, relaxation: 0.3, bond: 1.5, resentment: 0, release: 6 }, wants_devotion: 10 },
+  { id: "deny her", name: "Keep her on the edge", what: "you bring her to the edge again and again and stop every time, and tell her no, until she's begging", group: "play", tags: ["denial", "edging", "teasing"],
+    base: { arousal: 25, relaxation: -0.5, bond: 0.5, resentment: 2, release: 1 } },
+  { id: "praise her", name: "Tell her she's good", what: "you fuck her slowly and tell her the whole time that she's a good girl, that she's beautiful, that she's doing so well", group: "tenderness", tags: ["praise", "kissing", "tenderness"],
+    base: { arousal: 8, relaxation: 1.2, bond: 3.5, resentment: -3, release: 4 } },
+  { id: "call her names", name: "Call her what she is", what: "you use her and call her a whore, a slut, a hole, and slap her face when she looks at you", group: "discipline", tags: ["degradation", "name calling", "humiliation"],
+    base: { arousal: 4, relaxation: -1.2, bond: -1, resentment: 6, release: 4 } },
+  { id: "ravish her", you: "cock", name: "Take her by force", what: "you ambush her, hold her down while she fights and fuck her whatever she says", group: "play", tags: ["ravish", "rough", "restraint", "submission"],
+    base: { arousal: 6, relaxation: -1.8, bond: -1.5, resentment: 8, release: 6 } },
+  { id: "mothered", name: "Let her mother you", what: "she calls you her good boy, nurses you at her breast and tells you what you're going to do, and fucks you slow", group: "hers", tags: ["caretaking", "worship", "femdom", "hers", "suckle"],
+    base: { arousal: 6, relaxation: 1.4, bond: 3.5, resentment: -2, release: 3 }, wants_devotion: 20 },
+  { id: "latex her", name: "Seal her in latex", what: "you put her in a latex catsuit and hood, polished and squeaking, and use her in it", group: "play", tags: ["latex", "objectification"],
+    base: { arousal: 5, relaxation: -0.4, bond: 0.5, resentment: 2, release: 3 } },
+  { id: "knife her", name: "Play the knife over her", what: "you draw the flat of a knife slowly over her skin, the point at her throat, the edge across a nipple, and never cut", group: "play", tags: ["knife", "fear"],
+    base: { arousal: 5, relaxation: -1.6, bond: -0.5, resentment: 4, release: 1 } },
+  { id: "wax her", name: "Drip wax on her", what: "you drip hot wax onto her breasts and belly and between her legs, slowly, and peel it off after", group: "play", tags: ["wax", "pain"],
+    base: { arousal: 5, relaxation: -0.9, bond: 0, resentment: 3, release: 1 } },
+  { id: "gangbang", name: "Give her to the guards", what: "you hand her to a room of your guards to use one after another and all at once, and watch", group: "display", tags: ["gangbang", "group", "public use", "degradation"],
+    base: { arousal: 4, relaxation: -1.8, bond: -2, resentment: 9, release: 1 } },
+  { id: "lock her", name: "Lock her in chastity", what: "you lock her in a chastity belt and hang the key on your own neck, and touch her only when you choose", group: "play", tags: ["chastity", "denial", "orders"],
+    base: { arousal: 8, relaxation: -0.4, bond: 0.5, resentment: 3, release: 0 } },
   { id: "choke her", name: "Choke her", what: "you hold her down by the throat while you use her, and decide when she breathes", group: "play", tags: ["choking", "rough", "submission"],
     base: { arousal: 8, relaxation: -0.8, bond: -0.5, resentment: 4, release: 3 } },
   { id: "leash her", name: "Put her on a leash", what: "you put ears and a collar with a leash on her and walk her around your suite on all fours, and pet her when she's good", group: "play", tags: ["petplay", "leash", "orders", "submission"],

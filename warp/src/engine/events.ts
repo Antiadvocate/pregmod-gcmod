@@ -498,6 +498,9 @@ export function pressure(s: SaveState): number {
   return clamp(s.models.tension * 0.6 + quiet * 0.5 + instability, 0, 12);
 }
 
+/** Events about one woman that come whether or not a model is writing the week. */
+const TROUBLE = new Set(["flight", "breaking", "rivalry"]);
+
 /** Choose this week's events. Never more than two, because a week that is all events is a week
  *  where nothing you decided mattered. */
 export function selectEvents(s: SaveState, opts: { writer?: boolean } = {}): PendingEvent[] {
@@ -514,8 +517,10 @@ export function selectEvents(s: SaveState, opts: { writer?: boolean } = {}): Pen
     if (def.classic || waiting.has(def.id) || !businessAllowed(s, def.id)) continue;
     for (const c of def.candidates(s)) {
       // With a model writing the week, what a woman wants is engine/wants's job, built from her
-      // reasons; the stock events about one woman stay out.
-      if (opts.writer && c.person) continue;
+      // reasons; the stock events about one woman stay out. What she does against you stays in:
+      // running, breaking, a fight in the dormitory. The model rewrites them around her, but the
+      // trouble is the game's, and a house where nobody ever runs is a house nobody plays.
+      if (opts.writer && c.person && !TROUBLE.has(def.id)) continue;
       const key = c.person ? `${def.id}:${c.person.id}` : def.id;
       // Something about the wider world happens to you once in a long while, not every six weeks
       // because your bank balance still qualifies.
