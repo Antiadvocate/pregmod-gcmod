@@ -206,7 +206,7 @@ export async function runActTurn(
   personId: string,
   actId: string,
   opts?: { onDelta?: (c: string) => void; onReset?: () => void; onImage?: (url: string) => void; onProgress?: (n: string) => void; public?: boolean; signal?: AbortSignal; lead?: boolean },
-): Promise<{ outcome: ActOutcome | { error: string }; prose: string; notes: string[]; written?: Written }> {
+): Promise<{ outcome: ActOutcome | { error: string }; prose: string; notes: string[]; written?: Written; turn?: number }> {
   const p = s.people[personId];
   if (!p) return { outcome: { error: "she is not here" }, prose: "", notes: [] };
 
@@ -257,20 +257,10 @@ export async function runActTurn(
   if (s.history.length > 200) s.history.shift();
   advanceClock(s, 45);
 
-  // The picture, after the turn has committed — so the prose never waits on the GPU and a frame
-  // that fails to paint is silent.
-  if (getLocalImage()) {
-    try {
-      lockSignature(p, getLocalImage()?.prompt_style === "tags" ? "tags" : "natural");
-      const sp = scenePrompt(s, { act: actId, people: [personId] });
-      const img = await generateLocalImage({ ...sp, aspect: "landscape", onProgress: opts?.onProgress, signal: opts?.signal });
-      entry.image = img.url;
-      opts?.onImage?.(img.url);
-    } catch (e) { notes.push(`no picture: ${(e as Error).message}`); }
-  }
-
+  // The picture is the caller's (engine/paint), after the prose is on the page: it used to be
+  // painted here, and the scene waited on the GPU before a word of it showed.
   refresh(p, s.memory[p.id]);
-  return { outcome, prose, notes, written };
+  return { outcome, prose, notes, written, turn: entry.turn };
 }
 
 /** Her portrait, on demand. The clause that draws her is locked the first time and reused after. */
@@ -309,7 +299,7 @@ export async function paintRealistic(
     prompt: controlPrompt(`${p.body.visual_signature ?? visualSignature(p, dialect)}, ${worn}`),
     negative: `${CONTROL_NEGATIVE}, ${DEFAULT_NEGATIVE}`,
     pose: poseDataUrl,
-    denoise: opts?.denoise ?? 0.72,
+    denoise: opts?.denoise ?? getLocalImage()?.pose_denoise ?? 0.72,
     seed: p.body.portrait_seed ?? (hash(p.id) % 2147483647),
     aspect: "portrait",
     onProgress: opts?.onProgress,

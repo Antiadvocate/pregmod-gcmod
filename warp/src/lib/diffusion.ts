@@ -215,6 +215,58 @@ export const CONTROL_WORKFLOW = JSON.stringify({
   "10": { class_type: "SaveImage", inputs: { filename_prefix: "warp", images: ["9", 0] } },
 }, null, 2);
 
+/** Z-Image Turbo, as a txt2img graph: 8 steps at CFG 1, the Qwen text encoder and the Flux VAE.
+ *  "Make her real" runs through the img2img branch built from it (poseWorkflow). */
+export const ZIMAGE_WORKFLOW = JSON.stringify({
+  "1": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: "ZImage\\SwarmUI_Z-Image-Turbo-FP8Mix.safetensors" } },
+  "2": { class_type: "CLIPLoader", inputs: { clip_name: "qwen_3_4b.safetensors", type: "lumina2" } },
+  "3": { class_type: "VAELoader", inputs: { vae_name: "Flux\\ae.safetensors" } },
+  "4": { class_type: "CLIPTextEncode", inputs: { text: "%prompt%", clip: ["2", 0] } },
+  "5": { class_type: "CLIPTextEncode", inputs: { text: "%negative%", clip: ["2", 0] } },
+  "6": { class_type: "EmptySD3LatentImage", inputs: { width: "%width%", height: "%height%", batch_size: 1 } },
+  "7": { class_type: "KSampler", inputs: { seed: "%seed%", steps: 8, cfg: 1, sampler_name: "euler", scheduler: "simple", denoise: 1, model: ["1", 0], positive: ["4", 0], negative: ["5", 0], latent_image: ["6", 0] } },
+  "8": { class_type: "VAEDecode", inputs: { samples: ["7", 0], vae: ["3", 0] } },
+  "9": { class_type: "SaveImage", inputs: { filename_prefix: "warp", images: ["8", 0] } },
+}, null, 2);
+
+type Graph = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+
+/**
+ * HER FIGURE, THROUGH YOUR OWN GRAPH.
+ *
+ * "Make her real" hands the sampler her figure as drawn, so what comes back stands the way she
+ * stands. A txt2img graph has nowhere to put it, so the figure was dropped and the sampler drew a
+ * woman of its own in a pose of its own. This turns any txt2img graph into the img2img one: the
+ * empty latent feeding the sampler is replaced by her figure, loaded, scaled to the frame and
+ * encoded with the graph's own VAE, and the sampler's denoise becomes %denoise%. Everything else,
+ * the checkpoint, text encoder, steps, CFG and sampler, stays exactly as you set it.
+ * Null when the graph has no empty latent going into a KSampler to replace.
+ */
+export function poseWorkflow(workflow: string): string | null {
+  let g: Graph;
+  try { g = JSON.parse(workflow) as Graph; } catch { return null; }
+  const ids = Object.keys(g);
+  const isLink = (x: unknown): x is [string, number] => Array.isArray(x) && x.length === 2 && typeof x[0] === "string";
+  const sampler = ids.find((id) => g[id].class_type === "KSampler" && isLink(g[id].inputs.latent_image) && /^Empty.*Latent/i.test(g[(g[id].inputs.latent_image as [string, number])[0]]?.class_type ?? ""));
+  if (!sampler) return null;
+  const empty = (g[sampler].inputs.latent_image as [string, number])[0];
+  // The VAE the graph decodes with is the one to encode with; failing that, the checkpoint's own.
+  const dec = ids.find((id) => g[id].class_type === "VAEDecode" && isLink(g[id].inputs.vae));
+  const ckpt = ids.find((id) => g[id].class_type === "CheckpointLoaderSimple");
+  const vae = dec ? g[dec].inputs.vae : ckpt ? [ckpt, 2] : null;
+  if (!vae) return null;
+  let n = Math.max(0, ...ids.map((x) => Number(x)).filter((x) => Number.isFinite(x))) + 1;
+  const load = String(n++), scale = String(n++), enc = String(n++);
+  g[load] = { class_type: "LoadImage", inputs: { image: "%pose%", upload: "image" } };
+  g[scale] = { class_type: "ImageScale", inputs: { image: [load, 0], upscale_method: "lanczos", width: "%width%", height: "%height%", crop: "center" } };
+  g[enc] = { class_type: "VAEEncode", inputs: { pixels: [scale, 0], vae } };
+  g[sampler].inputs.latent_image = [enc, 0];
+  g[sampler].inputs.denoise = "%denoise%";
+  // The empty latent goes if nothing else reads it.
+  if (!ids.some((id) => id !== sampler && Object.values(g[id].inputs).some((v) => isLink(v) && v[0] === empty))) delete g[empty];
+  return JSON.stringify(g, null, 2);
+}
+
 /** Numbers are matched WITH their quotes first, so `"seed": "%seed%"` arrives as a real number.
  *  ComfyUI validates input types and rejects the string, and that is the most common way a
  *  hand-edited workflow fails. */
@@ -249,7 +301,16 @@ async function comfyGenerate(ep: LocalImageEndpoint, req: DiffusionRequest): Pro
   const t0 = Date.now();
   const { w, h } = sizeFor(ep, req.aspect);
   const seed = req.seed ?? Math.floor(Math.random() * 2147483647);
-  const wf = ep.workflow?.trim() || defaultWorkflow();
+  const base = ep.workflow?.trim() || defaultWorkflow();
+  // A picture that comes with her figure goes through the pose graph: yours if you gave one, the
+  // main graph if it already takes %pose%, or the img2img branch built from the main graph.
+  let wf = base;
+  if (req.pose) {
+    const own = ep.pose_workflow?.trim();
+    const built = own || (base.includes("%pose%") ? base : poseWorkflow(base));
+    if (!built) throw new Error("your workflow has no empty latent going into a KSampler, so her figure can't be put in its place. Paste an img2img graph with %pose% under \"Make her real workflow\" in Settings");
+    wf = built;
+  }
 
   const refVals: Record<string, string> = {};
   const wantsRefs = /%ref[1-4]%/.test(wf);
@@ -278,7 +339,7 @@ async function comfyGenerate(ep: LocalImageEndpoint, req: DiffusionRequest): Pro
 
   const filled = fillWorkflow(wf, {
     prompt: req.prompt,
-    denoise: req.denoise ?? 0.72,
+    denoise: req.denoise ?? ep.pose_denoise ?? 0.72,
     negative: req.negative ?? ep.negative ?? DEFAULT_NEGATIVE,
     seed, width: w, height: h,
     steps: ep.steps || LOCAL_IMAGE_DEFAULTS.steps,

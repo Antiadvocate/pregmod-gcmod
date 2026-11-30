@@ -23,8 +23,8 @@ import type { ActionMode } from "../engine/types";
 import { runTurn } from "../engine/turn";
 import { rollback } from "../engine/state";
 import { modelsAvailable, getLocalImage } from "../config";
-import { generateLocalImage } from "../lib/diffusion";
-import { scenePrompt } from "../engine/portrait";
+import { paintFrame } from "../engine/paint";
+import SceneImage from "./SceneImage";
 import { band } from "../engine/psyche";
 import { goTo, openPlaces, placeOf } from "../engine/places";
 import { SlaveHead } from "./SlaveArt";
@@ -94,10 +94,11 @@ export default function Scene() {
     if (ep?.auto_scene) {
       setPainting(true);
       try {
-        const sp = scenePrompt(save, { summary: res.entry.summary });
-        const img = await generateLocalImage({ ...sp, aspect: "landscape", onProgress: (n) => setNotes([n]) });
-        mutate((s) => { const last = s.history.at(-1); if (last) last.image = img.url; });
-        setNotes([]);
+        // Who is in the frame and what they're doing comes from the prose, not the whole room.
+        let failed = "";
+        const url = await paintFrame(save, { prose: res.entry.prose, people: [...save.scene.present], reply: res.entry.action, onProgress: (n) => setNotes([n]), onError: (e) => { failed = e; } });
+        if (url) mutate((s) => { const last = s.history.at(-1); if (last) last.image = url; });
+        setNotes(failed ? [`no picture: ${failed}`] : []);
       } catch (e) { setNotes([`no picture: ${(e as Error).message}`]); }
       setPainting(false);
     }
@@ -166,7 +167,7 @@ export default function Scene() {
                 {t.mode === "say" ? <>&ldquo;{t.action}&rdquo;</> : t.mode === "think" ? <em>{t.action}</em> : t.mode === "story" ? <span className="dim">[{t.action}]</span> : t.action}
               </div>
             ) : null}
-            {t.image ? <img src={t.image} alt="" className="w-full rounded-lg mb-3" /> : null}
+            {t.image ? <SceneImage src={t.image} className="!mt-0 mb-3" /> : null}
             <div className={t.bookkeeping === "offline" ? "stage" : "prose-stream"}>
               {t.prose.split(/\n\n+/).map((para, i) => <ProsePara key={`${i}-${para.length}`} text={para} onRewrite={busy || t.bookkeeping === "offline" ? undefined : (txt) => mutate((s) => {
                 const h = s.history.find((x) => x.turn === t.turn);

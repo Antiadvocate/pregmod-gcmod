@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "../lib/game";
 import { Button, Card, Chip, Field, Section, cx } from "../lib/ui";
 import { getThinking, setThinking, type Thinking, getApiKey, setApiKey, getLocalEndpoint, setLocalEndpoint, modelsAvailable, getLocalImage, setLocalImage, LOCAL_IMAGE_DEFAULTS, type LocalImageEndpoint } from "../config";
-import { generateLocalImage, KONTEXT_WORKFLOW, listLocalCheckpoints, WORKFLOW_TOKENS } from "../lib/diffusion";
+import { generateLocalImage, KONTEXT_WORKFLOW, ZIMAGE_WORKFLOW, listLocalCheckpoints, poseWorkflow, WORKFLOW_TOKENS } from "../lib/diffusion";
 import { dynamicReadiness } from "../engine/dynamic";
 import { exportSave } from "../store";
 import { llmCalls, llmErrors, listOpenRouterModels, listLocalModels, type ModelInfo } from "../llm";
@@ -179,6 +179,14 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
               <textarea rows={4} className="font-mono text-[11px]" value={img.workflow ?? ""} onChange={(e) => saveImg({ workflow: e.target.value })} />
             </Field>
           ) : null}
+          {img.backend === "comfy" ? (
+            <Field label="Make her real workflow (optional)" hint={(img.workflow ?? "").includes("%pose%") || img.pose_workflow?.trim() ? "Her figure goes in as %pose%." : poseWorkflow(img.workflow?.trim() || "") !== null || !img.workflow?.trim() ? "Blank builds it from the workflow above: her figure replaces the empty latent, scaled and encoded with your VAE, and your sampler runs at the denoise below. Paste your own img2img or ControlNet graph with %pose% to use that instead." : "The workflow above has no empty latent going into a KSampler, so paste an img2img graph with %pose% here."}>
+              <textarea rows={3} className="font-mono text-[11px]" value={img.pose_workflow ?? ""} placeholder="blank: built from the workflow above" onChange={(e) => saveImg({ pose_workflow: e.target.value })} />
+            </Field>
+          ) : null}
+          <Field label={`How close to her figure: ${(img.pose_denoise ?? 0.72).toFixed(2)}`} hint="Make her real starts from her figure. Lower keeps her pose and shape exactly but can stay cartoonish; higher looks more like a photo but drifts from her pose. Turbo models usually want 0.6 to 0.8.">
+            <input type="range" min={0.3} max={0.95} step={0.01} value={img.pose_denoise ?? 0.72} onChange={(e) => saveImg({ pose_denoise: Number(e.target.value) })} />
+          </Field>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={!img.url} onClick={async () => {
               setTesting("painting a test…"); setTestImg(null);
@@ -189,6 +197,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
             }}>paint a test</Button>
             {img.backend === "comfy" ? (
               <>
+                <Button size="sm" kind="ghost" onClick={() => saveImg({ workflow: ZIMAGE_WORKFLOW, prompt_style: "natural" })}>load Z-Image Turbo</Button>
                 <Button size="sm" kind="ghost" onClick={() => saveImg({ workflow: KONTEXT_WORKFLOW })}>load Flux Kontext</Button>
                 <Button size="sm" kind="ghost" onClick={async () => setCheckpoints(await listLocalCheckpoints())}>list checkpoints</Button>
               </>

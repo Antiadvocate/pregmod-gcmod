@@ -16,6 +16,7 @@ import { getLocalImage } from "../config";
 import { ACT_BY_ID } from "../data/intimacy";
 import { hash } from "./rng";
 import { buildOf } from "./build";
+import { playerBody, hasCock, hasPussy } from "./you";
 
 /** The bedrock clause. Written once, stored on the person, never regenerated. */
 export function visualSignature(p: Person, style: "natural" | "tags"): string {
@@ -59,6 +60,119 @@ export function portraitPrompt(p: Person): { prompt: string; negative: string; s
     prompt,
     negative: "",
     seed: p.body.portrait_seed ?? (hash(p.id) % 2147483647),
+  };
+}
+
+/* ── you, in the frame ──────────────────────────────────────────────────────────────────────── */
+
+/** The owner as the sampler should see them, from the body on the You screen. Built fresh each time
+ *  (the body is yours to change), short, and never confused with a slave's bedrock clause. */
+export function ownerSignature(s: SaveState, dialect: "natural" | "tags"): { who: string; clause: string; tag: string } {
+  const b = playerBody(s);
+  const man = s.player.pronouns === "he/him" || (s.player.pronouns === "they/them" && hasCock(s) && !hasPussy(s));
+  const w = buildOf(b.weight);
+  const build = w === "slim" ? (b.muscle > 40 ? "muscular" : "fit") : { skinny: "skinny", thin: "lean", plump: "heavy-set", chubby: "chubby", fat: "fat", obese: "obese" }[w];
+  const hair = `${b.hair_length > 40 ? "long" : b.hair_length > 12 ? "medium-length" : "short"} ${b.hair_color} hair`;
+  const naked = (s.player.clothes ?? "no clothing") === "no clothing";
+  const worn = naked ? (dialect === "tags" ? "nude" : "naked") : `wearing ${s.player.clothes}`;
+  const age = `${s.player.age}`;
+  const futa = !man && hasCock(s);
+  const who = man ? "the man" : "the woman";
+  if (dialect === "tags") {
+    return { who, tag: man ? "1boy" : "1girl", clause: [man ? "1boy, adult man" : futa ? "futanari woman" : "adult woman", `${age} years old`, `${b.skin} skin`, hair, build, man ? "" : b.boobs > 700 ? "large breasts" : "", worn].filter(Boolean).join(", ") };
+  }
+  const kind = man ? "man" : futa ? "woman with a cock" : "woman";
+  return { who, tag: man ? "1boy" : "1girl", clause: `${who} is a ${age}-year-old ${build} ${kind} with ${b.skin} skin and ${hair}, ${worn}` };
+}
+
+
+/** Verbs the acts and the prose use for what "you" do, so a second verb in the same sentence ("you
+ *  soak her feet and rub lotion…") is conjugated with the first. */
+const VERBS = new Set(("rub paint lick suck kiss hold pull push fuck take use make tell put tie spank cum finish press keep give let slide work stroke " +
+  "squeeze pin grab bend spread kneel lie sit watch call slap walk pet milk drip peel draw ambush bring stop decide breathe smell worship massage " +
+  "soak hand thank swallow open beat cane whip fill plug piss shit dress lock hang jerk aim grind rest lift bury jerk crouch stand step wash feed " +
+  "choke lean climb straddle mount ride enter thrust reach cup bite spit carry pick run turn roll trace follow tease edge deny pump suckle nurse " +
+  "kneel guide hug cuddle sleep talk sing whisper laugh look stare move bend wrap get come go").split(" "));
+const IRREGULAR: Record<string, string> = { are: "is", have: "has", do: "does", go: "goes", "don't": "doesn't", "aren't": "isn't", "haven't": "hasn't", were: "was" };
+const conj = (v: string) => IRREGULAR[v] ?? (/(s|sh|ch|x|z|o)$/.test(v) ? `${v}es` : /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : `${v}s`);
+
+/** "you soak her feet and rub lotion into your palms" → "the man soaks her feet and rubs lotion into
+ *  his palms". A sampler has no "you", so whoever "you" is has to be a person in the picture. */
+export function thirdPerson(text: string, s: SaveState): string {
+  const man = s.player.pronouns !== "she/her";
+  const [he, him, his, himself] = man ? ["he", "him", "his", "himself"] : ["she", "her", "her", "herself"];
+  let first = true;
+  const subj = () => { if (first) { first = false; return man ? "the man" : "the woman"; } return he; };
+  return text.split(/(?<=[.!?])\s+/).map((sentence) => {
+    let ours = false;
+    const out = sentence
+      .replace(/\byou're\b/gi, () => { ours = true; return `${subj()} is`; })
+      .replace(/\byou've\b/gi, () => { ours = true; return `${subj()} has`; })
+      .replace(/\byourself\b/gi, himself)
+      .replace(/\byour\b/gi, his)
+      // "you" then a verb is the subject; anywhere else it's the object.
+      .replace(/(^|[;,]\s*|\b(?:and|then|while|until|when|as|before|after|so)\s+)you\s+([a-z']+)/gi, (_m, pre: string, v: string) => { ours = true; return `${pre}${subj()} ${conj(v.toLowerCase())}`; })
+      .replace(/\byou\b/gi, him);
+    // The same subject carries on through "and", "then" and commas.
+    return ours ? out.replace(/(,\s*|\b(?:and|then)\s+)([a-z]+)\b/g, (m, pre: string, v: string) => (VERBS.has(v) ? `${pre}${conj(v)}` : m)) : out;
+  }).join(" ");
+}
+
+/** Words after "her" that mean it's the object ("hold her down"), not whose ("her feet"). */
+const AFTER_OBJECT = new Set("and until while with to in on over up down back out off again hard slowly for so as from into onto through at by then when like how what whatever wherever around open apart close still there here".split(" "));
+
+/** Her name in place of "her", possessive where it's hers: "her feet" → "Irina's feet". */
+export function namedHer(text: string, name: string): string {
+  return text.replace(/\bher\b(\s+([a-z']+)|(?=[^a-z]|$))/gi, (m, gap: string | undefined, next: string | undefined) => {
+    if (!next) return name;
+    return AFTER_OBJECT.has(next.toLowerCase()) ? `${name}${gap}` : `${name}'s${gap}`;
+  });
+}
+
+/** What she's doing to whom, for a picture: the act's own line, turned round so "you" is somebody. */
+export function actLine(s: SaveState, actId: string, her: Person): string {
+  const act = ACT_BY_ID[actId];
+  if (!act) return "";
+  const line = namedHer(thirdPerson(act.what, s), her.name.split(" ")[0]);
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** A frame: who is in it and what's happening, in plain words. Written by a model from the prose,
+ *  or built from the act without one (engine/paint). */
+export interface Frame { people: string[]; you: boolean; action: string; shot?: string }
+
+/** The picture for a frame: bedrock for every slave in it, you as you are, and the one moment. */
+export function framePrompt(s: SaveState, f: Frame): { prompt: string; negative: string; seed: number; refs: string[] } {
+  const dialect = style();
+  const cast = f.people.map((id) => s.people[id]).filter(Boolean).slice(0, f.you ? 2 : 3) as Person[];
+  const me = f.you ? ownerSignature(s, dialect) : undefined;
+  const bodies = cast.map((p) => {
+    const bits: string[] = [visualSignature(p, dialect)];
+    bits.push(p.clothes === "no clothing" ? (dialect === "tags" ? "nude" : "naked") : `wearing ${p.clothes}`);
+    if (p.womb.weeks > 16) bits.push(dialect === "tags" ? "pregnant, big belly" : "visibly pregnant");
+    if (p.collar && p.collar !== "none") bits.push(`wearing ${p.collar}`);
+    const named = dialect === "tags" ? bits.join(", ") : `${p.name.split(" ")[0]} is ${bits.join(", ")}`;
+    return named;
+  });
+  const place = s.scene.location;
+  const girls = cast.length;
+  const count = dialect === "tags"
+    ? [girls ? (girls > 1 ? `${girls}girls` : "1girl") : "", me ? me.tag : ""].filter(Boolean).join(", ")
+    : "";
+  const people = girls + (me ? 1 : 0);
+  const prompt = dialect === "tags"
+    ? [count, ...bodies, me?.clause ?? "", f.action, f.shot ?? "", place, "detailed, photorealistic, cinematic light"].filter(Boolean).join(", ")
+    : `${people === 1 ? "One person" : `Exactly ${people} people`} in the frame. ${[...bodies, me?.clause ?? ""].filter(Boolean).join(". ")}. ${f.action}${/[.!?]$/.test(f.action) ? "" : "."} ${f.shot ? `${f.shot}. ` : ""}In ${place}. Photographic, cinematic light, shallow depth of field.`;
+  const neg = ["text, watermark, logo, extra limbs, deformed hands, blurry, lowres, child, underage"];
+  if (people <= 2) neg.push("crowd, group of people, extra people, third person");
+  if (people === 2 && me) neg.push(me.tag === "1boy" ? "two women, only women" : "");
+  const lock = getLocalImage()?.lock_seed !== false;
+  const key = `${place}:${[...f.people].sort().join(",")}:${f.you ? "you" : ""}`;
+  return {
+    prompt,
+    negative: neg.filter(Boolean).join(", "),
+    seed: lock ? hash(key) % 2147483647 : Math.floor(Math.random() * 2147483647),
+    refs: cast.map((p) => p.body.portrait_url ?? "").filter(Boolean),
   };
 }
 

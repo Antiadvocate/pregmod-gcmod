@@ -17,6 +17,10 @@ import { modelsAvailable } from "../config";
 import Portrait, { castOf } from "./Portrait";
 import { keepLine, rewriteInMoment, saveRewrite } from "../engine/yourvoice";
 import { ProsePara, VoiceSwitch } from "./Rewrite";
+import SceneImage from "./SceneImage";
+import { autoPaint, paintMoment } from "../engine/paint";
+import { getLocalImage } from "../config";
+import { Image as ImageIcon } from "lucide-react";
 
 export interface Seed { person?: string; others?: string[]; title: string; source: string; setup?: string; you?: string; happened: string }
 
@@ -88,6 +92,19 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
     mutate(() => {});
     setStream(""); setBusy(false); setText("");
     if (!res.ok && res.error) setErr(res.error);
+    // The picture after the words, so you're reading while it paints.
+    if (res.ok && autoPaint()) void paint();
+  };
+  const [painting, setPainting] = useState<number | null>(null);
+  const [paintNote, setPaintNote] = useState("");
+  const paint = async (line?: number) => {
+    const mm = momentsOf(save).find((x) => x.id === id);
+    if (!mm) return;
+    const at = line ?? mm.log.map((l) => l.role).lastIndexOf("scene");
+    setPainting(at); setPaintNote("");
+    await paintMoment(save, id, { line: at, onProgress: setPaintNote, onError: (e) => setErr(`No picture: ${e}`) });
+    setPainting(null);
+    mutate(() => {});
   };
   // Your own words, not a clicked option: kept as how you write (engine/yourvoice).
   const typed = (t: string) => { mutate((s) => { keepLine(s, t, momentsOf(s).find((x) => x.id === id)?.options ?? []); }); void go(t); };
@@ -141,7 +158,13 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
           : [...l.text.split(/\n\n+/).map((para, j) => <ProsePara key={`${i}-${j}-${para.length}`} text={para} className="text-[15px]" style={{ color: "#e6dfd1" }}
               onRewrite={busy ? undefined : (t) => mutate((s) => { if (rewriteInMoment(s, id, para, t)) saveRewrite(s, { original: para, rewrite: t, where: "moment", person: m.person, model: s.models.narrator_model }); })} />),
             // What the narrator still got wrong after being told once (engine/continuity).
-            ...(l.slips?.length ? [<div key={`${i}-slips`} className="text-[11.5px] warn leading-snug">Continuity slip: {l.slips.join(" ")}</div>] : [])])}
+            ...(l.slips?.length ? [<div key={`${i}-slips`} className="text-[11.5px] warn leading-snug">Continuity slip: {l.slips.join(" ")}</div>] : []),
+            // Its picture, where it happened. Tap to see it full size.
+            (() => {
+              const at = m.log.indexOf(l);
+              if (l.image || painting === at) return <SceneImage key={`${i}-img`} src={l.image} painting={painting === at} note={paintNote} />;
+              return getLocalImage() && !busy && painting === null ? <button key={`${i}-paint`} className="text-[11.5px] dim underline flex items-center gap-1" onClick={() => void paint(at)}><ImageIcon size={12} /> picture</button> : null;
+            })()])}
         {stream ? <p className="font-prose text-[15px] leading-relaxed mid whitespace-pre-line">{stream}</p> : null}
         {busy && !stream ? <div className="flex items-center gap-2 dim text-[12px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
         {busy && stopper.current ? <button className="btn btn-sm btn-danger" onClick={() => stopper.current?.abort()} title="Stop the model and throw this reply away"><Square size={12} /> stop</button> : null}
