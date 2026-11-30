@@ -84,6 +84,30 @@ const FETISH_SHOWS: Record<string, string> = {
   breathplay: "a hand on a throat is her thing, whether it's hers on her partner's or someone's on hers. The edge of running out of air is where she comes",
   voyeur: "she gets off watching other people fuck, her owner with someone else, or anyone who doesn't know she's there. She'd rather watch than join in",
   tickling: "being tickled until she can't breathe gets her off, and she begs for it to stop and for it to go on in the same breath",
+  "scat": "shit gets her off. She wants to squat over a partner and go on him, or to have it done on her, to smear it and smell it and be filthy with it, and the disgust on someone's face is half of it",
+  "watersports": "piss gets her off. She wants to piss on a partner, in his mouth and over his face, or to kneel in the shower and be pissed on and made to drink it, and the warmth and the shame of it is what does it",
+  "trampling": "she wants to stand on her partner. She walks up and down his body, grinds a heel into his stomach, stands on his hands and his face and shifts her weight while he takes it",
+  "boots": "she wants her boots worshipped. She sits with her boot held out and has her partner lick the leather clean, sole and heel, and kiss it, and thank her for letting him",
+  "bondage": "she wants to be tied. Rope, cuffs, a spreader bar, anything that means she can't move, and being used or left like that is what gets her off. The tighter the better",
+  "rigger": "she wants to tie her partner up. She trusses him wrist to ankle, gags him, and uses him, teases him or leaves him there as she likes, and his struggling in the ropes is what does it for her",
+  "spanking": "she wants to be spanked, over a knee with her ass bare, hard and for a long time, counting them out, and she comes harder sore",
+  "disciplinarian": "she wants to punish her partner. She bends him over, spanks him or canes him, makes him count each one and thank her, and stops when she's satisfied, not when he asks",
+  "exhibitionism": "she wants to be watched. The window open, the door unlocked, a crowd on the concourse, and the more strangers who see her fucked the harder she comes",
+  "freeuse": "she wants to be free use, taken whenever someone wants her, without warning or asking, in the middle of whatever she's doing, and to just carry on while it's done to her",
+  "sissy": "she wants to sissify her partner. She puts him in panties, a skirt and heels, does his makeup, gives him a girl's name, and fucks him like a girl, and his shame is what gets her off",
+  "cei": "she wants a man to eat his own cum. She makes him come on her feet, her hand or her belly and lick it up, or makes him swallow it out of her, and watching him do it is what gets her off",
+  "denial": "she wants to be denied. Brought right to the edge, over and over, and stopped, and told no, for hours or for days, until she's begging, and coming at all is the reward",
+  "praise": "praise gets her off. Being told she's a good girl, that she's beautiful, that she's doing well, while she's being fucked, does more for her than any touch, and she comes on the words",
+  "degradation": "she wants to be degraded. Called a whore, a slut, a cunt, a hole, spat on, slapped and treated like a thing, and the filthier it gets the harder she comes",
+  "ravishment": "she wants to be taken. Ambushed, held down while she fights, hands over her mouth, and fucked whatever she says, and losing the fight is what gets her off",
+  "lactation": "milk gets her off. Being milked by hand or by a pump, someone nursing at her, her breasts full and leaking, and she comes from it",
+  "mommydom": "she wants to mother her partner. He's her good boy, she nurses him, praises him, tells him what's good for him and fucks him slow, and his needing her is what gets her off",
+  "latex": "she wants latex. Sealed in it head to foot or putting her partner in it, polished, tight and squeaking, and the smell of rubber is enough to get her wet",
+  "knifeplay": "she wants a blade. The flat of a knife drawn over her skin, the point at her throat, the edge on a nipple, and the fear of it is what gets her off",
+  "wax": "she wants hot wax. Dripped slow onto her breasts and her belly and between her legs, so she flinches at every drop, and peeled off afterwards",
+  "gangbang": "she wants a crowd. A room of men using her one after another and at once, every hole, until she's dripping and can't stand, and she wants to lose count",
+  "footworship": "she wants her feet worshipped. Rubbed, kissed, her toes sucked one at a time and her soles licked, by someone on his knees, and she comes from it",
+  "chastity": "she wants to be locked. A chastity belt she can't take off, the key on her owner's neck, touched only when he decides, and the wanting is what does it",
   furniture: "she wants a person for furniture, as a footstool under her feet, a seat, or a table for her drink, and she wants to forget they're there",
 };
 
@@ -105,6 +129,8 @@ const PARAPHILIA_SHOWS: Record<string, string> = {
   cuckqueen: "she needs her partner to watch her with someone else, and to know he isn't enough",
   "pet for life": "she needs to be a pet, on a leash, praised and petted and past words. Being a person in bed doesn't do anything for her any more",
   "breath addict": "she needs the edge of running out of air, from a hand on a throat or a face under her thighs, and without it she can't come",
+  "filth pig": "she needs filth. Shit and piss on her or from her, the smell and the mess, and clean sex barely registers. Starved of it she's restless and crude",
+  "piss slut": "she needs piss, on her or from her, in her mouth or over her face, and sex without it leaves her cold",
   "tribute junkie": "she needs to be paid, with tribute, gifts and money handed over because she said so. It's what she thinks about, and it's what she comes from",
 };
 
@@ -150,7 +176,7 @@ function targets(s: SaveState, p: Person): string {
 
 /** Kinks that live in the rest of the day too, not only in bed: being paid, being served, using
  *  someone as furniture. Their line says so, or a model keeps them for the bedroom. */
-const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckoldress", "petplay", "sph"]);
+const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckoldress", "petplay", "sph", "boots", "disciplinarian", "sissy", "mommydom", "footworship"]);
 
 /** What she wants and hates in bed, known or not, and who she is when sex happens. */
 export function desireLines(p: Person, s?: SaveState): string[] {

@@ -163,6 +163,8 @@ export async function runTurn(
   if (filler) { s.corrections.filler = filler; s.integrity.fires.push({ week: s.arcology.week, kind: "filler", detail: filler }); }
   const maxim = findMaxim(prose);
   if (maxim) { s.corrections.maxim = maxim; s.integrity.fires.push({ week: s.arcology.week, kind: "maxim", detail: maxim }); }
+  const contrast = findContrast(prose);
+  if (contrast) { s.corrections.contrast = contrast; s.integrity.fires.push({ week: s.arcology.week, kind: "contrast", detail: contrast }); }
   const echo = findEcho(prose, action);
   if (echo) { s.corrections.echo = echo; s.integrity.fires.push({ week: s.arcology.week, kind: "echo", detail: echo }); }
   const reprint = findReprint(prose, s);
@@ -611,6 +613,22 @@ export function findMaxim(prose: string): string | undefined {
   for (const para of prose.split(/\n+/)) {
     const last = para.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
     if (!last.includes('"') && /^(almost|not quite|not yet|not like this|not really|just barely|nothing more|and then nothing)[.!]?$/i.test(last)) return last;
+  }
+  return undefined;
+}
+
+/** The narrator telling the player what it isn't before what it is ("Not the way a slave says it to
+ *  her owner. She says it like it's been sitting in her chest for weeks."), or vouching for a
+ *  feeling instead of showing it ("She means it. Everything about her says so."). The first move a
+ *  model makes when it wants a line to sound like it matters. */
+const NOT_OPENER = /^(not|it's not|it isn't|it wasn't|this isn't|this wasn't|that isn't|that wasn't)\b[^"]{0,140}[.!?]$/i;
+const NOT_BUT = /\b(it's|it is|it was|this is|this was|that's|that was) not\b[^."]{1,80}[,;:]\s*(it's|it is|it was|but|this is|that's)\b/i;
+const VOUCH = /^(and )?(she|he|they) (means|meant|mean) (it|every word( of it)?)[.!]$|^everything about (her|him|them) says so[.!]$|^(she|he) (can't|couldn't) hold it (in )?any ?(more|longer)[.!]$|^there's no mistaking it[.!]$/i;
+export function findContrast(prose: string): string | undefined {
+  for (const sentence of prose.split(/(?<=[.!?])\s+/)) {
+    const t = sentence.trim();
+    if (!t || t.includes('"')) continue;
+    if (NOT_OPENER.test(t) || NOT_BUT.test(t) || VOUCH.test(t)) return t.slice(0, 180);
   }
   return undefined;
 }

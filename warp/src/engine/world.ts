@@ -15,7 +15,7 @@ import { REGIONS, REGION_BY_ID } from "../data/districts";
 import { industryPollutionFactor } from "./works";
 import { resistance } from "./genome";
 import type { Ledger } from "./economy";
-import { allArcs, startArc, arcDef, promote, castSettled } from "./story";
+import { allArcs, startArc, arcDef, promote, castSettled, presetsOn } from "./story";
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
@@ -251,7 +251,7 @@ export function tickWorld(s: SaveState, led: Ledger): ReportLine[] {
 
 function startCrises(s: SaveState, w: WorldState): void {
   const st = s.story;
-  if (!st || st.ended) return;
+  if (!st || st.ended || !presetsOn(st)) return;
   const week = s.arcology.week;
   if (week - w.last_crisis < 3) return;
   for (const def of allArcs().filter((a) => a.kind === "world")) {

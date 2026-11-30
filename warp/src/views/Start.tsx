@@ -22,7 +22,7 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
   const [custom, setCustom] = useState("");
   const [origin, setOrigin] = useState<string>(() => ORIGINS[Math.floor(Math.random() * ORIGINS.length)].id);
   const [supplication, setSupplication] = useState(false);
-  const [plot, setPlot] = useState(true);
+  const [plot, setPlot] = useState(false);
   const [noSlaves, setNoSlaves] = useState(false);
   const [emptyCity, setEmptyCity] = useState(false);
   const [kit, setKit] = useState<Kit | null>(null);
@@ -40,7 +40,7 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
     setBusy(true);
     const s = newGame({
       arcology_name: name || undefined, player_name: player || undefined, difficulty, origin,
-      address: address === "custom" ? custom.trim() || (pronouns === "she/her" ? "Mistress" : "Master") : address, supplication, plot, twists, kit: kit ?? undefined, pronouns,
+      address: address === "custom" ? custom.trim() || (pronouns === "she/her" ? "Mistress" : "Master") : address, supplication, plot, presets: plot, twists, kit: kit ?? undefined, pronouns,
       no_slaves: noSlaves, empty_city: emptyCity,
     });
     await putSave(s);
@@ -124,7 +124,7 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
           </label>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={plot} onChange={(e) => setPlot(e.target.checked)} />
-            <span className="text-[12.5px] mid">Run the <span className="hi">main plot</span>: the original game's chain, from the strip club closing in week 6 to the coup in week 71.</span>
+            <span className="text-[12.5px] mid">Run the <span className="hi">written storylines</span>: your origin's chain, the deck of hand-written arcs and the original game's main plot. Off, the story is what your city, your women and your neighbours make of each other, and nothing is scripted.</span>
           </label>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={supplication} onChange={(e) => setSupplication(e.target.checked)} />

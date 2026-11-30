@@ -109,6 +109,10 @@ export interface StoryState {
   supplication: boolean;
   /** Whether the main plot (the original game's week-by-week chain) runs this game. */
   plot?: boolean;
+  /** Whether the hand-written arcs run at all: the origin's chain, the deck, the world crises and the
+   *  main plot. Off unless chosen at the start. The story is the fronts' (engine/fronts): what your
+   *  city, your women and your neighbours make of each other. */
+  presets?: boolean;
   ended?: { week: number; title: string; text: string };
 }
 
@@ -331,18 +335,34 @@ export function storyOf(s: SaveState): StoryState | undefined {
 }
 
 /** A fresh story for a new game. The origin arc starts at once; the deck is shuffled by seed. */
-export function newStory(s: SaveState, origin: string, seed: string, supplication = false, plot = true): StoryState {
+export function newStory(s: SaveState, origin: string, seed: string, supplication = false, plot = true, presets = false): StoryState {
   const r = rng(`deck:${seed}`);
   const deck = r.shuffle(allArcs().filter((a) => a.kind === "deck").map((a) => a.id));
   const st: StoryState = {
     seed, origin, cast: {}, flags: {}, arcs: {}, deck, log: [],
-    next_draw: 3 + r.int(0, 3), supplication, plot,
+    next_draw: 3 + r.int(0, 3), supplication, plot, presets,
   };
   s.story = st;
-  const o = allArcs().find((a) => a.kind === "origin" && a.origin === origin);
+  const o = presets ? allArcs().find((a) => a.kind === "origin" && a.origin === origin) : undefined;
   if (o) startArc(s, st, o);
   promote(s);
   return st;
+}
+
+/** Whether the hand-written arcs run in this game. */
+export const presetsOn = (st?: StoryState): boolean => st?.presets === true;
+
+/** A game that doesn't run the written arcs closes any it was in the middle of, so nothing from them
+ *  is left waiting. Arcs a choice of yours started (a marriage) are left alone. */
+export function closePresets(s: SaveState): void {
+  const st = s.story;
+  if (!st || presetsOn(st)) return;
+  for (const a of Object.values(st.arcs)) {
+    if (a.done || a.id === "w_marriage") continue;
+    a.done = true; a.beat = undefined; a.ending ??= "";
+  }
+  if (st.pending && st.pending.arc !== "w_marriage") st.pending = undefined;
+  st.deck = [];
 }
 
 /** Whether a story can't happen any more because someone it needs was dealt with. */
@@ -416,13 +436,13 @@ export function tickStory(s: SaveState): { text: string; tone: "good" | "bad" | 
   if (!st || st.ended) return lines;
   const week = s.arcology.week;
   // The main plot: each chapter opens on its week, one a week at most, whatever else is running.
-  if (st.plot) {
+  if (st.plot && presetsOn(st)) {
     const chapter = allArcs().filter((a) => a.kind === "plot" && (a.at ?? 0) <= week && !st.arcs[a.id] && !castSettled(st, a) && (!a.when || a.when(s, st)))
       .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0];
     if (chapter) startArc(s, st, chapter);
   }
   const running = Object.values(st.arcs).filter((a) => !a.done && arcDef(a.id)?.kind === "deck").length;
-  if (week >= st.next_draw && running < 3) {
+  if (presetsOn(st) && week >= st.next_draw && running < 3) {
     const def = st.deck.map((id) => arcDef(id)).find((d) => d && !castSettled(st, d) && (!d.when || d.when(s, st)));
     const r = rng(`draw:${st.seed}:${week}`);
     if (def) {

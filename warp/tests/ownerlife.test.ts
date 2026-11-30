@@ -29,7 +29,7 @@ import "../src/data/story/index.ts";
 const HOLE = /undefined|NaN|\[object|\{[a-z]+\}/;
 
 function withHer(seed: string, n = 1): { s: SaveState; her: Person } {
-  const s = newGame({ seed, starting_slaves: 0 });
+  const s = newGame({ presets: true,  seed, starting_slaves: 0 });
   for (const p of Object.values(s.people)) p.status = "free";
   let her!: Person;
   for (let i = 0; i < n; i++) {
@@ -92,7 +92,7 @@ function drain(s: SaveState, seed: string, holes: string[], seen: Set<string>): 
   check("charm gets her telling you how she got here sooner", trust <= 5 && warm.said !== cold.said, { trust, cold, warm });
 }
 {
-  const s = newGame({ seed: "skill-custom" });
+  const s = newGame({ presets: true,  seed: "skill-custom" });
   settleSkills(s);
   const sk = addCustomSkill(s, "Hypnosis", "I can put people under with my voice and they do what I say.");
   check("a custom skill can be added", !!sk && s.player.skills[sk!.id] === 20);

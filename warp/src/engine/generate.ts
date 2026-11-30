@@ -36,6 +36,7 @@ const FETISH_POOL = [
   { id: "goddess", w: 0.7 }, { id: "pegging", w: 0.6 }, { id: "keyholder", w: 0.6 }, { id: "spit", w: 0.4 },
   { id: "ballbusting", w: 0.35 }, { id: "findom", w: 0.4 }, { id: "sph", w: 0.5 }, { id: "cuckoldress", w: 0.5 },
   { id: "petplay", w: 0.6 }, { id: "breathplay", w: 0.5 }, { id: "voyeur", w: 0.6 }, { id: "tickling", w: 0.5 }, { id: "furniture", w: 0.4 },
+  { id: "scat", w: 0.25 }, { id: "watersports", w: 0.6 }, { id: "trampling", w: 0.35 }, { id: "boots", w: 0.4 }, { id: "bondage", w: 1.0 }, { id: "rigger", w: 0.35 }, { id: "spanking", w: 1.0 }, { id: "disciplinarian", w: 0.4 }, { id: "exhibitionism", w: 1.2 }, { id: "freeuse", w: 0.9 }, { id: "sissy", w: 0.45 }, { id: "cei", w: 0.4 }, { id: "denial", w: 0.8 }, { id: "praise", w: 1.3 }, { id: "degradation", w: 1.3 }, { id: "ravishment", w: 0.7 }, { id: "lactation", w: 0.8 }, { id: "mommydom", w: 0.5 }, { id: "latex", w: 0.4 }, { id: "knifeplay", w: 0.25 }, { id: "wax", w: 0.4 }, { id: "gangbang", w: 0.7 }, { id: "footworship", w: 0.9 }, { id: "chastity", w: 0.4 },
 ];
 
 /**

@@ -7,6 +7,7 @@
  * snapshot and is told to hang what it writes on something in it: who arrived, who was sold or
  * died, the law that passed, the rumour going round, the war, the weather, the city she governs.
  */
+import { frontsBrief } from "./fronts";
 import type { SaveState, WeekReport } from "./types";
 import { lawsOf } from "./court";
 import { LAW_BY_ID } from "../data/laws";
@@ -40,6 +41,9 @@ export function weekSnapshot(s: SaveState, report?: WeekReport | null): string {
 
   const wars = activeWars(s);
   if (wars.length) out.push(`AT WAR WITH: ${wars.map((w) => `${w.name} (${w.weeks} weeks, ${w.front > 20 ? "winning" : w.front < -20 ? "losing" : "stalemate"})`).join(", ")}.`);
+
+  const threats = frontsBrief(s);
+  if (threats) out.push(threats);
 
   const govs = activeGovernors(s);
   if (govs.length) out.push(`CITIES YOUR WOMEN RUN: ${govs.map((g) => `${g.name}, run by ${s.people[g.person]?.name}${g.problems?.length ? ` (trouble with ${g.problems.map((x) => x.text).join(", ")})` : ""}`).join(" | ")}`);

@@ -15,6 +15,9 @@ export const PLAIN_RULES = `WORDS AND HABITS THAT GIVE AWAY A MACHINE WRITER. Ne
 - Three adjectives in a row, or three short clauses in a row, used for effect.
 - Ending on a line that sums things up, hints at what's coming, or reflects on what it all means.
 - Explaining an emotion you've already shown. Say it once.
+- Saying what something isn't before what it is: "Not the way a slave says it to her owner. She says it like it's been sitting in her chest for weeks." "It's not fear, it's something older." Say what it is, or just show it.
+- Vouching for a feeling: "She means it." "Everything about her says so." "She couldn't hold it any more." "There's no mistaking it." If she means it, it shows in what she does.
+- Turning a character's want into a tidy question in her head ("She wants to know if she's first"). Let her ask it, badly, out loud, or not at all.
 Write the way a person tells a story to a friend. Say what happened, who said what and how they said it, what it cost, and what it was like to be there.
 
 NOBODY TALKS LIKE A SCREENWRITER. Once the flowery prose is gone, this is the habit that gives a model away fastest. Never write any of these:

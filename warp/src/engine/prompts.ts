@@ -481,11 +481,12 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   if (others.length) out.push(`\nALSO IN THE ROOM (ignore them unless the player's action directly involves them): ${others.map((p) => `${p.name} [${p.id}]`).join(", ")}`);
 
   const corr = s.corrections;
-  if (corr.filler || corr.maxim || corr.echo || corr.reprint || corr.stock) {
+  if (corr.filler || corr.maxim || corr.echo || corr.reprint || corr.stock || corr.contrast) {
     out.push(`\n## MISTAKES FROM LAST TURN (DO NOT REPEAT THESE)`);
     if (corr.stock) out.push(`· You used a cliché stock line: "${corr.stock}". Nobody here talks like that.`);
     if (corr.filler) out.push(`· You used a generic stock gesture: "${corr.filler}". Give her an action or reaction that actually fits her specific personality instead.`);
     if (corr.maxim) out.push(`· You wrote a dramatic maxim instead of natural human dialogue: "${corr.maxim}"`);
+    if (corr.contrast) out.push(`· You told the player what something wasn't, or vouched for a feeling instead of showing it: "${corr.contrast}". Say what she does and says, and stop.`);
     if (corr.echo) out.push(`· You had the character parrot the owner's exact line back to them: "${corr.echo}"`);
     if (corr.reprint) out.push(`· You repeated text from your previous turn: "${corr.reprint}"`);
   }

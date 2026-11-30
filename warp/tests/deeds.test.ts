@@ -12,7 +12,7 @@ import { reversalOf } from "../src/engine/reversal.ts";
 import { digest, personCard } from "../src/engine/prompts.ts";
 
 {
-  const s = newGame({ seed: "deeds-a", starting_slaves: 4, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-a", starting_slaves: 4, plot: false } as never);
   const house = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
   const her = house[0];
   const id = openMoment(s, { person: her.id, title: "After the rescue", source: "test", you: "You thank her.", happened: `${her.name} nods.` });
@@ -45,7 +45,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
 
 {
   // A sentence said badly reads like surrender. Saying so takes it back, and nothing changed.
-  const s = newGame({ seed: "deeds-misread", starting_slaves: 3, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-misread", starting_slaves: 3, plot: false } as never);
   const her = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18)!;
   const id = openMoment(s, { person: her.id, title: "Talking", source: "test", happened: "She listens." });
   await playMoment(s, id, "Collar me in silk, I said, and she laughed.");
@@ -60,7 +60,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
 }
 
 {
-  const s = newGame({ seed: "deeds-b", starting_slaves: 4, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-b", starting_slaves: 4, plot: false } as never);
   const house = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
   const her = house[0], other = house[1];
   const before = s.memory[other.id].episodic.length;
@@ -72,7 +72,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
 }
 
 {
-  const s = newGame({ seed: "deeds-c", starting_slaves: 2, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-c", starting_slaves: 2, plot: false } as never);
   const her = Object.values(s.people).find((p) => p.status === "owned")!;
   const id = openMoment(s, { person: her.id, title: "Nothing", source: "test", happened: "She waits." });
   const d = await concludeMoment(s, momentsOf(s).find((x) => x.id === id)!);
@@ -81,7 +81,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
 
 import { makeAssistant, askAssistant, briefWeek, facts } from "../src/engine/assistant.ts";
 {
-  const s = newGame({ seed: "pa", starting_slaves: 4, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "pa", starting_slaves: 4, plot: false } as never);
   makeAssistant(s, { name: "Vesna", look: "succubus", manner: "sardonic" });
   endWeek(s);
   const brief = await briefWeek(s);
@@ -97,7 +97,7 @@ import { makeAssistant, askAssistant, briefWeek, facts } from "../src/engine/ass
 {
   // Week 73 of a real save: the owner told her she did NOT own him, and the phrase "you own me"
   // inside that denial handed her his collar.
-  const s = newGame({ seed: "deeds-denial", starting_slaves: 3, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-denial", starting_slaves: 3, plot: false } as never);
   const [her] = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
   const id = openMoment(s, { person: her.id, title: "Kneel and kiss her wet sole", source: "test", you: "Kneel and kiss her wet sole", happened: `${her.name} looks down at you.` });
   await playMoment(s, id, `"I. Sit. At. Your. Feet. At. My. Leisure. It doesn't make you own me or me submitting to you. You... get that right?" I stand up annoyed.`);
@@ -112,7 +112,7 @@ import { makeAssistant, askAssistant, briefWeek, facts } from "../src/engine/ass
 {
   // Selling someone in the middle of a scene with somebody else sells her, and a threat lands on
   // the woman it was made to, not on whoever the scene is about.
-  const s = newGame({ seed: "deeds-sale", starting_slaves: 4, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-sale", starting_slaves: 4, plot: false } as never);
   const [her, ashley, chloe] = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
   const cash = s.arcology.cash, fear = chloe.bond.fear, herFear = her.bond.fear;
   const deed = { id: "d-test", week: s.arcology.week, person: her.id, summary: "You had the guards take Ashley to the dock to be sold.", tags: [], public: false, witnesses: [], effects: [] };
@@ -126,7 +126,7 @@ import { makeAssistant, askAssistant, briefWeek, facts } from "../src/engine/ass
 {
   // Week 76 of the same save: kneeling to her feet and letting her fuck him is the owner's taste.
   // It used to read as "you submitted to her" and give her +12 say over him every scene.
-  const s = newGame({ seed: "deeds-bottom", starting_slaves: 3, plot: false } as never);
+  const s = newGame({ presets: true,  seed: "deeds-bottom", starting_slaves: 3, plot: false } as never);
   const [her] = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
   const before = romanceOf(her).dominion;
   const id = openMoment(s, { person: her.id, title: "Kneel and worship her feet first, then decide.", source: "test", you: "Kneel and worship her feet first, then decide.", happened: `${her.name} goes still.` });

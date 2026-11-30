@@ -12,6 +12,7 @@ import { SlaveHead } from "./SlaveArt";
 import Ambitions from "./Ambitions";
 import Sagas from "./Sagas";
 import { deedsOf, DEED_TAGS } from "../engine/deeds";
+import { frontsView } from "../engine/fronts";
 
 export default function Journal() {
   const { save, mutate } = useGame();
@@ -30,6 +31,25 @@ export default function Journal() {
         {origin ? <p className="font-prose text-[15px] mid mt-1.5">{origin.pitch}</p> : null}
         <p className="text-[12px] dim mt-2">{save.player.name !== "you" ? `${save.player.name}. ` : ""}The household calls you {save.player.address || "Master"}.</p>
       </Card>
+
+      <Fold id="journal-fronts" title="Who's coming for you" count={frontsView(save).filter((f) => !f.ended).length}>
+        {frontsView(save).length ? (
+          <div className="space-y-1.5">
+            {frontsView(save).map((f, i) => (
+              <div key={`${f.name}-${i}`} className={cx("card-2 px-3 py-2", f.ended && "opacity-60")}>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[14px]">{f.name}</span>
+                  <span className="text-[11px] dim">{f.kind === "power" ? "a hostile power" : f.kind === "insurgency" ? "an insurgency" : f.kind === "syndicate" ? "organised crime" : "one of your slaves"}</span>
+                  <span className={cx("ml-auto text-[11px]", f.ended ? "dim" : f.clock >= 4.5 ? "bad" : "acc")}>{f.ended ? `over: ${f.ended}` : f.stage}</span>
+                </div>
+                {!f.ended ? <Meter value={Math.min(100, (f.clock / 6) * 100)} /> : null}
+                {f.why ? <div className="text-[12px] mid mt-1">Why: {f.why}.</div> : null}
+                {f.log.length > 1 ? <div className="text-[11px] dim mt-1">{f.log.slice(-4).map((l) => `week ${l.week}: ${l.text}`).join(" · ")}</div> : null}
+              </div>
+            ))}
+          </div>
+        ) : <Empty>Nobody yet. Threats grow out of what you make of the place: who you anger, who you starve, who you leave poor, and who in your house you push too far.</Empty>}
+      </Fold>
 
       <Fold id="journal-ambitions" title="What you're after">
         <Ambitions />

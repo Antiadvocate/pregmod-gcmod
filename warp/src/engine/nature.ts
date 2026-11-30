@@ -59,6 +59,30 @@ const NATURE: Record<string, Nature> = {
   voyeur: { is: "She watches. Doorways, windows, other people's business. She knows what everyone's doing and with whom.", aim: "watching you when you don't know she's there" },
   tickling: { is: "She's giggly and squirmy, and she can't keep her hands off people's ribs or feet.", aim: "tickling you, or squirming close so you'll tickle her" },
   furniture: { is: "She treats people like fixtures. She puts her feet up on whoever's nearest, hands them her glass, and forgets they're there.", aim: "putting her feet up on you, using you as a footstool or a table, and forgetting you're there" },
+  "scat": { is: "She has no squeamishness at all about bodies and what comes out of them. She jokes about the toilet, leaves the door open and watches faces when she does it.", aim: "squatting over you, or telling you in detail what she'd like to do to you on the bathroom floor" },
+  "watersports": { is: "She's shameless about pissing. She leaves the door open, goes outdoors without a thought and makes crude jokes about it.", aim: "standing over you in the shower and pissing on you, or telling you to open your mouth" },
+  "trampling": { is: "She's careless where she puts her feet. She steps on people's toes and doesn't move them, rests a heel on whoever's on the floor, and stands on things to be taller.", aim: "standing on you, grinding her heel into your chest or your hand and watching your face" },
+  "boots": { is: "She's particular about her shoes. She wears boots and heels everywhere, keeps them polished, and notices whose eyes go to them.", aim: "putting a boot in front of your face and waiting for you to kiss it" },
+  "bondage": { is: "She likes being held in place, by a firm hand, a tight belt or a crowded lift. Tight clothes calm her.", aim: "holding out her wrists to you and asking you to tie them" },
+  "rigger": { is: "She's good with knots and likes to be the one who decides where people go and how long they stay. She keeps hold of people by the wrist.", aim: "tying your wrists to the bed and leaving you there while she decides what to do with you" },
+  "spanking": { is: "She's always half-provoking a slap. She's cheeky to people with authority and wriggles when told off.", aim: "being cheeky with you until you put her over your knee" },
+  "disciplinarian": { is: "She's strict. She keeps rules, notices when they're broken, and enjoys handing out what's owed.", aim: "telling you you've earned a punishment and bending you over her knee or the desk" },
+  "exhibitionism": { is: "She dresses to be looked at and undresses with the curtains open. She likes windows and crowds.", aim: "pulling you to the window or out onto the balcony and getting undressed there" },
+  "freeuse": { is: "She's casual about her body. She doesn't mind being touched or groped while she's busy and barely looks up.", aim: "bending over the counter without being asked and carrying on with what she was doing" },
+  "sissy": { is: "She can't resist dressing other people up. She does makeup on anyone who sits still and buys clothes for people who didn't ask.", aim: "holding up a pair of panties and a lipstick and telling you to put them on" },
+  "cei": { is: "She's crude about cum and likes making people clean up their own mess.", aim: "making you lick your own cum off her fingers" },
+  "denial": { is: "She's patient and a little self-punishing. She saves the best for last and puts off what she wants.", aim: "asking you to keep her on the edge and not let her come" },
+  "praise": { is: "She lights up when she's praised and works hard for it. Criticism crushes her." },
+  "degradation": { is: "She talks about herself as if she's worth nothing and laughs when she does it.", aim: "asking you to call her names" },
+  "ravishment": { is: "She's a fighter who likes to lose. She play-wrestles, picks fights she can't win and goes limp and pleased when she's pinned.", aim: "picking a fight with you so you'll pin her and take her" },
+  "lactation": { is: "She's motherly and physical, always feeding people and fussing over them.", aim: "pulling your head to her breast" },
+  "mommydom": { is: "She mothers everyone. She feeds people, fixes collars, calls grown men 'sweetheart' and tells them what's good for them.", aim: "calling you her good boy, pulling your head to her breast and telling you what you're going to do" },
+  "latex": { is: "She likes tight, shiny clothes and the feel of a second skin.", aim: "pulling on a pair of latex gloves and snapping the wrist" },
+  "knifeplay": { is: "She's drawn to sharp things. She handles kitchen knives too long and tests edges on her thumb.", aim: "drawing the flat of a blade down your chest" },
+  "wax": { is: "She likes heat. Hot baths, candles, sitting too near the fire." },
+  "gangbang": { is: "She's at ease in crowds of men and likes being the only woman in the room.", aim: "telling you she wants your guards, all of them at once" },
+  "footworship": { is: "She's proud of her feet. She goes barefoot, keeps her nails painted and puts her feet in people's laps.", aim: "putting her bare feet in your lap and wiggling her toes at you" },
+  "chastity": { is: "She's self-denying. She gives up things she wants and is oddly proud of it.", aim: "asking you to lock her and keep the key" },
   // paraphilias: the need, all day
   abusive: { is: "She's domineering and rough with everyone. She shoves, grabs, orders, and has to be in control of whoever's near her.", aim: "shoving you down and using you rough for her own pleasure" },
   malicious: { is: "She's cruel. She hurts people and enjoys it, looks for the soft spot in everyone, and pushes on it.", aim: "hurting you for real and watching it" },
@@ -76,6 +100,8 @@ const NATURE: Record<string, Nature> = {
   humiliatrix: { is: "She has to cut people down. She laughs at them, belittles them and makes them small.", aim: "laughing at you, spitting on you and telling you what you are" },
   cuckqueen: { is: "She has to make her partner jealous. She flirts in front of him and tells him about it.", aim: "making you watch her with someone else, and telling you you aren't enough" },
   "pet for life": { is: "She's more pet than person. She curls up at feet, nuzzles for attention and has trouble being a woman with opinions.", aim: "curling up at your feet and begging to be petted" },
+  "filth pig": { is: "She has no disgust left. She's filthy on purpose, doesn't wash, and wants people to know what she does.", aim: "squatting over you and telling you to stay still" },
+  "piss slut": { is: "She's crude about pissing and does it where she likes, in front of whoever is there.", aim: "pissing on you, or kneeling in the shower with her mouth open" },
   "breath addict": { is: "She chases the edge of air. Hands near throats, pressure, holding her breath.", aim: "putting your hand on her throat, or hers on yours" },
   "tribute junkie": { is: "She needs to be paid. Gifts, money and tribute handed over because she said so are what she lives for, and she asks for them all the time.", aim: "demanding money or a gift from you and expecting it handed over" },
   // sexual quirks, as a manner
@@ -113,7 +139,8 @@ export type Reach = "held" | "kept" | "slips" | "takes";
 
 /** The kinks and needs that put her on top of someone. */
 export const DOMINANT = new Set(["dom", "sadist", "abusive", "malicious", "facesitting", "pegging", "keyholder", "ballbusting", "sph", "cuckoldress", "goddess", "furniture", "spit", "findom",
-  "throne", "humiliatrix", "keyholder for life", "cuckqueen", "goddess complex", "tribute junkie"]);
+  "throne", "humiliatrix", "keyholder for life", "cuckqueen", "goddess complex", "tribute junkie",
+  "trampling", "boots", "rigger", "disciplinarian", "sissy", "cei", "mommydom", "footworship"]);
 
 /** How strong her dominant streak is: the strongest dominant fetish, or a paraphilia, which is a need. */
 export const dominantStrength = (p: Person): number => Math.max(DOMINANT.has(p.persona.paraphilia ?? "") ? 100 : 0, ...p.persona.fetishes.filter((f) => DOMINANT.has(f.name)).map((f) => f.strength));

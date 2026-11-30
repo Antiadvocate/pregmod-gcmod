@@ -969,6 +969,8 @@ export interface SaveState {
   campaigns?: import("./civic").Campaign[];
   /** Who lives in the city, by class, what they're taxed, and the border. See engine/citizens. */
   citizens?: import("./citizens").Citizens;
+  /** The threats your own state has grown, and the watch. See engine/fronts. */
+  fronts?: import("./fronts").FrontsState;
   /** How the player writes, and the narration they rewrote. See engine/yourvoice. */
   yourvoice?: import("./yourvoice").YourVoice;
   last_speech?: number;
@@ -1037,7 +1039,7 @@ export interface SaveState {
   telemetry: { turn: number; ms: number; tokens_in: number; tokens_out: number; cost: number; ts: number }[];
   /** The last thing the tic detector, the maxim detector and friends caught, quoted back at the
    *  narrator next turn. Weft's single most effective correction channel. */
-  corrections: { leak?: string; filler?: string; maxim?: string; echo?: string; reprint?: string; stock?: string };
+  corrections: { leak?: string; filler?: string; maxim?: string; echo?: string; reprint?: string; stock?: string; contrast?: string };
 }
 
 export interface Player {

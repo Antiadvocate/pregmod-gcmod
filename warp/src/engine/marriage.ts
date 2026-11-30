@@ -27,7 +27,7 @@ import { startRumor, moveEdge } from "./social";
 import { NORM_IDS, pushNorm, type Norm } from "./culture";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
 import { sagasOf } from "./saga";
-import { arcDef, startArc } from "./story";
+import { arcDef, startArc, presetsOn } from "./story";
 
 export type WifeStatus = "slave wife" | "wife" | "free wife";
 export type WhoLeads = "you" | "equal" | "her";
@@ -220,7 +220,7 @@ export function marry(s: SaveState, id: string, terms: string, w: Written): { ok
   // What comes after: the written beats, and a saga grown from the marriage if a model can write it.
   const st = s.story;
   const def = arcDef("w_marriage");
-  if (st && def && !st.arcs["w_marriage"]?.beat) { delete st.arcs["w_marriage"]; startArc(s, st, def); }
+  if (st && def && presetsOn(st) && !st.arcs["w_marriage"]?.beat) { delete st.arcs["w_marriage"]; startArc(s, st, def); }
   if (modelsAvailable()) {
     const sg = sagasOf(s);
     sg.list.push({
