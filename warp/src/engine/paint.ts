@@ -57,7 +57,8 @@ const DIRECTOR = `You turn a passage of an adult game's prose into ONE picture f
 - Where every body is: who is sitting, kneeling, lying or standing, on what, and where each one is relative to the other ("she sits back on the couch with her thighs open; he kneels on the floor between her knees, his face at her crotch"). An image model can't work this out for itself, and leaving it out gets two people standing side by side.
 - Body parts by whose they are and where they are: "her erect penis, rising from her crotch, in his mouth", never "a cock" on its own. Use the anatomy given for each person exactly; a woman listed with a penis has one, and nobody has parts they aren't listed with.
 - A camera line: the shot and angle that shows the action ("low angle from the floor", "close-up on her foot in his hands", "over his shoulder").
-Output JSON only: {"people":["names exactly as given, and/or \\"the owner\\""],"action":"...","shot":"..."}`;
+- What each person in the frame has on AT THAT MOMENT. Start from the outfit they're listed in and change only what the passage changed: pulled down, pushed aside, unbuttoned, taken off, put on. "boyshorts pulled down to her knees, otherwise naked", "his combat trousers open, cock out, jacket still on". If the passage didn't touch it, repeat the listed outfit.
+Output JSON only: {"people":["names exactly as given, and/or \\"the owner\\""],"action":"...","shot":"...","wearing":{"each name, and \\"the owner\\"":"what they have on right now"}}`;
 
 /** With a model: it reads the prose and sets the frame. Falls back to the guess on any failure. */
 export async function directFrame(s: SaveState, o: { prose: string; people: string[]; act?: string; reply?: string; focus?: string; signal?: AbortSignal }): Promise<Frame> {
@@ -66,10 +67,10 @@ export async function directFrame(s: SaveState, o: { prose: string; people: stri
   const names = o.people.map((id) => s.people[id]).filter(Boolean).map((p) => (p as Person).name);
   const res = await call({
     system: DIRECTOR,
-    user: `PEOPLE WHO COULD BE IN IT: ${names.join(", ") || "none named"}, and the owner.\nTHEIR BODIES: ${[...o.people.map((id) => s.people[id]).filter((x): x is Person => !!x).map((p) => `${p.name}: ${p.pronouns === "he/him" ? "a man" : "a woman"}${anatomyClause(p.body, p.pronouns !== "he/him", "natural").replace(/^(she|he) (is|has)/, ", who $2") || ", with breasts and a pussy"}`), `the owner: ${s.player.pronouns === "she/her" ? "a woman" : "a man"}${anatomyClause(playerBody(s), s.player.pronouns === "she/her", "natural").replace(/^(she|he) (is|has)/, ", who $2")}, wearing ${s.player.clothes && s.player.clothes !== "no clothing" ? s.player.clothes : "nothing"}`].join(" | ")}${o.act ? `\nWHAT THE OWNER IS DOING: ${ACT_BY_ID[o.act]?.what ?? o.act} (here "you" is the owner)` : ""}${o.reply ? `\nWHAT THE OWNER SAID OR DID: ${o.reply}` : ""}\nWHERE: ${s.scene.location}\n\nTHE PASSAGE:\n${o.prose.slice(-2500)}`,
+    user: `PEOPLE WHO COULD BE IN IT: ${names.join(", ") || "none named"}, and the owner.\nTHEIR BODIES: ${[...o.people.map((id) => s.people[id]).filter((x): x is Person => !!x).map((p) => `${p.name}: ${p.pronouns === "he/him" ? "a man" : "a woman"}${anatomyClause(p.body, p.pronouns !== "he/him", "natural").replace(/^(she|he) (is|has)/, ", who $2") || ", with breasts and a pussy"}, wearing ${p.clothes && p.clothes !== "no clothing" ? p.clothes : "nothing"}`), `the owner: ${s.player.pronouns === "she/her" ? "a woman" : "a man"}${anatomyClause(playerBody(s), s.player.pronouns === "she/her", "natural").replace(/^(she|he) (is|has)/, ", who $2")}, wearing ${s.player.clothes && s.player.clothes !== "no clothing" ? s.player.clothes : "nothing"}`].join(" | ")}${o.act ? `\nWHAT THE OWNER IS DOING: ${ACT_BY_ID[o.act]?.what ?? o.act} (here "you" is the owner)` : ""}${o.reply ? `\nWHAT THE OWNER SAID OR DID: ${o.reply}` : ""}\nWHERE: ${s.scene.location}\n\nTHE PASSAGE:\n${o.prose.slice(-2500)}`,
     model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true, maxTokens: 400, temperature: 0.3, signal: o.signal, tag: "frame",
   });
-  const j = res.ok ? parseJson<{ people?: string[]; action?: string; shot?: string }>(res.text) : null;
+  const j = res.ok ? parseJson<{ people?: string[]; action?: string; shot?: string; wearing?: Record<string, string> }>(res.text) : null;
   if (!j?.action) return guess;
   const ids: string[] = [];
   let you = false;
@@ -82,7 +83,15 @@ export async function directFrame(s: SaveState, o: { prose: string; people: stri
   // "the owner" means nothing to a sampler either: it's the man or the woman described.
   const ownerWord = s.player.pronouns === "she/her" ? "the woman" : "the man";
   const plain = (x: string) => thirdPerson(x.replace(/\bthe owner\b/gi, ownerWord), s);
-  return { people: ids.slice(0, 2), you, action: plain(j.action).slice(0, 400), shot: j.shot ? plain(j.shot).slice(0, 120) : undefined };
+  // What the scene did to their clothes, by who it's on.
+  const wearing: Record<string, string> = {};
+  for (const [n, w] of Object.entries(j.wearing ?? {})) {
+    if (typeof w !== "string" || !w.trim()) continue;
+    if (/^(the )?owner$|^you$|^player$/i.test(n.trim()) || isOwnerName(s, n)) { wearing.you = plain(w).slice(0, 160); continue; }
+    const id = ids.find((x) => { const p = s.people[x]; return p && (p.name === n || p.name.split(" ")[0].toLowerCase() === n.split(" ")[0].toLowerCase()); });
+    if (id) wearing[id] = plain(w).slice(0, 160);
+  }
+  return { people: ids.slice(0, 2), you, action: plain(j.action).slice(0, 400), shot: j.shot ? plain(j.shot).slice(0, 120) : undefined, wearing };
 }
 
 /** Paint the frame. Null when there's no local sampler or it failed; the reason goes to onError. */
