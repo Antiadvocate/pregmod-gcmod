@@ -153,6 +153,13 @@ export async function buildReferenceSheet(refs: string[], tile = 512): Promise<s
   } catch { return usable[0]; }
 }
 
+/** The prefix the model wants in front of everything (Settings → Pictures), once. */
+export function withPrefix(ep: LocalImageEndpoint, prompt: string): string {
+  const pre = (ep.prompt_prefix ?? "").trim().replace(/[,\s]+$/, "");
+  if (!pre || prompt.startsWith(pre)) return prompt;
+  return `${pre}, ${prompt}`;
+}
+
 /* ── ComfyUI ────────────────────────────────────────────────────────────────────────────────── */
 
 export const WORKFLOW_TOKENS = [
@@ -338,7 +345,7 @@ async function comfyGenerate(ep: LocalImageEndpoint, req: DiffusionRequest): Pro
   }
 
   const filled = fillWorkflow(wf, {
-    prompt: req.prompt,
+    prompt: withPrefix(ep, req.prompt),
     denoise: req.denoise ?? ep.pose_denoise ?? 0.72,
     negative: req.negative ?? ep.negative ?? DEFAULT_NEGATIVE,
     seed, width: w, height: h,
@@ -423,7 +430,7 @@ async function a1111Generate(ep: LocalImageEndpoint, req: DiffusionRequest): Pro
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders(ep) },
     body: JSON.stringify({
-      prompt: req.prompt,
+      prompt: withPrefix(ep, req.prompt),
       negative_prompt: req.negative ?? ep.negative ?? DEFAULT_NEGATIVE,
       seed, width: w, height: h,
       steps: ep.steps || LOCAL_IMAGE_DEFAULTS.steps,

@@ -91,6 +91,9 @@ export interface LocalImageEndpoint {
   pose_workflow?: string;
   /** How far "make her real" may move from her figure: low keeps her pose exactly, high redraws more. */
   pose_denoise?: number;
+  /** Put in front of every picture prompt: Pony's "score_9, score_8_up, …", a style word, a LoRA's
+   *  trigger. */
+  prompt_prefix?: string;
 }
 
 export const LOCAL_IMAGE_DEFAULTS = {
