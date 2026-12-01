@@ -30,6 +30,7 @@
  * `fragility` is fear as a share of everything holding somebody in place. It tells the player which
  * kind of house they have.
  */
+import { cowed, fadeLeeway } from "./leeway";
 import type { Person, PersonMemory } from "./types";
 import { clamp, wear } from "./psyche";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
@@ -214,6 +215,7 @@ export function applyTreatment(p: Person, t: Treatment, week: number): string {
   if (t.kind === "kindness" || t.kind === "recognition" || t.kind === "promise_kept") b.indulged = clamp((b.indulged ?? 0) + s * 0.9, 0, 100);
   if (t.kind === "coercion" || t.kind === "cruelty") {
     b.indulged = clamp((b.indulged ?? 0) - s * 5, 0, 100);
+    cowed(p, s, w);
     const bh = p.persona.behavior;
     if (bh?.flaw) {
       bh.worn = (bh.worn ?? 0) + s * (t.kind === "coercion" ? 3 : 1.5);
@@ -239,6 +241,7 @@ export function tickBond(p: Person, held = 0): void {
   b.resentment = +(b.resentment * 0.96).toFixed(2);
   // Hope drains in the absence of anything to hope about.
   if (b.weeks_since_kindness > 2) b.hope = +(b.hope * 0.94).toFixed(2);
+  fadeLeeway(p);
 
   p.bond.read = readCached(p);
 }

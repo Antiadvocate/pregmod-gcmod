@@ -275,6 +275,7 @@ Output JSON format:
  "manner": [{"id":"p1","toward":"the other person's name","how":"one plain sentence describing how she acts toward them now"}],
  "strain": [{"id":"p1","hole":"vagina|anus|throat","what":"sore|stretched|torn","by":"owner, or the ID of the character whose cock caused it"}],
  "spent": [{"id":"p1","amount":2500,"what":"what she bought"}],
+ "pressed": [{"id":"p1","how":"let|joined|checked|punished","what":"what she tried on the owner, in a few words"}],
  "settled": false,
  ${MARKS_SCHEMA}
 }
@@ -282,6 +283,7 @@ agreements: Log any ongoing rule or standing order the owner established this tu
 strain: If the prose describes penetration that was a tight fit or too big for her (based on HOW YOU FIT HER or another character's anatomy), log the resulting wear and who caused it: "sore", "stretched" (if she took it and was stretched out), or "torn" (only if the prose explicitly mentions tearing or bleeding). Leave this blank if the fit was easy.
 manner: Log this whenever the turn establishes an ongoing dynamic between her and someone other than the owner (another slave, a guest, a citizen, etc.), for example, "subservient to him and nobody else; talks to him gently" or "cold to her in public, sweet when they're alone." Log it if the scene shows that dynamic settling into place or if the player explicitly declares it. Set "toward" to that person's name as written in the prose. Because this overwrites her previous manner entry for that person, write out her complete current attitude toward them, not just what changed. Do not use this for temporary moods.
 settled: Set this to true when this turn settled what the scene was about, such as a question answered, a decision made, a quarrel finished, sex over and done, or someone leaving, so that carrying on would only be talk that changes nothing. Otherwise leave it false.
+pressed: Log it when a woman, on her own initiative, pushed one of her own tastes onto the owner this turn, whether she said anything or not: her bare foot in his lap, makeup left out for him, her hand at his throat, settling herself on his face, kneeling at his feet unasked. Then log how the owner answered: "let" if he let it be, didn't stop it or didn't seem to notice, "joined" if he went along with it or gave her more, "checked" if he stopped her, moved away or told her no, "punished" if he punished her for it. Leave it out when the owner ordered or asked for it.
 spent: Log it when a slave pays for something out of her own money (HER MONEY on her card) during this turn, with the amount in ¤ and what she bought. Only her own spending, never the owner's.
 ${MARKS_RULES}
 Memories and facts come back in later scenes, so record what happened and what is true, concretely. Never write an analysis of the relationship. ${RECORD_RULES}

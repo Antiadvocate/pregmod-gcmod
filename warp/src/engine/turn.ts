@@ -39,6 +39,7 @@ import { generateLocalImage, DEFAULT_NEGATIVE } from "../lib/diffusion";
 import { controlPrompt, CONTROL_NEGATIVE } from "../lib/dollrender";
 import { scenePrompt, lockSignature, portraitPrompt, visualSignature, shownAnatomy } from "./portrait";
 import { captureAllowance, spendPurse } from "./allowance";
+import { pressed, type PushAnswer } from "./leeway";
 
 export interface Diff {
   summary?: string;
@@ -66,6 +67,8 @@ export interface Diff {
   strain?: { id: string; hole?: string; what?: string; by?: string }[];
   /** What a slave paid for out of her own purse (engine/allowance). */
   spent?: { id: string; amount?: number; what?: string }[];
+  /** She pushed something of her own nature onto the owner, and how he answered (engine/leeway). */
+  pressed?: { id: string; how?: string; what?: string }[];
   /** The exchange settled what the scene was about, so carrying on would change nothing. */
   settled?: boolean;
 }
@@ -470,6 +473,12 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
   for (const a of d.agreements_drop ?? []) {
     const list = a.id === "household" ? houseRules(s) : s.people[a.id] ? agreementsOf(s.people[a.id]) : null;
     if (list) { const i = list.findIndex((x) => x.rule.toLowerCase().includes(String(a.rule).toLowerCase().slice(0, 20))); if (i >= 0) list.splice(i, 1); }
+  }
+
+  // She tried something of hers on you, and what you did about it is what she learnt.
+  for (const x of (d.pressed ?? []).slice(0, 4)) {
+    const p = x?.id ? s.people[x.id] : undefined;
+    if (p && witness(x.id) && ["let", "joined", "checked", "punished"].includes(String(x.how))) pressed(p, x.how as PushAnswer, s.arcology.week);
   }
 
   // What she paid for herself, out of her own allowance.

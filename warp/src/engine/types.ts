@@ -484,6 +484,8 @@ export interface Person {
   /** How she may speak to you, if you've said. Unset: as a slave, unless her standing says
    *  otherwise. See voice.ts latitudeOf. */
   latitude?: "slave" | "latitude" | "free";
+  /** How much of her own nature you've let her push onto you, learnt one push at a time. See engine/leeway. */
+  leeway?: { ground: number; last?: "let" | "joined" | "checked" | "punished"; week?: number };
   clothes: string;
   collar: string;
   shoes: string;

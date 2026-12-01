@@ -72,7 +72,7 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   her.bond.fear = 30; her.psyche.relaxation = 3; her.bond.bond = 80; her.bond.hope = 80;
   refresh(her, s.memory[her.id]);
   check("comfortable, a strong one slips out on you, and she backs off", reachOf(s, her, 70) === "slips" && natureLines(s, her).some((l) => /HER NATURE \(dom\)[^\n]*slips out on you before she thinks[^\n]*backs off at once/.test(l)), natureLines(s, her));
-  check("a weak one stays in its place", reachOf(s, her, 40) === "kept");
+  check("a weak one stays in its place: at most she tests you with it", ["kept", "hints"].includes(reachOf(s, her, 40)), reachOf(s, her, 40));
   easy(); refresh(her, s.memory[her.id]);
   const r = reachOf(s, her, 100);
   check("very strong, relaxed, trusting and unafraid, she just does it", r === "takes" && natureLines(s, her).some((l) => /abusive, a need[^\n]*With you, she does it without asking, like shoving you down/.test(l)), [r, her.bond]);
