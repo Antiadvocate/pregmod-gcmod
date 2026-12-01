@@ -184,6 +184,9 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
               <textarea rows={3} className="font-mono text-[11px]" value={img.pose_workflow ?? ""} placeholder="blank: built from the workflow above" onChange={(e) => saveImg({ pose_workflow: e.target.value })} />
             </Field>
           ) : null}
+          <Field label="Prompt prefix" hint={'Goes in front of every picture prompt. Pony models want "score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, photo". Z-Image and Flux want nothing here.'}>
+            <input value={img.prompt_prefix ?? ""} placeholder="blank: nothing" onChange={(e) => saveImg({ prompt_prefix: e.target.value })} />
+          </Field>
           <Field label={`How close to her figure: ${(img.pose_denoise ?? 0.72).toFixed(2)}`} hint="Make her real starts from her figure. Lower keeps her pose and shape exactly but can stay cartoonish; higher looks more like a photo but drifts from her pose. Turbo models usually want 0.6 to 0.8.">
             <input type="range" min={0.3} max={0.95} step={0.01} value={img.pose_denoise ?? 0.72} onChange={(e) => saveImg({ pose_denoise: Number(e.target.value) })} />
           </Field>
