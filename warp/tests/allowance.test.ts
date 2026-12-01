@@ -154,14 +154,14 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   her.age = 19;
   her.persona.exchanges = [{ you: "Come here.", her: "Yes, Master. (she stops an arm's length away)" }];
   her.persona.paraphilia = undefined; her.persona.fetishes = [];
-  check("a meek woman keeps her meek samples", /SAMPLE EXCHANGE/.test(card()));
+  check("no woman's card quotes her samples back", !/SAMPLE EXCHANGE|VOICE SAMPLES/.test(card()));
   her.persona.paraphilia = "abusive";
   her.persona.quirk = { id: "romantic", known: true } as never;
   her.bond.fear = 5; her.psyche.relaxation = 6; her.rules_exempt = true;
   refresh(her, s.memory[her.id]);
   her.bond.read = { devotion: 80, trust: 95, label: "devoted" } as never;
   const c = card();
-  check("an abusive woman on top loses the forge's meek samples", !/SAMPLE EXCHANGE/.test(c), c.match(/HER NATURE \(abusive[^\n]*/)?.[0]);
+  check("an abusive woman on top has no meek samples on her card", !/SAMPLE EXCHANGE|stops an arm's length/.test(c), c.match(/HER NATURE \(abusive[^\n]*/)?.[0]);
   check("her romance comes out as possession, not tears", /HER NATURE \(romantic\)[^\n]*possession[^\n]*doesn't make her soft, tearful or kneeling/.test(c));
   check("asked to force him, she takes it without a talk about how he asked", /IF HE ASKS FOR IT\.[^\n]*rape him[^\n]*She doesn't make him ask properly/.test(c));
   check("and no one in any scene negotiates consent", /NOBODY TALKS ABOUT CONSENT/.test(PLAIN_RULES) && /ask me properly/.test(PLAIN_RULES));

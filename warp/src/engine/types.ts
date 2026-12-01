@@ -196,6 +196,18 @@ export interface Persona {
   /** Two or three short ordinary exchanges with the owner, in her voice, at the length real talk
    *  runs. Shown to the narrator instead of a list of quirks. */
   exchanges?: { you: string; her: string }[];
+  /** Who she is, as two or three paragraphs of continuous prose written in the rhythm she talks
+   *  in. Shown to the narrator in place of the trait and voice fragments. See engine/likeness. */
+  portrait?: string;
+  /** Short things she has done, told with no quotation marks. Two are shown a scene, rotating. */
+  anecdotes?: string[];
+  /** The week and version of the reading that wrote the portrait; a newer reading of her (growth)
+   *  or a newer version writes it again. */
+  portrait_week?: number;
+  portrait_v?: number;
+  /** Her own wording for the written game's stock lines, in the register she was in when they
+   *  were written. Used only while she's still in that register. See engine/voice. */
+  own_lines?: { reg: string; lines: Partial<Record<string, string[]>> };
   /** What she does with her own time, when she has any: things she does, not things she likes.
    *  See engine/ownlife. */
   interests?: string[];

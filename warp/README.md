@@ -243,6 +243,9 @@ src/engine/       the simulation. Nothing in here imports React.
   intimacy.ts       what an act does to her
   writer.ts         the act written as a scene
   voice.ts          how she talks
+  speech.ts         how she talks, in numbers, and her replies measured against them
+  likeness.ts       her card as prose, written at the pace she talks
+  agenda.ts         what she's after in a scene, decided before it's written
   encounter.ts      follow-ups and talking
   asks.ts           what she asks you for
   story.ts          origins, arcs, beats, choices

@@ -87,6 +87,96 @@ export function seedCharacter(p: Person, r: Rng = rng(`character:${p.id}`), fres
     if (!per.core_traits.includes(t) && per.core_traits.length) per.core_traits = [...per.core_traits.slice(0, -1), t];
     per.grain = true;
   }
+  varyAttachment(p);
+}
+
+/**
+ * HOW SHE TAKES A THREAT, AND WHAT SETTLES HER, IN HER OWN WAY.
+ *
+ * The generator wrote these from a four-way lookup on attachment style, so every anxious woman in
+ * the house had the same sentence, word for word, and three anxious housemates went to the forge
+ * and the narrator as one card. Each style now has several ways to be that style, picked from her
+ * own seed (so nothing else rolled for her shifts). A line someone wrote for her (the editor, a
+ * model) is not one of the stock four and is left alone; a stock one is replaced, in older saves too.
+ */
+const STOCK_THREAT: Record<string, string> = {
+  secure: "complains once and then gets on with it",
+  anxious: "gets clingy and keeps asking if she's done something wrong",
+  avoidant: "shuts down and tries to avoid you",
+  disorganized: "panics and can't decide whether to cling or run",
+};
+const STOCK_SOOTHED: Record<string, string> = {
+  secure: "being told honestly what's going to happen",
+  anxious: "company and reassurance",
+  avoidant: "being left alone for a while",
+  disorganized: "a strict, predictable routine",
+};
+export const UNDER_THREAT: Record<string, string[]> = {
+  secure: [
+    "complains once and then gets on with it",
+    "asks one straight question about what's going to happen and then does what she has to",
+    "gets very practical, finds the next small job and does it",
+    "goes quiet for a minute, then tries to make a joke of it",
+    "argues her case once, politely, and lets it go if she loses",
+  ],
+  anxious: [
+    "gets clingy and keeps asking if she's done something wrong",
+    "over-apologises for things nobody has blamed her for yet",
+    "starts doing favours nobody asked for, trying to get back in good books",
+    "watches your face for every flicker and reads the worst into it",
+    "talks too much and too fast, trying to fill the silence before it turns on her",
+    "goes looking for one of the other girls to tell her it's fine",
+  ],
+  avoidant: [
+    "shuts down and tries to avoid you",
+    "goes flat and polite, answers in as few words as she can, and gets out of the room",
+    "throws herself into work so she doesn't have to think about it",
+    "acts like she doesn't care, and gets colder the more it matters",
+    "makes herself scarce and turns up only when she's sent for",
+  ],
+  disorganized: [
+    "panics and can't decide whether to cling or run",
+    "swings from begging to snapping and back inside a minute",
+    "freezes, then does something sudden and stupid",
+    "laughs at the wrong moment and then can't stop shaking",
+    "goes looking for the person who frightened her, then can't say what she wanted",
+  ],
+};
+export const SOOTHED_BY: Record<string, string[]> = {
+  secure: [
+    "being told honestly what's going to happen",
+    "a job she knows how to do",
+    "a decent meal and a night's sleep",
+    "a straight answer, even a bad one",
+  ],
+  anxious: [
+    "company and reassurance",
+    "being touched, a hand on her, anything that says she's still wanted",
+    "being told plainly that she did well",
+    "being let to stay close by, even just in the same room",
+    "being given something to look after",
+  ],
+  avoidant: [
+    "being left alone for a while",
+    "a closed door and nobody asking how she is",
+    "something to do with her hands",
+    "being treated as if nothing happened",
+  ],
+  disorganized: [
+    "a strict, predictable routine",
+    "being told exactly what to do, step by step",
+    "the same person, the same place, the same time every day",
+    "being held still, firmly, until it passes",
+  ],
+};
+
+export function varyAttachment(p: Person): void {
+  const a = p.persona.attachment;
+  if (!a) return;
+  const r = rng(`attach:${p.id}`);
+  const threats = UNDER_THREAT[a.style], soothes = SOOTHED_BY[a.style];
+  if (threats && a.under_threat === STOCK_THREAT[a.style]) a.under_threat = r.pick(threats);
+  if (soothes && a.soothed_by === STOCK_SOOTHED[a.style]) a.soothed_by = r.pick(soothes);
 }
 
 /** What her job uses of what she's good at: a little more money when it fits. */
