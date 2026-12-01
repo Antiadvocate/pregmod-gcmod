@@ -368,12 +368,12 @@ export function claimSpeech(p: Person): void {
 }
 
 const SLIPS = [
-  "she starts to answer, stops, and starts again a different way",
-  "she reaches for a word, can't find it, and settles for a worse one",
-  "she says the wrong word and corrects herself",
-  "she trails off in the middle of a thought and has to pick it back up",
+  "she starts to answer, stops, and restarts the whole sentence differently",
+  "she tries to reach for a word, can't find it, and settles for whatever she had",
+  "she says the wrong word and corrects herself right after",
+  "she trails off in the middle of a thought and has to pick it back up, but it takes her a second",
   "she gets a small detail wrong (a day, a name, a number) and either catches it or doesn't",
-  "she answers a slightly different question than the one asked, then realises",
+  "she answers a slightly different question than the one asked, then realises she messed up",
   "she runs on longer than she meant to and notices",
 ];
 
