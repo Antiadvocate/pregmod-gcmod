@@ -55,25 +55,30 @@ Ranked by how much I think each one contributes.
 
 In order. Each step is useful alone; stop when the attribution test (below) is good enough.
 
-### 1. Make the people different first (no model cost)
+### 1. Rewrite the card in the prose you want back
 
-In `generate.ts`, sample against the household instead of independently: a new arrival may not share attachment style, career, speech pattern, first name or flaw with anyone already owned, and her speech dials are pushed away from the nearest existing character's on at least three axes. Widen the pools; the attachment mapping in particular seems to collapse to one string per style. When the forge model writes a persona, give it one line per existing housemate and ask for someone those women would find strange.
+Owner's report, which overrides my first draft of this section: sample lines have been tried and failed. They became de facto lines repeated like a tic, characters fixated on whatever the samples mentioned, and the samples themselves came out quippy because the same model wrote them. Do not reintroduce quoted sample lines.
 
-### 2. Voice by example
+The owner's hypothesis is that the descriptors themselves are the problem because they are short and punchy. The save supports it. The card is the largest body of text about her in the prompt, and it is written in fragments: "terse", "holds grudges and keeps score", "Short declaratives.", "Hesitant, with little bursts of speed". A model continues the register it is reading. The one character whose card is written in long joined-up sentences (Sierra K.: a full `life_history` paragraph, traits like "Stays calm in a mess and then snaps at whoever left the mess") is also the one who produces the long run-on replies in play. The characters with three-word traits talk in three-word sentences.
 
-Replace most of the described voice with shown voice.
+So:
 
-- Generate once per character, at forge time, eight to ten lines **in different situations and to different listeners** (to another slave, to herself, to a shopkeeper, to the owner when calm, to the owner when frightened). Lines to peers are where a slave's real voice is allowed to exist; the owner-facing ones show how that voice sounds held inside the forms. This is one call per character, ever, so a stronger model is affordable here even if scenes stay on Flash.
-- Write the set against the housemates' sets, so the difference is deliberate.
-- In the scene card, show three or four of them chosen for the situation, labelled simply as how she talks. Drop "not a length to copy": length is one of the things to copy.
-- Keep `speechLine()` for the checker, not the prompt. One sentence of it at most.
-- **Harvest.** When a line in play measures close to her dials and far from her housemates', keep it as a sample and retire a generated one. Her voice then grows out of what she has actually said, and week 30 sounds different from week 3 without another model call.
+- Render each card as a few paragraphs of continuous prose, in the rhythm that character should speak in, instead of labelled fragments. A rambler's card rambles; a careful one's is careful. This is a rendering change in `prompts.ts` plus one rewrite call per character at forge time.
+- Where a trait needs showing, use a short anecdote in reported speech with no quotation marks (what she did the time the ward ran out of gloves, told in two sentences). It carries behaviour to generalise from and has nothing to quote back. Rotate which anecdotes are shown so no single topic is always in context.
+- Remove the quoted `SAMPLE EXCHANGE` / `VOICE SAMPLES` block and the template pools' influence on openers.
+- Keep `speechLine()` numbers for the checker, not the prompt.
+
+### 2. Narrow fields that collapse
+
+The owner's view is that people already differ at generation, and for traits, background and values that holds. Two narrow spots remain: `under_threat` and `soothed_by` in `generate.ts` (line 312) are a lookup keyed by attachment style, so every anxious character gets the identical sentence, and three of four here are anxious; and the speech dials of two characters came out near identical. Low priority next to step 1.
 
 ### 3. Decide what she wants before writing how she says it
 
 This is the step that makes values, hidden traits and intelligence visible.
 
-Before the prose, for each character who will speak, get three short fields: what she wants from this exchange, what she is not saying, what she has noticed. They are derived from her `values`, `goals`, hidden fetish and flaw, recent memory, and intelligence. Intelligence belongs here and nowhere else: a brilliant character notices the thing two steps on and connects it to last week; a slow one takes the words at face value and answers the wrong question. Then the narrator writes the scene with those fields in hand.
+The owner points out that the underlying fields (values, goals, hidden fetish and flaw) already exist per character and are short. The gap is not storage. They reach the narrator as a list of labels, all at once, every scene, and a model given a list averages it. I did not read `wants.ts`, `herwill.ts` or `asks.ts` closely enough to say how much per-scene selection already happens; check that before building anything.
+
+What is proposed: before the prose, for each character who will speak, pick three things for this scene only: what she wants from this exchange, what she is not saying, what she has noticed. They are derived from her `values`, `goals`, hidden fetish and flaw, recent memory, and intelligence. Intelligence belongs here and nowhere else: a brilliant character notices the thing two steps on and connects it to last week; a slow one takes the words at face value and answers the wrong question. Then the narrator writes the scene with those fields in hand.
 
 Cheapest form: one call, with the fields written first in a block the engine strips before display. Try that before adding a second call. If Flash ignores its own plan, split it into a small JSON call followed by the prose call.
 
