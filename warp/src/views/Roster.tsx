@@ -759,6 +759,7 @@ function AllowanceRow({ id }: { id: string }) {
   const [draft, setDraft] = useState(String(allowanceOf(p) || ""));
   if (p.status !== "owned" && p.status !== "indentured") return null;
   const set = (n: number) => { mutate((s) => { setAllowance(s.people[id], n); }); setDraft(n ? String(n) : ""); };
+  const bought = [...(p.belongings ?? [])].reverse().slice(0, 10);
   return (
     <div className="mt-3 pt-3 border-t text-[12px]" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
       <div className="flex flex-wrap items-center gap-2">
@@ -769,6 +770,21 @@ function AllowanceRow({ id }: { id: string }) {
         <span className="ml-auto"><span className="dim">in her purse </span><Money n={purseOf(p)} /></span>
       </div>
       <div className="dim mt-1">Paid from your cash every week. She spends it on her own, and you'll hear what on. Saying it in a scene works too, like "I'll give you 100k a week".</div>
+      {p.saving_for ? <div className="mt-2">
+        {p.saving_for === "something big" && (p.bond.read?.trust ?? 0) > 30 ? "She's saving up for something big, and says you'll see." : "She's been putting money aside, and won't say what for."}
+      </div> : null}
+      {bought.length ? (
+        <div className="mt-2">
+          <div className="dim">what she's bought</div>
+          {bought.map((b, i) => (
+            <div key={i} className="flex gap-2">
+              <span>{b.what}</span>
+              <span className="dim">{b.for === "owner" ? "for you" : b.for === "household" ? "for the house" : b.for ? `for ${save.people[b.for]?.name.split(" ")[0] ?? "a friend"}` : b.kind === "wear" ? "wears it" : b.kind === "room" ? "in her room" : ""}</span>
+              <span className="ml-auto dim">week {b.week} · <Money n={b.cost} /></span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

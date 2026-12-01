@@ -11,7 +11,7 @@
  */
 import type { Person, SaveState } from "./types";
 import { applyTreatment } from "./obedience";
-import { remember } from "./memory";
+import { spendWeek, belongingsLine } from "./spending";
 import { rng } from "./rng";
 
 export const allowanceOf = (p: Person): number => Math.max(0, Math.round(p.allowance ?? 0));
@@ -76,10 +76,6 @@ export function captureAllowance(s: SaveState, text: string, to: Person[]): stri
   return got.amount ? `${p.name}'s allowance is now ¤${got.amount.toLocaleString()} a week, hers to spend.` : `${p.name}'s allowance is stopped.`;
 }
 
-const BUYS = [
-  "silk from the shop on the concourse", "a dress she had made to measure", "shoes she'd been looking at for weeks", "jewellery",
-  "perfume and lavender oil", "a day at the spa", "books and music", "something for her room", "lingerie", "a gift she won't say who it's for",
-];
 const FINDOM = new Set(["findom", "tribute junkie"]);
 export const likesBeingPaid = (p: Person): boolean =>
   p.persona.fetishes.some((f) => FINDOM.has(f.name) && f.strength >= 30) || FINDOM.has(p.persona.paraphilia ?? "") || /findom|tribute|being paid/i.test(p.persona.behavior?.quirk ?? "");
@@ -98,19 +94,8 @@ export function tickAllowance(s: SaveState, p: Person): { paid: number; lines: {
   }
   p.purse = purseOf(p) + amount;
   if (likesBeingPaid(p)) applyTreatment(p, { kind: "recognition", size: 2, why: "her allowance came, every coin of it" }, week);
-  // She spends some of it, more the more she has, and a woman who gets off on it more again.
-  const r = rng(`purse:${p.id}:${week}`);
-  if (r.chance(0.6)) {
-    const share = (likesBeingPaid(p) ? 0.25 : 0.12) + r() * 0.2;
-    const spent = Math.round((purseOf(p) * share) / 100) * 100;
-    if (spent >= 100) {
-      const what = r.pick(BUYS);
-      p.purse = purseOf(p) - spent;
-      lines.push({ text: `${p.name} spent ¤${spent.toLocaleString()} of her allowance on ${what}${likesBeingPaid(p) ? ", and made sure you saw the receipt" : ""}.`, tone: "neutral" });
-      const mem = s.memory[p.id];
-      if (mem) remember(mem, { content: `I spent ¤${spent.toLocaleString()} of the owner's money on ${what}`, week, importance: likesBeingPaid(p) ? 5 : 3, charge: "bright" });
-    }
-  }
+  // What she does with it: buys herself things that stay, gives presents, saves, gets into trouble.
+  lines.push(...spendWeek(s, p, rng(`purse:${p.id}:${week}`)));
   return { paid: amount, lines };
 }
 
@@ -122,12 +107,13 @@ export function spendPurse(p: Person, amount: number): number {
 }
 
 /** For her card. */
-export function purseLine(p: Person): string {
+export function purseLine(p: Person, s?: SaveState): string {
   const a = allowanceOf(p), have = purseOf(p);
+  const bought = belongingsLine(s, p);
   // Said even when there's nothing to say, or the narrator gives her a wallet: a slave with no money
   // announced she was going to buy something.
-  if (!a && !have) return `HER MONEY. She has none. A slave owns nothing: whatever she uses is the owner's, and anything she wants she has to ask him for. She never says she'll buy, pay for, order or get something herself.`;
+  if (!a && !have) return `HER MONEY. She has none. A slave owns nothing: whatever she uses is the owner's, and anything she wants she has to ask him for. She never says she'll buy, pay for, order or get something herself.${bought ? ` What she bought back when she had money is still hers.\n${bought}` : ""}`;
   const paid = a ? `The owner pays her an allowance of ¤${a.toLocaleString()} a week, hers to spend however she likes, and nobody can tell her what to spend it on.` : "She has money of her own the owner gave her.";
   const findom = likesBeingPaid(p) ? " Being paid is her kink as well as her income. She puts a price on things and expects it paid, and being paid because she said so turns her on. She never says that's why. It shows in how she asks, how she takes the money and how her mood turns." : "";
-  return `HER MONEY. ${paid} She has about ¤${have.toLocaleString()} of it right now and pays for her own things out of it, like clothes, gifts and treats.${findom}`;
+  return `HER MONEY. ${paid} She has about ¤${have.toLocaleString()} of it right now and pays for her own things out of it, like clothes, gifts and treats.${findom}${bought ? `\n${bought}` : ""}`;
 }

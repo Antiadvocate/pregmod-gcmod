@@ -341,7 +341,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   if (chest) lines.push(chest);
   if (p.health.health < -20) lines.push(`HEALTH: unwell (${p.health.health}). ${p.health.injuries.filter((i) => !i.healed_week).map((i) => i.what).join("; ")}`);
   lines.push(`ASSIGNMENT: ${p.assignment}.`);
-  lines.push(purseLine(p));
+  lines.push(purseLine(p, s));
   const known = knownLine(s, p);
   if (known) lines.push(known);
   // Her age and her life before, as her page shows them. Asked "how old are you" or "where are you

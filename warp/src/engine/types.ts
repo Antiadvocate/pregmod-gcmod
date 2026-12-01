@@ -497,6 +497,14 @@ export interface Person {
   /** What the owner pays her a week to spend as she likes, and what she has of it (engine/allowance). */
   allowance?: number;
   purse?: number;
+  /** What she's bought with it, for herself and for others (engine/spending). */
+  belongings?: import("./spending").Belonging[];
+  /** What she's putting her money aside for, if anything. */
+  saving_for?: "a way out" | "something big";
+  /** How many weeks she's been paid. */
+  allowance_weeks?: number;
+  /** The last week she complained about someone else being paid when she isn't. */
+  envied_week?: number;
   /** Money. Per-person accounting is what makes the ledger legible. */
   economics: {
     price_paid: number;
