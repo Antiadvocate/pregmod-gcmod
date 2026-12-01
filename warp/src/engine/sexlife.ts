@@ -21,7 +21,8 @@
  */
 import { leaningOf } from "./kinks";
 import type { Person, SaveState } from "./types";
-import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
+import { fetishDef, FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
+import { INVERTED } from "../data/inverted";
 import { clamp, shove } from "./psyche";
 import { obeys, type Stance } from "./compliance";
 import { forcedAllowed, slaveSex } from "./houserules";
@@ -141,7 +142,7 @@ const ABUSIVE = new Set(["abusive", "malicious"]);
 /** Whether she's the kind who takes charge in bed: a dom or sadist fetish that's real, or the
  *  paraphilia either becomes. */
 export function dominantInBed(p: Person): boolean {
-  return p.persona.fetishes.some((f) => DOMINANT.has(f.name) && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
+  return p.persona.fetishes.some((f) => DOMINANT.has(f.name) && !f.inverted && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
 }
 
 /** A devoted woman with a dominant streak: devotion isn't softness. How far it reaches the owner is
@@ -183,14 +184,15 @@ const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckol
 export function desireLines(p: Person, s?: SaveState): string[] {
   const out: string[] = [];
   const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and never name it.";
-  const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
+  const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && fetishDef(f));
   for (const f of fets) {
-    const d = FETISH_BY_ID[f.name];
-    const shows = f.strength >= 30 && FETISH_SHOWS[f.name] ? ` ${EVERYDAY.has(f.name) ? "Day to day as much as in bed" : "In bed"}, ${FETISH_SHOWS[f.name]}.` : ` ${d.note}`;
+    const d = fetishDef(f)!;
+    const how = f.inverted ? INVERTED[f.name]?.shows : FETISH_SHOWS[f.name];
+    const shows = f.strength >= 30 && how ? ` ${EVERYDAY.has(f.name) || f.inverted ? "Day to day as much as in bed" : "In bed"}, ${how}.` : ` ${d.note}`;
     out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows}${f.known ? "" : ` ${hide}`}`);
   }
   const lean = leaningOf(p, s?.turn ?? 0);
-  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers. ${fets.length > 2 ? "They" : "Both"} belong in her scenes over time, not only the first. If sex comes up in this one, it leans toward ${FETISH_BY_ID[lean].name}: that's what she reaches for, asks for or steers toward first, unless the owner wants something else. The others can surface too.`);
+  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers. ${fets.length > 2 ? "They" : "Both"} belong in her scenes over time, not only the first. If sex comes up in this one, it leans toward ${fetishDef(fets.find((x) => x.name === lean) ?? { name: lean })?.name ?? lean}: that's what she reaches for, asks for or steers toward first, unless the owner wants something else. The others can surface too.`);
   const para = p.persona.paraphilia;
   if (para) out.push(`HER PARAPHILIA: ${para}. It isn't a preference any more but a need, because ${PARAPHILIA_SHOWS[para] ?? "she's restless and miserable without it, and she lights up when she gets it"}.`);
   const q = p.persona.quirk ? QUIRK_BY_ID[p.persona.quirk.id] : undefined;

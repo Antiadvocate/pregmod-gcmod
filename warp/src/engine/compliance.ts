@@ -107,7 +107,7 @@ const BASE: Record<Stance, number> = { hollow: 0, eager: 0.02, obedient: 0.06, r
 
 export interface Misdeed { what: string; kind: "shirked" | "refused" | "flaw" | "mouthed" | "drank" | "snuck out" | "fucked" | "bullied" | "fought" | "snooped" | "stole" | "jealous"; cut: number }
 
-const strength = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name)).map((f) => f.strength));
+const strength = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name) && !f.inverted).map((f) => f.strength));
 const housemates = (s: SaveState, p: Person) => Object.values(s.people).filter((o) => o.id !== p.id && (o.status === "owned" || o.status === "indentured") && o.age >= 18 && s.player.owned_by !== o.id);
 const firstName = (p: Person) => p.name.split(" ")[0];
 

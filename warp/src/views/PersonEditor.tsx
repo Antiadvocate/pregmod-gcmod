@@ -74,7 +74,7 @@ const NULLABLE: Record<string, number> = { "body.dick": 3, "body.balls": 3, "bod
 
 /** Blank items for the lists you can add to. */
 const TEMPLATES: Record<string, () => unknown> = {
-  "persona.fetishes": () => ({ name: "submissive", strength: 50, known: true }),
+  "persona.fetishes": () => ({ name: "footworship", strength: 50, known: true, inverted: false }),
   "persona.core_traits": () => "",
   "persona.values": () => "",
   "persona.texture": () => "",

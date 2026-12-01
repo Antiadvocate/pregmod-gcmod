@@ -243,7 +243,8 @@ export interface Persona {
   /** The paraphilias and fetishes the old game modelled as a single enum, kept as a set with
    *  strengths, because people are not one thing. Strength runs the base game's scale: 10+ enjoys,
    *  60+ likes, 95+ loves, and past 100 it stops being a preference and becomes a paraphilia. */
-  fetishes: { name: string; strength: number; known: boolean }[];
+  /** `inverted`: it points at her instead of from her, "foot worship (inverted)" (data/inverted). */
+  fetishes: { name: string; strength: number; known: boolean; inverted?: boolean }[];
   /** A paraphilia she has actually crossed into — the fetish that stopped being optional. */
   paraphilia?: string;
   /** The good half of a specific taste, and the thing she will not do gladly. Both from the base

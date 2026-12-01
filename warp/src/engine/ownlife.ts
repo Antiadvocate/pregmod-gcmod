@@ -126,7 +126,7 @@ export function seedOwnLife(p: Person, r: Rng = rng(`ownlife:${p.id}`)): void {
   if (p.persona.interests?.length && p.persona.goals?.length && !fresh) return;
   const traits = [...p.persona.core_traits, p.persona.speech_pattern ?? "", p.persona.quirk?.id ?? "", p.persona.flaw?.id ?? ""].join(" ").toLowerCase();
   const byTrait = BY_TRAIT.filter(([re]) => re.test(traits)).map(([, l]) => l);
-  const byFetish = p.persona.fetishes.filter((f) => f.strength >= 30 && BY_FETISH[f.name]).sort((a, b) => b.strength - a.strength).map((f) => BY_FETISH[f.name]);
+  const byFetish = p.persona.fetishes.filter((f) => f.strength >= 30 && !f.inverted && BY_FETISH[f.name]).sort((a, b) => b.strength - a.strength).map((f) => BY_FETISH[f.name]);
   const career = BY_CAREER[p.origin.career?.toLowerCase() ?? ""];
   const take = (groups: Life[], k: "does" | "wants") => r.shuffle(groups.flatMap((l) => l[k]));
 

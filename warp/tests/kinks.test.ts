@@ -47,5 +47,5 @@ import { desireLines } from "../src/engine/sexlife.ts";
   p.persona.fetishes = [{ name: "buttslut", strength: 80, known: true }, { name: "bondage", strength: 50, known: true }];
   p.acts = { anal: 12 };
   check("a scene leans to the taste that's had least done about it", leaningOf(p, 0) === "bondage", leaningOf(p, 0));
-  check("and the card says she's into more than one thing", desireLines(p).some((l) => /MORE THAN ONE THING/.test(l) && /bondage/.test(l)));
+  check("and the card says she's into more than one thing", desireLines(p).some((l) => /MORE THAN ONE THING/.test(l) && /rigger \(inverted\)/.test(l)));
 }

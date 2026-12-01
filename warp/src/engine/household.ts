@@ -21,7 +21,7 @@ import { betweenEvents, forcedAllowed, friendships, lovers, sexBetween } from ".
 const adults = (s: SaveState) => Object.values(s.people).filter((p) => p.status === "owned" && p.health.recovery_weeks === 0);
 const warmth = (s: SaveState, a: Person, b: Person) => getEdge(s.edges, a.id, b.id)?.warmth ?? 0;
 const attraction = (s: SaveState, a: Person, b: Person) => getEdge(s.edges, a.id, b.id)?.attraction ?? 0;
-const fet = (p: Person, n: string) => p.persona.fetishes.find((f) => f.name === n)?.strength ?? 0;
+const fet = (p: Person, n: string) => p.persona.fetishes.find((f) => f.name === n && !f.inverted)?.strength ?? 0;
 const weeksHere = (s: SaveState, p: Person) => s.arcology.week - (p.origin.acquired_week ?? 0);
 
 interface Incident {

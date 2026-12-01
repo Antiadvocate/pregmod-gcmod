@@ -22,12 +22,13 @@ import { moveEdge, getEdge, startRumor } from "./social";
 import { roomOf } from "./rooms";
 import { reachOf, dimOf } from "./nature";
 import { clamp } from "./psyche";
+import { INVERTED } from "../data/inverted";
 
 export type BelongingKind = "wear" | "room" | "body" | "toy" | "keepsake" | "treat" | "gift";
 export interface Belonging { what: string; kind: BelongingKind; week: number; cost: number; for?: string }
 export type Line = { text: string; tone: "good" | "neutral" | "bad" };
 
-const fet = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name)).map((f) => f.strength)) / 50;
+const fet = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name) && !f.inverted).map((f) => f.strength)) / 50;
 const beh = (p: Person, ...ids: string[]) => (ids.includes(p.persona.behavior?.flaw ?? p.persona.behavior?.quirk ?? "") ? 2.5 : 0);
 const job = (p: Person, re: RegExp) => (re.test(p.origin.career ?? "") ? 2 : 0);
 
@@ -195,12 +196,28 @@ export function spendWeek(s: SaveState, p: Person, r: Rng): Line[] {
     return [...out, ...buyFor(s, p, r, 3, purse() * 0.7, false, take, true)];
   }
 
+  // Paying is what does it for her: she hands you her money, as directly as she dares.
+  const pays = p.persona.fetishes.find((f) => f.name === "findom" && f.inverted && f.strength >= 30);
+  if (pays && purse() >= 100 && r.chance(0.3)) {
+    const reach = reachOf(s, p, pays.strength);
+    if (reach !== "held" && reach !== "kept") {
+      const n = take(reach === "hints" ? 0.2 + r() * 0.2 : 0.5 + r() * 0.4);
+      s.arcology.cash += n;
+      out.push({ text: reach === "hints"
+        ? `${money(n)} of ${p.name}'s allowance turned up on your desk in an envelope with no note. She hasn't mentioned it.`
+        : `${p.name} emptied ${money(n)} of her allowance into your hand and asked you to take more next time.`, tone: "good" });
+      if (mem) remember(mem, { content: `I gave the owner ${money(n)} of my own money. It's the best part of my week.`, week, importance: 6, charge: "bright" });
+      return out;
+    }
+  }
+
   // A present for you, when she trusts you enough, and what it is says what she wants from you.
   if ((rd.trust >= 30 || rd.devotion >= 50) && r.chance(0.12)) {
     const n = take(0.1 + r() * 0.15);
     if (n >= 100) {
-      const aimed = p.persona.fetishes.filter((f) => GIFTS[f.name] && f.strength >= 30).map((f) => ({ f, reach: reachOf(s, p, f.strength) })).filter((x) => x.reach !== "held" && x.reach !== "kept").sort((a, b) => b.f.strength - a.f.strength)[0];
-      const what = aimed ? GIFTS[aimed.f.name] : r.pick(PLAIN_GIFTS);
+      const giftOf = (f: Person["persona"]["fetishes"][number]) => (f.inverted ? INVERTED[f.name]?.gift : GIFTS[f.name]);
+      const aimed = p.persona.fetishes.filter((f) => giftOf(f) && f.strength >= 30).map((f) => ({ f, reach: reachOf(s, p, f.strength) })).filter((x) => x.reach !== "held" && x.reach !== "kept").sort((a, b) => b.f.strength - a.f.strength)[0];
+      const what = aimed ? giftOf(aimed.f)! : r.pick(PLAIN_GIFTS);
       const how = !aimed ? "She gave it to you herself." : aimed.reach === "hints" ? "She left it without a note, and didn't say a word about it after." : "She put it in your hands and watched your face.";
       own(p, { what, kind: "gift", week, cost: n, for: "owner" });
       out.push({ text: `${p.name} bought you something with her allowance: ${what}. ${how}`, tone: "good" });

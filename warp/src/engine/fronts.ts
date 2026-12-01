@@ -763,7 +763,7 @@ const WATCH_EVENT: EventDef = {
       resolve: (s) => {
         const c = theCase(s); const p = c.person ? s.people[c.person] : undefined;
         if (!p) return WATCH_EVENT.options[2].resolve(s, undefined as never);
-        const cruel = p.persona.fetishes.some((f) => ["sadist", "dom", "ballbusting", "disciplinarian", "trampling"].includes(f.name) && f.strength >= 40) || p.persona.paraphilia === "malicious";
+        const cruel = p.persona.fetishes.some((f) => ["sadist", "dom", "ballbusting", "disciplinarian", "trampling"].includes(f.name) && !f.inverted && f.strength >= 40) || p.persona.paraphilia === "malicious";
         applyTreatment(p, { kind: "recognition", size: cruel ? 7 : 4, why: "the owner let her decide what happened to the man who grabbed her" }, s.arcology.week);
         const m = s.memory[p.id]; if (m) remember(m, { content: `the owner handed me the man who grabbed me in the market and let me decide`, week: s.arcology.week, importance: 7, charge: "warm" });
         return cruel

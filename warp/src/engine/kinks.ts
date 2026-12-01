@@ -16,7 +16,8 @@ import type { Person, SaveState } from "./types";
 import type { Rng } from "./rng";
 import { rng } from "./rng";
 import { clamp } from "./psyche";
-import { FETISH_BY_ID, ACT_BY_ID, type FetishId } from "../data/intimacy";
+import { FETISH_BY_ID, ACT_BY_ID, fetishDef, type FetishId } from "../data/intimacy";
+import { canInvert } from "../data/inverted";
 import { read } from "./obedience";
 
 /** The run's own seed, so the same game plays the same; the save id comes from the clock. */
@@ -141,12 +142,25 @@ export function rollFetishes(r: Rng, c: KinkContext): Person["persona"]["fetishe
   const take = (lo: number, mean: number, sd: number) => {
     const left = ids.filter((id) => !out.some((f) => f.name === id));
     const id = r.weighted(left, (x) => weightOf(x, c));
-    out.push({ name: id, strength: Math.round(clamp(r.normal(mean, sd), lo, 100)), known: false });
+    const strength = Math.round(clamp(r.normal(mean, sd), lo, 100));
+    // Which way it points, on its own roll, so the rest of her stays what the seed made her.
+    const inverted = canInvert(id) && rng(`invert:${id}:${c.career}:${c.traits.join("|")}:${strength}:${out.length}`).chance(invertOdds(c));
+    out.push({ name: id, strength, known: false, ...(inverted ? { inverted } : {}) });
   };
   take(35, 60, 20);
   if (r.chance(0.38)) take(30, 48, 16);
   if (out.length > 1 && r.chance(0.22)) take(25, 40, 14);
   return out;
+}
+
+/** How likely a giving taste is to point at her instead: likelier in an anxious or eager-to-please
+ *  woman, rare in a bossy one or one who did the giving for a living. */
+export function invertOdds(c: KinkContext): number {
+  let o = 0.22;
+  if (anxious(c)) o *= 1.8;
+  if (trait(/eager to please|careful to follow|self-conscious/)(c)) o *= 1.6;
+  if (beh("bossy", "arrogant", "confident")(c) || job("dominatrix")(c) || quirk("mean girl")(c)) o *= 0.3;
+  return Math.min(0.6, o);
 }
 
 export function kinkContext(p: Person): KinkContext {
@@ -162,7 +176,7 @@ export function kinkContext(p: Person): KinkContext {
 
 /** How often what's been done to her has touched each fetish. */
 function exposure(p: Person, id: string): number {
-  const def = FETISH_BY_ID[id];
+  const def = fetishDef(p.persona.fetishes.find((f) => f.name === id) ?? { name: id });
   if (!def) return 0;
   let n = 0;
   for (const [act, times] of Object.entries(p.acts ?? {})) {
@@ -195,7 +209,8 @@ export function tickAwakening(s: SaveState): { person: string; text: string }[] 
     // What's been done to her counts most, then what fits her, then what the house hasn't got.
     const id = r.weighted(left, (x) => weightOf(x, c, counts) * (1 + Math.min(4, exposure(p, x) / 4)));
     if (!id || fit(id, c) < 0.3) continue;
-    p.persona.fetishes = [...have, { name: id as FetishId, strength: Math.round(clamp(r.normal(32, 8), 22, 50)), known: false }];
+    const inverted = canInvert(id) && r.chance(invertOdds(c));
+    p.persona.fetishes = [...have, { name: id as FetishId, strength: Math.round(clamp(r.normal(32, 8), 22, 50)), known: false, ...(inverted ? { inverted } : {}) }];
     counts.set(id, (counts.get(id) ?? 0) + 1);
     const known = read(p, s.memory[p.id]).trust > 40;
     out.push({ person: p.id, text: known ? `${p.name} has been different in bed lately, as if she's found something in herself she didn't know was there.` : `${p.name} has something on her mind she isn't telling anyone.` });

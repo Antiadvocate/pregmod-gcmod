@@ -15,6 +15,7 @@
  */
 
 /** The base game's fetish list, unchanged. `none` is a real value, not an absence. */
+import { INVERTED, RECEIVING_LABEL } from "./inverted";
 export type FetishId =
   | "none" | "boobs" | "buttslut" | "cumslut" | "humiliation" | "submissive" | "dom" | "masochist" | "sadist" | "pregnancy"
   // Past the base game's list: the tastes it never had a word for, most of them hers to enjoy and
@@ -106,7 +107,19 @@ export const FETISHES: FetishDef[] = [
   { id: "furniture", name: "human furniture", note: "She wants to use a person as furniture, as a footstool, a seat or a table for her drink, and to forget they're there.", acts: ["furniture", "feet"], becomes: "goddess complex" },
 ];
 
+// The ones that were always about being done to her read as their giving twin, inverted.
+for (const f of FETISHES) if (RECEIVING_LABEL[f.id]) f.name = RECEIVING_LABEL[f.id];
+
 export const FETISH_BY_ID: Record<string, FetishDef> = Object.fromEntries(FETISHES.map((f) => [f.id, f]));
+
+const invertedDefs: Record<string, FetishDef> = Object.fromEntries(FETISHES.filter((f) => INVERTED[f.id]).map((f) => [f.id, {
+  ...f, name: `${f.name} (inverted)`, note: INVERTED[f.id].note, acts: [...f.acts, "servicing", "worship"], becomes: undefined,
+}]));
+
+/** What she has, which way it points: the inverted form when it's turned round on her. */
+export function fetishDef(f: { name: string; inverted?: boolean }): FetishDef | undefined {
+  return f.inverted && invertedDefs[f.name] ? invertedDefs[f.name] : FETISH_BY_ID[f.name];
+}
 
 /** Strength bands, from the base game: 10+ enjoys, 60+ likes, 95+ loves. Past 100 it is a paraphilia. */
 export function fetishBand(strength: number): string {

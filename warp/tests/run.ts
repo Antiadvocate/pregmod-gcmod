@@ -40,6 +40,7 @@ import "./sexlife.test.ts";
 import "./plot.test.ts";
 import "./leeway.test.ts";
 import "./spending.test.ts";
+import "./inverted.test.ts";
 import "./deeds.test.ts";
 import "./fates.test.ts";
 import "./share.test.ts";

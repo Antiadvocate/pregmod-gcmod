@@ -27,7 +27,8 @@
  * else, and comes at him openly.
  */
 import type { Person, SaveState } from "./types";
-import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID } from "../data/intimacy";
+import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, fetishDef } from "../data/intimacy";
+import { INVERTED } from "../data/inverted";
 import { read } from "./obedience";
 import { romanceOf } from "./romance";
 import { latitudeOf } from "./voice";
@@ -156,7 +157,7 @@ export const DOMINANT = new Set(["dom", "sadist", "abusive", "malicious", "faces
   "trampling", "boots", "rigger", "disciplinarian", "sissy", "cei", "mommydom", "footworship"]);
 
 /** How strong her dominant streak is: the strongest dominant fetish, or a paraphilia, which is a need. */
-export const dominantStrength = (p: Person): number => Math.max(DOMINANT.has(p.persona.paraphilia ?? "") ? 100 : 0, ...p.persona.fetishes.filter((f) => DOMINANT.has(f.name)).map((f) => f.strength));
+export const dominantStrength = (p: Person): number => Math.max(DOMINANT.has(p.persona.paraphilia ?? "") ? 100 : 0, ...p.persona.fetishes.filter((f) => DOMINANT.has(f.name) && !f.inverted).map((f) => f.strength));
 
 /** How far her dominant streak reaches the owner, or null if she hasn't got one worth the name. */
 export function bossyReach(s: SaveState, p: Person): Reach | null {
@@ -170,7 +171,7 @@ export const dimOf = (p: Person): boolean => p.persona.intelligence === "impaire
 /** Cruel by nature: her pleasure needs a victim, and what holds her back is the cost, not love. */
 export function cruelOf(p: Person): boolean {
   if (["abusive", "malicious", "humiliatrix"].includes(p.persona.paraphilia ?? "")) return true;
-  return (p.persona.conscience ?? 0.5) <= 0.35 && p.persona.fetishes.some((f) => ["sadist", "dom", "ballbusting", "sph", "trampling"].includes(f.name) && f.strength >= 40);
+  return (p.persona.conscience ?? 0.5) <= 0.35 && p.persona.fetishes.some((f) => ["sadist", "dom", "ballbusting", "sph", "trampling"].includes(f.name) && !f.inverted && f.strength >= 40);
 }
 
 /** Whether she's the kind to say it out loud. Most aren't: it's in what she does. */
@@ -261,21 +262,22 @@ export function natureLines(s: SaveState, p: Person): string[] {
   const allowed = lat !== "slave" || (romanceOf(p).dominion ?? -100) >= 40;
   const angle: Angle = { allowed, speaks: speaksIt(p), dim: dimOf(p), cruel: false };
   let reaching = false;
-  const add = (id: string, label: string, strength: number, known: boolean) => {
-    const n = NATURE[id];
+  const add = (id: string, label: string, strength: number, known: boolean, inverted = false) => {
+    const inv = inverted ? INVERTED[id] : undefined;
+    const n: Nature | undefined = inv ? { is: inv.is, aim: inv.aim, hint: inv.hint } : NATURE[id];
     if (!n || strength < 30) return;
     const how = strength >= 85 ? "It's who she is, all day, not just in bed" : strength >= 60 ? "It shows all day, not just in bed" : "It colours her day, not just her bed";
     let reach = "";
     if (n.aim) {
       const r = reachOf(s, p, strength);
       if (r === "hints" || r === "slips" || r === "takes") reaching = true;
-      reach = ` ${reachLine(r, n, strength, { ...angle, cruel: cruelOf(p) && DOMINANT.has(id) })}`;
+      reach = ` ${reachLine(r, n, strength, { ...angle, cruel: !inv && cruelOf(p) && DOMINANT.has(id) })}`;
     }
     out.push(`${label}. ${how}. ${n.is}${reach}${known ? "" : " The owner doesn't know this about her yet, so show it and never name it."}`);
   };
   const bossy = bossyReach(s, p);
   const onTop = bossy === "takes" || bossy === "slips";
-  for (const f of p.persona.fetishes) if (f.name !== "none" && FETISH_BY_ID[f.name]) add(f.name, `HER NATURE (${FETISH_BY_ID[f.name].name})`, f.strength, !!f.known);
+  for (const f of p.persona.fetishes) if (f.name !== "none" && fetishDef(f)) add(f.name, `HER NATURE (${fetishDef(f)!.name})`, f.strength, !!f.known, !!f.inverted);
   if (p.persona.paraphilia) add(p.persona.paraphilia, `HER NATURE (${p.persona.paraphilia}, a need)`, 100, true);
   const q = p.persona.quirk;
   if (q && QUIRK_BY_ID[q.id]) add(q.id, `HER NATURE (${q.id})`, 65, !!q.known);

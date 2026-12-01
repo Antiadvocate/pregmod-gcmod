@@ -17,7 +17,7 @@ import { clamp, shove } from "./psyche";
 import { remember, learn } from "./memory";
 import { rng } from "./rng";
 import { say, registerOf, type Register } from "./voice";
-import { FETISH_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
+import { fetishDef, FETISH_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
 import { bodyWords } from "./writer";
 import { skill, practise } from "./player";
 
@@ -78,7 +78,7 @@ function whatSheLiked(p: Person): { liked?: string; learned?: string } {
     furniture: "using you as a footstool",
   };
   if (top && top.strength >= 30) {
-    const learned = top.known ? undefined : `${p.name} is a ${FETISH_BY_ID[top.name]?.name ?? top.name}.`;
+    const learned = top.known ? undefined : `${p.name} is into ${fetishDef(top)?.name ?? top.name}.`;
     top.known = true;
     return { liked: phrases[top.name] ?? "that", learned };
   }
@@ -327,7 +327,7 @@ export function talk(s: SaveState, id: string, topic: string): Beat {
   // Insight notices what she didn't say: the taste she's hiding, or the thing she can't stand.
   if (!learned && !noticed && sees > 0 && rng(`read:${p.id}:${s.turn}:${topic}`).chance(sees * 0.35)) {
     const f = p.persona.fetishes.find((x) => !x.known && x.name !== "none" && x.strength >= 30);
-    if (f) { f.known = true; noticed = `The way she talks gives her away: ${p.name} is into ${FETISH_BY_ID[f.name]?.name ?? f.name}.`; }
+    if (f) { f.known = true; noticed = `The way she talks gives her away: ${p.name} is into ${fetishDef(f)?.name ?? f.name}.`; }
     else if (p.persona.flaw && !p.persona.flaw.known) { p.persona.flaw.known = true; noticed = `You can read it in her: ${p.name} ${p.persona.flaw.id}.`; }
   }
   if (noticed) practise(s, "insight", 0.6);

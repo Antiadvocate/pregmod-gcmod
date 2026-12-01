@@ -12,7 +12,7 @@ import { ChevronLeft, Loader2, MessageCircle, RotateCcw, Square } from "lucide-r
 import { rollback, snapshot } from "../engine/state";
 import { useGame } from "../lib/game";
 import { cx } from "../lib/ui";
-import { ACTS, ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
+import { fetishDef, ACTS, ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
 import { affinity, canDo, type ActOutcome } from "../engine/intimacy";
 import { runActTurn } from "../engine/turn";
 import { followupsFor, runFollowup, talk, TOPICS, type Followup } from "../engine/encounter";
@@ -416,7 +416,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
         </div>
         {knownFetish.length || p.persona.flaw?.known ? (
           <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1 justify-center pointer-events-none">
-            {knownFetish.map((f) => <span key={f.name} className="chip good">{FETISH_BY_ID[f.name]?.name}</span>)}
+            {knownFetish.map((f) => <span key={f.name} className="chip good">{fetishDef(f)?.name}</span>)}
             {p.persona.flaw?.known ? <span className="chip bad">{p.persona.flaw.id}</span> : null}
           </div>
         ) : null}
@@ -491,7 +491,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
             <div className="grid grid-cols-2 gap-1.5">
               {acts.filter((x) => showBlocked || !x.blocked).map(({ a, blocked, aff }) => {
                 const count = p.acts?.[a.id] ?? 0;
-                const known = count > 0 || p.persona.fetishes.some((f) => f.known && FETISH_BY_ID[f.name]?.acts.some((t) => a.tags.includes(t))) || !!p.persona.flaw?.known;
+                const known = count > 0 || p.persona.fetishes.some((f) => f.known && fetishDef(f)?.acts.some((t) => a.tags.includes(t))) || !!p.persona.flaw?.known;
                 const hint = blocked ? blocked : known && aff > 0.35 ? "she's into this" : known && aff < -0.35 ? "she hates this" : count ? `×${count}` : "";
                 return (
                   <button key={a.id} disabled={!!blocked || busy} onClick={() => doAct(a.id)} className={cx("actbtn", blocked && "opacity-40")}>

@@ -78,7 +78,7 @@ export function captureAllowance(s: SaveState, text: string, to: Person[]): stri
 
 const FINDOM = new Set(["findom", "tribute junkie"]);
 export const likesBeingPaid = (p: Person): boolean =>
-  p.persona.fetishes.some((f) => FINDOM.has(f.name) && f.strength >= 30) || FINDOM.has(p.persona.paraphilia ?? "") || /findom|tribute|being paid/i.test(p.persona.behavior?.quirk ?? "");
+  p.persona.fetishes.some((f) => FINDOM.has(f.name) && !f.inverted && f.strength >= 30) || FINDOM.has(p.persona.paraphilia ?? "") || /findom|tribute|being paid/i.test(p.persona.behavior?.quirk ?? "");
 
 /** Weekly: pay her, and let her spend some of it. Returns what to put in the report, and the cash
  *  that left the arcology (for the ledger). */

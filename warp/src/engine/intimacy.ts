@@ -28,7 +28,7 @@ import { footAct } from "./podolatry";
 import { sane, recoveryNote } from "./health";
 import { erection, feetOf, mobility } from "./genitals";
 import type { Person, SaveState } from "./types";
-import { ACT_BY_ID, FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, type ActDef } from "../data/intimacy";
+import { fetishDef, ACT_BY_ID, FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, type ActDef } from "../data/intimacy";
 import { clamp, shove, addState } from "./psyche";
 import { applyTreatment, read } from "./obedience";
 import { remember } from "./memory";
@@ -127,7 +127,7 @@ export function affinity(p: Person, act: ActDef): { score: number; why: string }
   }
 
   for (const f of p.persona.fetishes) {
-    const def = FETISH_BY_ID[f.name];
+    const def = fetishDef(f);
     if (!def) continue;
     if (act.tags.some((t) => def.acts.includes(t)) || def.acts.includes(act.id)) {
       score += (f.strength / 100) * (p.persona.paraphilia === def.becomes ? 1.4 : 1);
@@ -172,7 +172,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   const sed = skill.seduction(s);
   if (sed > 0 && act.group !== "discipline" && act.group !== "display") aff.score = clamp(aff.score + sed * 0.25, -1.5, 1.5);
   // Something she's into, given to her: it counts as fed this week (engine/sexlife).
-  if (p.persona.fetishes.some((f) => f.strength >= 30 && FETISH_BY_ID[f.name] && (act.tags.some((t) => FETISH_BY_ID[f.name].acts.includes(t)) || FETISH_BY_ID[f.name].acts.includes(act.id)))) fed(p, s.arcology.week);
+  if (p.persona.fetishes.some((f) => { const d = fetishDef(f); return f.strength >= 30 && !!d && (act.tags.some((t) => d.acts.includes(t)) || d.acts.includes(act.id)); })) fed(p, s.arcology.week);
   // Her own moves when she holds your collar are hers; everything else she's told to do, and how she
   // takes that is the game's call, not the narrator's.
   const stance = act.group === "hers" ? undefined : obeys(s, p).stance;
@@ -226,7 +226,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   // anybody has ever found out.
   let discovered: string | undefined;
   for (const f of p.persona.fetishes) {
-    const def = FETISH_BY_ID[f.name];
+    const def = fetishDef(f);
     if (!def || f.known) continue;
     if (act.tags.some((t) => def.acts.includes(t)) && f.strength >= 40 - 25 * Math.max(sed, skill.insight(s))) {
       f.known = true;
@@ -261,7 +261,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   // And a fetish that is fed forever stops being a preference.
   for (const f of p.persona.fetishes) {
     if (aff.score <= 0.2) continue;
-    const def = FETISH_BY_ID[f.name];
+    const def = fetishDef(f);
     if (!def?.becomes) continue;
     f.strength = clamp(f.strength + 0.6, 0, 130);
     if (f.strength >= 110 && p.persona.paraphilia !== def.becomes) {

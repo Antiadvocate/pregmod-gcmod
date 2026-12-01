@@ -12,7 +12,7 @@
 import { dickWord, ballsWord, feetOf, footSizeWord, erection } from "./genitals";
 import type { Person, SaveState } from "./types";
 import type { ActOutcome } from "./intimacy";
-import { ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
+import { fetishDef, ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
 import { rng, type Rng } from "./rng";
 import { registerOf, say, fill, type Register } from "./voice";
 import { buildOf } from "./build";
@@ -815,7 +815,7 @@ function pregnancyFound(o: ActOutcome): string {
 }
 
 function discoveryLine(p: Person, o: ActOutcome, r: Rng): string {
-  const f = p.persona.fetishes.find((x) => x.known && o.discovered?.includes(FETISH_BY_ID[x.name]?.name ?? "§"));
+  const f = p.persona.fetishes.find((x) => x.known && o.discovered?.includes(fetishDef(x)?.name ?? "§"));
   if (f) {
     const lines: Record<string, string[]> = {
       boobs: ["When you get your hands on {tits} she moans. She has a thing for her breasts, and now you know it."],
@@ -828,7 +828,7 @@ function discoveryLine(p: Person, o: ActOutcome, r: Rng): string {
       sadist: ["She enjoys seeing someone else hurt. She's a sadist."],
       pregnancy: [pregnancyFound(o)],
     };
-    return fill(r.pick(lines[f.name] ?? [`She's a ${FETISH_BY_ID[f.name]?.name}. It was obvious once you saw it.`]), bodyWords(p));
+    return fill(r.pick((!f.inverted && lines[f.name]) || [`She's into ${fetishDef(f)?.name}. It was obvious once you saw it.`]), bodyWords(p));
   }
   if (o.discovered?.includes("quirk") || (p.persona.quirk?.known && o.discovered?.includes(p.persona.quirk.id))) {
     return `From how she took that, it's clear she's a ${p.persona.quirk?.id}.`;
