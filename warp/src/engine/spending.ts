@@ -93,7 +93,7 @@ const GIFTS: Record<string, string> = {
   sissy: "a pair of satin panties and a lipstick, in your size",
   footworship: "a pot of foot cream, on your pillow: her feet, your hands, is the idea",
   boots: "a tin of boot polish and a brush, set beside your chair",
-  keyholder: "a small steel cage, in a box with a ribbon",
+  keyholder: "a lock for you, a cage or a belt, whichever fits your body, in a box with a ribbon",
   chastity: "a little lock, and its key, for you to keep",
   petplay: "a leash with a tag on it that matches her collar",
   submissive: "a cushion to kneel on, put down beside your chair",
