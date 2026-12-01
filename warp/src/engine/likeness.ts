@@ -57,9 +57,14 @@ export const PORTRAIT_SYSTEM = `You write a portrait of one woman in Free Cities
 
 "lines": for each moment listed under HER OWN LINES, two short things she would say to the owner, as she is now, with {you} wherever she uses his title or name. Make them hers: her length, her words, her manner with him. They're used when the game has no writer, so each has to stand on its own.
 
-Everything given about her is fact. Keep to it, and invent nothing that contradicts it. Use everyday, crude words where she would.
+Everything given about her is fact. Keep to it, and invent nothing that contradicts it. Say it all in plain words about a person, never in the game's numbers or terms. Use everyday, crude words where she would.
 
 {"portrait":"...","anecdotes":["...","...","...","..."],"lines":{"open":["...","..."]}}`;
+
+/** Schooling in words: a number in the material came back as a number in her portrait. */
+function schooling(ed: number): string {
+  return ed < 20 ? "next to none" : ed < 45 ? "some, and she left early" : ed < 70 ? "she finished school" : ed < 85 ? "university" : "a lot, and it shows";
+}
 
 function material(s: SaveState, p: Person): string {
   const v = p.persona.voice;
@@ -76,7 +81,7 @@ function material(s: SaveState, p: Person): string {
     p.persona.goals?.length ? `What she wants in the long run: ${p.persona.goals.join(", ")}.` : "",
     v?.agenda ? `What she usually wants out of a conversation: ${v.agenda}.` : "",
     `Under threat she ${p.persona.attachment.under_threat}. What settles her is ${p.persona.attachment.soothed_by}.`,
-    `Her head: ${p.persona.intelligence}, with ${Math.round(p.persona.education)}/100 schooling.`,
+    `Her head: ${{ impaired: "she struggles to follow things", slow: "slow", average: "ordinary", sharp: "sharp", brilliant: "brilliant" }[p.persona.intelligence] ?? "ordinary"}. Her schooling: ${schooling(p.persona.education ?? 50)}.`,
     c <= 0.3 ? "Other people's feelings barely register with her; she's selfish and careless with people." : c >= 0.8 ? "Other people's suffering weighs on her." : "",
     ...characterLines(p),
     bed ? `## IN BED (fact)\n${bed}` : "",

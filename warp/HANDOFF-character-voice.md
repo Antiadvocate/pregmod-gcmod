@@ -139,9 +139,32 @@ Replaying 20 saved turns per variant on Flash is cheap enough to compare variant
 ## What was built
 
 - **Measuring first.** `tools/voicecheck.ts` already did blind attribution, dial fit and shared phrasing. It now also scores agenda (share of replies where she raises something the owner didn't ask about, judged by the judge model) and whether each woman's measured speech is nearest her own dials or a housemate's. Run it with `NODE_USE_ENV_PROXY=1` behind a proxy; Node's fetch ignores `HTTPS_PROXY`. `--noportrait` leaves cards as fragments for an A/B.
-- **Step 1, the card as prose.** `engine/likeness.ts` writes each woman's portrait: two or three paragraphs, at the sentence length and pace her dials give (`rhythmBrief` in `engine/speech.ts`), with no quotation marks, plus four anecdotes in reported speech. If the portrait's measured sentence length is far off hers, it's asked for once more. On the card it replaces the signature, trait list, voice descriptors, the numbers line, habits, never-says and likes; two anecdotes are shown per scene, rotating between scenes and steady within one. A player-written speech style still goes on as written; second language stays as a plain fact. Written two a week after the growth readings (skipped in lean mode), and from the Roster's forge button. Quoted sample blocks (`SAMPLE EXCHANGE`, `VOICE SAMPLES`) are gone from every card, portrait or not. The forge no longer dictates the same deferential sample lines.
+- **Step 1, the card as prose.** (The numbers line was put back next to the portrait; see the results below.) `engine/likeness.ts` writes each woman's portrait: two or three paragraphs, at the sentence length and pace her dials give (`rhythmBrief` in `engine/speech.ts`), with no quotation marks, plus four anecdotes in reported speech. If the portrait's measured sentence length is far off hers, it's asked for once more. On the card it replaces the signature, trait list, voice descriptors, habits, never-says and likes; two anecdotes are shown per scene, rotating between scenes and steady within one. A player-written speech style still goes on as written; second language stays as a plain fact. Written two a week after the growth readings (skipped in lean mode), and from the Roster's forge button. Quoted sample blocks (`SAMPLE EXCHANGE`, `VOICE SAMPLES`) are gone from every card, portrait or not. The forge no longer dictates the same deferential sample lines.
 - **Step 2, narrow fields.** `under_threat` and `soothed_by` have four to six variants per attachment style, picked from her own seed; an older save's stock sentence is replaced on load, a hand-written one is left. Near-twin speech dials were not touched.
 - **Step 3, the scene plan.** `engine/agenda.ts`. Each moment with a household woman asks for a `<plan>` block first (WANTS / KEEPING BACK / NOTICED per speaker), fed by a rotating pick of her goals, values, interests, current states, unknown flaw or fetish or preferred hole, behavioural flaw and a recent memory, plus a line on how far her head reaches by intelligence. The block is stripped before display and never streams. What she wanted is stored on the moment and carried into the next turn. One call, no second JSON call; check the plan holds on Flash before adding one.
 - **Step 4, prohibitions.** The quoted bad examples are out of `HOUSE_STYLE` and `CONVERSATION` (the Lagos pair, the riddle lines, the euphemism and purple-prose lists, the stock phrases), rewritten as positive instructions. Euphemisms were already swapped in code by `coarsen`; the purple-prose phrases now go to the stock-line check in `turn.ts`. In a moment, `voiceMiss` (engine/speech) catches sentences at half or double her length, or speech nearer a housemate's dials than her own, and the reply is written once more with the miss named; the better of the two is kept. Not halved: `PLAIN_RULES` and the rest of the rule text are as they were.
 - **Step 5, in part.** The portrait call also writes her own lines for twelve of `voice.ts`'s stock slots, used by `say()` while she's in the register they were written in. History trimming was not done.
 - **Not done:** step 6 (narration bending toward her), the main narrator turn in `turn.ts` (the plan is only in moments), the city handoff.
+
+## Measured (voicecheck, Flash, grown cards, 4 shaped women × 4 conversations, judge gemini-3.5-flash-lite)
+
+Not the save: the harness's four women are made deliberately unlike each other, so attribution starts high. About 15 judged replies per conversation, so differences of 10 points are within noise (the two "after" runs, on nearly the same code, differ by 9 points on attribution).
+
+| | before | after (portrait, no numbers) | after (portrait + numbers) |
+|---|---|---|---|
+| attribution, with her past | 69% | 84% | 75% |
+| attribution, voice alone | 53% | 43% | 37% |
+| words / sentence | 9.3 | 7.6 | 8.2 |
+| fragments (≤4 words) | 39% | 42% | 41% |
+| quotes with a fumble | 26% | 11% | 15% |
+| replies raising something of her own | 79% | 88% | 81% |
+| nearest her own dials | 1 of 4 | 1 of 4 | 1 of 4 |
+
+What it says:
+- The prompt's Lagos example was leaking: "did my homework on the stairs" came out of three different women in the baseline. Gone after.
+- Taking the numbers off the card hurt: in the baseline they had landed sentence length near target (Emi 12 → 12.1, Regina 7 → 7.1). They're back, next to the portrait. The handoff's "numbers to the checker, not the prompt" did not hold here.
+- Fumbles fell once every quoted example of a fumble was gone. The short, content-free one ("the—the thing, the cart") is back in LET HER FUMBLE; that change is not yet measured.
+- Nothing here moved the dial fit. Everyone still runs long in words per reply (Emi 80 → 174) and swears far less than her dial.
+- The portraits mostly come out near pace (Regina 10.9 against 7, Bruna 17 against 10) but the long-sentence ones overshoot (Adaeze 22.5 against 12). An early portrait quoted her schooling as "ten out of a hundred"; the material now gives it in words.
+
+Next, in order: measure the fumble example; run on the real save (`antioch-week-12.warp.json`) rather than the shaped four, which is where the complaint was; then try the two-call plan only if the plan block is being ignored (it isn't, in these transcripts: Bruna notices and pushes back on the questions).

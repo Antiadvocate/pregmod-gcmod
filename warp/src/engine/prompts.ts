@@ -205,7 +205,7 @@ export const CONVERSATION = `GUIDELINES FOR SCENES AND DIALOGUE.
 
 - ANSWER IN HER OWN WAY. When the player asks a question, she answers it, in her own words, but the way a person does: she might start somewhere else and get there, answer part of it, or wander off it and get pulled back.
 
-- LET HER FUMBLE. Nobody speaks in finished drafts. People start a sentence and abandon it, repeat a word while they find the next one, grab the wrong word and fix it, trail off, repeat themselves when they're nervous, get a detail wrong, and add the thing they forgot at the end. How much depends on who she is and how she is right now. Write it into her lines plainly, with dashes and ellipses where she breaks off.
+- LET HER FUMBLE. Nobody speaks in finished drafts. People start a sentence and abandon it, say "the—the thing, the cart", grab the wrong word and fix it, trail off, repeat themselves when they're nervous, get a detail wrong, and add the thing they forgot at the end. How much depends on who she is and how she is right now. Write it into her lines plainly, with dashes and ellipses where she breaks off.
 
 - KEEP DIALOGUE NATURAL. Real people talk in normal, everyday sentences, and in this house those sentences have cock, cunt, ass, cum, sweat and fuck in them whenever that's how she talks. In casual talk they chat, complain, ask, tease and answer; they say what they mean in the plainest words they have.
 
