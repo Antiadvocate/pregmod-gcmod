@@ -34,6 +34,7 @@ import { PROCEDURES } from "../engine/health";
 import { MODIFICATIONS, GARMENT_BY_NAME } from "../data/wardrobe";
 import { sell } from "../engine/market";
 import { enrichPerson } from "../engine/forge";
+import { writePortrait } from "../engine/likeness";
 import { getEdge } from "../engine/social";
 import Interact from "./Interact";
 import Cuckold, { cuckoldButton } from "./Cuckold";
@@ -678,7 +679,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
             {modelsAvailable() && !p.persona.voice ? (
               <Button disabled={forging} onClick={async () => {
                 setForging(true);
-                await enrichPerson(save, save.people[id]);
+                if (await enrichPerson(save, save.people[id])) await writePortrait(save, save.people[id]);
                 mutate(() => {});
                 setForging(false);
               }}>{forging ? "writing…" : "forge her interior"}</Button>
@@ -697,6 +698,11 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
             </div>
             {p.persona.background ? <p className="font-prose text-[14px] leading-relaxed mt-3">{p.persona.background}</p> : null}
           </Card>
+          {p.persona.portrait ? (
+            <Section title="Who she is">
+              <Card>{p.persona.portrait.split(/\n\s*\n/).map((x, i) => <p key={i} className="font-prose text-[14px] leading-relaxed mt-2 first:mt-0">{x}</p>)}</Card>
+            </Section>
+          ) : null}
           {p.persona.voice?.example_lines?.length ? (
             <Section title="How she sounds">
               <Card><ul className="font-prose text-[14px] space-y-1.5">{p.persona.voice.example_lines.map((l, i) => <li key={i}>&ldquo;{l}&rdquo;</li>)}</ul></Card>

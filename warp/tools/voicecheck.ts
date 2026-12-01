@@ -16,6 +16,8 @@
  *
  *   npm run voicecheck -- --label after --sessions 4 --grow
  *
+ * Node's own fetch ignores HTTPS_PROXY; behind a proxy, run it with NODE_USE_ENV_PROXY=1.
+ *
  * Needs an OpenRouter key (OPENROUTER_KEY, or a proxy that adds it).
  */
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -37,6 +39,8 @@ const NOBOOK = args.includes("--nobook");
 const DEBUG_GROW = args.includes("--debug-grow");
 /** Use the game's own starting women as they come, instead of shaping four very different ones. */
 const AS_DEALT = args.includes("--as-dealt");
+/** Leave her card as fragments: no portrait (engine/likeness). */
+const NOPORTRAIT = args.includes("--noportrait");
 
 const store: Record<string, string> = {};
 const g = globalThis as unknown as Record<string, unknown>;
@@ -61,6 +65,7 @@ const { newGame } = await import("../src/engine/state.ts");
 const { openMoment, playMoment, closeMoment } = await import("../src/engine/moments.ts");
 const { registerOf } = await import("../src/engine/voice.ts");
 const { growPersona } = await import("../src/engine/growth.ts");
+const { writePortrait, proseSentence } = await import("../src/engine/likeness.ts");
 const { call } = await import("../src/llm.ts");
 const { liveDials, measure } = await import("../src/engine/speech.ts");
 const { refresh } = await import("../src/engine/obedience.ts");
@@ -94,7 +99,7 @@ const SWEAR = /\b(fuck\w*|shit\w*|cunt\w*|cock\w*|dick\w*|ass(hole)?|bitch\w*|da
 /** The small words stylometry tells writers apart by. */
 const FUNCTION = "i me my you your it the a and but so because that this just not no yes what if then like when all was is do don't can't i'm it's there they".split(" ");
 
-interface Reply { who: string; name: string; register: string; session: number; you: string; prose: string; quotes: string[]; guessed?: string; voiceGuess?: string }
+interface Reply { who: string; name: string; register: string; session: number; you: string; prose: string; quotes: string[]; guessed?: string; voiceGuess?: string; /** She raised something of her own the player didn't ask about. */ agenda?: boolean }
 
 function lengthStats(rs: Reply[]) {
   const qs = rs.flatMap((r) => r.quotes), ws = qs.flatMap(sentences).map((x) => words(x).length);
@@ -189,6 +194,12 @@ if (GROW) for (const her of women) {
   const ok = await growPersona(s, her);
   console.error(`grew ${her.name}: ${ok ? her.persona.speech_pattern : "FAILED"}`);
 }
+// Her card written out as prose at her own pace (engine/likeness), as the week after a reading does.
+if (!NOPORTRAIT) for (const her of women) {
+  if (!her.persona.voice) her.persona.voice = {};
+  const ok = await writePortrait(s, her);
+  console.error(`portrait ${her.name}: ${ok ? `${her.persona.portrait!.length} chars, ${her.persona.anecdotes?.length ?? 0} anecdotes` : "FAILED"}`);
+}
 for (let k = 0; k < SESSIONS; k++) {
   await Promise.all(women.map(async (her) => {
     const id = openMoment(s, { person: her.id, title: "With her", source: "encounter", happened: `You send for ${her.name.split(" ")[0]}. She comes to your office.`, ready: true });
@@ -215,6 +226,9 @@ const JUDGE_SYSTEM = "You read a few lines of dialogue and decide which of the l
  *  that don't invite her life story, so only her voice can give her away. */
 const VOICE_ONLY = new Set(["You were late this morning. Why?", "How was your week?", "Take your clothes off.", "Did you eat today?", "Come sit with me.", "You did well today.", "Are you afraid of me?", "I'm thinking of selling you."]);
 const bare = women.map((p, i) => `${LETTERS[i]}. ${p.age}. Talks: ${p.persona.speech_pattern}. ${p.persona.voice?.diction ?? ""}`).join("\n");
+/** Does she bring anything of her own: something the owner didn't ask about, that she wants, minds,
+ *  noticed or is after? An answer to the question, however long, is not. */
+const AGENDA_SYSTEM = "You read what a slave said in answer to her owner. Decide whether she brought up something of her own that he did not ask about: something she wants from him, a complaint, a plan, a question of her own, something she noticed, or a change of subject. Only answering what was asked, however fully, is NO. Answer YES or NO and nothing else.";
 const judgeOnce = async (system: string, user: string): Promise<string | undefined> => {
   const res = await call({ system, user, model: JUDGE, maxTokens: 800, temperature: 0 });
   const m = res.ok ? /\b([A-D])\b/.exec(res.text.trim().slice(-40)) ?? /\b([A-D])\b/.exec(res.text) : null;
@@ -226,6 +240,9 @@ await Promise.all(all.map(async (r) => {
   const said = r.quotes.map((q) => `"${q.replace(maskRe, "___")}"`).join("\n");
   r.guessed = await judgeOnce(JUDGE_SYSTEM, `THE WOMEN:\n${profiles}\n\nSHE WAS ASKED: "${r.you}"\n\nSHE SAID:\n${said}`);
   if (VOICE_ONLY.has(r.you)) r.voiceGuess = await judgeOnce(JUDGE_SYSTEM, `THE WOMEN, by how they talk:\n${bare}\n\nSHE WAS ASKED: "${r.you}"\n\nSHE SAID:\n${said}`);
+  const own = await call({ system: AGENDA_SYSTEM, user: `THE OWNER SAID: "${r.you}"\n\nSHE SAID:\n${said}`, model: JUDGE, maxTokens: 400, temperature: 0 });
+  const yn = own.ok ? /\b(YES|NO)\b/i.exec(own.text.trim().slice(-20)) ?? /\b(YES|NO)\b/i.exec(own.text) : null;
+  if (yn) r.agenda = yn[1].toUpperCase() === "YES";
 }));
 
 /* ── report ─────────────────────────────────────────────────────────────────────────────────── */
@@ -261,6 +278,21 @@ const totalAcc = judgedAll.filter((r) => r.guessed === r.who).length / (judgedAl
 const tot = lengthStats(all);
 const vAll = all.filter((r) => r.voiceGuess);
 const vAcc = vAll.filter((r) => r.voiceGuess === r.who).length / (vAll.length || 1);
+const ag = all.filter((r) => r.agenda !== undefined);
+const agendaShare = (rs: Reply[]) => { const j = rs.filter((r) => r.agenda !== undefined); return j.length ? `${Math.round(100 * j.filter((r) => r.agenda).length / j.length)}% (${j.length})` : "–"; };
+/** Her speech, measured over every reply, against each woman's dials: is she nearest her own? */
+const measured = new Map(women.map((p) => {
+  const ms = all.filter((r) => r.who === p.id && r.quotes.length).map((r) => measure(r.quotes));
+  const mean = (f: (x: ReturnType<typeof measure>) => number) => ms.length ? ms.reduce((a, x) => a + f(x), 0) / ms.length : 0;
+  return [p.id, { words: mean((x) => x.words), sentence: mean((x) => x.sentence), swearing: mean((x) => x.swearing), fumble: mean((x) => x.fumble) }];
+}));
+const dialGap = (m: { words: number; sentence: number; swearing: number; fumble: number }, d: ReturnType<typeof liveDials>) =>
+  Math.abs(Math.log((m.words + 1) / (d.words + 1))) + Math.abs(Math.log((m.sentence + 1) / (d.sentence + 1))) + Math.abs(m.swearing - d.swearing) / 4 + Math.abs(m.fumble - d.fumble);
+const nearest = women.map((p) => {
+  const m = measured.get(p.id)!;
+  const gaps = women.map((q) => ({ q, gap: dialGap(m, liveDials(q)) })).sort((a, b) => a.gap - b.gap);
+  return { p, own: gaps.find((g) => g.q.id === p.id)!.gap, best: gaps[0] };
+});
 const out: string[] = [
   `# Voice check: ${LABEL}`, "",
   `model \`${MODEL}\`, judge \`${JUDGE}\`, ${women.length} women × ${SESSIONS} conversations, ${all.length} replies${GROW ? ", grown cards" : ""}${NOBOOK ? ", no bookkeeper" : ""}`, "",
@@ -281,6 +313,10 @@ const out: string[] = [
     const mean = (f: (x: ReturnType<typeof measure>) => number) => ms.length ? (ms.reduce((a, x) => a + f(x), 0) / ms.length).toFixed(1) : "–";
     return `| ${p.name.split(" ")[0]} | ${d.words} → ${mean((x) => x.words)} | ${d.sentence} → ${mean((x) => x.sentence)} | ${d.swearing} → ${mean((x) => x.swearing)} | ${Math.round(d.fumble * 100)}% → ${ms.length ? Math.round(100 * ms.reduce((a, x) => a + x.fumble, 0) / ms.length) : "–"}% |`;
   }), "",
+  `Nearest her own numbers: ${nearest.filter((x) => x.best.q.id === x.p.id).length} of ${women.length}. ${nearest.map((x) => `${x.p.name.split(" ")[0]} ${x.best.q.id === x.p.id ? "is nearest herself" : `is nearer ${x.best.q.name.split(" ")[0]}'s numbers than her own`} (gap to her own ${x.own.toFixed(2)})`).join("; ")}.`, "",
+  "## Does she bring anything of her own?", "",
+  "Share of replies where she raised something the owner didn't ask about (a want, a complaint, a question back, something she noticed), judged by the judge model.", "",
+  `All: ${agendaShare(ag)}. ${women.map((p) => `${p.name.split(" ")[0]} ${agendaShare(all.filter((r) => r.who === p.id))}`).join(", ")}.`, "",
   "## Who gets mistaken for whom", "",
   "| said by ↓ / judged as → | " + firstNames.join(" | ") + " |", "|---|" + firstNames.map(() => "---").join("|") + "|",
   ...women.map((p) => `| ${p.name.split(" ")[0]} | ${women.map((q) => all.filter((r) => r.who === p.id && r.guessed === q.id).length).join(" | ")} |`), "",
@@ -290,6 +326,7 @@ const out: string[] = [
 const head = out.length;
 for (const p of women) {
   out.push(`## ${p.name}`, "");
+  if (p.persona.portrait) out.push(`_Portrait (sentences of ${proseSentence(p.persona.portrait)} words; her dial ${liveDials(p).sentence}):_`, "", p.persona.portrait, "", ...(p.persona.anecdotes ?? []).map((a) => `- ${a}`), "");
   for (let k = 0; k < SESSIONS; k++) {
     out.push(`### Conversation ${k + 1}`, "");
     for (const r of all.filter((x) => x.who === p.id && x.session === k)) {
@@ -299,6 +336,6 @@ for (const p of women) {
 }
 mkdirSync(OUT, { recursive: true });
 writeFileSync(`${OUT}/${LABEL}.md`, out.join("\n"));
-writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify({ model: MODEL, judge: JUDGE, per, within, house, replies: all }, null, 1));
+writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify({ model: MODEL, judge: JUDGE, per, within, house, agenda: agendaShare(ag), nearest: nearest.map((x) => ({ who: x.p.name, own: x.own, nearest: x.best.q.name })), replies: all }, null, 1));
 if (judgeFails.length) console.error(`judge failed ${judgeFails.length}×, e.g. ${judgeFails.slice(0, 3).join(" | ")}`);
 console.log(out.slice(0, head).join("\n"), `\n→ ${OUT}/${LABEL}.md`);

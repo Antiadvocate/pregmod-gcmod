@@ -558,6 +558,10 @@ const STOCK: RegExp[] = [
   /\b(coat|boots|hair|shoulders|sleeves?) (still )?(streaming|wet|dripping|grey|dusty|soaked)\b/i, /\b(dust|rain|soot|mud) still\b/i,
   /\b(rain|wind|storm) (hammers|lashes|throws|batters|beats)\b/i, /\bwith a jaw like\b/i, /\bwithout blinking\b/i,
   /\byour call,? (boss|sir|master)?\b/i, /\bI'?m not here to be\b/i, /\bI'?m here because\b/i, /\btaps (it|one|the \w+) with a (finger|fingernail)\b/i,
+  // Purple prose for sensation, taken out of the house style's word lists (quoting them put them in
+  // context) and caught here instead, after the fact.
+  /\bwaves? of (pleasure|heat|sensation)\b/i, /\belectricity (shoots|shot|runs|ran|crackles|crackled)\b/i, /\bfire in (her|his|my|your) veins\b/i,
+  /\bcoiled tension\b/i, /\bcame undone\b/i, /\b(her|his) body sang\b/i, /\bstars (behind|in front of) (her|his) eyes\b/i, /\bmelt(s|ed)? into (you|him|her)\b/i, /\bevery nerve\b/i,
 ];
 
 export function findStock(prose: string): string | undefined {

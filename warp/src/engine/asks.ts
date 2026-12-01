@@ -597,7 +597,7 @@ ${HOUSE_STYLE}
 Output JSON only: {"says":"the scene"}\n\n${FC_VOICE}`,
     user: [
       `HER: ${p.name}, ${p.age}. ${p.persona.speech_pattern}`,
-      p.persona.exchanges?.length ? `HOW SHE TALKS. This is an ordinary exchange, so don't reuse it. You: "${p.persona.exchanges[0].you}" / ${p.name}: "${p.persona.exchanges[0].her}"` : p.persona.voice?.example_lines?.length ? `SHE SOUNDS LIKE THIS: "${p.persona.voice.example_lines[0]}"` : "",
+      p.persona.portrait ? `WHO SHE IS, written at the pace she talks:\n${p.persona.portrait}` : p.persona.exchanges?.length ? `HOW SHE TALKS. This is an ordinary exchange, so don't reuse it. You: "${p.persona.exchanges[0].you}" / ${p.name}: "${p.persona.exchanges[0].her}"` : p.persona.voice?.example_lines?.length ? `SHE SOUNDS LIKE THIS: "${p.persona.voice.example_lines[0]}"` : "",
       p.persona.voice?.never_says?.length ? `THINGS SHE NEVER SAYS: ${p.persona.voice.never_says.join(", ")}.` : "",
       `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
       p.persona.values?.length ? `WHAT SHE VALUES: ${p.persona.values.join(", ")}.` : "",

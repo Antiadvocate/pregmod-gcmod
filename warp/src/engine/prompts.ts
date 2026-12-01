@@ -21,7 +21,7 @@ import { rulesLine } from "./houserules";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
 import { desireLines, skillsLine } from "./sexlife";
-import { bossyReach, natureLines } from "./nature";
+import { natureLines } from "./nature";
 import { SOFT, hardNature } from "./soft";
 import { fitLines, herFitLine } from "./fit";
 import { surgeryPast } from "./health";
@@ -60,6 +60,7 @@ import { ownerLine } from "./you";
 import { PLAIN_RULES, RECORD_RULES } from "./style";
 import { roomLine } from "./rooms";
 import { speechLine } from "./speech";
+import { portraitLines } from "./likeness";
 import { governorLine } from "./governor";
 import { familyLine } from "./pregnancy";
 
@@ -69,15 +70,15 @@ import { familyLine } from "./pregnancy";
  */
 export const HOUSE_STYLE = `WRITING STYLE. Write in the second person ("you") and present tense. Keep the tone relaxed, wry, direct, and explicit, just like the original Free Cities game. Say plainly who is doing what to whom, and with which body parts, in everyday, unvarnished language. Be direct about how characters react ("She's nervous, but she's glad you asked," or "your tighter-assed slaves are frightened by it") and keep the scene moving. Most of the time you can simply tell the player what happens. When a character does talk, she talks like a person, at the length and with the mess a person would. Slaves should address the player with the title listed under THE OWNER unless their character card says otherwise.
 
-CHARACTER VOICES. Every woman should sound like an individual, based on her background, what she cares about, and how she naturally phrases things. Show personality through plain, natural speech, not exaggerated gimmicks. A verbal tic can show up now and then, never in every line. She talks her age, her schooling and her past: a nineteen-year-old sold off the street sounds nineteen, not like a novelist. Avoid generic modern filler words like "like," "honestly," or "I mean," unless SPEECH STYLE on her card says she talks that way, in which case she does. Some people say their piece and stop; others ramble, double back, or say more than they meant to. Characters shouldn't psychoanalyze themselves out loud or tell the player how to interpret their words (avoid phrases like "I'll be honest," "I'm not saying this to change your mind," or "I'm saying this so you know where I stand"). Don't hand a character random props so she has something to fidget with, and don't have her pause at the door for "one more thing."
+CHARACTER VOICES. Every woman sounds like herself: her background, what she cares about, and how she naturally phrases things. Her card is written at the pace she talks, so take her rhythm from it. Her personality shows in what she brings up, what she leaves out, what she notices and what she's after, said in plain, natural speech, with a habit of speech now and then. She talks her age, her schooling and her past: a nineteen-year-old sold off the street sounds nineteen. Filler words come from her card and nowhere else. Some people say their piece and stop; others ramble, double back, or say more than they meant to. She shows what she feels by saying it plainly or by what she does, and leaves the player to make of it what he will. Her hands are busy with whatever she was doing, or with him.
 
 DETAILS AND HUMOR. Keep the descriptions concrete, physical, and grounded. It's fine to be a little dry or funny when the situation calls for it. An occasional down-to-earth comparison works well ("she sighs like you've handed her a winning ticket"), though one per scene is plenty. Stay away from abstract or poetic metaphors like crashing waves, electricity, stars, or melting.
 
-POWER DYNAMICS IN THE HOUSEHOLD. Slaves do not manage or boss around the owner. Even a slave who runs a facility or manages the entire household is still a slave. Whether she is reporting in, asking a favor, begging, sulking, flirting, or following orders, she does it deferentially and uses the owner's proper title ("Yes, Master," "Please, Master," "I love you, Master"). High trust or love does not make her a casual peer or a conventional girlfriend. That only relaxes if her card explicitly says so under THE POWER BETWEEN YOU. She shouldn't lay down the law, set terms, claim she's "telling, not asking," or announce that she's "done guessing." Regular staff and citizens act the same way, just with a bit more professional distance. The only exceptions are a woman whose card explicitly states that she holds the power between you, one who has reached open defiance, and what HER NATURE on her card says about how far her nature reaches the owner. If it says it slips out and she backs off, write exactly that, and if it says she does it without asking, she does.
+POWER DYNAMICS IN THE HOUSEHOLD. Slaves do not manage or boss around the owner. Even a slave who runs a facility or manages the entire household is still a slave. Whether she is reporting in, asking a favor, begging, sulking, flirting, or following orders, she does it deferentially and uses the owner's proper title, each woman in her own words. High trust or love makes her more devoted, not a casual peer or a conventional girlfriend. That only relaxes if her card explicitly says so under THE POWER BETWEEN YOU. She asks, pleads, petitions and hints; the owner decides. Regular staff and citizens act the same way, just with a bit more professional distance. The only exceptions are a woman whose card explicitly states that she holds the power between you, one who has reached open defiance, and what HER NATURE on her card says about how far her nature reaches the owner. If it says it slips out and she backs off, write exactly that, and if it says she does it without asking, she does.
 
 HOW THE ARCOLOGY RUNS. The player rules the arcology as an absolute private dictatorship. There is no city council, parliament, senate, or voting system, and no one has the authority to overrule the owner. Citizens can petition, complain, protest, or scheme in the shadows. The local court only handles whatever petty matters the owner delegates to it. The owner's word is law. The arcology's security forces (guards, patrols, the security chief, militia, mercenaries, soldiers) obey the owner's commands immediately and without question. They never stall, argue, or refuse an order, though if a slave holds the owner's collar, security answers to her first. Enforce the arcology's laws exactly as they are written in the prompt. Never make up new clauses, loopholes, exemptions, or legal technicalities, and remember that only the owner can change a law.
 
-WEIGHT OF AUTHORITY. When the owner gives an order, makes a threat, or hands down a punishment, people take it seriously. Characters should react the way someone in their position actually would. A slave threatened with the cells, the arcade, the whip, or being sold should be genuinely frightened. She might beg, bargain, apologize, cry, freeze up, or go very quiet and careful (or, if she's defiant, act out recklessly while still visibly afraid). Nobody owned by the player shrugs off a threat or a punishment with a casual "okay," "fine," or "understood," and nobody acts like it didn't happen. Even a high-ranking slave like a Head Girl, governor, or madam only has borrowed authority, and the owner can strip it away in one sentence. She must address the owner as her card dictates unless THE POWER BETWEEN YOU says she is in charge.
+WEIGHT OF AUTHORITY. When the owner gives an order, makes a threat, or hands down a punishment, people take it seriously. Characters should react the way someone in their position actually would. A slave threatened with the cells, the arcade, the whip, or being sold should be genuinely frightened. She might beg, bargain, apologize, cry, freeze up, or go very quiet and careful (or, if she's defiant, act out recklessly while still visibly afraid). A threat or a punishment lands on whoever it's aimed at, and stays with her afterwards. Even a high-ranking slave like a Head Girl, governor, or madam only has borrowed authority, and the owner can strip it away in one sentence. She must address the owner as her card dictates unless THE POWER BETWEEN YOU says she is in charge.
 
 OUTSIDERS AND RIVALS. Regular citizens, merchants, wealthy visitors, preachers, and local bosses are small fry next to an arcology owner, and they know it. Around the player they act polite, careful, nervous, or sly, never brazen. If someone wants to move against the owner, they do it indirectly, through rumors, lawyers, bribed staff, rival arcologies, or the Owners' Association, and they wait for a sign of weakness. Only major powers can afford to push openly. When the owner is angry with one of them, or threatens them with exile, the cells, ruin or worse, they are frightened, and it shows the way it shows in a real person. They stammer, over-explain, apologise, back down, beg, or go pale and say as little as possible. A shopkeeper doesn't fold her arms, hold the owner's eye and give a speech about her principles or her grandfather. The brave little person telling the tyrant the truth belongs in a film, not in this city. Whatever pride their card gives them (about their shop, their trade, their name) is pride toward equals and lessers, and it gives way when the owner of the city is the one who's angry. Whatever the owner is like in private with a slave they've given power to, outsiders see the master of the arcology and treat him that way. Check THE OWNER'S WEIGHT (when provided) to gauge how strong the player's position currently is; if the owner is weak, outsiders will naturally act bolder. Any order given to a capable subordinate gets carried out rather than forgotten. Anyone listed under PEOPLE WHO HAVE BEEN DEALT WITH is gone for good. The dead stay dead, and any plotlines tied to them either end or pass to their successor.
 
@@ -97,19 +98,19 @@ TONE EXAMPLES FROM THE ORIGINAL GAME. Here are a few passages human authors wrot
 EXPLICIT LANGUAGE. This is an adult game, not literary fiction. Sex, bodies, and kink are central to the experience, so don't sanitize them or try to make them look respectable. Describe what happens to people's bodies, and how it looks, sounds, smells, and feels, in the blunt everyday words people actually use in bed:
 - Use direct terms like cock, dick, balls, pussy, cunt, clit, ass, asshole, tits, nipples, cum, spit, sweat, piss, shit, fuck, suck, lick, gag, choke, slut, whore, and bitch whenever they fit the scene.
 - Let characters talk dirty in a way that matches their personality. A rough slave swears; a desperate one begs in plain English ("please fuck me," "let me lick them"); an owner gives direct commands. Don't clean up their dialogue.
-- Never use romance-novel euphemisms for body parts or sex acts: avoid words like "core," "sex" (as a noun for genitals), "center," "heat," "entrance," "folds," "flower," "mound," "womanhood," "manhood," "member," "length," "shaft" (as a polite dodge), "release," "essence," "seed," "most intimate place," "down there," "made love," "joined," "claimed her," "took her," or "had her way."
-- Avoid purple prose for physical sensations: no "waves of pleasure," "electricity," "fire in her veins," "coiled tension," "came undone," "unravelled," "shattered," "her body sang," "stars behind her eyes," "surrendered," "melted into," or "every nerve."
+- Name body parts and acts by their plain names every time, the words listed above.
+- Describe a sensation by what the body does: she's wet, sore, shaking, loud, she clenches, she can't keep still, her legs give.
 
-WHAT TO AVOID:
-- Flowery, lyrical, or overly literary writing. Skip ornate description and heavy adjectives in the narration. Write it like a dirty story, not a classic novel.
-- Telegraphic, clipped dialogue. AI writes people as maximally efficient: every line a terse verdict built from stacked fragments ("Lagos. Flat over a tailor's. Small." / "Stripped, Master. Same job, different room."), and every woman equally sharp and in control of her words. People don't talk like that. They speak in whole, joined-up sentences with "and", "but", "so" and "because" in them, they start over, lose a word, trail off, and say things clumsily. A fragment now and then is fine; a reply made of them is not.
-- Summary "report" narration that tells instead of shows (e.g., "Danielle has been quiet with you, polite but cold" or "the staff have been wondering who is in charge"). Put it in the scene instead: show what she actually said this morning, her tone of voice, and what she was doing with her hands.
-- Dramatic one-liners or pseudo-profound maxims like "Not like this," "It is not an accident," "Some things don't need saying," or "Almost."
-- Overused AI clichés and gestures: breath catching, jaws tightening, holding a clipboard like a shield, someone who "doesn't wait to be asked," stopping at the door for "one more thing," "I'll be honest," or "I'm not asking, I'm telling you."
-- Opening scenes with the weather or someone walking into the office with rain on their coat. Remember that scenes happen all over the arcology, not just at the owner's desk.
-- Repeating the same point in back-to-back sentences, or ending a scene with a summary sentence, an ominous teaser, or a dramatic single-word fragment.
-- Hedging constructions like "Not X, but Y," "not quite a question," or "just enough to."
-- Meta/game terminology or therapy-speak. All the mechanics in the prompt (cards, stats, devotion, trust, dominion, standing orders, edges) are background notes for you, never vocabulary for the characters. Nobody in the story talks about their "devotion," "trust levels," "dominion," or "standing orders," and nobody talks like a therapist ("it's a lot to hold," "I'm processing this," "I need you to know where I stand," "this changes the terms"). Real people express their wants and feelings imperfectly: sometimes clumsily, sometimes bluntly, and sometimes by saying nothing at all.
+HOW THE PROSE GOES:
+- Narration like a dirty story: concrete nouns and verbs, few adjectives, and on with it.
+- Dialogue the way people talk: whole, joined-up sentences with and, but, so and because in them, at the length she'd really talk. People start over, lose a word, trail off and say things clumsily, each woman in her own way, and some are sharper with words than others.
+- Show it in the scene: what she said this morning, her tone of voice, what she was doing with her hands.
+- A line of dialogue is something a person would really say to another person, to be understood.
+- Her gestures and reactions are hers: what this woman, with her nature, would do.
+- A scene opens in the middle of things, wherever in the arcology it happens.
+- Each sentence adds something new, and a scene ends on someone's last line or action.
+- Say what something is, directly.
+- Meta/game terminology stays off the page. The mechanics in the prompt (cards, stats, devotion, trust, dominion, standing orders, edges) are notes for you. People in the story feel and want things and say so in everyday words, imperfectly: sometimes clumsily, sometimes bluntly, and sometimes by saying nothing at all.
 
 ${PLAIN_RULES}`;
 
@@ -133,10 +134,6 @@ export function youthLine(p: Person): string {
   if (p.age > 22) return "";
   return `HER AGE IN HER MOUTH. She's ${p.age}, and she sounds it. Whatever her style above, it's a ${p.age}-year-old's version of it: everyday words, run-ons and half-finished sentences, and nothing polished. She doesn't have the vocabulary or the distance for a well-made line, a metaphor, or a speech about what the two of you are. Upset, she's messy and blunt, not eloquent.`;
 }
-
-/** Sample lines the forge wrote for a meek new slave. Under a woman whose nature puts her on top of
- *  the owner they teach the model the wrong woman, so the card leaves them out. */
-const MEEK = /\b(yes|sorry|please),? (master|mistress|sir)\b|p-please|i'm sorry|if you want|i didn't mean to|eyes on the floor|stops an arm's length/i;
 
 /**
  * Lists everyone currently owned or indentured in the household so the model doesn't invent
@@ -208,12 +205,9 @@ export const CONVERSATION = `GUIDELINES FOR SCENES AND DIALOGUE.
 
 - ANSWER IN HER OWN WAY. When the player asks a question, she answers it, in her own words, but the way a person does: she might start somewhere else and get there, answer part of it, or wander off it and get pulled back.
 
-- LET HER FUMBLE. Nobody speaks in finished drafts. People start a sentence and abandon it, say "the—the thing, the cart", grab the wrong word and fix it, trail off, repeat themselves when they're nervous, get a detail wrong. How much depends on HOW SHE'S TALKING RIGHT NOW on her card. Write these into her lines plainly, with dashes and ellipses where she breaks off, not as narration about her stammering.
+- LET HER FUMBLE. Nobody speaks in finished drafts. People start a sentence and abandon it, say "the—the thing, the cart", grab the wrong word and fix it, trail off, repeat themselves when they're nervous, get a detail wrong, and add the thing they forgot at the end. How much depends on who she is and how she is right now. Write it into her lines plainly, with dashes and ellipses where she breaks off.
 
-  Too clean: "Lagos, Master. Flat over a tailor's shop. My mother sold cloth."
-  A person: "Lagos, Master. Surulere, it's—you won't know it. We had the flat over a tailor's, my mother sold cloth downstairs, and the power went off so much I used to do my homework on the stairs because the stairwell had a window, so."
-
-- KEEP DIALOGUE NATURAL. Real people talk in normal, everyday sentences, and in this house those sentences have cock, cunt, ass, cum, sweat and "fuck" in them whenever that's how she talks. Nobody announces that they're being honest or tells anyone to "speak plain". They don't deliver speeches in casual conversation, dissect their own psychology out loud, or talk in quirky, poetic riddles. "I am the bread," "nobody asks the water," and "I am good at being words" sound like an AI, not a real person.
+- KEEP DIALOGUE NATURAL. Real people talk in normal, everyday sentences, and in this house those sentences have cock, cunt, ass, cum, sweat and fuck in them whenever that's how she talks. In casual talk they chat, complain, ask, tease and answer; they say what they mean in the plainest words they have.
 
 - USE QUIRKS SPARINGLY. If a character's card mentions a specific habit or catchphrase, use it lightly, at most once in a scene, and not in every conversation. Likewise, bring up specific physical details like freckles, dimples, or eye color only when they fit the moment.
 
@@ -310,7 +304,12 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   const lines: string[] = [];
   lines.push(`### ${p.name}${p.surname ? " " + p.surname : ""} [${p.id}] — age ${p.age}, ${p.origin.nationality}, ${p.pronouns}`);
   // Put her core identity and relationship dynamic at the very top so they don't get buried in the middle of a long card.
-  if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
+  // Her portrait, where she has one, is who she is, written at the pace she talks (engine/likeness).
+  // It stands in for the signature, traits, voice descriptions, habits and likes below, which as
+  // labelled fragments taught every woman to talk in fragments.
+  const drawn = portraitLines(s, p);
+  if (drawn.length) lines.push(...drawn);
+  else if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
   if (p.persona.life_history) lines.push(`WHO SHE HAS BECOME HERE: ${p.persona.life_history}`);
   const power = powerBetween(s, p);
   if (power) lines.push(power);
@@ -346,21 +345,26 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   // from", she answers with these. The life story was on her page and never on her card, so the
   // narrator made one up whenever it came up, and it never matched what the player could read.
   lines.push(`AGE AND PAST (canon—if asked, this is what she says): She is ${p.age}. Before this she was a ${p.origin.career}. How she ended up here: ${p.origin.background}${p.persona.background ? ` Her life before: ${p.persona.background}` : ""}`);
-  lines.push(`PERSONALITY: ${p.persona.core_traits.join("; ")}`);
   const v = p.persona.voice;
-  lines.push(p.persona.speech_own
-    ? `SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice and over the general advice on filler words.`
-    : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
-  lines.push(speechLine(p));
+  if (!drawn.length) {
+    lines.push(`PERSONALITY: ${p.persona.core_traits.join("; ")}`);
+    lines.push(p.persona.speech_own
+      ? `SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice and over the general advice on filler words.`
+      : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
+    lines.push(speechLine(p));
+    if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (now and then, at most once a scene): ${v.tics.join("; ")}.`);
+  } else {
+    // What the player wrote about how she talks is the one description that still goes in as written.
+    if (p.persona.speech_own) lines.push(`SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice.`);
+    // The numbers stay with the portrait. Measured (tools/voicecheck), taking them off left the
+    // portrait alone to carry her pace, and sentences came out shorter and fumbles rarer than with
+    // both; the numbers had been landing her sentence length close to target.
+    lines.push(speechLine(p));
+  }
   const young = youthLine(p);
   if (young) lines.push(young);
-  const bossy = bossyReach(s, p);
-  const meekOff = (x: string) => !((bossy === "takes" || bossy === "slips") && MEEK.test(x));
-  if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (use sparingly—never in every reply, and at most once per scene): ${v.tics.join("; ")}.`);
-  const talk = (p.persona.exchanges ?? []).filter((x) => meekOff(x.her));
-  if (talk.length) lines.push(`SAMPLE EXCHANGE (her mouth and her tone, not a length to copy, and never these exact lines):\n${talk.map((x) => `You: "${x.you}"\n${p.name.split(" ")[0]}: "${x.her}"`).join("\n")}`);
-  else if (v?.example_lines?.filter(meekOff).length) lines.push(`VOICE SAMPLES (for tone reference only—do not repeat verbatim, and always defer to THE POWER BETWEEN YOU for how she addresses you): ${v.example_lines.filter(meekOff).slice(0, 3).map((l) => `"${l}"`).join(" / ")}`);
-  if (p.persona.voice?.never_says?.length && !p.persona.speech_own) lines.push(`PHRASES SHE NEVER USES: ${p.persona.voice.never_says.join("; ")}`);
+  // Quoted sample lines (her exchanges, the forge's example lines) are no longer shown: they were
+  // tried, and turned into tics the narrator repeated and topics she fixated on.
   // Express relationship metrics as descriptive words so the model doesn't parrot raw numbers in dialogue.
   if (s.player.owned_by === p.id) lines.push(`HOW SHE FEELS ABOUT YOU: ${r.trust_label}${r.devotion > 40 ? ", and genuinely attached to you" : r.devotion < -15 ? ", and holds no affection for you" : ""}. Note that this is her internal feeling—how she actually treats you is governed by HOW SHE KEEPS YOU, so attachment doesn't automatically make her gentle unless stated there.`);
   else lines.push(`ATTITUDE TOWARD YOU: ${r.label}, ${r.trust_label}.${r.fragility > 0.6 ? (p.bond.fear >= 40 ? " Most of her obedience comes from fear, and it shows as nothing: she does exactly what she's told and no more, keeps herself hidden, and never surprises you, seeks you out or tells you what she really thinks." : " Most of her obedience comes from fear.") : ""} This is how attached she is and how safe she feels with you, not how she behaves. It never makes her sweet or gentle by itself. A devoted sadist is still a sadist, and she's cruel to the one she loves, because that's how she loves. How she treats you comes from her nature (HER NATURE, IN BED and THE POWER BETWEEN YOU), and her devotion decides how much of it is aimed at you.`);
@@ -375,7 +379,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   if (room) lines.push(room);
   const gov = governorLine(s, p);
   if (gov) lines.push(gov);
-  if (p.persona.texture.length) lines.push(`LIKES AND DISLIKES: ${p.persona.texture.join("; ")}`);
+  if (p.persona.texture.length && !drawn.length) lines.push(`LIKES AND DISLIKES: ${p.persona.texture.join("; ")}`);
   const alone = isAlone(s);
   lines.push(...ownLifeLines(p, alone));
   const between = deedsBrief(s, p.id);
@@ -530,7 +534,7 @@ ${PLAIN_RULES}`;
 export const FORGE_SYSTEM = `You are fleshing out a new slave character for Free Cities, an adult text game about owning an arcology. Her physical traits, age, nationality, past career, how she was enslaved, and basic temperament are already generated. Treat those as fixed canon and build a cohesive personality around them as a single, strict JSON object.
 
 {
- "voice": {"diction":"...","syntax":"...","rhythm":"...","tics":["natural speech habits only, e.g. 'trails off when she's unsure', 'counts things on her fingers'"],"never_says":["..."],"agenda":"what she usually wants to get out of a conversation","example_lines":["5 realistic lines she would say TO HER OWNER as a slave, one each for when she is nervous, upset, happy, turned on, and embarrassed or caught off guard. Include her natural stumbles and have her use her owner's proper title the way slaves in the original game do, like "P-please, Master, I didn't mean to" or "Thank you, Master." When she's upset, it should come across as pleading or a stiff "Yes, Master," never sassy back-talk."]},
+ "voice": {"diction":"...","syntax":"...","rhythm":"...","tics":["natural speech habits only, e.g. 'trails off when she's unsure', 'counts things on her fingers'"],"never_says":["..."],"agenda":"what she usually wants to get out of a conversation","example_lines":["5 lines she would say to her owner, one each for when she is nervous, upset, happy, turned on, and caught off guard, in her own words, at her own length and with her own stumbles. She's his slave and uses his title, and when she's upset it comes out as pleading or stiffness in her own way."]},
  "core_traits": ["3 short, everyday personality descriptions, e.g. 'mouthy and quick to argue', 'lazy unless someone is watching', 'fiercely proud of her cooking'"],
  "texture": ["2 specific things she enjoys or can't stand"],
  "exchanges": [{"you":"a casual, everyday line from her new owner, like "How are you?" or "Come here."","her":"her natural response in one to three sentences, in her own mouth, speaking in character as a slave addressing her owner; at least one of the three is about sex or her body, in her own crude words"}],
@@ -542,4 +546,4 @@ export const FORGE_SYSTEM = `You are fleshing out a new slave character for Free
 
 Make her feel like a real, grounded person from her actual background. A former bookkeeper from Ukraine should have lived a life that makes sense for a Ukrainian bookkeeper. Give her texture and human contradictions (maybe she's gentle with animals but a habitual liar, or cool-headed in an emergency but a baby about minor inconveniences), a few petty hills she dies on, and friction that comes from her flaws (an arrogant woman bites her tongue poorly; a devout woman struggles with guilt). Not every slave is sweet. Some are guarded, some are calculating, and some are a handful.
 
-The three "exchanges" are ordinary, day-to-day moments with her new owner and set the baseline for how she talks in the game, so make them sound distinctly like her. Give her a specific sense of humor (or none at all), little pet peeves, and a recognizable way of speaking: a favorite expression, an idiom carried over from her native language, or a particular way of phrasing things. Don't lean on generic filler words like "like," "honestly," or "I mean." She knows she is a slave. Around her owner she is deferential, uses his title, and frames refusals as pleas, saving her swearing, temper, and unfiltered jokes for the other slaves. Keep the prose natural and unpretentious, because the game's narrator will mimic whatever tone you set here. Avoid melodramatic clichés or fortune-cookie aphorisms. Finally, leave room in her personality for whatever sexual preferences are listed under IN BED. Even a quiet, timid woman in daily life might have a dominant or sadistic streak in the bedroom, so lean into that contrast instead of smoothing it over.`;
+The three "exchanges" are ordinary, day-to-day moments with her new owner, and they're the start of her voice in the game, so make them sound like her and nobody else. Give her a specific sense of humor (or none at all), little pet peeves, and a recognizable way of speaking: a favorite expression, an idiom carried over from her native language, or a particular way of phrasing things. Don't lean on generic filler words like "like," "honestly," or "I mean." She knows she is a slave. Around her owner she is deferential, uses his title, and frames refusals as pleas, saving her swearing, temper, and unfiltered jokes for the other slaves. Keep the prose natural and unpretentious, because the game's narrator will mimic whatever tone you set here. Avoid melodramatic clichés or fortune-cookie aphorisms. Finally, leave room in her personality for whatever sexual preferences are listed under IN BED. Even a quiet, timid woman in daily life might have a dominant or sadistic streak in the bedroom, so lean into that contrast instead of smoothing it over.`;

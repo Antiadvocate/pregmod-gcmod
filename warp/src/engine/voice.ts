@@ -331,6 +331,11 @@ export function say(s: SaveState, p: Person, what: Said, r: Rng, extra: Record<s
   // A woman who does not talk cannot say anything, whatever register she is in.
   if (p.body.voice === 0) return r.pick(["She shakes her head.", "She nods.", "She meets your eye and says nothing, because she cannot."]);
   if (what === "liked" && !extra.liked) pool = pool.filter((l) => !l.includes("{liked}"));
+  // Her own wording for this moment (engine/likeness), while she's still in the register it was
+  // written in. The shared pools gave every woman in one register the same sentence, and those
+  // sentences went on into the model's scenes as their opening lines.
+  const own = p.persona.own_lines?.reg === reg ? p.persona.own_lines.lines[what] : undefined;
+  if (own?.length) pool = own;
   const line = r.pick(pool.length ? pool : LINES.proper[what]);
   const pname = s.player.name && s.player.name !== "you" ? s.player.name : addressFor(s, "proper");
   return fill(line, { you: addressFor(s, reg, p), name: p.name, pname, ...extra });

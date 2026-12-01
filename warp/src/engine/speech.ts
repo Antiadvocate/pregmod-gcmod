@@ -225,3 +225,65 @@ export function driftLine(p: Person, quotes: string[]): string {
   const first = p.name.split(" ")[0];
   return `${first.toUpperCase()} CAME OUT WRONG LAST TIME: ${miss.join("; ")}. Write her to her numbers this time.`;
 }
+
+/* ── her rhythm, as prose, for whoever writes about her ───────────────────────────────────── */
+
+/**
+ * The numbers above used to go into every scene prompt, and the model read them and wrote its own
+ * house rhythm anyway: it imitates text it can see, not targets. So the numbers now shape the text
+ * the narrator reads about her (engine/portrait writes her card at her pace) and stay here for
+ * measuring what came back. This is that pace in words, for the writer of the portrait.
+ */
+export function rhythmBrief(p: Person): string {
+  const d = dialsOf(p);
+  const out: string[] = [];
+  out.push(d.sentence >= 18 ? `long sentences, about ${d.sentence} words, joined up with and, but, so and because`
+    : d.sentence >= 11 ? `middling sentences, about ${d.sentence} words`
+    : `short sentences, about ${d.sentence} words, plain and to the point`);
+  out.push(d.spread > 0.6 ? "swinging between a few words and a long run-on" : d.spread < 0.25 ? "all much the same length" : "some shorter, some longer");
+  out.push(band(d.tangents, ["staying on the point", "rarely wandering", "wandering off now and then and coming back", "wandering off a lot", "drifting from one thing to the next"]));
+  out.push(band(d.directness, ["circling round the hard part", "taking the long way to the point", "getting there", "mostly saying it straight", "saying it straight out, first thing"]));
+  out.push(band(d.formality, ["loose and slangy", "casual", "ordinary", "careful and correct", "formal, almost stiff"]));
+  out.push(band(d.vocabulary, ["in plain, small words", "in everyday words", "in a decent vocabulary", "in a wide vocabulary", "in big, precise words"]));
+  out.push(band(d.humour, ["earnest, with no jokes in it", "mostly earnest", "with a joke here and there", "with plenty of jokes", "joking all the way through"]));
+  return out.join(", ");
+}
+
+/** Her English, if it isn't her first language, as a plain fact for the card. */
+export function languageLine(p: Person): string {
+  const d = dialsOf(p);
+  if (!d.second) return "";
+  const how = band(d.second.fluency, ["broken: she drops words, gets tenses wrong and reaches for words she doesn't find", "rough, with small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"]);
+  return `HER ENGLISH: ${d.second.language} is her first language, and her English is ${how}.${d.second.fluency < 0.8 ? ` When she's upset or swearing, a word of ${d.second.language} comes out.` : ""}`;
+}
+
+/* ── checking a reply against her, and against the women she lives with ───────────────────── */
+
+/** How far a measured reply is from a set of dials. Logs for the two lengths, so twice as long and
+ *  half as long count the same. */
+export function dialGap(m: Measured, d: SpeechDials): number {
+  return Math.abs(Math.log((m.words + 1) / (d.words + 1))) + Math.abs(Math.log((m.sentence + 1) / (d.sentence + 1)))
+    + Math.abs(m.swearing - d.swearing) / 4 + Math.abs(m.fumble - d.fumble);
+}
+
+/**
+ * A reply bad enough to write again, not just to name next time: her sentences at half or double
+ * her length, or, with enough said to tell, her speech nearer a housemate's numbers than her own.
+ * The second is the complaint itself (everyone sounds alike), caught in code. Returns the one-line
+ * note the rewrite is given, or "".
+ */
+export function voiceMiss(p: Person, quotes: string[], housemates: Person[] = []): string {
+  if (!quotes.length) return "";
+  const m = measure(quotes), d = liveDials(p);
+  const first = p.name.split(" ")[0];
+  const sents = quotes.flatMap(sentences).length;
+  const miss: string[] = [];
+  if (sents >= 3 && m.sentence && (m.sentence < d.sentence * 0.5 || m.sentence > d.sentence * 2)) miss.push(`her sentences came out at ${m.sentence} words, and hers run about ${d.sentence}`);
+  if (d.words >= 40 && m.words < d.words * 0.3) miss.push(`she said ${m.words} words, and she'd say about ${d.words}`);
+  if (m.words >= 30 && housemates.length) {
+    const own = dialGap(m, d);
+    const near = housemates.map((h) => ({ h, gap: dialGap(m, liveDials(h)) })).sort((a, b) => a.gap - b.gap)[0];
+    if (near && near.gap + 0.5 < own) miss.push(`she came out sounding like ${near.h.name.split(" ")[0]}, not like herself (${first} talks in sentences of about ${d.sentence} words, about ${d.words} words to an answer)`);
+  }
+  return miss.length ? `${first}'s lines came out wrong: ${miss.join("; ")}.` : "";
+}

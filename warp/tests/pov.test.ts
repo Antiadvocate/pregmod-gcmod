@@ -25,7 +25,11 @@ check("a granted ask is filed the right way round", /the owner knelt and licked 
   const { MOMENT_SYSTEM, CITY_SCENE_SYSTEM } = await import("../src/engine/moments.ts");
   const { WALK_SYSTEM } = await import("../src/engine/walk.ts");
   const { SAGA_SYSTEM } = await import("../src/engine/saga.ts");
-  check("the house style says porn, not literature, and bans euphemism", /This is an adult game, not literary fiction/.test(HOUSE_STYLE) && /"womanhood,?"/.test(HOUSE_STYLE) && /Flowery/.test(HOUSE_STYLE));
+  // The euphemisms are no longer quoted at the model (that put them in context); they're asked for
+  // plainly and swapped in code after the fact (engine/register).
+  const { coarsen } = await import("../src/engine/register.ts");
+  check("the house style says porn, not literature, and asks for the plain words", /This is an adult game, not literary fiction/.test(HOUSE_STYLE) && /plain names every time/.test(HOUSE_STYLE) && /like a dirty story/.test(HOUSE_STYLE) && !/"womanhood/.test(HOUSE_STYLE));
+  check("and a euphemism that gets written anyway is swapped", coarsen("She touched her womanhood.") === "She touched her pussy.", coarsen("She touched her womanhood."));
   const all = { NARRATOR_SYSTEM, MOMENT_SYSTEM, CITY_SCENE_SYSTEM, WALK_SYSTEM, SAGA_SYSTEM };
   check("every scene-writer carries it", Object.values(all).every((x) => x.includes(HOUSE_STYLE)), Object.entries(all).filter(([, x]) => !x.includes(HOUSE_STYLE)).map(([k]) => k));
 }

@@ -26,6 +26,7 @@ import { purgeBanned } from "./bans";
 import { hasPending, oneEach } from "./pending";
 import { toWrite, writeNext } from "./saga";
 import { dueToGrow, growPersona } from "./growth";
+import { dueForPortrait, writePortrait } from "./likeness";
 import { condenseMemory, dueToCondense } from "./condense";
 import { pickOption, type Order } from "./ownwords";
 import { regionOf, regionNews, knownWord, bring } from "./region";
@@ -462,6 +463,9 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
   // through something big since they were last read, or were read by an older version of the
   // reading, are written again as who they've become (engine/growth).
   for (const p of dueToGrow(s).slice(0, 2)) { step(`who ${p.name} has become`); await growPersona(s, p); }
+  // Then her card is written out as prose at the pace she talks (engine/likeness): the women just
+  // voiced or re-read first, then anyone still on the old fragment card. Two a week.
+  if (!s.models.lean_mode) for (const p of dueForPortrait(s).slice(0, 2)) { step(`${p.name}, in her own rhythm`); await writePortrait(s, p); }
   // A memory bank that has got big is boiled down to what mattered, one quick call each, up to three
   // women a week, biggest first (engine/condense).
   if (s.models.auto_condense !== false) for (const p of dueToCondense(s).slice(0, 3)) { step(`${p.name}'s memories`); await condenseMemory(s, p); }

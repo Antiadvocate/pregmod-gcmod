@@ -28,7 +28,7 @@ import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
 import { applyDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
 import { say, slipBeat } from "./voice";
-import { driftLine, spoken } from "./speech";
+import { dialGap, driftLine, liveDials, measure, spoken, voiceMiss } from "./speech";
 import { orderMissed } from "./orders";
 import { rng } from "./rng";
 import { applyTreatment, refresh } from "./obedience";
@@ -40,6 +40,7 @@ import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
 import { whereLine, type Whereabouts } from "./whereabouts";
 import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
+import { agendaBrief, planFilter, takePlan } from "./agenda";
 
 export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -68,6 +69,8 @@ export interface Moment {
   winding?: string;
   /** How far her last reply came out from her speech numbers, for the next one. See engine/speech. */
   drift?: string;
+  /** What each woman in it was last after, by id, from the plan the narrator writes first. See engine/agenda. */
+  agenda?: Record<string, string>;
   /** Picked back up after it ended: where the next ending starts reading from, so what the first
    *  ending already counted isn't counted twice. */
   from?: number;
@@ -369,6 +372,8 @@ export async function playMoment(
   const card = p ? personCard(s, p, reply ?? m.title) : "";
   const city = !p && !walking;
   const others = (m.others ?? []).map((id) => s.people[id]).filter(Boolean) as Person[];
+  // The women of the house who can speak in it: each decides what she's after before the prose.
+  const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
   const user = [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -392,6 +397,7 @@ export async function playMoment(
     lastMoved < s.arcology.week ? aroundBrief(s, { since: lastMoved, scene: m.title }) : elsewhere(s, m),
     changedLine(s, m),
     m.pictured ? "" : cityPicture(s),
+    speakers.length ? agendaBrief(s, m, speakers) : "",
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
     worn,
@@ -400,16 +406,17 @@ export async function playMoment(
   ].filter(Boolean).join("\n\n");
 
   let shown = "";
+  // Stream the prose only: the plan at the top and the options list are not for reading as they arrive.
+  const plan = planFilter((c) => {
+    shown += c;
+    if (!/\n\s*(OPTIONS|\**CAST\**\s*:)/i.test(shown)) opts?.onDelta?.(c);
+  });
   const ask = (extra = "") => call({ narration: true, tag: "moment",
     system: walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
     model: s.models.narrator_model, fallback: s.models.fallback_model,
-    maxTokens: 1600, temperature: 0.8, presence: 0.3, signal: opts?.signal,
-    onDelta: opts?.onDelta ? (c) => {
-      shown += c;
-      // Stream the prose only; the options list is not for reading as it arrives.
-      if (!/\n\s*(OPTIONS|\**CAST\**\s*:)/i.test(shown)) opts.onDelta!(c);
-    } : undefined,
-    onReset: () => { shown = ""; opts?.onReset?.(); },
+    maxTokens: 1800, temperature: 0.8, presence: 0.3, signal: opts?.signal,
+    onDelta: opts?.onDelta ? (c) => plan.push(c) : undefined,
+    onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
   });
   let res = await ask();
   if (!res.ok) {
@@ -418,12 +425,15 @@ export async function playMoment(
     m.options = fallbackOptions();
     return { ok: false, prose, error: res.error };
   }
+  let wants: Record<string, string> = {};
   const parse = (text: string) => {
-    const { prose: uncast, cast } = parseCast(salvage(text));
+    const planned = takePlan(salvage(text), speakers);
+    const { prose: uncast, cast } = parseCast(planned.prose);
     const { prose: raw, options } = splitOptions(uncast);
-    return { prose: coarsen(finishLast(raw || uncast.trim())), cast, options };
+    return { prose: coarsen(finishLast(raw || uncast.trim())), cast, options, wants: planned.wants };
   };
-  let { prose, cast, options } = parse(res.text);
+  let { prose, cast, options, wants: firstWants } = parse(res.text);
+  wants = firstWants;
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
   const inScene = [p, ...others].filter((x): x is Person => !!x);
@@ -435,7 +445,7 @@ export async function playMoment(
     if (again.ok) {
       const next = parse(again.text);
       const left = continuitySlips(s, next.prose, inScene);
-      if (left.length <= slips.length) { res = again; ({ prose, cast, options } = next); slips = left; }
+      if (left.length <= slips.length) { res = again; ({ prose, cast, options } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
@@ -446,9 +456,26 @@ export async function playMoment(
     const again = await ask(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
-      if (!orderMissed(reply, next.prose) || orderMissed(reply, prose) === orderMissed(reply, next.prose)) { res = again; ({ prose, cast, options } = next); }
+      if (!orderMissed(reply, next.prose) || orderMissed(reply, prose) === orderMissed(reply, next.prose)) { res = again; ({ prose, cast, options } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
+  // Her voice, checked in code instead of asked for in the prompt (engine/speech): sentences at
+  // half or double her length, or her speech nearer a housemate's numbers than her own, is written
+  // again once, same events, with the miss named. Only when she's alone in the scene with the owner,
+  // since with two women talking the quotes can't be told apart by speaker.
+  const housemates = Object.values(s.people).filter((x) => p && x.id !== p.id && x.age >= 18 && (x.status === "owned" || x.status === "indentured"));
+  const voiced = p && !walking && !others.length && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
+  if (voiced && p) {
+    shown = "";
+    opts?.onReset?.();
+    const again = await ask(`## HER VOICE CAME OUT WRONG\n${voiced} Write the reply again with the same events and the same options. Change only how she says it, so it comes out in her own voice.`);
+    if (again.ok) {
+      const next = parse(again.text);
+      const gap = (t: string) => dialGap(measure(spoken(t)), liveDials(p));
+      if (!voiceMiss(p, spoken(next.prose), housemates) || gap(next.prose) < gap(prose)) { res = again; ({ prose, cast, options } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+    }
+  }
+  if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
   // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
   const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
   for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);

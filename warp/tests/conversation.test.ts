@@ -48,7 +48,7 @@ check("and it goes in the prompt", last.messages[1].content.includes("TOO MUCH L
 her.persona.voice = { tics: ["'Bon.', under her breath"], example_lines: ["I am the bread, Master."] };
 her.persona.exchanges = [{ you: "How are you?", her: "Tired. The rain kept me up." }];
 const card = personCard(s, her, "");
-check("her card shows an ordinary exchange instead of quirk lines", card.includes("SAMPLE EXCHANGE") && card.includes("Tired. The rain kept me up.") && !card.includes("I am the bread"));
+check("her card quotes no sample lines: they turned into tics", !card.includes("SAMPLE EXCHANGE") && !card.includes("Tired. The rain kept me up.") && !card.includes("I am the bread"));
 check("her habits are marked as rare", card.includes("OCCASIONAL HABITS"));
 
 her.persona.grown_week = s.arcology.week; her.persona.grown_v = 1; her.economics.weeks_owned = 10;

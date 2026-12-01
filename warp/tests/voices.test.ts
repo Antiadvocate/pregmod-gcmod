@@ -1,0 +1,199 @@
+/**
+ * EVERYONE SOUNDING ALIKE — the fixes from the character-voice handoff. Anxious housemates no
+ * longer share one sentence; her card is prose at her own pace with no quoted samples; she decides
+ * what she's after before the scene is written, and keeps after it; a reply far off her voice, or
+ * nearer a housemate's, is written again; and the canned lines are her own.
+ */
+import { check } from "./harness.ts";
+
+const store: Record<string, string> = {};
+const g = globalThis as unknown as Record<string, unknown>;
+const hadLS = "localStorage" in g, oldLS = g.localStorage, oldFetch = g.fetch, hadLoc = "location" in g, oldLoc = g.location;
+g.localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } };
+if (!hadLoc) g.location = { origin: "http://test" };
+const { setApiKey } = await import("../src/config.ts");
+const { newGame } = await import("../src/engine/state.ts");
+const { varyAttachment, UNDER_THREAT } = await import("../src/engine/character.ts");
+const { takePlan, planFilter, agendaBrief, MIND } = await import("../src/engine/agenda.ts");
+const { voiceMiss, dialsOf, languageLine } = await import("../src/engine/speech.ts");
+const { writePortrait, dueForPortrait, portraitLines, proseSentence } = await import("../src/engine/likeness.ts");
+const { personCard, HOUSE_STYLE, CONVERSATION } = await import("../src/engine/prompts.ts");
+const { openMoment, playMoment, momentsOf } = await import("../src/engine/moments.ts");
+const { say, registerOf } = await import("../src/engine/voice.ts");
+const { rng } = await import("../src/engine/rng.ts");
+setApiKey("sk-test");
+
+const s = newGame({ seed: "voices", starting_slaves: 12 } as never);
+s.models.narrator_model = "test/model";
+const women = Object.values(s.people).filter((p) => p.status === "owned" && p.age >= 18);
+
+/* ── the same sentence for every anxious woman ─────────────────────────────────────────────── */
+const anxious = Object.values(newGame({ seed: "anxious-house", starting_slaves: 30 } as never).people).filter((p) => p.persona.attachment.style === "anxious");
+check("anxious women don't all get one sentence for how they take a threat", new Set(anxious.map((p) => p.persona.attachment.under_threat)).size >= Math.min(3, anxious.length), anxious.map((p) => p.persona.attachment.under_threat));
+const old = women[0];
+old.persona.attachment = { style: "anxious", under_threat: "gets clingy and keeps asking if she's done something wrong", soothed_by: "company and reassurance" };
+varyAttachment(old);
+check("an older save's stock line is given one of the variants", UNDER_THREAT.anxious.includes(old.persona.attachment.under_threat));
+const keep = { ...old.persona.attachment };
+varyAttachment(old);
+check("and the same one every time", old.persona.attachment.under_threat === keep.under_threat && old.persona.attachment.soothed_by === keep.soothed_by);
+old.persona.attachment.under_threat = "sings to herself, loudly";
+varyAttachment(old);
+check("a line somebody wrote for her is left alone", old.persona.attachment.under_threat === "sings to herself, loudly");
+
+/* ── the plan, off the front of a reply ────────────────────────────────────────────────────── */
+const her = women[1], two = women[2];
+const first = (p: typeof her) => p.name.split(" ")[0];
+const planned = takePlan(`<plan>\n${first(her)} | WANTS: a day off to see the market | KEEPING BACK: she broke the vase | NOTICED: he hasn't slept\n</plan>\n\n"Master," she says.`, [her, two]);
+check("the plan comes off the prose", planned.prose === `"Master," she says.`, planned.prose);
+check("and what she's after is kept, by her id", planned.wants[her.id] === "a day off to see the market", planned.wants);
+const cut = takePlan(`<plan>\n${first(her)} | WANTS: more food\n\nShe eats.`, [her]);
+check("a plan cut off before it closed still never reaches the player", cut.prose === "She eats." && cut.wants[her.id] === "more food", cut);
+check("a reply with no plan is left as it is", takePlan("She eats.", [her]).prose === "She eats.");
+
+let streamed = "";
+const f = planFilter((c) => { streamed += c; });
+for (const c of ["<pl", "an>\nX | WANTS: y", "\n</pla", "n>\n\nShe ", "nods."]) f.push(c);
+check("streaming holds the plan back and lets the scene through", streamed === "She nods.", streamed);
+streamed = ""; f.reset();
+for (const c of ["She ", "nods."]) f.push(c);
+check("and lets a reply with no plan straight through", streamed === "She nods.", streamed);
+
+/* ── her material, and how far her head reaches ────────────────────────────────────────────── */
+her.persona.intelligence = "brilliant";
+her.persona.goals = ["to run the kitchen one day"];
+her.persona.fetishes = [{ name: "footworship", strength: 80, known: false }];
+const mo = { id: "mo-x", log: [{ role: "you" }], agenda: { [her.id]: "a day off" } };
+const brief = agendaBrief(s, mo, [her]);
+check("the plan is asked for first", /Start your reply with a block between <plan> and <\/plan>/.test(brief));
+check("a brilliant woman is told she sees two steps on", brief.includes(MIND.brilliant));
+check("what she was after last time carries on", /Last time she was after this: a day off/.test(brief));
+her.persona.fetishes = [{ name: "footworship", strength: 80, known: true }];
+check("a fetish he already knows about isn't something she's keeping back", !agendaBrief(s, mo, [her]).includes("worshipped"));
+
+/* ── her voice, checked in code ────────────────────────────────────────────────────────────── */
+her.persona.speech = { ...dialsOf(her), sentence: 20, words: 70, fumble: 0.1, swearing: 0 };
+two.persona.speech = { ...dialsOf(two), sentence: 4, words: 12, fumble: 0.1, swearing: 0 };
+const clipped = ["No.", "Fine.", "The kitchen.", "Not now.", "Later, maybe."];
+check("a clipped reply from a woman who runs on is caught", /sentences came out at/.test(voiceMiss(her, clipped)), voiceMiss(her, clipped));
+const long = ["I went down to the kitchen first thing because the bread wasn't going to make itself and nobody else was up, and then the oven wouldn't light, so I was on my knees with the matches for half an hour.", "And that's why I'm late, I'm sorry, I know you hate it when I'm late but the oven really is a nightmare and I've told them about it twice now."];
+check("a reply in her own rhythm isn't", voiceMiss(her, long, [two]) === "", voiceMiss(her, long, [two]));
+const terse = ["Kitchen. Oven broke. Matches.", "Half an hour. Sorry. Told them.", "Twice. Nobody listens. Never.", "Bread's late. My fault. Fine.", "Done now. Back to work. Yes.", "Flour everywhere. Cleaned it. Mostly.", "Oven's fine now. Probably. Ask Ana."];
+check("speech nearer a housemate's numbers than her own is named as hers", new RegExp(`sounding like ${first(two)}`).test(voiceMiss(her, terse, [two])), voiceMiss(her, terse, [two]));
+
+/* ── the portrait ──────────────────────────────────────────────────────────────────────────── */
+const bodies: { messages: { content: string }[] }[] = [];
+let portraitReply = "";
+let sceneReplies: string[] = [];
+g.fetch = async (_u: string, init: { body: string }) => {
+  const body = JSON.parse(init.body);
+  bodies.push(body);
+  const sys = body.messages[0].content as string;
+  const content = sys.includes("You write a portrait of one woman") ? portraitReply
+    : sys.includes("You are the Bookkeeper") ? "{}"
+    : sceneReplies.shift() ?? "She waits.\n\nOPTIONS:\n- a\n- b\n- c\n- d";
+  return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
+};
+her.persona.voice = { diction: "Terse.", tics: ["counts on her fingers"] };
+her.persona.core_traits = ["holds grudges and keeps score", "terse"];
+her.persona.texture = ["can't stand a dirty pan"];
+const longPara = "She is the kind of woman who will tell you about the bread before you ask, and then about the oven, and then about the girl who left the oven on the week before last, because to her it's all one story and the story is about how nobody listens. ".repeat(3).trim();
+portraitReply = JSON.stringify({
+  portrait: `${longPara}\n\nShe says "Master" like a word she found in a drawer, and she means it.`,
+  anecdotes: ["Back in Lyon she once kept a bakery open through a strike by baking in her own flat and carrying the loaves down four flights, and told the union man he could eat or leave.", "Here she reorganised the pantry in a night without being asked and then sulked for a week because nobody noticed.", "The first time he had her, she told him afterwards that she'd expected worse and that it was fine, and asked for a towel.", "She taught the new girl to knead and then took the credit for the bread at dinner."],
+  lines: { open: ["You wanted me, Master?", "Here, Master, flour and all."], tender: ["That's kind, Master."], praise: ["About time somebody said, Master."], dismiss: ["Back to the ovens, then, Master."], mock: ["If you say so, Master."] },
+});
+check("a woman with a voice and no portrait is due one", dueForPortrait(s).includes(her));
+const ok = await writePortrait(s, her);
+check("her portrait is written", ok && !!her.persona.portrait && her.persona.portrait.length > 300, her.persona.portrait);
+check("with no quotation marks in it", !/["“”]/.test(her.persona.portrait ?? ""));
+check("and four anecdotes", her.persona.anecdotes?.length === 4);
+check("and her own lines, with her title as a slot", her.persona.own_lines?.lines.open?.[0] === "You wanted me, {you}?", her.persona.own_lines);
+check("written for the register she's in", her.persona.own_lines?.reg === registerOf(her));
+check("and she's not due another until she's read again", !dueForPortrait(s).includes(her));
+her.persona.grown_week = s.arcology.week + 1;
+check("then she is", dueForPortrait(s).includes(her));
+her.persona.portrait_week = her.persona.grown_week;
+const writerSaw = bodies.at(-1)!.messages[1].content;
+check("the portrait writer is told her pace", /HER RHYTHM[\s\S]*about 20 words/.test(writerSaw), writerSaw.match(/HER RHYTHM[^\n]*\n[^\n]*/)?.[0]);
+check("prose is measured for its pace", proseSentence("One two three four. One two three four five six.") === 5);
+
+// A portrait far off her pace is asked for again.
+const before = bodies.length;
+const short = { ...JSON.parse(portraitReply), portrait: "She bakes. She sulks. She keeps score. She is late. She is sorry. She is not sorry. ".repeat(6) };
+const right = JSON.parse(portraitReply);
+let n = 0;
+g.fetch = async (_u: string, init: { body: string }) => {
+  bodies.push(JSON.parse(init.body));
+  const content = JSON.stringify(n++ === 0 ? short : right);
+  return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
+};
+await writePortrait(s, her);
+check("a portrait in clipped sentences for a woman who runs on is written again", bodies.length - before === 2 && /came out in sentences of about/.test(bodies.at(-1)!.messages[1].content));
+check("and the one nearer her pace is kept", !!her.persona.portrait?.startsWith("She is the kind of woman"));
+
+/* ── her card ──────────────────────────────────────────────────────────────────────────────── */
+her.persona.exchanges = [{ you: "How are you?", her: "Tired. The rain kept me up." }];
+her.persona.voice = { ...her.persona.voice, example_lines: ["I am the bread, Master."] };
+const card = personCard(s, her, "");
+check("her card leads with who she is, in prose", /WHO SHE IS \(this is her/.test(card) && card.includes("She is the kind of woman"));
+check("with two of her anecdotes", /THINGS SHE HAS DONE[^\n]*Another time,/.test(card));
+check("and none of the fragments it replaces", !/PERSONALITY:|SPEECH STYLE:|OCCASIONAL HABITS|LIKES AND DISLIKES|PHRASES SHE NEVER USES/.test(card));
+check("her numbers stay with it: without them her sentences came out shorter", /HOW SHE TALKS, IN NUMBERS/.test(card));
+check("and no sample lines", !card.includes("Tired. The rain kept me up.") && !card.includes("I am the bread"));
+her.origin.nationality = "French";
+delete (her.persona as { speech?: unknown }).speech;
+check("her English is still said", !languageLine(her) || /English is her second language/.test(personCard(s, her, "")));
+const a = portraitLines(s, her).join(), b = portraitLines(s, her).join();
+check("the anecdotes hold still within a scene", a === b);
+const shown = new Set<string>();
+for (let k = 0; k < 6; k++) { (s.moments ??= []).push({ id: `x${k}` } as never); shown.add(portraitLines(s, her)[1]); }
+check("and turn over from one scene to the next", shown.size >= 2, shown.size);
+s.moments = [];
+her.persona.speech_own = true; her.persona.speech_pattern = "valley girl, like, totally";
+check("what the player wrote about how she talks still goes on as written", personCard(s, her, "").includes("SPEECH STYLE: valley girl, like, totally"));
+her.persona.speech_own = undefined;
+const plain = personCard(s, two, "");
+check("a woman with no portrait yet keeps her old card, minus the samples", /PERSONALITY:/.test(plain) && /HOW SHE TALKS, IN NUMBERS/.test(plain) && !/SAMPLE EXCHANGE|VOICE SAMPLES/.test(plain));
+
+/* ── the canned lines are hers ─────────────────────────────────────────────────────────────── */
+const said = new Set(Array.from({ length: 12 }, (_, i) => say(s, her, "open", rng(`o${i}`))));
+check("her stock opener is her own", [...said].every((x) => x.startsWith("You wanted me,") || x.startsWith("Here,")), [...said]);
+her.persona.own_lines = { ...her.persona.own_lines!, reg: registerOf(her) === "timid" ? "warm" : "timid" };
+check("and only while she's in the register it was written for", ![...new Set(Array.from({ length: 12 }, (_, i) => say(s, her, "open", rng(`o${i}`))))].some((x) => x.startsWith("You wanted me,")));
+
+/* ── a scene: the plan, kept; her voice, checked ───────────────────────────────────────────── */
+g.fetch = async (_u: string, init: { body: string }) => {
+  const body = JSON.parse(init.body);
+  bodies.push(body);
+  const sys = body.messages[0].content as string;
+  const content = sys.includes("You are the Bookkeeper") ? "{}" : sceneReplies.shift() ?? "She waits.\n\nOPTIONS:\n- a\n- b\n- c\n- d";
+  return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
+};
+her.persona.speech = { ...dialsOf(her), sentence: 20, words: 60, fumble: 0.1, swearing: 0 };
+her.psyche.relaxation = 0; her.psyche.arousal = 0; her.health.energy = 80;
+const opts = "\n\nOPTIONS:\n- a\n- b\n- c\n- d";
+sceneReplies = [`<plan>\n${first(her)} | WANTS: the key to the pantry | KEEPING BACK: nothing | NOTICED: his shirt is torn\n</plan>\n"I was in the kitchen all morning because the oven went out again and I had to relight it on my knees with the long matches, and I thought you'd want the bread on time so I stayed until it was done," she says.${opts}`];
+const id = openMoment(s, { person: her.id, title: "With her", source: "encounter", happened: "", ready: true });
+const r1 = await playMoment(s, id, "Where were you?");
+const m = momentsOf(s).find((x) => x.id === id)!;
+const asked = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+check("the scene writer is asked what she's after, first", asked.includes("WHAT SHE'S AFTER (decide this first)"));
+check("the plan never reaches the player", !r1.prose.includes("<plan>") && !r1.prose.includes("WANTS:") && r1.prose.startsWith('"I was in the kitchen'), r1.prose);
+check("what she was after is kept on the scene", m.agenda?.[her.id] === "the key to the pantry", m.agenda);
+sceneReplies = [`"No." She shrugs. "Busy." "Kitchen." "Done now."${opts}`, `"I was busy in the kitchen again, Master, because that oven is a nightmare and I don't trust anyone else near it, and then I came straight here as soon as the loaves were out," she says.${opts}`];
+const n0 = bodies.length;
+const r2 = await playMoment(s, id, "And now?");
+const next = bodies.slice(n0).filter((x) => x.messages[0].content.includes("You continue a scene"));
+check("the next turn tells her to keep after it", next[0].messages[1].content.includes("Last time she was after this: the key to the pantry"));
+check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
+check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
+
+/* ── the prompt quotes no bad examples ─────────────────────────────────────────────────────── */
+check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|Stripped, Master/.test(HOUSE_STYLE + CONVERSATION));
+check("or the riddle-talk it warns about", !/I am the bread|nobody asks the water/.test(HOUSE_STYLE + CONVERSATION));
+check("or the euphemisms it bans", !/"womanhood"|"waves of pleasure"|"folds,"/.test(HOUSE_STYLE));
+
+g.fetch = oldFetch;
+if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
+if (!hadLoc) delete g.location; else g.location = oldLoc;

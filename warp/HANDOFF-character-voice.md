@@ -1,0 +1,170 @@
+# Handoff: characters who all sound and act the same
+
+Status: steps 1 to 4 built, step 5 in part, step 6 not started. See "What was built" at the end.
+Originally: diagnosis and recommended approach.
+Evidence: the save `antioch-week-12.warp.json` (week 12, narrator `deepseek/deepseek-v4.1-flash`), the prompt and voice code in `warp/src/engine`, and a round of web research (sources at the end).
+Examples and measurements below use the adult characters only.
+
+## The complaint
+
+Every character talks in the same clipped, quippy register and, worse, has the same personality. Values, hidden traits, intelligence and the city the player built don't show up in what anyone says or does. Constraint: stay on DeepSeek Flash and keep token cost down.
+
+## What the save shows
+
+1. **The sameness starts in the data, before any prose is written.** Of four household members:
+   - three have a word-for-word identical attachment block (`anxious` / "gets clingy and keeps asking if she's done something wrong" / "company and reassurance");
+   - two share a career and the same background sentence ("still correcting people's grammar"), two share a first name;
+   - all four have the same `preferred_hole`, two the same flaw, two a "can't stand being ignored" texture line;
+   - the two with speech dials are near twins: `stress: babbles`, formality 0.44 both, tangents 0.73 / 0.68, humour 0.71 / 0.76.
+
+   The narrator is being handed four cards for roughly one person.
+
+2. **The voice dials are not obeyed.** `speechLine()` asks for these targets; the scenes delivered this:
+
+   | | target words per reply | actual | target words per sentence | actual mean (median) |
+   |---|---|---|---|---|
+   | Sierra K. | 97 | 24.5 | 15 | 9.3 (6) |
+   | Ana | 39 | 20.2 | 14 | 7.3 (5) |
+
+   Across all 295 quoted lines in the save, half the sentences are five words or fewer. Two characters with very different targets land in the same place, which is the model's default.
+
+3. **Canned lines are shared.** "Hi, Sir. What would you like?" in the save is the `devoted.open` template from `voice.ts`. Everyone in the same register draws from the same pool, so openers and reactions are literally identical across women.
+
+4. **Sentence length is not what separates the player from the characters.** The player's own typed lines average 6.7 words a sentence, shorter than the characters'. What the player's lines have is content of their own: a history, a contradiction, an opinion nobody asked for, a change of subject. The characters only react. That points at missing agenda, not missing word count.
+
+5. **Intelligence never reaches the scene.** `persona.intelligence` is used by the governor, forge and growth code but is not on the character card built in `prompts.ts`. A "brilliant" and a "slow" character get the same card apart from adjectives elsewhere.
+
+6. **The city reaches scenes as a pasted paragraph.** The walk scene in the save prints the same "People here know what you did" block twice and quotes the law verbatim. Facilities appear on a card only as an assignment label.
+
+## Why it happens
+
+Ranked by how much I think each one contributes.
+
+**A. One model writes everyone in one pass, from adjectives.** Research on role-play models describes exactly this: given a persona as a static list, the model averages across the facets into a generic reply. The card describes each voice ("plain, warm, a little scattered") and then gives numbers. Descriptions and numbers are weak signals; a model imitates text it can see.
+
+**B. The strongest signal is disarmed.** The card does carry sample lines, but labels them "for tone reference only, do not repeat verbatim, not a length to copy". And the forge prompt (`prompts.ts` around line 533) requires every sample to be a deferential line to the owner ("P-please, Master", "Thank you, Master"), so the samples of different characters converge before the narrator sees them.
+
+**C. The prompt is a wall of prohibitions.** `prompts.ts` is 62 KB with 47 don't / never / avoid clauses, several quoting the bad pattern in full ("Lagos. Flat over a tailor's. Small."). Studies of story homogeneity find negative prompting and temperature do not meaningfully fix it, and quoted counter-examples put the unwanted text in context. The narrator spends its attention avoiding things rather than being someone.
+
+**D. The house style and the deference rule compress the range by design.** One tone for all narration ("relaxed, wry, direct"), a 250-word cap, "state her feelings plainly", and a rule that every slave uses the title, pleads rather than refuses and never talks back. Those are deliberate and worth keeping, but they remove most of the moves that normally distinguish people, so personality has to be carried by what is left: what she brings up, what she withholds, what she notices, what she wants out of the exchange. Nothing in the prompt supplies that per character.
+
+**E. It feeds on itself.** The last six turns are in every prompt. Once early scenes are homogeneous they become the model's best example of how this game sounds.
+
+**F. Nothing checks the result.** `speech.ts` already has `measure()` and `fumbled()`; the measured gap in the table above is never acted on in a way that changes the next line.
+
+## Recommended approach
+
+In order. Each step is useful alone; stop when the attribution test (below) is good enough.
+
+### 1. Rewrite the card in the prose you want back
+
+Owner's report, which overrides my first draft of this section: sample lines have been tried and failed. They became de facto lines repeated like a tic, characters fixated on whatever the samples mentioned, and the samples themselves came out quippy because the same model wrote them. Do not reintroduce quoted sample lines.
+
+The owner's hypothesis is that the descriptors themselves are the problem because they are short and punchy. The save supports it. The card is the largest body of text about her in the prompt, and it is written in fragments: "terse", "holds grudges and keeps score", "Short declaratives.", "Hesitant, with little bursts of speed". A model continues the register it is reading. The one character whose card is written in long joined-up sentences (Sierra K.: a full `life_history` paragraph, traits like "Stays calm in a mess and then snaps at whoever left the mess") is also the one who produces the long run-on replies in play. The characters with three-word traits talk in three-word sentences.
+
+So:
+
+- Render each card as a few paragraphs of continuous prose, in the rhythm that character should speak in, instead of labelled fragments. A rambler's card rambles; a careful one's is careful. This is a rendering change in `prompts.ts` plus one rewrite call per character at forge time.
+- Where a trait needs showing, use a short anecdote in reported speech with no quotation marks (what she did the time the ward ran out of gloves, told in two sentences). It carries behaviour to generalise from and has nothing to quote back. Rotate which anecdotes are shown so no single topic is always in context.
+- Remove the quoted `SAMPLE EXCHANGE` / `VOICE SAMPLES` block and the template pools' influence on openers.
+- Keep `speechLine()` numbers for the checker, not the prompt.
+
+### 2. Narrow fields that collapse
+
+The owner's view is that people already differ at generation, and for traits, background and values that holds. Two narrow spots remain: `under_threat` and `soothed_by` in `generate.ts` (line 312) are a lookup keyed by attachment style, so every anxious character gets the identical sentence, and three of four here are anxious; and the speech dials of two characters came out near identical. Low priority next to step 1.
+
+### 3. Decide what she wants before writing how she says it
+
+This is the step that makes values, hidden traits and intelligence visible.
+
+The owner points out that the underlying fields (values, goals, hidden fetish and flaw) already exist per character and are short. The gap is not storage. They reach the narrator as a list of labels, all at once, every scene, and a model given a list averages it. I did not read `wants.ts`, `herwill.ts` or `asks.ts` closely enough to say how much per-scene selection already happens; check that before building anything.
+
+What is proposed: before the prose, for each character who will speak, pick three things for this scene only: what she wants from this exchange, what she is not saying, what she has noticed. They are derived from her `values`, `goals`, hidden fetish and flaw, recent memory, and intelligence. Intelligence belongs here and nowhere else: a brilliant character notices the thing two steps on and connects it to last week; a slow one takes the words at face value and answers the wrong question. Then the narrator writes the scene with those fields in hand.
+
+Cheapest form: one call, with the fields written first in a block the engine strips before display. Try that before adding a second call. If Flash ignores its own plan, split it into a small JSON call followed by the prose call.
+
+This is also the route to emergence. A character who wants something the player did not ask about, turn after turn, produces behaviour no rule wrote.
+
+### 4. Cut the prohibitions, move them into code
+
+Halve the rule text. Every "don't X" either becomes a positive instruction with an example, or moves to a check after generation. Extend the existing `measure()` so that when a reply misses her dials badly, or scores as interchangeable with a housemate's, the engine regenerates the spoken lines only, with a one-line note of what was off. A regeneration is a few hundred tokens and happens on a minority of turns; the system prompt saving is on every turn.
+
+Remove the quoted bad examples from the system prompt entirely.
+
+### 5. Stop the feedback loop
+
+In the history window, keep the player's lines and a plain summary of what happened, but trim other characters' quoted speech from older turns when the current speaker is someone else. Give the template pools in `voice.ts` a per-character pass: at forge time, have her rewrite the twenty or so most-used slots in her own mouth and store them on her.
+
+### 6. Narration
+
+Lower priority. Let the narration's distance and rhythm bend toward whoever the scene is about, and let the seed text in `walk.ts`, `events.ts` and the like vary in sentence shape, since it is in context as an example too.
+
+## How to tell whether it worked
+
+Build this before changing anything, and run it on this save to get the baseline.
+
+- **Blind attribution.** Take 40 quoted lines, strip names and titles, give a cheap model the four cards and ask who said each. Chance is 25%. This is the number that tracks the complaint. I would expect the current build to score near chance on Sierra K. versus Ana.
+- **Dial fit.** For each character, distance between `measure()` of her lines and her own dials, against the distance to each housemate's dials. She should be closest to herself.
+- **Shared phrasing.** Count openers and three-word runs that appear in more than one character's lines.
+- **Agenda.** Share of replies in which she raises something the player did not. In this save it is close to zero outside the `asks` system.
+
+Replaying 20 saved turns per variant on Flash is cheap enough to compare variants side by side.
+
+## What I could not check
+
+- Whether DeepSeek V4.1 Flash honours a prefilled assistant turn, or how it responds to presence penalty, through OpenRouter. Scene temperature is already 0.9 and the research says raising it is not the fix.
+- Whether the attachment collapse is in the generator or in how this save was built; three of four may be bad luck plus a narrow mapping. Read `generate.ts` around line 300 first.
+- I sampled dialogue rather than reading all 20 moments, and read `voice.ts`, `speech.ts` and the card builder in `prompts.ts`, not the whole 42k-line engine.
+
+## Related, but a separate job
+
+"Floaty" and "the city doesn't matter" share a cause with the above: state is stored and summarised but rarely converted into a located, specific thing in a scene. The same pattern as step 3 applies: each scene gets one or two concrete facts selected from what the player built or decided (the clinic Sierra works in has a new wing; the law pays the slave at the kiosk), and a character's fields can refer to them. The universal-income kiosk scene in the save is the one place this already works. Worth its own handoff once voices are sorted.
+
+## Sources
+
+- Thennal & Hatzel, "Do Large Language Models Always Tell The Same Stories?": negative prompting and temperature fail against homogeneity. https://www.alphaxiv.org/abs/2606.17350
+- "Narrative Flattening": post-training pulls style into a narrow attractor. https://arxiv.org/html/2605.27878
+- Xu et al., "Echoes in AI": repeated plot elements across generations. https://arxiv.org/html/2501.00273v1
+- Paech et al., Antislop sampler and paper: suppression by backtracking rather than instruction. https://arxiv.org/pdf/2510.15061v1 and https://github.com/sam-paech/antislop-sampler
+- RoleLLM: profile plus example dialogue as the base recipe, with lexical consistency as a measure. https://arxiv.org/html/2310.00746v3
+- "Beyond Dialogue": a profile and its sample dialogue contradicting each other pulls the voice wrong. https://arxiv.org/pdf/2408.10903
+- Persona as static attribute causing averaging and drift; modelling state change instead. https://aclanthology.org/2026.findings-acl.1175.pdf
+- "Cohesive Conversations": screen, diagnose, regenerate loop for multi-agent dialogue. https://arxiv.org/html/2407.09897v2
+- Open-Theatre: per-role agents with hierarchical memory. https://arxiv.org/html/2509.16713v1
+- Ali:Chat guide: express every trait through example dialogue. https://docs.google.com/document/d/1qvcvZWhp24p14dsMlmj7vN4cM5RTDSj0gLaZSl1PPO8/mobilebasic
+- SillyTavern group chat docs: shared history across characters. https://docs.sillytavern.app/usage/core-concepts/groupchats
+- Negated prompts are poorly understood by language models. https://arxiv.org/pdf/2209.12711
+- Contrastive in-context learning: paired good and bad examples beat plain few-shot in some settings. https://arxiv.org/pdf/2401.17390
+
+## What was built
+
+- **Measuring first.** `tools/voicecheck.ts` already did blind attribution, dial fit and shared phrasing. It now also scores agenda (share of replies where she raises something the owner didn't ask about, judged by the judge model) and whether each woman's measured speech is nearest her own dials or a housemate's. Run it with `NODE_USE_ENV_PROXY=1` behind a proxy; Node's fetch ignores `HTTPS_PROXY`. `--noportrait` leaves cards as fragments for an A/B.
+- **Step 1, the card as prose.** (The numbers line was put back next to the portrait; see the results below.) `engine/likeness.ts` writes each woman's portrait: two or three paragraphs, at the sentence length and pace her dials give (`rhythmBrief` in `engine/speech.ts`), with no quotation marks, plus four anecdotes in reported speech. If the portrait's measured sentence length is far off hers, it's asked for once more. On the card it replaces the signature, trait list, voice descriptors, habits, never-says and likes; two anecdotes are shown per scene, rotating between scenes and steady within one. A player-written speech style still goes on as written; second language stays as a plain fact. Written two a week after the growth readings (skipped in lean mode), and from the Roster's forge button. Quoted sample blocks (`SAMPLE EXCHANGE`, `VOICE SAMPLES`) are gone from every card, portrait or not. The forge no longer dictates the same deferential sample lines.
+- **Step 2, narrow fields.** `under_threat` and `soothed_by` have four to six variants per attachment style, picked from her own seed; an older save's stock sentence is replaced on load, a hand-written one is left. Near-twin speech dials were not touched.
+- **Step 3, the scene plan.** `engine/agenda.ts`. Each moment with a household woman asks for a `<plan>` block first (WANTS / KEEPING BACK / NOTICED per speaker), fed by a rotating pick of her goals, values, interests, current states, unknown flaw or fetish or preferred hole, behavioural flaw and a recent memory, plus a line on how far her head reaches by intelligence. The block is stripped before display and never streams. What she wanted is stored on the moment and carried into the next turn. One call, no second JSON call; check the plan holds on Flash before adding one.
+- **Step 4, prohibitions.** The quoted bad examples are out of `HOUSE_STYLE` and `CONVERSATION` (the Lagos pair, the riddle lines, the euphemism and purple-prose lists, the stock phrases), rewritten as positive instructions. Euphemisms were already swapped in code by `coarsen`; the purple-prose phrases now go to the stock-line check in `turn.ts`. In a moment, `voiceMiss` (engine/speech) catches sentences at half or double her length, or speech nearer a housemate's dials than her own, and the reply is written once more with the miss named; the better of the two is kept. Not halved: `PLAIN_RULES` and the rest of the rule text are as they were.
+- **Step 5, in part.** The portrait call also writes her own lines for twelve of `voice.ts`'s stock slots, used by `say()` while she's in the register they were written in. History trimming was not done.
+- **Not done:** step 6 (narration bending toward her), the main narrator turn in `turn.ts` (the plan is only in moments), the city handoff.
+
+## Measured (voicecheck, Flash, grown cards, 4 shaped women × 4 conversations, judge gemini-3.5-flash-lite)
+
+Not the save: the harness's four women are made deliberately unlike each other, so attribution starts high. About 15 judged replies per conversation, so differences of 10 points are within noise (the two "after" runs, on nearly the same code, differ by 9 points on attribution).
+
+| | before | after (portrait, no numbers) | after (portrait + numbers) |
+|---|---|---|---|
+| attribution, with her past | 69% | 84% | 75% |
+| attribution, voice alone | 53% | 43% | 37% |
+| words / sentence | 9.3 | 7.6 | 8.2 |
+| fragments (≤4 words) | 39% | 42% | 41% |
+| quotes with a fumble | 26% | 11% | 15% |
+| replies raising something of her own | 79% | 88% | 81% |
+| nearest her own dials | 1 of 4 | 1 of 4 | 1 of 4 |
+
+What it says:
+- The prompt's Lagos example was leaking: "did my homework on the stairs" came out of three different women in the baseline. Gone after.
+- Taking the numbers off the card hurt: in the baseline they had landed sentence length near target (Emi 12 → 12.1, Regina 7 → 7.1). They're back, next to the portrait. The handoff's "numbers to the checker, not the prompt" did not hold here.
+- Fumbles fell once every quoted example of a fumble was gone. The short, content-free one ("the—the thing, the cart") is back in LET HER FUMBLE; that change is not yet measured.
+- Nothing here moved the dial fit. Everyone still runs long in words per reply (Emi 80 → 174) and swears far less than her dial.
+- The portraits mostly come out near pace (Regina 10.9 against 7, Bruna 17 against 10) but the long-sentence ones overshoot (Adaeze 22.5 against 12). An early portrait quoted her schooling as "ten out of a hundred"; the material now gives it in words.
+
+Next, in order: measure the fumble example; run on the real save (`antioch-week-12.warp.json`) rather than the shaped four, which is where the complaint was; then try the two-call plan only if the plan block is being ignored (it isn't, in these transcripts: Bruna notices and pushes back on the questions).
