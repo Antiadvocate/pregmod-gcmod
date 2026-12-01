@@ -71,14 +71,14 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
   const [again, setAgain] = useState<{ reply: string | null } | null>(null);
   useEffect(() => { if (again) { const a = again; setAgain(null); void go(a.reply); } }, [again]);
 
-  const go = async (reply: string | null) => {
-    if (busy) return;
+  const go = async (reply: string | null, closing = false): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true); setStream(""); setErr("");
     // Keep the state from before this reply, so a stop or a retry can put it all back.
     mutate((s) => { snapshot(s); });
     const ctl = new AbortController();
     stopper.current = ctl;
-    const res = await playMoment(save, id, reply, { onDelta: (c) => setStream((x) => x + c), onReset: () => setStream(""), signal: ctl.signal });
+    const res = await playMoment(save, id, reply, { onDelta: (c) => setStream((x) => x + c), onReset: () => setStream(""), signal: ctl.signal, closing });
     stopper.current = null;
     if (ctl.signal.aborted) {
       const back = rollback(save);
@@ -86,7 +86,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
       setStream(""); setBusy(false); setText(reply ?? "");
       last.current = undefined;
       setErr("Stopped. Nothing from that reply was kept.");
-      return;
+      return false;
     }
     last.current = modelsAvailable() ? reply : undefined;
     mutate(() => {});
@@ -94,6 +94,12 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
     if (!res.ok && res.error) setErr(res.error);
     // The picture after the words, so you're reading while it paints.
     if (res.ok && autoPaint()) void paint();
+    return res.ok;
+  };
+  /** Done, with a parting line in the box: she answers it, then the scene ends. */
+  const sayAndEnd = async (t: string) => {
+    mutate((s) => { keepLine(s, t, momentsOf(s).find((x) => x.id === id)?.options ?? []); });
+    if (await go(t, true)) await end();
   };
   const [painting, setPainting] = useState<number | null>(null);
   const [paintNote, setPaintNote] = useState("");
@@ -187,7 +193,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
             {bare ? null : <Button size="sm" kind="ghost" onClick={() => { setFolded(true); onClose?.(); }}>Continue later</Button>}
             {last.current !== undefined ? <Button size="sm" kind="ghost" onClick={retry} title="Throw away that response and ask the model again"><RotateCcw size={12} /> Retry</Button> : null}
             {last.current !== undefined ? <VoiceSwitch className="self-center" /> : null}
-            <Button size="sm" kind="ghost" disabled={ending} onClick={() => void end()} title="End it where it is. What you did still counts">{ending ? "…" : "Done"}</Button>
+            <Button size="sm" kind="ghost" disabled={ending} onClick={() => void (text.trim() ? sayAndEnd(text.trim()) : end())} title={text.trim() ? "Say this as your parting line: she answers it, and the scene ends" : "End it where it is. What you did still counts. Type a parting line first to leave on it"}>{ending ? "…" : text.trim() ? "Say it and end" : "Done"}</Button>
           </div>
         </>
       ) : null}

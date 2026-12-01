@@ -189,6 +189,15 @@ check("the next turn tells her to keep after it", next[0].messages[1].content.in
 check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
 check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
 
+/* ── leaving on a line of your own ──────────────────────────────────────────────────────────── */
+sceneReplies = [`"See you later, then," she says, and goes back to the ovens.`];
+const n1 = bodies.length;
+const bye = await playMoment(s, id, "Okay, I'll see you later.", { closing: true });
+const lastAsk = bodies.slice(n1).find((x) => x.messages[0].content.includes("You continue a scene"))!.messages[1].content;
+check("a parting line is written as the last turn", lastAsk.includes("THIS IS THE LAST TURN") && lastAsk.includes("Okay, I'll see you later."));
+check("with no plan to chase and no options asked for", !lastAsk.includes("WHAT SHE'S AFTER") && /write no OPTIONS/.test(lastAsk));
+check("and her answer comes back", bye.ok && bye.prose.includes("See you later, then"), bye.prose);
+
 /* ── the prompt quotes no bad examples ─────────────────────────────────────────────────────── */
 check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|Stripped, Master/.test(HOUSE_STYLE + CONVERSATION));
 check("or the riddle-talk it warns about", !/I am the bread|nobody asks the water/.test(HOUSE_STYLE + CONVERSATION));

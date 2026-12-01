@@ -330,7 +330,7 @@ export function splitOptions(text: string): { prose: string; options: string[] }
 /** One step: your reply (or none, to write out the opening), and what comes back. */
 export async function playMoment(
   s: SaveState, id: string, reply: string | null,
-  opts?: { onDelta?: (c: string) => void; onReset?: () => void; signal?: AbortSignal },
+  opts?: { onDelta?: (c: string) => void; onReset?: () => void; signal?: AbortSignal; /** Your reply is a parting line: she answers it, and the scene stops there. */ closing?: boolean },
 ): Promise<{ ok: boolean; prose: string; error?: string }> {
   const m = momentsOf(s).find((x) => x.id === id);
   if (!m) return { ok: false, prose: "", error: "no such moment" };
@@ -373,7 +373,8 @@ export async function playMoment(
   const city = !p && !walking;
   const others = (m.others ?? []).map((id) => s.people[id]).filter(Boolean) as Person[];
   // The women of the house who can speak in it: each decides what she's after before the prose.
-  const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
+  const closing = !!opts?.closing && !!reply;
+  const speakers = p && !walking && !closing ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
   const user = [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -399,6 +400,7 @@ export async function playMoment(
     m.pictured ? "" : cityPicture(s),
     speakers.length ? agendaBrief(s, m, speakers) : "",
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
+    closing ? `## THIS IS THE LAST TURN\nWith that, the owner is ending the scene. Write how it's taken and the parting: her answer to what he said or did, short, and him going or her being sent off. One short paragraph, then stop. The scene ends there, so write no OPTIONS.` : "",
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
     worn,
     stockLine(s),
@@ -464,7 +466,7 @@ export async function playMoment(
   // again once, same events, with the miss named. Only when she's alone in the scene with the owner,
   // since with two women talking the quotes can't be told apart by speaker.
   const housemates = Object.values(s.people).filter((x) => p && x.id !== p.id && x.age >= 18 && (x.status === "owned" || x.status === "indentured"));
-  const voiced = p && !walking && !others.length && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
+  const voiced = p && !walking && !others.length && !closing && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
   if (voiced && p) {
     shown = "";
     opts?.onReset?.();

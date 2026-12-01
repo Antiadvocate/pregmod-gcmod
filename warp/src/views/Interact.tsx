@@ -152,8 +152,8 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   const [again, setAgain] = useState<string | null | undefined>(undefined);
   useEffect(() => { if (again !== undefined) { const a = again; setAgain(undefined); void carryOn(a); } }, [again]);
 
-  async function carryOn(reply: string | null) {
-    if (busy) return;
+  async function carryOn(reply: string | null, closing = false): Promise<boolean> {
+    if (busy) return false;
     const m = ensureMoment();
     const logLen = log.length;
     mutate((s) => { snapshot(s); });
@@ -161,7 +161,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     setBusy(true); setStream(""); setReplies([]); setTray(false);
     const ctl = new AbortController();
     stopper.current = ctl;
-    const res = await playMoment(save, m, reply, { onDelta: modelsAvailable() ? (c) => setStream((x) => x + c) : undefined, onReset: () => setStream(""), signal: ctl.signal });
+    const res = await playMoment(save, m, reply, { onDelta: modelsAvailable() ? (c) => setStream((x) => x + c) : undefined, onReset: () => setStream(""), signal: ctl.signal, closing });
     stopper.current = null;
     if (ctl.signal.aborted) {
       const back = rollback(save);
@@ -170,7 +170,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
       setStream(""); setBusy(false);
       if (reply) setSaid(reply);
       lastCall.current = null;
-      return;
+      return false;
     }
     lastCall.current = modelsAvailable() ? { reply, logLen } : null;
     mutate(() => {});
@@ -178,11 +178,12 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     const entries: Entry[] = res.prose.split(/\n\n+/).filter(Boolean).map((t) => ({ k: "prose" as const, text: t }));
     if (!res.ok && res.error) entries.push({ k: "note", text: res.error });
     const mo = save.moments?.find((x) => x.id === m);
-    if (mo?.winding) entries.push({ k: "note", text: `This might have wound down (${mo.winding}). Keep going, or press Done when you are.` });
+    if (mo?.winding && !closing) entries.push({ k: "note", text: `This might have wound down (${mo.winding}). Keep going, or press Done when you are.` });
     setLog((l) => [...l, ...entries]);
     setReplies(mo?.options ?? []);
     setBusy(false);
     if (res.ok && autoPaint()) void paintInto((onProgress, onError) => paintMoment(save, m, { onProgress, onError }));
+    return res.ok;
   }
 
   const retry = () => {
@@ -196,10 +197,10 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   };
 
   /** End the scene here: it's read back as a deed and starts changing things. */
-  async function endHere() {
+  async function endHere(force = false) {
     const m = midRef.current;
     const mo = m ? momentsOf(save).find((x) => x.id === m) : undefined;
-    if (!mo || busy) return;
+    if (!mo || (busy && !force)) return;
     setBusy(true); setReplies([]);
     const d = await concludeMoment(save, mo);
     mutate(() => {});
@@ -209,6 +210,15 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     midRef.current = null; setMid(null); engaged.current = false;
     history.current = [];
     setEnded(true);
+  }
+
+  /** Done, with a parting line in the box: she answers it, then the scene ends. */
+  async function sayAndEnd() {
+    const t = said.trim();
+    if (!t) return endHere();
+    setSaid(""); inputRef.current?.blur(); setTyping(false);
+    mutate((s) => { keepLine(s, t, replies); });
+    if (await carryOn(t, true)) await endHere(true);
   }
 
   /** Your version of a paragraph: on the screen, in the scene the next turn is written from, and kept
@@ -460,7 +470,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
               : <button className="btn btn-sm btn-primary" disabled={busy || !said.trim()} onMouseDown={(e) => e.preventDefault()}>Go</button>}
             {!busy && lastCall.current ? <button type="button" className="btn btn-sm" onClick={retry} title="Throw away that response and ask the model again"><RotateCcw size={12} /> retry</button> : null}
             {!busy && lastCall.current ? <VoiceSwitch className="self-center shrink-0" /> : null}
-            {mid && engaged.current ? <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void endHere()} title="End the scene, and what you did in it starts to count">Done</button> : null}
+            {mid && engaged.current ? <button type="button" className="btn btn-sm" disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => void sayAndEnd()} title={said.trim() ? "Say this as your parting line: she answers it, and the scene ends" : "End the scene, and what you did in it starts to count. Type a parting line first to leave on it"}>{said.trim() ? "Say it and end" : "Done"}</button> : null}
           </form>
         ) : null}
         {!ended && next.length && (!typing || wide) ? (
