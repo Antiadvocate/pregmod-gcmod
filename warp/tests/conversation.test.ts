@@ -232,6 +232,6 @@ if (!hadLoc) delete g.location; else g.location = oldLoc;
 }
 {
   const { HOUSE_STYLE, CONVERSATION } = await import("../src/engine/prompts.ts");
-  check("the narrator knows the arcology's soldiers carry rifles and drones, not swords", /security drones, automatic rifles/.test(HOUSE_STYLE));
+  check("the narrator knows the arcology's soldiers carry rifles and drones, not swords", /THE OWNER.S FORCES lists further down/.test(HOUSE_STYLE) && /security drones, automatic rifles/.test(HOUSE_STYLE));
   check("and never writes the owner's orders for him", /rather than inventing the owner's line/.test(CONVERSATION) && /rather than putting a speech in the owner's mouth/.test(CONVERSATION));
 }
