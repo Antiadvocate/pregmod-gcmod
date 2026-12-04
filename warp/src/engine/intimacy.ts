@@ -23,7 +23,7 @@
  */
 import { actDesireLine, actSkillLine, fed } from "./sexlife";
 import { fitWords, holeFor, LIMP_LINE, ownerLimp, ownerSize, penetrate, type Strain } from "./fit";
-import { forced, obeys, type Stance } from "./compliance";
+import { experienced, forced, obeys, type Stance } from "./compliance";
 import { footAct } from "./podolatry";
 import { sane, recoveryNote } from "./health";
 import { erection, feetOf, mobility } from "./genitals";
@@ -176,11 +176,12 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   // Her own moves when she holds your collar are hers; everything else she's told to do, and how she
   // takes that is the game's call, not the narrator's.
   const stance = act.group === "hers" ? undefined : obeys(s, p).stance;
-  const made = !!stance && forced(stance) && !act.receives;
+  const made = !!stance && forced(stance, p) && !act.receives;
   // What goes in her, and what it does to her body: sizes are real (engine/fit).
   const hole = act.receives ? undefined : holeFor(p, actId);
   const strain = hole && !ownerLimp(s) ? penetrate(s, p, hole, ownerSize(s).size, { forced: made }) : undefined;
-  const willing = act.wants_devotion === undefined || r.devotion >= act.wants_devotion;
+  // A woman whose trade was sex will do most of it for anyone, which is what the trade was.
+  const willing = act.wants_devotion === undefined || r.devotion + (experienced(p) ? 40 : 0) >= act.wants_devotion;
 
   // AROUSAL. Wanting it is most of it; a body that is already wound up needs less.
   const arousalDelta = Math.round(act.base.arousal * (1 + aff.score) * (1 + p.psyche.libido / 200));

@@ -18,6 +18,8 @@
  * It costs you something, it goes in the report, and it can come to you as something to punish.
  */
 import type { Person, SaveState } from "./types";
+import { experienced, SEX_TRADES } from "./character";
+export { experienced };
 import { read } from "./obedience";
 import { latitudeOf } from "./voice";
 import { clamp } from "./psyche";
@@ -83,11 +85,31 @@ export function obeys(s: SaveState, p: Person): Obeys {
   const pushes = ["eager", "obedient", "reluctant", "free"].includes(stance) && (p.bond.indulged ?? 0) >= 45 && p.bond.weeks_since_cruelty >= 6
     && (assertive || p.persona.conscience < 0.45 || lat !== "slave" || p.bond.resentment > 25);
   const parts = [LINE[stance]];
-  if (flaw && stance !== "hollow") parts.push(`Because of her flaw, ${flaw.friction}.`);
-  else if (p.persona.behavior?.flaw && stance !== "hollow") parts.push(`Her flaw (${p.persona.behavior.flaw}) gets in the way of doing what she's told.`);
+  const pro = experienced(p) && ["obedient", "reluctant", "resists", "terrified"].includes(stance);
+  if (flaw && stance !== "hollow" && !(pro && flaw.id === "devout")) parts.push(`Because of her flaw, ${flaw.friction}.`);
+  else if (p.persona.behavior?.flaw && stance !== "hollow" && !(pro && p.persona.behavior.flaw === "devout")) parts.push(`Her flaw (${p.persona.behavior.flaw}) gets in the way of doing what she's told.`);
   if (pushes) parts.push("She's been indulged for weeks and never disciplined, and she's started pushing her luck. She bargains, sulks, drags her feet and ignores small orders to see what she can get away with.");
-  if (!["hollow", "eager", "free"].includes(stance)) parts.push("This is where she stands however the scene goes, and a kindness or a gift or a nice word in the moment leaves it where it is, because she stays as unwilling as she was and takes no pleasure in what she never wanted. What happens then is up to the owner, who can force it, call the guards or punish her.");
+  if (pro) parts.push(professional(p, stance, flaw));
+  if (!["hollow", "eager", "free"].includes(stance) && !pro) parts.push("This is where she stands however the scene goes, and a kindness or a gift or a nice word in the moment leaves it where it is, because she stays as unwilling as she was and takes no pleasure in what she never wanted. What happens then is up to the owner, who can force it, call the guards or punish her.");
   return { stance, pushes, line: parts.join(" "), label: pushes ? `${LABEL[stance]}, pushing her luck` : LABEL[stance] };
+}
+
+/**
+ * THE PROFESSIONAL. Two of a house's whores, a porn actress and a girl who'd done full service since
+ * she was sixteen, were written as church girls who had to be held down for a blowjob, because how
+ * she takes orders was read from devotion and nothing else, and "she takes no pleasure in what she
+ * never wanted" was said of anyone who didn't love the owner. A woman whose trade was sex doesn't
+ * keep her resentment in her cunt. She keeps it in her face and her mouth and the way she talks
+ * about you afterwards, and in bed she does it the way she's always done it.
+ */
+function professional(p: Person, stance: Stance, flaw?: { id: string }): string {
+  const trade = SEX_TRADES.test(p.origin.career ?? "") ? `she was a ${p.origin.career} before this, and sex was her living` : "she's had more sex than most people ever will, and it shows";
+  const lead = stance === "terrified"
+    ? `Sex is the one thing her fear doesn't make clumsy, though, because ${trade}, so when it comes to it she falls back on what her body already knows how to do, and does it well, shaking or not.`
+    : `Sex itself isn't the thing she holds back, though, because ${trade}, so whatever she thinks of the owner, when it comes to it she gets on with it like the professional she is, gets herself wet or gets him hard, knows exactly what to do with her mouth and her hips and her hands, and puts on the show she was trained to put on, moaning in the right places and looking up at the right moments.`;
+  const body = " Her body's done this so often that it often enjoys it whether her head wants it to or not, and she can come and hate him in the same breath, so the sulking and the slowness and the resentment show around the sex, in her face and her silences and how she talks about him to the other girls, rather than turning her into a girl who's never been touched.";
+  const pious = flaw?.id === "devout" ? " Her religion is a guilt she carries rather than a door she shuts, so she may pray afterwards and call it a sin, but she does it first, and well, because it was her trade long before it was a sin." : "";
+  return lead + body + pious;
 }
 
 /** For her card. */
@@ -97,7 +119,9 @@ export function obeysLine(s: SaveState, p: Person): string {
 }
 
 /** Whether an act she's made to do is forced on her. */
-export function forced(stance: Stance): boolean {
+export function forced(stance: Stance, p?: Person): boolean {
+  // A professional who resists you still does the sex herself; only one fighting you has it forced.
+  if (p && experienced(p) && stance === "resists") return false;
   return stance === "resists" || stance === "fights";
 }
 

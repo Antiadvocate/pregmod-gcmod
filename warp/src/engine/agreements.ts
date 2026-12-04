@@ -39,6 +39,11 @@ function asHers(raw: string): string {
 }
 
 /** Read your own words for instructions. Returns what was found; `keep` stores them. */
+/** Text that isn't an order: it crosses a quotation mark, or it's the player narrating himself. */
+export function strayed(rule: string): boolean {
+  return /["“”]/.test(rule) || /(^|\s)i (smile|walk|turn|look|grin|laugh|nod|shrug|leave|go|continue|contin)/i.test(rule);
+}
+
 export function readInstructions(text: string): { calls?: string; rules: string[]; household: boolean } {
   const rules: string[] = [];
   let calls: string | undefined;
@@ -61,7 +66,9 @@ export function readInstructions(text: string): { calls?: string; rules: string[
       if (m.length === 2) rule = re.source.startsWith("\\bdon") ? `never ${asHers(m[1])}` : asHers(m[1]);
       else rule = `${m[1].toLowerCase().startsWith("every") ? `${m[1].toLowerCase()}, ` : `${m[1].toLowerCase()} `}${asHers(m[2])}`;
       rule = rule.replace(/^(always|never) (always|never) /, "$2 ");
-      if (rule.length >= 6 && !/call(?:s)? you\b/i.test(rule) && !rules.includes(rule)) rules.push(clipRule(rule));
+      // A rule that runs across a quotation mark has run out of the order and into the player's own
+      // narration: "every morning" i smile and continue on with your day "oh but let her finish…
+      if (rule.length >= 6 && !/call(?:s)? you\b/i.test(rule) && !strayed(rule) && !rules.includes(rule)) rules.push(clipRule(rule));
     }
   }
   return { calls, rules: rules.slice(0, 3), household: HOUSEHOLD.test(t) };

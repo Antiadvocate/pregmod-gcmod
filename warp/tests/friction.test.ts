@@ -116,3 +116,25 @@ function slave(s: SaveState, b: Partial<Person["bond"]>, extra: (p: Person) => v
   p.persona.voice = { diction: "plain" }; p.persona.exchanges = undefined; p.economics.weeks_owned = 3; p.age = 20;
   check("a woman with no ordinary exchanges is read early", dueToGrow(s).includes(p));
 }
+
+// A porn actress and a girl who'd done full service since sixteen were written as church girls.
+{
+  const { obeysLine, forced, experienced } = await import("../src/engine/compliance.ts");
+  const { characterLines } = await import("../src/engine/character.ts");
+  const s = newGame({ seed: "pros", starting_slaves: 2 } as never);
+  const [pro, plain] = Object.values(s.people).filter((p) => p.status === "owned");
+  pro.origin.career = "porn actress"; pro.persona.behavior = { flaw: "devout", worn: 0 };
+  plain.origin.career = "librarian"; plain.skills.oral = 5; plain.skills.vaginal = 5; plain.skills.anal = 0; plain.skills.whoring = 0;
+  for (const p of [pro, plain]) { p.bond.fear = 20; p.bond.bond = -40; p.bond.resentment = 40; refresh(p, s.memory[p.id]); }
+  const line = obeysLine(s, pro);
+  check("a sex worker who doesn't like you still does the sex like a professional", experienced(pro) && /like the professional she is/.test(line) && !/takes no pleasure/.test(line), line);
+  check("and her religion is guilt, not a refusal", !/resists sexual orders/.test(line) && /HER FLAW, devout[^\n]*does it, and well/.test(characterLines(pro).join("\n")));
+  check("so resisting you isn't sex forced on her", !forced("resists", pro) && forced("fights", pro));
+  check("while a librarian who resents you still doesn't want it", !experienced(plain) && !/professional/.test(obeysLine(s, plain)));
+}
+{
+  const { readInstructions } = await import("../src/engine/agreements.ts");
+  const r = readInstructions(`"Every morning" i smile and contin, ue on with your day "oh but let her finish working on halyans feet"`);
+  check("the player's own narration isn't taken for a standing order", r.rules.length === 0, r.rules);
+  check("while a real one still is", readInstructions("Every morning you kneel at the door and wait for me.").rules.length === 1);
+}

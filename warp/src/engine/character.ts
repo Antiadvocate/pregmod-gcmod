@@ -68,7 +68,10 @@ export function seedCharacter(p: Person, r: Rng = rng(`character:${p.id}`), fres
     const lean: Record<string, string> = { nun: "devout", heiress: "arrogant", lawyer: "liberated", journalist: "liberated", "social worker": "liberated", student: "liberated", model: "arrogant", dominatrix: "arrogant", "gang member": "bitchy", mercenary: "arrogant", influencer: "arrogant" };
     const roll = r();
     if (roll < 0.45) {
-      const flaw = lean[career] && r.chance(0.5) ? lean[career] : r.pick(BEHAVIOR_FLAWS).id;
+      // A woman whose living was sex isn't rolled a flaw that refuses it.
+      const trade = SEX_TRADES.test(career);
+      const pool = trade ? BEHAVIOR_FLAWS.filter((f) => f.id !== "devout") : BEHAVIOR_FLAWS;
+      const flaw = lean[career] && r.chance(0.5) ? lean[career] : r.pick(pool).id;
       per.behavior = { flaw, worn: 0 };
     } else if (roll < 0.72) per.behavior = { quirk: r.pick(BEHAVIOR_QUIRKS).id };
     else per.behavior = {};
@@ -188,13 +191,26 @@ export function talentFits(p: Person): string | undefined {
   return (p.persona.talents ?? []).find((t) => all.some(([x, g]) => x === t && g === tag));
 }
 
+/** Careers that were sex for money: a woman who did one of these for years doesn't treat sex as the
+ *  thing to hold back, whatever she thinks of the man she's doing it with. */
+export const SEX_TRADES = /\b(prostitute|escort|whore|stripper|porn|camgirl|cam girl|courtesan|dominatrix|call girl|sex worker|sugar baby|massage)\b/i;
+
+/** She knows her way around a bed: sex was her trade, or her skills say she's had a great deal of it. */
+export function experienced(p: Person): boolean {
+  const k = p.skills;
+  const top = [k.oral, k.vaginal, k.anal, k.whoring].map((x) => (typeof x === "number" ? x : 0)).sort((a, b) => b - a);
+  return SEX_TRADES.test(p.origin.career ?? "") || (top[0] + top[1]) / 2 >= 40;
+}
+
 /** For her card. */
 export function characterLines(p: Person): string[] {
   const out: string[] = [];
   const b = p.persona.behavior;
   const flaw = b?.flaw ? BEHAVIOR_FLAW_BY_ID[b.flaw] : undefined;
   const quirk = b?.quirk ? BEHAVIOR_QUIRK_BY_ID[b.quirk] : undefined;
-  if (flaw) out.push(`HER FLAW, ${flaw.id}. ${flaw.note} When she's told what to do, ${flaw.friction}, and being fond of the owner doesn't fix that, because the only thing that wears it down is being made to answer for it, again and again, until it costs her more than it's worth.`);
+  // A devout porn actress is guilty about it, not unable to do it (engine/compliance, professional).
+  if (flaw?.id === "devout" && experienced(p)) out.push(`HER FLAW, devout. She's religious, the way she was brought up to be, and she believes what she does is a sin, but it was her trade long before it was a sin, so she does it, and well, and the religion comes out around it instead, in praying under her breath afterwards, in calling herself a sinner, in a cross she touches and guilt she carries about how much of it she enjoys.`);
+  else if (flaw) out.push(`HER FLAW, ${flaw.id}. ${flaw.note} When she's told what to do, ${flaw.friction}, and being fond of the owner doesn't fix that, because the only thing that wears it down is being made to answer for it, again and again, until it costs her more than it's worth.`);
   // One written in by hand (the editor, or a model) isn't in the table: it's shown as written.
   else if (b?.flaw) out.push(`HER FLAW: ${b.flaw}. It shows whenever it can, and being fond of the owner doesn't fix it. It shows in what she does, expects and reaches for, and she never says it in these words or explains it.`);
   if (quirk) out.push(`HER WAY (${quirk.id}): ${quirk.note}`);
