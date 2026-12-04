@@ -287,7 +287,8 @@ import { practise, skill } from "../src/engine/player.ts";
   for (let w = 0; w < 30; w++) { s.arcology.week++; loose += tickSecurity(s).lines.filter((l) => /refused an order|ran away|escaped/.test(l.text)).length; }
   check("and it comes out", loose > 0, loose);
   // Terror is a lid as well. Nobody at fear 100 who watched you shoot a man runs, guards or no guards.
-  for (const p of Object.values(s.people)) p.bond.fear = 100;
+  // (the loop above lets them run, so bring everyone home first: an empty house has nobody to be afraid)
+  for (const p of Object.values(s.people)) { if (p.exit_note === "escaped") { p.status = "owned"; delete p.exit_note; delete p.exit_week; } p.bond.fear = 100; }
   s.arcology.security = 0;
   check("a household terrified of you is held down even with no guards", heldDown(s) >= 0.6, heldDown(s));
   for (const p of Object.values(s.people)) p.bond.fear = 0;

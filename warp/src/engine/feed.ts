@@ -142,7 +142,7 @@ function ownerAsTheCitySeesThem(s: SaveState): string {
   const pr = s.player.pronouns ?? "he/him";
   const named = s.player.name && s.player.name !== "you" ? s.player.name : "";
   const title = s.player.address || (pr === "she/her" ? "Mistress" : "Master");
-  return `THE OWNER. The owner is the player, the one reading this feed, and is ${named ? `${named}, ` : ""}${genderWord(s)}, going by ${pr}. Every post is written by somebody else in the city, so they talk about the owner in the third person, as "the owner"${named ? `, "${named}"` : ""} or "${title}", with ${pr} pronouns, and the owner is never the one who wrote a post.`;
+  return `THE OWNER. This is the player, the one reading this feed, and the owner is ${named ? `${named}, ` : ""}${genderWord(s)}, going by ${pr}. Every post is written by somebody else in the city, so they talk about the owner in the third person, as "the owner"${named ? `, "${named}"` : ""} or "${title}", with ${pr} pronouns, and the owner is never the one who wrote a post.`;
 }
 
 /* ── writing posts ─────────────────────────────────────────────────────────────────────────── */
