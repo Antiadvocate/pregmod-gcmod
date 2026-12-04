@@ -7,6 +7,7 @@
  * only lays it out. The chapters before fold up underneath so you can read back how she got here.
  */
 import { useEffect, useRef, useState } from "react";
+import { Composer } from "../lib/Composer";
 import { ChevronDown, ChevronLeft, ChevronRight, HeartCrack, Loader2, Square } from "lucide-react";
 import { useGame } from "../lib/game";
 import { active, answer, begin, eligible, ready, type CuckLog, type Ending } from "../engine/cuckold";
@@ -235,10 +236,7 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
                 {o.man ? <span className="block text-[11px] dim mt-0.5">{o.man.name}, {o.man.age}. {o.man.who}</span> : null}
               </button>
             ))}
-            <form className="flex gap-2 pt-1.5" onSubmit={(e) => { e.preventDefault(); sayOwn(); }}>
-              <input className="flex-1 min-w-0" value={own} onChange={(e) => setOwn(e.target.value)} placeholder="or say or do something yourself" />
-              <button className="btn btn-sm btn-primary" disabled={!own.trim()}>Go</button>
-            </form>
+            <Composer className="mt-1.5" value={own} onChange={setOwn} onSend={sayOwn} placeholder="or say or do something yourself" />
           </>
         ) : (
           <button className="btn w-full" onClick={onClose}>Leave it for now</button>

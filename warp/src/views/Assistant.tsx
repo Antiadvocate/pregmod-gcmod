@@ -1,5 +1,6 @@
 /** THE ASSISTANT — set her up, read her brief, ask her things. */
 import { useEffect, useState } from "react";
+import { Composer } from "../lib/Composer";
 import { ChevronRight, Loader2, MessageCircle } from "lucide-react";
 import { useGame } from "../lib/game";
 import { Button, Card, Sheet, cx } from "../lib/ui";
@@ -134,10 +135,7 @@ export default function AssistantCard() {
           <div className="flex flex-wrap gap-1.5">
             {PA_QUESTIONS.map((x) => <button key={x.id} disabled={busy} className="chip !text-[12px]" onClick={() => void ask(x.label, x.id)}>{x.label}</button>)}
           </div>
-          <form className="flex gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
-            <input className="flex-1 min-w-0" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Ask ${a.name} anything`} disabled={busy} />
-            <Button size="sm" kind="primary" disabled={busy || !q.trim()} onClick={() => void ask(q)}>{busy ? "…" : "Ask"}</Button>
-          </form>
+          <Composer className="mt-2" value={q} onChange={setQ} onSend={() => void ask(q)} placeholder={`Ask ${a.name} anything`} disabled={busy} busy={busy} />
           <div className="flex gap-3 mt-2 text-[11px] dim">
             {log.length ? <button className="underline" onClick={() => setOpen(!open)}>{open ? "hide what she said" : "show what she said"}</button> : null}
             <button className="underline ml-auto" onClick={() => mutate((s) => { s.assistant = undefined; })}>change her</button>

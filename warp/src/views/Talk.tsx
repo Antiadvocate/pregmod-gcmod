@@ -1,7 +1,8 @@
 /** ON THE LINE — the conversation panel, for a rival ruler or one of your governors. Your words,
  *  their answer, and anything agreed shown under it as what it actually did. */
 import { useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { Composer } from "../lib/Composer";
+import { Loader2 } from "lucide-react";
 import { useGame } from "../lib/game";
 import { cx } from "../lib/ui";
 import { modelsAvailable } from "../config";
@@ -51,10 +52,7 @@ export default function Talk({ log, who, send, left, ideas, className }: {
           {ideas.map((x) => <button key={x} className="chip" onClick={() => setText(x)}>{x}</button>)}
         </div>
       ) : null}
-      <form className="flex gap-2 mt-2.5" onSubmit={(e) => { e.preventDefault(); void go(text); }}>
-        <input className="flex-1 min-w-0" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Say something to ${who}`} disabled={busy} />
-        <button className="btn btn-sm btn-primary" disabled={busy || !text.trim()} aria-label="send"><Send size={13} /></button>
-      </form>
+      <Composer className="mt-2.5" value={text} onChange={setText} onSend={() => void go(text)} placeholder={`Say something to ${who}`} disabled={busy} busy={busy} />
       {left !== undefined ? <div className="text-[11px] dim mt-1">{left} more this week</div> : null}
     </div>
   );

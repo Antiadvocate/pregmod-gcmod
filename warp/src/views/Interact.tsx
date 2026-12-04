@@ -8,10 +8,11 @@
  */
 import { isKeeper } from "../engine/romance";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Loader2, MessageCircle, RotateCcw, Square } from "lucide-react";
+import { ChevronLeft, Loader2, MessageCircle, RotateCcw } from "lucide-react";
 import { rollback, snapshot } from "../engine/state";
 import { useGame } from "../lib/game";
 import { cx } from "../lib/ui";
+import { Composer } from "../lib/Composer";
 import { ACTS, ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
 import { affinity, canDo, type ActOutcome } from "../engine/intimacy";
 import { runActTurn } from "../engine/turn";
@@ -105,7 +106,8 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   const [rx, setRx] = useState("");
   const [showBlocked, setShowBlocked] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [tray, setTray] = useState(true);
+  // The acts stay folded behind their group chips until you tap one: the scene and what you write get the screen first.
+  const [tray, setTray] = useState(false);
   const [moment, setMoment] = useState<Moment | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
   // The encounter as a scene the model can carry on, once there's something to carry on from.
@@ -249,7 +251,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   // box you're typing in while the keyboard is up. The screen is sized to what the keyboard leaves.
   const vp = useVisibleViewport();
   const [typing, setTyping] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // On a desk there's room for her beside the scene, so she's shown unless you've said otherwise.
   const [figure, setFigure] = useState(() => { try { const v = localStorage.getItem("warp-with-figure"); return v === null ? !!window.matchMedia?.("(min-width: 900px)").matches : v === "1"; } catch { return false; } });
   const toggleFigure = () => setFigure((f) => { try { localStorage.setItem("warp-with-figure", f ? "0" : "1"); } catch { /* private mode */ } return !f; });
@@ -448,20 +450,32 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
           </div>
         ) : null}
         {!ended ? (
-          <form className={cx("flex gap-2 px-3", typing ? "pt-1.5" : "pt-3")} onSubmit={(e) => {
-            e.preventDefault();
-            const t = said.trim();
-            // Sent: the keyboard goes, so her answer has the screen. (A disabled input doesn't always say it lost focus.)
-            if (t) { setSaid(""); inputRef.current?.blur(); setTyping(false); mutate((s) => { keepLine(s, t, replies); }); void carryOn(t); }
-          }}>
-            <input ref={inputRef} className="flex-1 min-w-0" value={said} disabled={busy} onChange={(e) => setSaid(e.target.value)} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} placeholder={`Say or do something to ${p.name}`} />
-            {busy && stopper.current
-              ? <button type="button" className="btn btn-sm btn-danger" onClick={() => stopper.current?.abort()} title="Stop the model and throw this reply away"><Square size={12} /> stop</button>
-              : <button className="btn btn-sm btn-primary" disabled={busy || !said.trim()} onMouseDown={(e) => e.preventDefault()}>Go</button>}
-            {!busy && lastCall.current ? <button type="button" className="btn btn-sm" onClick={retry} title="Throw away that response and ask the model again"><RotateCcw size={12} /> retry</button> : null}
-            {!busy && lastCall.current ? <VoiceSwitch className="self-center shrink-0" /> : null}
-            {mid && engaged.current ? <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void endHere()} title="End the scene, and what you did in it starts to count">Done</button> : null}
-          </form>
+          <div className={cx("px-3", typing ? "pt-1.5" : "pt-3")}>
+            {/* What you can do with the last answer, out of the way of what you're writing. */}
+            {(!typing || wide) && !busy && (lastCall.current || (mid && engaged.current)) ? (
+              <div className="flex items-center gap-1 mb-2 -ml-1">
+                {lastCall.current ? <button type="button" className="btn btn-sm btn-ghost" onClick={retry} title="Throw away that response and ask the model again"><RotateCcw size={13} /> Retry</button> : null}
+                {lastCall.current ? <VoiceSwitch className="shrink-0" /> : null}
+                {mid && engaged.current ? <button type="button" className="btn btn-sm btn-ghost ml-auto" onClick={() => void endHere()} title="End the scene, and what you did in it starts to count">End the scene</button> : null}
+              </div>
+            ) : null}
+            <Composer
+              inputRef={inputRef}
+              value={said}
+              onChange={setSaid}
+              disabled={busy}
+              busy={busy}
+              onStop={stopper.current ? () => stopper.current?.abort() : undefined}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              placeholder={`Say or do something to ${p.name}`}
+              onSend={() => {
+                const t = said.trim();
+                // Sent: the keyboard goes, so her answer has the screen. (A disabled field doesn't always say it lost focus.)
+                if (t) { setSaid(""); inputRef.current?.blur(); setTyping(false); mutate((s) => { keepLine(s, t, replies); }); void carryOn(t); }
+              }}
+            />
+          </div>
         ) : null}
         {!ended && next.length && (!typing || wide) ? (
           <div className="flex flex-wrap gap-2 px-3 pt-3">

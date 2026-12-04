@@ -167,6 +167,31 @@ input:focus, select, textarea:focus { outline: none; border-color: var(--accent-
 select { appearance: none; background-image: none; }
 label { color: var(--text-mid); font-size: 12px; }
 
+/* The message box (lib/Composer): one rounded field with the send button inside it, growing with
+   what you write up to about six lines. The textarea inside carries none of the field styling. */
+.composer {
+  display: flex; align-items: flex-end; gap: 6px;
+  background: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 22px;
+  padding: 5px 5px 5px 14px;
+  transition: border-color .15s;
+}
+.composer:focus-within { border-color: var(--accent-glow); }
+.composer.is-disabled textarea { opacity: .6; }
+.composer textarea {
+  flex: 1; min-width: 0; resize: none; overflow-y: auto;
+  background: transparent; border: 0; border-radius: 0; padding: 7px 0;
+  font-size: 16px; line-height: 1.45; max-height: calc(1.45em * 6 + 14px); /* 16px: iOS zooms into anything smaller */
+}
+.composer textarea:focus { outline: none; }
+.composer-side { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.composer-send {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 99px;
+  background: var(--accent); color: var(--ink-0);
+  transition: opacity .15s, background .15s;
+}
+.composer-send:disabled { background: var(--ink-3); color: var(--text-lo); }
+.composer-send.is-stop { background: var(--danger-soft); color: var(--danger); }
+
 /* sliders — the cheat screen is mostly these, and the browser default is a blue
    that belongs to a different application entirely */
 input[type="range"] {
