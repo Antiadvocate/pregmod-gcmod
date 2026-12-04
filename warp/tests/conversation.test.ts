@@ -70,7 +70,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   check("and ordinary talk isn't mistaken for it", ["Tell me about what happened at the canteen.", "Come here.", "What do you want for dinner?", "Who is she?", "How are you?"].every((x) => !didntFollow(x)));
   const { finishLast } = await import("../src/engine/style.ts");
   const { NARRATOR_SYSTEM } = await import("../src/engine/prompts.ts");
-  check("the narrator doesn't put words in the owner's mouth", NARRATOR_SYSTEM.includes("DON'T PUT WORDS IN THEIR MOUTH") && CONVERSATION.includes("NEVER SPEAK FOR THE PLAYER"));
+  check("the narrator doesn't put words in the owner's mouth", NARRATOR_SYSTEM.includes("LEAVE THEIR WORDS TO THEM") && CONVERSATION.includes("THE PLAYER SPEAKS FOR THEMSELVES"));
   check("an act is short", NARRATOR_SYSTEM.includes("under 250 words"));
   check("and nobody's voice is flattened into the same plain speech", !PLAIN_RULES.includes("TALK LIKE AN AI") && !/plainer, clumsier/.test(PLAIN_RULES));
   const cut = 'Then, as you finish the fourth nail, she sits up. Her grey eyes come up. "And then I want to be on top of you, and I want to be rough';
@@ -209,14 +209,14 @@ if (!hadLoc) delete g.location; else g.location = oldLoc;
   const { HOUSE_STYLE } = await import("../src/engine/prompts.ts");
   const { propsAgain } = await import("../src/engine/moments.ts");
   const { setSpeech } = await import("../src/engine/voice.ts");
-  check("the writer is told nobody talks like a screenwriter", /NOBODY TALKS LIKE A SCREENWRITER/.test(PLAIN_RULES) && /builds to a closing line/.test(PLAIN_RULES));
+  check("the writer is told nobody talks like a screenwriter", /NOBODY TALKS LIKE A SCREENWRITER/.test(PLAIN_RULES) && /built to a closing line/.test(PLAIN_RULES));
   check("and that a threatened outsider is frightened, not brave", /they are frightened/.test(HOUSE_STYLE) && /belongs in a film/.test(HOUSE_STYLE));
   const { soundsLikeAnalysis, RECORD_RULES } = await import("../src/engine/style.ts");
   check("a record written as a relationship contract is caught", soundsLikeAnalysis("When she names a price he pays it or he says no plainly, and neither of them pretends the money was a favour") && soundsLikeAnalysis("Chloé has told you plainly that paying her is the one thing she named and you agreed to, and that being paid for her cock is not the same as being kept."));
   check("and a concrete one isn't", ["he talks to her soles, never her face, and she answers through them", "She tells him exactly what she wants and names the price, and he pays it without blinking", "she pretends to be asleep when he comes in", "he pays her in cash, left on the dresser, before she touches him"].every((x) => !soundsLikeAnalysis(x)));
   check("jokes land on the first read, and nobody reacts to what wasn't shown", /has to land on the first read/.test(PLAIN_RULES) && /Show what happened before anyone reacts to it/.test(PLAIN_RULES));
   check("and the write-up is told to keep what happened, not what it meant", /HOW TO WRITE WHAT'S KEPT/.test(RECORD_RULES));
-  check("nobody announces their own kink or recites the arrangement", /NOBODY ANNOUNCES WHO THEY ARE/.test(PLAIN_RULES) && /I like the paying more than I should/.test(PLAIN_RULES) && /you always/.test(PLAIN_RULES));
+  check("nobody announces their own kink or recites the arrangement", /NOBODY ANNOUNCES WHO THEY ARE/.test(PLAIN_RULES) && /reading the card aloud through her mouth/.test(PLAIN_RULES) && /live in how she acts/.test(PLAIN_RULES));
   const replies = [
     `Chloé turns the gold band on her wrist. "I know what I am," she says.`,
     `Her fingers stop on the gold band. "I know what I am, Madame."`,

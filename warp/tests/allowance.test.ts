@@ -164,5 +164,5 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   check("an abusive woman on top has no meek samples on her card", !/SAMPLE EXCHANGE|stops an arm's length/.test(c), c.match(/HER NATURE \(abusive[^\n]*/)?.[0]);
   check("her romance comes out as possession, not tears", /HER NATURE \(romantic\)[^\n]*possession[^\n]*doesn't make her soft, tearful or kneeling/.test(c));
   check("asked to force him, she takes it without a talk about how he asked", /IF HE ASKS FOR IT\.[^\n]*rape him[^\n]*She doesn't make him ask properly/.test(c));
-  check("and no one in any scene negotiates consent", /NOBODY TALKS ABOUT CONSENT/.test(PLAIN_RULES) && /ask me properly/.test(PLAIN_RULES));
+  check("and no one in any scene negotiates consent", /NOBODY TALKS ABOUT CONSENT/.test(PLAIN_RULES) && /without stopping for a negotiation/.test(PLAIN_RULES));
 }

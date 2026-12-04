@@ -14,7 +14,7 @@ const s = newGame({ seed: "pov" });
 const p = Object.values(s.people).find((q) => q.status === "owned")!;
 romanceOf(p).standing = "wife"; romanceOf(p).dominion = 50;
 check("the bookkeeper is told who holds power", new RegExp(`${p.name}.*holds the power`).test(bookkeeperContext(s)));
-check("and that 'you' is the owner", /"you" always refers to the owner/.test(BOOKKEEPER_SYSTEM) && /referred to as "you" in the prose/.test(bookkeeperContext(s)));
+check("and that 'you' is the owner", /"you" always refers to the owner/.test(BOOKKEEPER_SYSTEM) && /in the prose they.re always "you"/.test(bookkeeperContext(s)));
 shiftDominion(s, p, 12, "You knelt and licked her feet clean.");
 const last = s.memory[p.id]?.episodic.at(-1)?.content ?? "";
 check("a granted ask is filed the right way round", /the owner knelt and licked her feet clean/.test(last) && !/\byou\b/i.test(last), last);
