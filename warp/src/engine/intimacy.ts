@@ -333,18 +333,18 @@ export function actDirective(s: SaveState, p: Person, out: ActOutcome): string {
   const lines: string[] = [];
   lines.push(`## THE PLAYER'S ACTION: ${act.name.toUpperCase()} (${p.name})`);
   lines.push(`This means ${act.what}.`);
-  if (out.believers) lines.push(`The arcology holds slaves' feet sacred. ${out.believers} She knows it too, and it shows in how she takes it.`);
+  if (out.believers) lines.push(`The arcology holds slaves' feet sacred, and that's part of what's going on here whether anyone says it aloud or not. ${out.believers} She knows it too, and it shows in the way she takes it from you.`);
   lines.push(out.first ? `This is the first time you have done this with her.` : `You have done this with her ${times} time${times === 1 ? "" : "s"} before.`);
   lines.push(act.receives
-    ? `WHO DOES WHAT. You do this TO ${p.name}. She is on the receiving end and you are serving her. She does not do it to you.`
+    ? `WHO DOES WHAT. You do this to ${p.name}, so she's the one on the receiving end and you're the one serving her, however odd that might look to anyone who knows which of you owns the other, and it never turns round into her doing it to you.`
     : act.group === "hers" || act.tags.includes("domination")
-      ? `WHO DOES WHAT. ${p.name} is the active one here, and she does this to you.`
-      : `WHO DOES WHAT. You do this to ${p.name}, or have her do it for you, exactly as described above.`);
-  lines.push(`Her genitals and feet are on her card under GENITALS and FEET. Use exactly what is there.`);
+      ? `WHO DOES WHAT. ${p.name} is the active one here, and she's the one doing this to you while you let her.`
+      : `WHO DOES WHAT. You do this to ${p.name}, or have her do it for you, in just the way it's described above.`);
+  lines.push(`Her genitals and feet are on her card under GENITALS and FEET, and what's written there is exactly what she has to work with.`);
   lines.push(`Write the owner doing it in their own manner (see WHO THE OWNER IS), and write her as the power between you really stands (see THE POWER BETWEEN YOU on her card). However she takes it, given her character, age and personality, an owned slave shows it the way a slave would, and not by telling her owner off.`);
-  lines.push(`Write this act happening with ${p.name}, from start to finish. It is the whole scene. Do not write a scene about something else.`);
+  lines.push(`Write this act happening with ${p.name} from start to finish, because it is the whole scene, and everything in it is about this and what it's like for the two of you while it happens.`);
   lines.push(``);
-  lines.push(`## HOW SHE TAKES IT\nThe game decides this, so write it this way.`);
+  lines.push(`## HOW SHE TAKES IT\nThe game has already decided how this goes for her, so this is the way it gets written, whatever you might have guessed from the rest of her card.`);
   if (out.stance) lines.push(`${OBEY_ACT[out.stance]} How that comes out is up to her, in her own voice, words and habits from her card, and not in a stock slave's.`);
   const skill = actSkillLine(p, out.act);
   if (skill) lines.push(skill);
@@ -353,24 +353,24 @@ export function actDirective(s: SaveState, p: Person, out: ActOutcome): string {
   if (!out.strain && holeFor(p, out.act) && ownerLimp(s)) lines.push(LIMP_LINE);
   if (out.strain) {
     lines.push(`HOW IT FITS, which is a fact: ${fitWords(out.strain.fit, ownerSize(s).what, p)}`);
-    if (out.strain.after) lines.push(`WHAT IT DOES TO HER: ${out.strain.after}. This is a fact, so show it, and show it afterwards too.`);
+    if (out.strain.after) lines.push(`WHAT IT DOES TO HER: ${out.strain.after}. This is a fact, so it shows in the scene while it's happening and it's still there to be seen afterwards too.`);
   }
   const because = out.because.replace(/[.\s]+$/, "").replace(/^./, (c) => c.toUpperCase());
   switch (out.landing) {
-    case "wanted": lines.push(`She loves it. ${because}. Say so, and show her enjoying it.`); break;
-    case "willing": lines.push(`She's happy enough to go along with it.`); break;
-    case "endured": lines.push(`She puts up with it because she has to. She does what's expected and doesn't enjoy it.`); break;
-    case "hated": lines.push(`She hates it. ${because}. She obeys because she's a slave, and it's obvious how much she hates it.`); break;
-    default: lines.push(`It does nothing for her either way.`); break;
+    case "wanted": lines.push(`She loves it, and anyone watching could tell you so without having to be asked. ${because}, and so the scene says as much and shows her enjoying it properly, without holding anything back.`); break;
+    case "willing": lines.push(`She's happy enough to go along with it, though it isn't doing a great deal for her one way or the other.`); break;
+    case "endured": lines.push(`She puts up with it because she has to, and she does what's expected of her and gets through it without enjoying any of it.`); break;
+    case "hated": lines.push(`She hates it. ${because}, but she obeys anyway because she's a slave and that's what slaves do, and it's obvious to anyone watching how much she hates every moment of it.`); break;
+    default: lines.push(`It does nothing for her either way, and she gets through it with her mind half somewhere else.`); break;
   }
   const sexual = act.group !== "tenderness" || act.base.release > 0 || out.finished;
   if (sexual) lines.push(`${p.psyche.arousal >= 70 ? "She's very turned on" : p.psyche.arousal >= 35 ? "She's getting turned on" : "She isn't turned on"}. ${out.finished ? "She orgasms." : "She doesn't orgasm."}`);
-  if (out.discovered) lines.push(`You find out that ${out.discovered}. Write the moment it becomes obvious.`);
+  if (out.discovered) lines.push(`You find out that ${out.discovered}, and the scene has the moment in it where that becomes obvious to you both.`);
   if (out.converted) lines.push(`This changes her for good (${out.converted}).`);
   lines.push(``);
   lines.push(sexual
-    ? `Write it explicitly, in the game's own words. Don't fade to black, cut away or moralize.`
-    : `Write it concretely, saying what you do, what she does, what she says and how she says it.`);
+    ? `Write it explicitly and in the game's own frank words, all the way through, staying in the room with the two of you for the whole of it and leaving any judging of it to the people inside the world.`
+    : `Write it concretely, saying what you do and what she does, what she says and the way she says it.`);
   return lines.join("\n");
 }
 
@@ -380,10 +380,10 @@ const OBEY_ACT: Record<Stance, string> = {
   eager: "She does what she's told gladly.",
   obedient: "She does what she's told, properly.",
   reluctant: "She does it slowly and grudgingly, and has to be told twice.",
-  terrified: "She submits because she's terrified of you. She's shaking, maybe crying and apologising, and she does exactly what she's told so it'll be over.",
-  resists: "She doesn't want to. She pulls away, begs and makes excuses, and you have to make her, by holding her, threatening her or calling the guards to hold her. Write her resisting and you forcing it, and don't let her come round.",
-  fights: "She fights it. She says no, struggles, tries to get away and may hit out. It happens because you force it, with your hands, restraints or the guards holding her down. Write the struggle, and don't let her give in or enjoy it, whatever her body does.",
-  free: "She isn't bound to obey. She's going along with this because she chose to, and how she takes it is described below.",
+  terrified: "She submits because she's terrified of you, so she's shaking and maybe crying and apologising for things she hasn't done, and she does exactly what she's told in the hope that it'll be over all the sooner.",
+  resists: "She doesn't want to, and she pulls away and begs and makes excuses, so you have to make her, by holding her or threatening her or calling the guards to hold her for you. Write her resisting and you forcing it, and she goes on resisting right to the end, because she hasn't come round and isn't going to just because it's happening anyway.",
+  fights: "She fights it, saying no and struggling and trying to get away and maybe even hitting out at you, so it only happens because you force it, with your hands or restraints or the guards holding her down. Write the struggle, and she keeps on fighting it and hating it the whole way through, whatever her body might be doing in spite of her.",
+  free: "She isn't bound to obey you, so she's going along with this because she chose to, and how she actually takes it is described below.",
 };
 
 /** Everything you could do to her right now, with the reason each blocked one is blocked. */

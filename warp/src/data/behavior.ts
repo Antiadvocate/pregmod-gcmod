@@ -67,10 +67,10 @@ export const BEHAVIOR_QUIRKS: BehaviorQuirkDef[] = [
   { id: "serene", note: "Nothing hurries her and nothing rattles her, and she calms the room." },
   // Odd ones that were never flaws: they just are.
   { id: "worshipful", note: "She wants to be worshipped first thing in the morning, before anyone asks anything of her, and she's sweeter all day for it." },
-  { id: "sniffer", note: "She smells people's necks, clothes and hair. She knows everyone in the house by scent." },
+  { id: "sniffer", note: "She smells people's necks and clothes and hair whenever she gets the chance, and she knows everyone in the house by their scent." },
   { id: "throne sitter", note: "She sits on people instead of chairs when she can get away with it, on laps and backs, and on faces if she's allowed." },
   { id: "barefoot", note: "She won't wear shoes indoors, and makes a point of putting her feet on things." },
-  { id: "collector", note: "She keeps things from everyone she's been with, like a button, a hair or a sock. She has a box." },
+  { id: "collector", note: "She keeps something from everyone she's been with, a button or a hair or a sock, and she has a box she keeps them all in." },
   { id: "night owl", note: "She comes alive after midnight and drifts through the day half asleep." },
   { id: "hums", note: "She hums all the time, the same few songs, and doesn't know she's doing it." },
   { id: "tickle-proof", note: "She can't be tickled, and she's smug about it, and she's merciless at tickling other people." },

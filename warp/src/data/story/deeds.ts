@@ -51,20 +51,20 @@ ${c.subj ? `${c.sn} has heard what people are saying, and she's watching to see 
           run: (c) => {
             const d = deedOf(c); const k = kind(d);
             if (k === "submission") { const rev = reversalOf(c.s); rev.deference = clamp(rev.deference + 10, 0, 100); rev.association = clamp(rev.association - 10, -100, 100); c.rep(-300); doc(c, "supplication", 8); if (c.subj) shiftDominion(c.s, c.subj, 10, "you told the whole arcology it was true"); c.treat(c.subj, "recognition", 6, "you told the arcology it was true");
-              return { text: `You say it on the arcology feed. Yes, it happened, and you meant it. ${c.subj ? `${c.sn} watches it on the screen in the slave quarters with the others around her, and doesn't say anything for a long time.` : ""} The Association doesn't send another note. It doesn't need to.`, end: "you owned it in public" }; }
-            if (k === "cruelty") { c.rep(300); doc(c, "degradationist", 6); doc(c, "paternalist", -6); c.household("coercion", 2, "the owner boasted about it in public"); return { text: `You tell anyone who asks that she got what she deserved and the rest of them will too. The harder citizens cheer. Your slaves hear it too.`, end: "you boasted about it" }; }
+              return { text: `You go on the arcology feed and say it plainly, that yes, it happened, and you meant every bit of it, and you watch the comment counters spin while you're still talking. ${c.subj ? `${c.sn} watches it on the screen in the slave quarters with the others crowded round her, and she sits there for a long time afterwards without a word, turning it over in her head.` : ""} The Association doesn't bother sending another note, because after a broadcast like that there isn't much left for a note to ask.`, end: "you owned it in public" }; }
+            if (k === "cruelty") { c.rep(300); doc(c, "degradationist", 6); doc(c, "paternalist", -6); c.household("coercion", 2, "the owner boasted about it in public"); return { text: `You tell anyone who asks that she got exactly what she deserved and that the rest of them will get the same if they earn it, and the harder citizens cheer you for it in the bars, because it's the sort of thing they like to hear an owner say out loud. Your slaves hear it too, of course, and they take it the way it was meant.`, end: "you boasted about it" }; }
             c.rep(200); doc(c, "paternalist", 6); c.hope(3); c.treat(c.subj, "recognition", 5, "you stood by it in public");
-            return { text: `You stand by it, in public. The citizens who thought you'd gone soft think so even more. Your household takes it the other way.`, end: "you stood by it" };
+            return { text: `You stand by it in public and make no apology for it, so the citizens who'd decided you'd gone soft are now quite sure of it and say so over their drinks, while your household, who heard the same words, take them the other way entirely and hold onto them.`, end: "you stood by it" };
           } },
         { id: "deny", label: "Deny it ever happened",
           run: (c) => { c.standing(-1); c.treat(c.subj, "promise_broken", 6, "you denied it in public"); if (c.subj && kind(deedOf(c)) === "submission") shiftDominion(c.s, c.subj, -12, "you denied it in public");
-            return { text: `You say it's a rumor and that's all it is. Most people don't believe you. ${c.subj ? `${c.sn} knows exactly what happened, and now she knows you'll lie about it.` : ""}`, end: "you denied it" }; } },
+            return { text: `You say it's a rumor and that's all it is, and most people nod politely and go on believing what they believed before, because a denial from the top of the arcology is about what they expected to hear. ${c.subj ? `${c.sn} knows exactly what happened, of course, and now she knows as well that you'll stand up in front of the whole city and lie about it, which is something she'll be keeping in mind.` : ""}`, end: "you denied it" }; } },
         { id: "source", label: "Find whoever spread it and punish them",
           run: (c) => { const h = ownedAdults(c.s).filter((p) => p.id !== c.subj?.id).sort((a, b) => b.bond.resentment - a.bond.resentment)[0];
             if (h) c.treat(h, "cruelty", 6, "punished for spreading rumors about the owner"); c.security(2); c.standing(-1);
-            return { text: `${h ? `It came from ${h.name}, who told a citizen at the market. She spends a week in the cellblock for it.` : "It came from a citizen who was at the party. Your security chief has a word with him."} Nobody repeats it where your people can hear any more. They repeat it everywhere else.`, end: "you punished the gossip" }; } },
+            return { text: `${h ? `It came from ${h.name}, who let it slip to a citizen at the market, and she spends a week in the cellblock thinking about how much she ought to have kept to herself.` : "It came from a citizen who was at the party, so your security chief goes round and has a quiet word with him that he won't forget in a hurry."} After that nobody repeats it anywhere your people might hear, though they go on repeating it everywhere else, only more carefully and with a glance over the shoulder first.`, end: "you punished the gossip" }; } },
         { id: "nothing", label: "Say nothing and let them talk",
-          run: () => ({ text: `You don't say anything. The story gets bigger for a week and then something else happens and people move on. Mostly.`, end: "you let them talk" }) },
+          run: () => ({ text: `You keep your mouth shut and let it run, and the story gets bigger and wilder for a week or so until something else happens and people move on to that instead, though every so often somebody still brings it up over a drink, the way people do with a good story.`, end: "you let them talk" }) },
       ],
     },
   },
@@ -82,20 +82,20 @@ const collar: ArcDef = {
       text: (c) => {
         const others = ownedAdults(c.s).filter((p) => p.id !== c.subj?.id);
         const jealous = others.sort((a, b) => read(b).devotion - read(a).devotion)[0];
-        return `The household knows. Nobody told them, but ${c.sn} has been sleeping in the master suite and giving orders at breakfast, and the key on the chain around her neck isn't hard to understand.
+        return `The household knows, and it didn't take anyone telling them, because ${c.sn} has been sleeping in the master suite and handing out orders at breakfast, and the key on the chain around her neck isn't a hard thing to understand once you've seen it a few mornings running.
 
-${jealous ? `${jealous.name} takes it hardest. She comes to you when ${c.sn} isn't there, with her arms folded, and asks you straight out: "Is it true? Does she own you now? Do we belong to her?"` : "Nobody says anything to your face."}`;
+${jealous ? `${jealous.name} takes it harder than any of them, and she comes to you when ${c.sn} isn't around, with her arms folded tight across her chest, and asks you straight out, "Is it true, then, that she owns you now, and does that mean the rest of us belong to her as well?"` : "Nobody says a word about it to your face, though you can feel them all thinking it whenever you walk into a room."}`;
       },
       options: [
         { id: "yes", label: "Tell them yes, she owns you, and so they answer to her",
           run: (c) => { if (c.subj) { const rom = romanceOf(c.subj); rom.dominion = Math.max(rom.dominion, 85); } c.household("coercion", 2, "told they answer to her now"); c.set("collar_known", true);
-            return { text: `You tell the household at dinner, with ${c.sn} sitting at the head of the table where you used to sit. Nobody eats much. The next morning they bring their questions to her, and she answers them.`, next: "test", after: 3 }; } },
+            return { text: `You tell the household at dinner, with ${c.sn} sitting at the head of the table in the place that used to be yours, and nobody eats much after that, though they all sit there until they're dismissed. The next morning they bring their questions to her instead of to you, and she answers them as if she's been doing it for years.`, next: "test", after: 3 }; } },
         { id: "private", label: "Tell them it's between you and her, and nothing changes for them",
           run: (c) => { c.hope(2); if (c.subj) shiftDominion(c.s, c.subj, -5, "you kept it private from the household");
-            return { text: `You tell them it's private. They're still your slaves, and she's still one of them in front of them. ${c.sn} hears about it that night and says nothing, which is worse than if she'd said something.`, next: "test", after: 3 }; } },
+            return { text: `You tell them it's a private matter between the two of you, and that they're still your slaves and she's still one of them as far as they're concerned. ${c.sn} hears about it that night and says nothing at all, and the silence she keeps about it is a good deal heavier than anything she might have said.`, next: "test", after: 3 }; } },
         { id: "back", label: "Take it back",
           run: (c) => { if (!c.subj) return { text: "" }; const rom = romanceOf(c.subj); rom.standing = "favourite"; rom.dominion = Math.min(rom.dominion, -20); c.s.player.owned_by = undefined; c.treat(c.subj, "promise_broken", 10, "you took back the collar you gave her");
-            return { text: `You take the key off ${c.sn}'s neck yourself, at breakfast, with the others watching. She lets you. She doesn't look at you afterwards, and she doesn't look at anyone else either.`, end: "you took the collar back" }; } },
+            return { text: `You take the key off ${c.sn}'s neck yourself, at breakfast, with the others watching, and she lets you do it without lifting a hand to stop you. Afterwards she keeps her eyes on the table, away from you and away from everyone else as well, and she stays like that until the meal is over.`, end: "you took the collar back" }; } },
       ],
     },
     test: {
@@ -103,20 +103,20 @@ ${jealous ? `${jealous.name} takes it hardest. She comes to you when ${c.sn} isn
       text: (c) => {
         const p = c.subj;
         const cold = (p?.persona.conscience ?? 0.5) < 0.35;
-        return `${c.sn} calls you to her in front of ${c.flag("collar_known") ? "the whole household" : "two of the house slaves"}. She's sitting in your chair in the atrium.
+        return `${c.sn} calls you over to her in front of ${c.flag("collar_known") ? "the whole household" : "two of the house slaves"}, and when you get there she's sitting in your chair in the atrium as though it had always been hers, waiting for you with her legs crossed.
 
-${cold ? `"Kneel," she says. "And take my shoes off. With your teeth." The slaves behind her are very still.` : `"Kneel," she says, not unkindly. "I want them to see it. Just once. Then you can get up."`}`;
+${cold ? `"Kneel," she says, "and take my shoes off. With your teeth." The slaves behind her have gone very still, and every one of them is watching to see whether you'll actually do it.` : `"Kneel," she says, not unkindly, and then, because she can see your face, "I want them to see it, just this once, and then you can get up again and we'll never need to do it in front of them again."`}`;
       },
       options: [
         { id: "kneel", label: "Kneel and do it",
           run: (c) => { if (c.subj) shiftDominion(c.s, c.subj, 12, "you knelt in front of the household"); const rev = reversalOf(c.s); rev.deference = clamp(rev.deference + 8, 0, 100); c.household("recognition", 1, "watched the owner kneel to her");
-            return { text: `You kneel on the atrium floor and do it. It takes a while. When you're done she puts her bare foot on your shoulder and leaves it there, and looks at the others, and nobody in the household ever talks about you the same way again.`, end: "you knelt to her in front of the household" }; } },
+            return { text: `You kneel on the atrium floor and do it, and it takes longer than you'd like with all of them watching. When you're done she puts her bare foot on your shoulder and leaves it there, and looks round at the others over the top of your head, and nobody in the household ever talks about you in quite the same way again.`, end: "you knelt to her in front of the household" }; } },
         { id: "refuse", label: "Refuse",
           run: (c) => { if (c.subj) { shiftDominion(c.s, c.subj, -20, "you refused her in front of the household"); c.treat(c.subj, "promise_broken", 7, "you refused her in front of the household"); }
-            return { text: `You tell her no. She looks at you for a long moment, and then gets up out of your chair and walks out. The key is still around her neck. Neither of you knows what it means now.`, end: "you refused her in front of the household" }; } },
+            return { text: `You tell her no, in front of all of them, and she looks at you for a long moment before she gets up out of your chair and walks out without a word. The key is still hanging round her neck when she goes, and neither of you could honestly say any more what it's supposed to mean.`, end: "you refused her in front of the household" }; } },
         { id: "alone", label: "Ask her to do this in private instead",
           run: (c) => { if (c.subj) shiftDominion(c.s, c.subj, 4, "she let you keep it private"); c.treat(c.subj, "recognition", 3, "you asked her for privacy and she gave it");
-            return { text: `You ask her quietly. She thinks about it, and then sends the others out. What happens after that happens with nobody else watching.`, end: "she let you keep it private" }; } },
+            return { text: `You ask her quietly, so that only she can hear, and she thinks about it for a while before she sends the others out of the atrium, and whatever happens after that happens with nobody else there to watch it.`, end: "she let you keep it private" }; } },
       ],
     },
   },

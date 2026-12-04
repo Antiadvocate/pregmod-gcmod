@@ -52,27 +52,27 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const LEAD: Record<Register, string[]> = {
   hollow: [
-    "{name} is where you left her. She looks up when you come in and waits to be told.",
+    "{name} is exactly where you left her, and she looks up when you come in and simply waits to be told what happens next.",
     "{name} gets up before you've said anything and stands with her hands at her sides.",
     "{name} is already kneeling by the bed, waiting for orders.",
   ],
   timid: [
     "{name} is on her feet the second the door opens, hands knotted in front of her.",
     "{name} flinches when you come in and watches you nervously as you cross the room.",
-    "{name} has pulled her knees up on the edge of the bed. She puts her feet down when she sees you.",
+    "{name} has pulled her knees up on the edge of the bed, and she puts her feet down in a hurry when she sees it's you.",
   ],
   resentful: [
     "{name} gets up when you come in, slowly, and stands with her eyes on the floor.",
-    "{name} is kneeling where she should be. She doesn't look up until she has to.",
+    "{name} is kneeling where she should be, and she doesn't look up until she absolutely has to.",
     "{name} says your title when you come in, and nothing else.",
   ],
   devoted: [
     "{name} gets up when you come in and smiles before she can help it.",
-    "{name} has been waiting for you. She kneels by the bed and looks up.",
+    "{name} has been waiting for you, and she kneels by the bed and looks up at you as you come in.",
     "{name} comes to you as soon as the door opens and waits to be told what you'd like.",
   ],
   sullen: [
-    "{name} doesn't get up. She glances at you and goes back to ignoring you.",
+    "{name} doesn't get up, and after one glance at you she goes back to ignoring you as best she can.",
     "{name} is sitting cross-legged on the floor and makes you wait before she stands.",
     "{name} sighs loud enough that you hear it from the door.",
   ],
@@ -89,7 +89,7 @@ const LEAD: Record<Register, string[]> = {
   eager: [
     "{name} looks up when you come in and smiles, and puts down what she was doing.",
     "{name} is sitting on the bed, and she's on her feet the moment she sees it's you.",
-    "{name} has been waiting for you. She comes over and stands close.",
+    "{name} has been waiting for you, and she comes over and stands closer than she strictly needs to.",
   ],
   bratty: [
     "{name} is sprawled across the bed and only lifts her head when you come in.",
@@ -115,16 +115,16 @@ export function writeLead(_s: SaveState, p: Person, r: Rng): string {
 
 /** How she takes seeing you, wherever she is: nothing here assumes a bed or a door. */
 const GREET: Record<Register, string[]> = {
-  hollow: ["She stops when she sees you and waits to be told.", "She stands with her hands at her sides and waits."],
-  timid: ["She goes still when she sees you, hands knotted in front of her.", "She sees you and flinches, then tries to look as if she didn't."],
+  hollow: ["She stops when she sees you and waits to be told what you want.", "She stands with her hands at her sides and waits."],
+  timid: ["She goes still when she sees you, hands knotted in front of her.", "She sees you and flinches, and then tries to look as if she didn't."],
   resentful: ["She sees you and lowers her eyes, slowly.", "She stops what she's doing because she has to."],
   devoted: ["She sees you and smiles before she can help it.", "She stops what she's doing the moment she sees you."],
-  sullen: ["She sees you and doesn't hurry.", "She glances up and makes you wait a beat."],
+  sullen: ["She sees you and doesn't hurry.", "She glances up and makes you wait a beat before she does anything about it."],
   proper: ["She straightens when she sees you and nods.", "She sets things down neatly and turns to face you."],
   warm: ["She lights up when she sees it's you.", "She smiles and waves you over."],
-  eager: ["She looks up, smiles, and puts down what she was doing.", "She's on her feet as soon as she sees you."],
-  bratty: ["She sees you, raises an eyebrow, and takes her time.", "She finishes what she's doing before she looks at you."],
-  crude: ["She sees you and grins.", "She looks you up and down and grins."],
+  eager: ["She looks up and smiles, and puts down whatever she was doing.", "She's on her feet as soon as she sees you."],
+  bratty: ["She sees you and raises an eyebrow, and then takes her time about it.", "She finishes what she's doing before she looks at you."],
+  crude: ["She sees you and grins as if you've walked in on a joke.", "She looks you up and down and grins."],
   commanding: ["She sees you and doesn't stop what she's doing.", "She glances at you as if you're late."],
 };
 
@@ -152,42 +152,42 @@ interface ActText {
 const ACT_TEXT: Record<string, ActText> = {
   oral: {
     core: [
-      "You put a hand on her shoulder and she goes down. Her mouth is warm and she takes you slowly at first, eyes on your face.",
+      "You put a hand on her shoulder and she goes down, and her mouth is warm as she takes you slowly at first, with her eyes on your face the whole time.",
       "She kneels between your knees and takes you in her mouth, one hand steadying herself on your thigh.",
     ],
     yours: ["You finish in her mouth.", "You pull out at the last moment and finish across her lips and chin."],
     nocock: {
       core: [
-        "You sit on the edge of the bed and she kneels between your thighs and puts her mouth on you. She starts slow, eyes on your face.",
-        "You push her down onto her back and straddle her face. Her tongue finds you and she keeps at it.",
+        "You sit on the edge of the bed and she kneels between your thighs and puts her mouth on you, starting slow, with her eyes on your face to see how she's doing.",
+        "You push her down onto her back and straddle her face, and her tongue finds you and keeps at it for as long as you stay there.",
       ],
       yours: ["You come against her mouth, thighs tight around her head.", "You come with your fingers in her {hair}, holding her where she is."],
     },
   },
   throat: {
     core: [
-      "You take a handful of her {hair} and push. She gags the first time, then opens her throat and lets you use it, spit running down her chin.",
-      "You hold her head still and fuck her throat. Her hands come up to your hips and stay there, not pushing, just holding on.",
+      "You take a handful of her {hair} and push, and she gags the first time, but then she opens her throat and lets you use it, with spit running down her chin.",
+      "You hold her head still and fuck her throat, and her hands come up to your hips and stay there, not pushing you away, just holding on.",
     ],
-    yours: ["You hold her there while you come, and let go. She drags in air.", "You finish deep in her throat and she swallows around you because there's nowhere else for it to go."],
+    yours: ["You hold her there while you come, and then let go, and she drags in air.", "You finish deep in her throat and she swallows around you because there's nowhere else for it to go."],
     nocock: {
       core: [
-        "You buckle the strap-on on and take a handful of her {hair}. She gags on it the first time, then opens her throat and takes it, spit running down her chin.",
-        "You hold her head still and fuck her throat with the strap-on. Her hands come up to your hips and stay there.",
+        "You buckle the strap-on on and take a handful of her {hair}, and she gags on it the first time, but then she opens her throat and takes it, with spit running down her chin.",
+        "You hold her head still and fuck her throat with the strap-on, and her hands come up to your hips and stay there, holding on rather than pushing.",
       ],
-      yours: ["You hold her there until she taps your thigh, and let go. She drags in air."],
+      yours: ["You hold her there until she taps your thigh, and then you let go and she drags in air."],
     },
   },
   vaginal: {
     core: [
-      "You put her on her back and push into her. Her cunt is tight around you and her heels hook behind your thighs.",
+      "You put her on her back and push into her, and her cunt is tight around you, and before long her heels have hooked themselves behind your thighs.",
       "You bend her over the edge of the bed and fuck her from behind, one hand on the small of her back.",
       "She climbs on and sinks down onto you, hands flat on your chest, and you take her hips and set the pace.",
     ],
     yours: ["You come inside her.", "You pull out and finish on {her} stomach."],
     nocock: {
       core: [
-        "You buckle the strap-on on, put her on her back and push into her. Her heels hook behind your thighs.",
+        "You buckle the strap-on on and put her on her back and push into her, and before long her heels have hooked themselves behind your thighs.",
         "You bend her over the edge of the bed and fuck her from behind with the strap-on, one hand on the small of her back.",
         "You lie back with her between your legs and grind against her until you're both wet, her thigh between yours.",
       ],
@@ -196,13 +196,13 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   anal: {
     core: [
-      "You work lube into her and push into her ass slowly. She grunts, then takes the rest of it.",
+      "You work lube into her and push into her ass slowly, and she grunts at the first of it and then takes the rest.",
       "You put her on her knees, face in the pillow, and fuck her ass with long, steady strokes.",
     ],
     yours: ["You finish deep in her ass.", "You come inside her and hold still until you soften."],
     nocock: {
       core: [
-        "You buckle the strap-on on, work lube into her and push into her ass slowly. She grunts, then takes the rest of it.",
+        "You buckle the strap-on on and work lube into her and push into her ass slowly, and she grunts at the first of it and then takes the rest.",
         "You put her on her knees, face in the pillow, and fuck her ass with the strap-on in long, steady strokes.",
       ],
       yours: ["The strap grinds against you with every stroke and you come like that, deep in her ass."],
@@ -210,16 +210,16 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   painal: {
     core: [
-      "You don't bother warming her up. You push into her ass dry and she screams.",
-      "You pin her face-down and force your way into her ass. She claws at the sheet.",
+      "You don't bother warming her up, and when you push into her ass dry she screams.",
+      "You pin her face-down and force your way into her ass while she claws at the sheet.",
     ],
-    yours: ["You finish inside her and pull out. She lies there sobbing."],
+    yours: ["You finish inside her and pull out, and she lies there sobbing."],
     nocock: {
       core: [
-        "You don't bother warming her up. You push the strap-on into her ass dry and she screams.",
-        "You pin her face-down and force the strap-on into her ass. She claws at the sheet.",
+        "You don't bother warming her up, and when you push the strap-on into her ass dry she screams.",
+        "You pin her face-down and force the strap-on into her ass while she claws at the sheet.",
       ],
-      yours: ["You pull out when you're done with her. She lies there sobbing."],
+      yours: ["You pull out when you're done with her, and she lies there sobbing."],
     },
   },
   mammary: {
@@ -231,96 +231,96 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   facial: {
     core: [
-      "You finish on her face and tell her to leave it. She kneels there with it drying on her cheek and her {hair}.",
-      "You come across her face. She closes her eyes just in time and keeps them closed.",
+      "You finish on her face and tell her to leave it there, so she kneels where she is with it drying on her cheek and in her {hair}.",
+      "You come across her face, and she closes her eyes just in time and very sensibly keeps them closed.",
     ],
   },
   swallow: {
     core: [
-      "You finish in her mouth and tell her to swallow. She does, and opens her mouth to show you.",
+      "You finish in her mouth and tell her to swallow, and she does, and then opens her mouth to show you it's gone.",
       "She takes all of it and swallows without being told twice.",
     ],
   },
   penetrative: {
     core: [
-      "You lie back and let her take you. {Her} cock is hard and she pushes into you slowly, asks if you're ready, then fucks you properly.",
+      "You lie back and let her take you, and {her} cock is hard as she pushes into you slowly and asks if you're ready, and then she fucks you properly.",
       "She fucks you on your back with your knees over her shoulders, and she's better at it than you expected.",
     ],
     yours: ["You come with her still inside you."],
   },
   group: {
     core: [
-      "You bring in a second girl and put them both to work. They have to take turns on you, and keep bumping heads.",
-      "You take two of them at once, one riding you while the other's mouth is busy lower down. {name} keeps glancing at the other one.",
+      "You bring in a second girl and put them both to work, and they have to take turns on you and keep bumping heads, which is funnier than either of them would like.",
+      "You take two of them at once, one riding you while the other's mouth is busy lower down, and {name} keeps glancing at the other one as if she's keeping score.",
     ],
     yours: ["You finish in {name}, and the other girl cleans you off."],
     nocock: {
       core: [
-        "You bring in a second girl and put them both to work. One mouth on you, one on your tits, and they keep bumping heads.",
-        "You take two of them at once: {name} between your legs, the other one kissing up your neck. {name} keeps glancing at the other one.",
+        "You bring in a second girl and put them both to work, one mouth on you and one on your tits, and they keep bumping heads, which is funnier than either of them would like.",
+        "You take two of them at once, with {name} between your legs and the other one kissing up your neck, and {name} keeps glancing up at the other one as if she's keeping score.",
       ],
       yours: ["You come on {name}'s tongue while the other girl holds your thighs apart."],
     },
   },
   servicing: {
     core: [
-      "You sit back and have her go down on one of the other girls. You watch her work, and so does the girl she's working on.",
-      "You put her on her knees in front of another of yours and tell her to make it good. You stay to watch.",
+      "You sit back and have her go down on one of the other girls, and you watch her work, and so, with rather more at stake, does the girl she's working on.",
+      "You put her on her knees in front of another of yours and tell her to make it good, and you stay to watch that she does.",
     ],
   },
   milking: {
     core: [
-      "You fit the cups over her nipples and switch the pump on. Milk starts in thin jets and she watches the bottles fill.",
-      "You milk her by hand, slow pulls, and her milk runs over your knuckles into the bowl.",
+      "You fit the cups over her nipples and switch the pump on, and the milk starts in thin jets while she watches the bottles slowly fill.",
+      "You milk her by hand with long slow pulls, and her milk runs over your knuckles into the bowl.",
     ],
   },
   breeding: {
     core: [
       "You fuck her slow and deep and finish as far inside her as you can get, and stay there after.",
-      "You put a pillow under her hips first. She knows what that means. You fuck her and come inside her and keep her like that for a while.",
+      "You put a pillow under her hips first, and she knows perfectly well what that means, and then you fuck her and come inside her and keep her like that for a good while afterwards.",
     ],
   },
   teasing: {
     core: [
-      "You work her with your fingers until her hips are chasing your hand, then stop. You wait. You start again. You stop again.",
+      "You work her with your fingers until her hips are chasing your hand, and then you stop, and wait, and start again, and stop again, for as long as it amuses you.",
       "You bring her right to the edge three times and leave her there each time, trembling.",
     ],
   },
   getoff: {
     core: [
-      "You put your hand between her legs and don't stop until she's done. That's all this is for.",
+      "You put your hand between her legs and keep it there until she's done, because that's all this one is for and you're in no hurry about it.",
       "You take your time with her, fingers and mouth, and ask nothing back.",
     ],
   },
   toys: {
     core: [
-      "You open the drawer and let her see what's in it. You start small and work up.",
+      "You open the drawer and let her have a good look at what's in it, and then you start small and work your way up.",
       "You strap a vibrator between her thighs, turn it up, and sit back to watch.",
     ],
   },
   rimming: {
     core: [
-      "You tell her to use her tongue, and where. She hesitates for a second, then does.",
+      "You tell her to use her tongue, and where, and she hesitates for a second before she does as she's told.",
       "She spreads you with both hands and licks, slow and thorough, because you told her to.",
     ],
   },
   "public use": {
     core: [
-      "You bend her over a rail on the concourse and fuck her in front of the evening crowd. Somebody films it. Somebody claps.",
-      "You take her against a pillar outside the shops. People slow down to watch, and a few stop.",
+      "You bend her over a rail on the concourse and fuck her in front of the evening crowd, and somebody films it, and somebody else, rather unexpectedly, claps.",
+      "You take her against a pillar outside the shops, and people slow down to watch as they go by, and a few of them stop altogether.",
     ],
     yours: ["You finish inside her and leave her there, legs shaking, for whoever's still looking."],
     nocock: {
       core: [
-        "You bend her over a rail on the concourse and fuck her with the strap-on in front of the evening crowd. Somebody films it. Somebody claps.",
-        "You sit on a bench outside the shops and make her kneel and eat you out where people walk past. A few stop.",
+        "You bend her over a rail on the concourse and fuck her with the strap-on in front of the evening crowd, and somebody films it, and somebody else, rather unexpectedly, claps.",
+        "You sit on a bench outside the shops and make her kneel and eat you out where people walk past, and a few of them stop to watch.",
       ],
       yours: ["You finish and leave her there, face wet, for whoever's still looking."],
     },
   },
   exposure: {
     core: [
-      "You walk her through the arcade level naked, a hand on the back of her neck. Heads turn in waves.",
+      "You walk her through the arcade level naked with a hand on the back of her neck, and heads turn in waves as you go.",
       "You make her stand on a bench in the atrium with her hands behind her head while you finish your coffee.",
     ],
   },
@@ -332,33 +332,33 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   restraint: {
     core: [
-      "You tie her wrists to the headboard and her ankles apart. She tests the knots once and then lies still.",
-      "You cuff her hands behind her and push her down on the bed. She can't do anything now but take what comes next.",
+      "You tie her wrists to the headboard and her ankles apart, and she tests the knots once and then lies still.",
+      "You cuff her hands behind her and push her down on the bed, and now there's nothing she can do but take whatever comes next.",
     ],
     yours: ["You fuck her tied up and leave her tied a while longer after you finish."],
     nocock: {
       core: [
-        "You tie her wrists to the headboard and her ankles apart. She tests the knots once and then lies still.",
-        "You cuff her hands behind her and push her down on the bed. She can't do anything now but take what comes next.",
+        "You tie her wrists to the headboard and her ankles apart, and she tests the knots once and then lies still.",
+        "You cuff her hands behind her and push her down on the bed, and now there's nothing she can do but take whatever comes next.",
       ],
       yours: ["You fuck her tied up with the strap-on and leave her tied a while longer after you finish.", "You sit on her face while she's tied and she can't do anything but work."],
     },
   },
   discipline: {
     core: [
-      "You put her over your knee and punish her. Twenty strokes, and you make her count them out.",
+      "You put her over your knee and punish her, twenty strokes, and you make her count every one of them out loud.",
       "You use the crop across the backs of her thighs until they're striped red, and tell her exactly what it's for.",
     ],
   },
   orders: {
     core: [
-      "You tell her to strip, slowly, and then to crawl, and then to beg. She does each thing as you say it.",
-      "You make her kneel in the corner with her hands on her head for an hour and tell her not to move. She doesn't.",
+      "You tell her to strip, slowly, and then to crawl, and then to beg, and she does each thing as you say it.",
+      "You make her kneel in the corner with her hands on her head for an hour and tell her not to move, and she manages not to.",
     ],
   },
   "suck her": {
     core: [
-      "You kneel between her thighs and take {cock} in your mouth. She moans, surprised that her owner is doing this for her.",
+      "You kneel between her thighs and take {cock} in your mouth, and she moans, half from that and half from the surprise of her owner doing this for her.",
       "You go down on her properly, your hand on {cock}'s base, until her fingers are knotted in your hair.",
     ],
   },
@@ -371,25 +371,25 @@ const ACT_TEXT: Record<string, ActText> = {
   "ride her": {
     core: [
       "You push her onto her back and climb on top, and sink down onto {cock} at your own pace.",
-      "You ride her, slow, then not slow. Her hands find your hips and grip.",
+      "You ride her slow, and then not slow at all, and her hands find your hips and grip.",
     ],
     yours: ["You come on her, then she comes in you."],
   },
   "take charge": {
     core: [
-      "You lie back and tell her it's hers. She doesn't ask twice. She pins your wrists over your head, takes what she wants from you at her own pace, and tells you exactly what to do with your mouth.",
+      "You lie back and tell her it's hers, and she doesn't need telling twice, so she pins your wrists over your head and takes what she wants from you at her own pace, telling you exactly what to do with your mouth while she's at it.",
       "You give her control and she takes it like it was always hers. She shoves you flat, climbs up and sits on your face, and rides you until she's done with you, not before.",
     ],
   },
   "drain her": {
     core: [
-      "You keep going after she comes the first time. And the second. She's begging you to stop long before you do.",
+      "You keep going after she comes the first time, and the second time too, and she's begging you to stop a long while before you actually do.",
       "You milk her dry, stroke after stroke, until nothing comes and she's shaking.",
     ],
   },
   "eat her": {
     core: [
-      "You push her thighs apart and put your mouth on her cunt. She starts to say something and ends up moaning instead.",
+      "You push her thighs apart and put your mouth on her cunt, and she starts to say something and ends up moaning instead.",
       "You eat her slowly, tongue and lips, one arm across her hips to hold her down.",
     ],
   },
@@ -409,26 +409,26 @@ const ACT_TEXT: Record<string, ActText> = {
   "worship feet": {
     core: [
       "You take her foot in both hands and kiss the arch, then suck her toes one at a time.",
-      "You kneel and rub her feet, then put your mouth to them. She props herself on her elbows to see.",
+      "You kneel and rub her feet and then put your mouth to them, and she props herself up on her elbows so she can see you do it.",
     ],
   },
   "make her worship": {
     core: [
-      "You put your foot in her lap and tell her to be grateful for it. She kisses it.",
+      "You put your foot in her lap and tell her to be grateful for it, and she kisses it.",
       "You make her kneel and lick your feet clean, one after the other.",
     ],
   },
   "nipple fuck": {
     core: [
-      "You press into her nipple and her breast takes you. She gasps at the strangeness of it.",
+      "You press into her nipple and her breast takes you, and she gasps at the sheer strangeness of it.",
       "You fuck one of her nipples while she holds the breast up for you with both hands.",
     ],
     yours: ["You finish inside her breast."],
   },
   suckle: {
     core: [
-      "You take her nipple in your mouth and suck. Her milk comes warm and sweet, and she strokes your head while you drink.",
-      "You lie against her and nurse. Her milk comes warm and sweet and she strokes your hair.",
+      "You take her nipple in your mouth and suck, and her milk comes warm and sweet, and she strokes your head while you drink.",
+      "You lie against her and nurse, and her milk comes warm and sweet while she strokes your hair.",
     ],
   },
   "belly fuck": {
@@ -440,8 +440,8 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "belly worship": {
     core: [
-      "You spread your hands over {belly} and kiss it all over. Something inside kicks under your lips.",
-      "You oil {belly} slowly, then put your ear against it and listen.",
+      "You spread your hands over {belly} and kiss it all over, and something inside kicks under your lips.",
+      "You oil {belly} slowly, and then put your ear against it and listen for a while.",
     ],
   },
   "breed her back": {
@@ -452,37 +452,37 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "fill her": {
     core: [
-      "You finish in her ass and push a plug in before any of it can come back out. You tell her she's wearing it till tomorrow.",
-      "You fuck her ass, come in it, and plug it. She has to walk out like that.",
+      "You finish in her ass and push a plug in before any of it can come back out, and you tell her she's wearing it till tomorrow.",
+      "You fuck her ass and come in it and plug it, and she has to walk out of the room like that.",
     ],
   },
   toilet: {
     core: [
-      "You put her in the shower on her knees and use her. Afterwards, you make her say thank you.",
-      "You make her kneel in the tub and open her mouth. She does it because she has no choice, and then she thanks you.",
+      "You put her in the shower on her knees and use her, and afterwards you make her say thank you for it.",
+      "You make her kneel in the tub and open her mouth, and she does it because she has no choice in the matter, and then she thanks you.",
     ],
   },
   abuse: {
     core: [
-      "You've had a bad day and she's the only one in the room. You take it out on her.",
+      "You've had a bad day and she happens to be the only one in the room, so you take it out on her.",
       "You grab her by the {hair} and hurt her, and you don't make it about anything.",
     ],
   },
   kissing: {
     core: [
       "You tip her chin up and kiss her, slow, and don't take it any further than that.",
-      "You pull her close and kiss her properly. She's surprised, then kisses you back.",
+      "You pull her close and kiss her properly, and she's surprised for a moment, and then she kisses you back.",
     ],
   },
   slow: {
     core: [
-      "You take the whole night over her. No hurry, no instructions, just hands and mouths and her body under yours.",
+      "You take the whole night over her, with no hurry and no instructions, just hands and mouths and her body under yours.",
       "You undress her slowly and take your time with every part of her, and when you finally fuck her it's unhurried.",
     ],
     yours: ["You come inside her, holding her close."],
     nocock: {
       core: [
-        "You take the whole night over her. No hurry, no instructions, just hands and mouths and her body against yours.",
+        "You take the whole night over her, with no hurry and no instructions, just hands and mouths and her body against yours.",
         "You undress her slowly and take your time with every part of her, and she takes her time with you.",
       ],
       yours: ["You come with her fingers inside you, holding her close."],
@@ -496,7 +496,7 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   prostate: {
     core: [
-      "You put her on her back with her knees up, work a lubed finger into her ass and curl it against her prostate. You massage it steadily; {cock} starts to leak without being touched.",
+      "You put her on her back with her knees up and work a lubed finger into her ass and curl it against her prostate, and you massage it steadily until {cock} starts to leak without being touched.",
       "You bend her over and milk her prostate with two fingers, slow and firm, until a steady drip runs from her.",
     ],
   },
@@ -515,13 +515,13 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "cage tease": {
     core: [
-      "You run your fingers over her cage and fondle {balls} while she strains against the plastic. You lick the tip through the bars until she's leaking and begging, then stop.",
-      "You tease her locked cock through the cage for half an hour. She's dripping and desperate by the end, and you leave her locked.",
+      "You run your fingers over her cage and fondle {balls} while she strains against the plastic, and you lick the tip through the bars until she's leaking and begging, and then you stop.",
+      "You tease her locked cock through the cage for half an hour, until she's dripping and desperate, and then you leave her locked.",
     ],
   },
   "own cum": {
     core: [
-      "You put her on her back with her legs over her head and jerk {cock} until she cums across her own face and into her open mouth. Then you make her lick up what she missed.",
+      "You put her on her back with her legs over her head and jerk {cock} until she cums across her own face and into her open mouth, and then you make her lick up whatever she missed.",
       "You stroke her off into a glass and make her drink every drop while you watch.",
     ],
   },
@@ -533,13 +533,13 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "tickle feet": {
     core: [
-      "You pin her ankles in your lap and run your fingers over {soles}. She's shrieking with laughter within seconds, thrashing and begging you to stop. You don't.",
+      "You pin her ankles in your lap and run your fingers over {soles}, and within seconds she's shrieking with laughter and thrashing and begging you to stop, which you don't.",
       "You tie her ankles down and tickle {soles} with a feather, then your nails, until she's crying with laughter and out of breath.",
     ],
   },
   bastinado: {
     core: [
-      "You tie her ankles to the bar with {soles} facing you and cane them, one stroke at a time, making her count. By twenty she can't stand on them.",
+      "You tie her ankles to the bar with {soles} facing you and cane them, one stroke at a time, making her count, and by twenty she couldn't stand on them if you asked her to.",
       "You whip the soles of her feet with a thin rod until they're striped red and she's howling.",
     ],
   },
@@ -576,9 +576,9 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "sleeping together": {
     core: [
-      "You tell her she's sleeping in your bed tonight. She strips and climbs in beside you, and you pull her against you under the covers. You don't fuck her. You just go to sleep with your arm around her. In the morning she's still there, warm and pressed against your side.",
-      "At the end of the night you take her to your bed and tell her to get in. She lies down next to you stiffly, expecting to be used. When nothing happens she slowly relaxes, and falls asleep with her head on your shoulder. She wakes before you and stays where she is until you get up.",
-      "You let her sleep in your bed tonight. She curls up against your back under the covers. You talk for a little while in the dark, and then you both fall asleep. You don't touch her except to hold her.",
+      "You tell her she's sleeping in your bed tonight, and she strips and climbs in beside you, and you pull her against you under the covers, but you don't fuck her; you just go to sleep with your arm around her, and in the morning she's still there, warm and pressed against your side.",
+      "At the end of the night you take her to your bed and tell her to get in, and she lies down next to you stiffly, expecting to be used, and when nothing happens she slowly relaxes and falls asleep with her head on your shoulder. She wakes before you do, and stays exactly where she is until you get up.",
+      "You let her sleep in your bed tonight, and she curls up against your back under the covers, and the two of you talk for a little while in the dark before you both fall asleep, without you touching her except to hold her.",
     ],
   },
   aftercare: {
@@ -589,8 +589,8 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   talk: {
     core: [
-      "You sit down with her and ask about her life before she was enslaved, about her family, her job, and what she misses. She talks for a while, and you listen.",
-      "You pour two drinks and ask her how she's finding life in the arcology. It takes her a while to give you an honest answer.",
+      "You sit down with her and ask about her life before she was enslaved, about her family and her job and what she misses, and she talks for a while, and you listen.",
+      "You pour two drinks and ask her how she's finding life in the arcology, and it takes her a while, and most of the drink, before she gives you an honest answer.",
     ],
   },
   "worship armpits": {
@@ -601,8 +601,8 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   "smell her": {
     core: [
-      "She comes straight from her shift, sweaty, and you take your time with her neck, under her arms, the backs of her knees, her feet, and last between her legs. You tell her what you smell.",
-      "You make her stand still while you smell her all over. She goes red, and then she stops being embarrassed and starts pushing herself into your face.",
+      "She comes straight from her shift, still sweaty, and you take your time with her neck and under her arms and the backs of her knees and her feet, and last of all between her legs, telling her what you smell as you go.",
+      "You make her stand still while you smell her all over, and she goes red, and then somewhere along the way she stops being embarrassed and starts pushing herself into your face.",
     ],
   },
   "ass worship": {
@@ -613,80 +613,80 @@ const ACT_TEXT: Record<string, ActText> = {
   },
   facesit: {
     core: [
-      "You lie back and she climbs up and sits on your face, all her weight, thighs closed over your ears. She grinds slowly and lifts off when she decides you can breathe.",
-      "She straddles your head facing your feet and lowers herself onto your mouth. She stays down a long time and doesn't hurry for anyone.",
+      "You lie back and she climbs up and sits on your face with all her weight, her thighs closed over your ears, and she grinds slowly and lifts off when she decides you can breathe.",
+      "She straddles your head facing your feet and lowers herself onto your mouth, and she stays down a long time, because she isn't in a hurry for anyone.",
     ],
   },
   "peg you": {
     core: [
-      "She buckles on the strap-on and bends you over the bed. She's slow at first, then not, and she tells you exactly how you look taking it.",
+      "She buckles on the strap-on and bends you over the bed, and she's slow at first and then not slow at all, and she tells you exactly how you look taking it.",
       "She lubes the strap-on in front of you, taking her time, and then she fucks you on your back with your knees pushed up, watching your face.",
     ],
   },
   "lock you": {
     core: [
-      "She locks the little steel cage onto your cock herself, tugs it to check, and hangs the key on a chain around her neck. She pats it and smiles at you.",
-      "You hand her the cage and the key. She takes her time fitting it, enjoys the click, and tells you she'll think about when you can come.",
+      "She locks the little steel cage onto your cock herself and tugs it to check, and then she hangs the key on a chain around her neck and pats it and smiles at you.",
+      "You hand her the cage and the key, and she takes her time fitting it and enjoys the click, and tells you she'll think about when you can come.",
     ],
   },
   spit: {
     core: [
-      "You kneel with your mouth open. She gathers it, takes aim and spits, then does it again on your cheek, and watches you swallow.",
+      "You kneel with your mouth open, and she gathers it and takes aim and spits, and then does it again on your cheek, and watches you swallow.",
       "She holds your chin up and spits in your mouth, then tells you to say thank you, and does it again when you do.",
     ],
   },
   ballbust: {
     core: [
-      "You stand with your legs apart and your hands behind your back. She takes her time, then knees you, and watches you fold.",
+      "You stand with your legs apart and your hands behind your back, and she takes her time about it before she knees you, and then she watches you fold.",
       "She cups your balls almost gently, then squeezes, slowly, watching your face until you make the noise she wanted.",
     ],
   },
   "mock your cock": {
     core: [
-      "She looks at your cock for a long moment, holds her hand up next to it, and starts laughing. Then she tells you exactly what she thinks of it.",
-      "She gets her favourite toy out of the drawer and holds it against you for comparison. She doesn't need to say anything. She does anyway.",
+      "She looks at your cock for a long moment and holds her hand up next to it, and starts laughing, and then she tells you exactly what she thinks of it.",
+      "She gets her favourite toy out of the drawer and holds it against you for comparison, and she doesn't need to say anything at all, but she says plenty anyway.",
     ],
   },
   footstool: {
     core: [
-      "You kneel on all fours and she puts her feet up on your back, crossed at the ankle, and picks up a book. An hour goes by. She doesn't look at you once.",
+      "You kneel on all fours and she puts her feet up on your back, crossed at the ankle, and picks up a book, and an hour goes by without her looking down at you once.",
       "She rests her drink on the small of your back and her bare feet on your shoulders, and talks to someone on the phone as if you were furniture.",
     ],
   },
   "watch her": {
     core: [
       "One of your guards is in your bed with her and you're in the chair in the corner. She looks over his shoulder at you the whole time, and afterwards she tells you how much bigger he was.",
-      "She takes the guard by the hand past you and leaves the door open. You watch all of it. When he's gone she lies back and tells you about it, slowly, in detail.",
+      "She takes the guard by the hand past you and leaves the door open, so you watch all of it, and when he's gone she lies back and tells you about it again anyway, slowly and in detail.",
     ],
   },
   "choked by her": {
     core: [
-      "She straddles you and puts her hand around your throat. She squeezes, lets go, squeezes, and watches your face going red with real interest.",
+      "She straddles you and puts her hand around your throat, and she squeezes and lets go and squeezes again, watching your face go red with real interest.",
       "She rides you with one hand on your throat, and decides when you breathe.",
     ],
   },
   tribute: {
     core: [
-      "She holds her hand out and names a number. You count it into her palm, and thank her for taking it, and she makes you say it again.",
-      "You transfer the money while she watches the screen. She smiles when it lands and tells you to kiss her foot for the privilege.",
+      "She holds her hand out and names a number, and you count it into her palm and thank her for taking it, and she makes you say it again.",
+      "You transfer the money while she watches the screen, and she smiles when it lands and tells you to kiss her foot for the privilege.",
     ],
   },
   "choke her": {
     core: [
       "You put her on her back and your hand around her throat while you use her, and you decide when she breathes.",
-      "You hold her down by the throat. Her eyes go wide, then heavy, and her hands grip your wrist without pulling it away.",
+      "You hold her down by the throat, and her eyes go wide and then heavy, and her hands grip your wrist without trying to pull it away.",
     ],
   },
   "leash her": {
     core: [
-      "You clip the leash to her collar, put the ears on her and walk her round the suite on her hands and knees. You pet her head when she's good.",
+      "You clip the leash to her collar and put the ears on her and walk her round the suite on her hands and knees, and you pet her head when she's good.",
       "She crawls beside you on the leash through your rooms, and sits when you tell her to, and you scratch behind her ear.",
     ],
   },
   "tickle her": {
     core: [
       "You pin her wrists over her head and tickle her ribs and under her arms until she's shrieking, then crying with laughter, then begging.",
-      "You hold her down and dig your fingers into her sides. She thrashes, laughing so hard she can't breathe.",
+      "You hold her down and dig your fingers into her sides, and she thrashes, laughing so hard she can't breathe.",
     ],
   },
 };
@@ -695,66 +695,66 @@ const ACT_TEXT: Record<string, ActText> = {
 
 const LANDED: Record<ActOutcome["landing"], string[]> = {
   wanted: [
-    "She's into it from the first minute. Her breathing goes ragged and she pushes back for more.",
-    "She stops pretending to be calm about it. Her toes curl.",
+    "She's into it from the first minute, and her breathing goes ragged and she pushes back for more as if she's worried you might stop.",
+    "She stops pretending to be calm about it, and her toes curl.",
     "She's {wet} before you've properly started, and she makes a noise she doesn't bother hiding.",
-    "Her eyes close and her whole body goes loose under you.",
+    "Her eyes close and her whole body goes loose under you, as if she's been waiting all day for this.",
   ],
   willing: [
-    "She goes along with it happily enough.",
+    "She goes along with it happily enough, and some of it she plainly likes.",
     "She's relaxed, and sighs happily when you get it right.",
-    "She's comfortable with it, and enjoys it a little.",
+    "She's comfortable with it, and she enjoys it a little more than she lets on.",
   ],
   endured: [
-    "She does what's expected, staring at the ceiling the whole time.",
+    "She does what's expected of her, staring at the ceiling the whole time.",
     "She goes through the motions without any enthusiasm.",
-    "She just waits for it to be over.",
+    "She just waits for it to be over, and it's obvious that's all she's doing.",
   ],
   hated: [
     "She does it, but she hates every second, and it shows.",
     "She goes rigid and clenches her fists, close to tears.",
-    "She flinches every time. By the end she's shaking with misery.",
+    "She flinches every time, and by the end she's shaking with misery.",
   ],
   nothing: [
     "She lies there and lets it happen, and doesn't seem to feel much of anything.",
     "She makes the right noises, but she's obviously faking.",
-    "It doesn't do anything for her either way.",
+    "It doesn't do anything for her either way, and she doesn't bother pretending it does.",
   ],
 };
 
 /** Being hurt or shown off lands differently from being fucked, so it gets its own words. */
 const PAIN_LANDED: Record<ActOutcome["landing"], string[]> = {
   wanted: ["She arches into every stroke and makes a sound that isn't a complaint.", "By halfway she's pushing back for the next one.", "She's flushed and {wet} by the end of it, and not from crying."],
-  willing: ["She takes it without fuss, breathing through each one.", "She holds position. She doesn't make you tell her twice."],
+  willing: ["She takes it without fuss, breathing through each one.", "She holds position, and she doesn't make you tell her twice."],
   endured: ["She takes it in silence, refusing to give you the satisfaction.", "She counts out loud, voice flat, and doesn't lose count."],
   hated: ["She cries by the end, quietly, and hates that you can see it.", "She flinches at every one and her hands keep trying to cover herself.", "About halfway through she stops reacting and just shakes."],
-  nothing: ["She takes it without much reaction.", "She doesn't react much. It's hard to tell whether she feels it."],
+  nothing: ["She takes it without much reaction.", "She doesn't react much, and it's honestly hard to tell whether she feels it at all."],
 };
 const SHOWN_LANDED: Record<ActOutcome["landing"], string[]> = {
   wanted: ["She's {wet} by the time the first stranger stops to look, and she doesn't hide it.", "The more of them look, the brighter her eyes get."],
   willing: ["She holds her head up and lets them look.", "She's steadier about it than you expected."],
   endured: ["She fixes her eyes on a point on the far wall and keeps them there.", "She keeps her face carefully blank."],
-  hated: ["She can't stop her face going red and her eyes going wet. Somebody laughs.", "She tries to hide behind her own hands and you don't let her."],
+  hated: ["She can't stop her face going red and her eyes going wet, and somebody in the crowd laughs.", "She tries to hide behind her own hands and you don't let her."],
   nothing: ["She doesn't seem to notice the crowd much either way."],
 };
 
 const TENDER_LANDED: string[] = [
   "She's surprised by the affection, and a little suspicious, but she enjoys it.",
-  "She relaxes and leans into you.",
-  "She's grateful, and it shows.",
+  "She relaxes and leans into you, a little at a time.",
+  "She's grateful, and it shows in everything she does for the rest of the night.",
 ];
 
 /** She's on top of you, not lying back: the femdom acts get her taking it. */
 const DOMMED_LANDED: Record<ActOutcome["landing"], string[]> = {
-  wanted: ["She's flushed and {wet} by the end, and she looks down at you like she owns the room.", "She's breathing hard and grinning, and she doesn't want it to be over.", "Her voice drops and her eyes go dark. This is the thing she's been wanting."],
+  wanted: ["She's flushed and {wet} by the end, and she looks down at you like she owns the room.", "She's breathing hard and grinning, and she doesn't want it to be over.", "Her voice drops and her eyes go dark, because this is the thing she's been wanting all along."],
   willing: ["She gets into it more than she expected to.", "She's careful at first, then less careful, and she likes that."],
   endured: ["She does it because you asked, and keeps glancing at you to check you really mean it.", "She goes through with it, stiffly, not sure what you want from her."],
   hated: ["She does it, but she can't look at you, and her hands are shaking.", "She hates being made to do this to you, and it shows."],
-  nothing: ["She does it without much feeling either way.", "She's polite about it, and that's all."],
+  nothing: ["She does it without much feeling either way.", "She's polite about it, and that's about all she is."],
 };
 
 const SERVED_LANDED: string[] = [
-  "She lies back and lets you. Her hand ends up in your hair.",
+  "She lies back and lets you, and somewhere along the way her hand ends up in your hair.",
   "She watches you do it, amazed that her owner is serving her.",
   "Her thighs tremble against your head.",
 ];
@@ -766,7 +766,7 @@ function comeLine(p: Person, o: ActOutcome, r: Rng): string {
   const hasCock = !!w.cock;
   if (o.landing === "hated") {
     return fill(r.pick([
-      "Her body betrays her and she comes anyway. She's humiliated, and turns her face into the sheet.",
+      "Her body betrays her and she comes anyway, and she's so humiliated by it that she turns her face into the sheet.",
       "She comes, and hates herself for it.",
     ]), w);
   }
@@ -778,16 +778,16 @@ function comeLine(p: Person, o: ActOutcome, r: Rng): string {
     "Her thighs clamp around you and she comes with a loud moan, then lies there panting.",
     "She comes, shuddering, fingers digging into your arm, and it goes on longer than she expected.",
     "Her back arches and she comes, soaking the sheet, and laughs once, breathless, at herself.",
-    "She comes hard, crying out.",
+    "She comes hard, crying out before she can stop herself.",
   ];
   return fill(r.pick(pool), w);
 }
 
 function leftLine(p: Person, r: Rng): string {
   return fill(r.pick([
-    "She doesn't come. She's close, and her hips keep moving after you've stopped.",
+    "She doesn't come, though she's close, and her hips keep moving for a while after you've stopped.",
     "She's left wound tight and flushed, and she presses her thighs together when you pull away.",
-    "She's right on the edge when you stop. She makes a small, frustrated sound.",
+    "She's right on the edge when you stop, and she makes a small, frustrated sound.",
   ]), bodyWords(p));
 }
 
@@ -797,7 +797,7 @@ function leftLine(p: Person, r: Rng): string {
  *  two of you. */
 const FIRST: string[] = [
   "It's the first time you've done this with her, and she's a little unsure of herself.",
-  "It's the first time she's done this with you.",
+  "It's the first time she's done this with you, and she's still finding her way.",
   "It's new for her, and she's still thinking about it afterwards.",
 ];
 const FIRST_TENDER: string[] = [
@@ -809,26 +809,26 @@ const FIRST_TENDER: string[] = [
  *  and then "you finish inside her" is backwards. */
 function pregnancyFound(o: ActOutcome): string {
   const act = ACT_BY_ID[o.act];
-  if (act?.group === "hers" && act.tags.includes("breeding")) return "When she finishes inside you she keeps a hand flat on your stomach and holds you there. Breeding is what gets her off.";
-  if (act?.tags.includes("belly worship")) return "She keeps your hands on her belly the whole time and doesn't want you to stop. She wants to be bred.";
-  return "When you finish inside her she puts a hand on her stomach and keeps it there. She wants to be bred.";
+  if (act?.group === "hers" && act.tags.includes("breeding")) return "When she finishes inside you she keeps a hand flat on your stomach and holds you there, because breeding is what gets her off, and now you know it.";
+  if (act?.tags.includes("belly worship")) return "She keeps your hands on her belly the whole time and doesn't want you to stop, and it's plain enough that what she wants is to be bred.";
+  return "When you finish inside her she puts a hand on her stomach and keeps it there, and it's plain enough that what she wants is to be bred.";
 }
 
 function discoveryLine(p: Person, o: ActOutcome, r: Rng): string {
   const f = p.persona.fetishes.find((x) => x.known && o.discovered?.includes(FETISH_BY_ID[x.name]?.name ?? "§"));
   if (f) {
     const lines: Record<string, string[]> = {
-      boobs: ["When you get your hands on {tits} she moans. She has a thing for her breasts, and now you know it."],
-      buttslut: ["The moment you're in her ass she stops pretending. She pushes back onto you and begs for more. She's a buttslut."],
-      cumslut: ["When you finish she chases it with her tongue. She's a cumslut, and that was her favorite part."],
-      humiliation: ["It's the watching that does it. The more people look, the wetter she gets. She gets off on humiliation."],
-      submissive: ["Once she's got no say, she relaxes completely. She's submissive, and now you know it."],
-      dom: ["Given an inch of control she takes the whole thing and her eyes light up. She's a dom at heart."],
-      masochist: ["It's the hurting that gets her there. She's a masochist."],
-      sadist: ["She enjoys seeing someone else hurt. She's a sadist."],
+      boobs: ["When you get your hands on {tits} she moans, because she has a thing for her breasts, and now you know it."],
+      buttslut: ["The moment you're in her ass she stops pretending and pushes back onto you and begs for more, and there's no getting round it, she's a buttslut."],
+      cumslut: ["When you finish she chases it with her tongue, because she's a cumslut and that was her favorite part of the whole thing."],
+      humiliation: ["It's the watching that does it, and the more people look the wetter she gets, because she gets off on humiliation and now you know it."],
+      submissive: ["Once she's got no say in it at all she relaxes completely, because she's submissive, and now you know it."],
+      dom: ["Given an inch of control she takes the whole thing and her eyes light up, because she's a dom at heart."],
+      masochist: ["It's the hurting that gets her there, because she's a masochist."],
+      sadist: ["She enjoys seeing someone else hurt, because she's a sadist."],
       pregnancy: [pregnancyFound(o)],
     };
-    return fill(r.pick(lines[f.name] ?? [`She's a ${FETISH_BY_ID[f.name]?.name}. It was obvious once you saw it.`]), bodyWords(p));
+    return fill(r.pick(lines[f.name] ?? [`She's a ${FETISH_BY_ID[f.name]?.name}, and it was obvious once you saw it.`]), bodyWords(p));
   }
   if (o.discovered?.includes("quirk") || (p.persona.quirk?.known && o.discovered?.includes(p.persona.quirk.id))) {
     return `From how she took that, it's clear she's a ${p.persona.quirk?.id}.`;
@@ -842,8 +842,8 @@ function discoveryLine(p: Person, o: ActOutcome, r: Rng): string {
 function convertedLine(p: Person, o: ActOutcome): string {
   if (!o.converted) return "";
   const [from, to] = o.converted.split(" → ");
-  if (p.persona.paraphilia === to) return `She doesn't just like it any more. She needs it. Her ${from} fetish has become ${to}.`;
-  return `She used to be ${from}. Now she's a ${to}.`;
+  if (p.persona.paraphilia === to) return `She doesn't just like it any more, she needs it, and her ${from} fetish has become ${to}.`;
+  return `She used to be ${from}, and now she's a ${to}.`;
 }
 
 /* ── putting it together ────────────────────────────────────────────────────────────────────── */
@@ -933,8 +933,8 @@ export function writeAct(s: SaveState, p: Person, o: ActOutcome, opts?: { lead?:
 }
 
 const FORCED: Record<"vagina" | "anus" | "throat" | "other", string[]> = {
-  vagina: ["You push her down and force her legs apart. She fights you the whole way in, then goes still.", "She tries to close her legs, but you hold them open and force yourself into her."],
-  anus: ["You bend her over and hold her there by the back of the neck while you force yourself into her ass. She screams into the cushion.", "She claws at the sheets and begs you to stop as you force your way into her ass."],
+  vagina: ["You push her down and force her legs apart, and she fights you the whole way in and then goes still.", "She tries to close her legs, but you hold them open and force yourself into her."],
+  anus: ["You bend her over and hold her there by the back of the neck while you force yourself into her ass, and she screams into the cushion.", "She claws at the sheets and begs you to stop as you force your way into her ass."],
   throat: ["She keeps her mouth shut until you pinch her nose, and then you force yourself down her throat while she chokes and slaps at your thighs."],
   other: ["She doesn't want it and fights you, and you make her anyway."],
 };
@@ -945,7 +945,7 @@ const FIT_LINE: Record<string, string> = {
   easy: "It slides in easily, and she hardly feels it.",
   fits: "",
   snug: "It's a tight fit, and she feels every inch of it.",
-  struggle: "It's too big for her. It takes a long time and a lot of lube to get it in at all, and it hurts her the whole way.",
+  struggle: "It's too big for her, so it takes a long time and a lot of lube to get it in at all, and it hurts her the whole way.",
   damage: "It doesn't fit, and forcing it in tears her.",
 };
 

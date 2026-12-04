@@ -82,7 +82,7 @@ export function aroundBrief(s: SaveState, opts: { since?: number; scene?: string
   if (!list.length && !sagas.length && !talk.length) return "";
   const head = opts.since !== undefined
     ? `## WHAT'S HAPPENED SINCE ${opts.scene ? "THIS SCENE LAST MOVED" : "THEN"} (week ${since}, and it's week ${week} now)
-Time has passed and the world has moved. Pick up from where things stand now, not from where it stopped. If something here changes the situation, the people in it know, and they act on it. They might bring it up. They might be scared, angry or changed by it. The scene might move on because of it.`
+Time has passed since then and the world has moved on without waiting, so pick up from where things stand now rather than from wherever it stopped. If something here changes the situation, the people in it know about it and act on it, so they might bring it up, or be scared or angry or changed by it, or the scene itself might move on somewhere else because of it.`
     : `## WHAT ELSE IS GOING ON
 This is the same arcology over the last few weeks. Nothing happens in isolation, so people know what happened here and it has affected them. Let what you write tie into it where it fits: what they're talking about, why they're where they are, what's changed for them, or a reason the event happens at all. If something big happened, it's on everyone's mind.`;
   return [head, ...list, sagas.length ? `Stories running: ${sagas.join("; ")}.` : "", talk.length ? `What people are saying: ${talk.join(" | ")}` : ""].filter(Boolean).join("\n");
@@ -144,7 +144,7 @@ export function cityPicture(s: SaveState): string {
   const habits = NORM_IDS.map((n) => normLine(n, c.norms[n])).filter(Boolean).slice(0, 4);
   return [
     `## THE CITY WHERE THIS HAPPENS (${s.arcology.name}, week ${c.week})`,
-    `${c.population.toLocaleString()} citizens. Prosperity is ${c.prosperity}, crime ${c.crime}, security ${c.security}. ${c.districts} districts are standing, in ${c.condition >= 60 ? "good" : c.condition >= 35 ? "worn" : "bad"} condition.${c.wars.length ? ` At war with ${c.wars.join(" and ")}.` : ""}`,
+    `${c.population.toLocaleString()} citizens live here, with prosperity at ${c.prosperity}, crime at ${c.crime} and security at ${c.security}, and ${c.districts} districts are standing, in ${c.condition >= 60 ? "good" : c.condition >= 35 ? "worn" : "bad"} condition.${c.wars.length ? ` The city is at war with ${c.wars.join(" and ")}, and everyone in it knows it.` : ""}`,
     laws.length ? `Laws in force: ${laws.join(", ")}.` : "",
     docs.length ? `Doctrines: ${docs.join(", ")}.` : "",
     habits.length ? `How people behave here: ${habits.join(" ")}` : "",

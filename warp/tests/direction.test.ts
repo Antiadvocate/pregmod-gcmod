@@ -27,7 +27,7 @@ const fresh = (seed: string) => newGame({ seed, starting_slaves: 1 } as never);
   check("embraced, it comes true inside half a year", !!d.came_true && weeks <= 26, { weeks, reach: d.reach });
   check("and it isn't hiding from you", d.cover < 20, d.cover);
   check("and it's canon now", s.canon.some((c) => c.includes("cult sworn to kill the men")));
-  check("and every writer is told it's simply true", /come fully true/.test(directionBrief(s, "event")));
+  check("and every writer is told it's simply true", /come completely true/.test(directionBrief(s, "event")));
 }
 
 {
@@ -83,5 +83,5 @@ const fresh = (seed: string) => newGame({ seed, starting_slaves: 1 } as never);
   s.events.push({ id: "e-dir", kind: "dynamic", seed: "Two women are burying a knife under the garden.", options: [{ id: "d0:nothing:", label: "Leave them" }, { id: "d1:cruelty:", label: "Have them flogged" }], week: s.arcology.week, severity: "notable", leans: { "d1:cruelty:": -1 } } as never);
   resolveAny(s, s.events.find((e) => e.id === "e-dir")!, "d1:cruelty:");
   check("an answered event that fought it counts", directionOf(s)!.pending === 1 && directionOf(s)!.log.at(-1)!.n === -1, directionOf(s)!.log);
-  check("early on, it's seeds", stageOf(directionOf(s)!) === 0 && /first block/.test(directionBrief(s, "beat")));
+  check("early on, it's seeds", stageOf(directionOf(s)!) === 0 && /first brick/.test(directionBrief(s, "beat")));
 }

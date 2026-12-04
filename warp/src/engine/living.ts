@@ -74,7 +74,7 @@ function cityBrief(s: SaveState): string {
   const a = s.arcology;
   const docs = Object.entries(a.doctrines).map(([id, d]) => `${DOCTRINE_BY_ID[id]?.noun ?? id} (${Math.round(d.adoption)}%)`);
   return [
-    `THE ARCOLOGY: ${a.name}, in ${a.region}. Week ${a.week}. Population ${a.population.toLocaleString()}, prosperity ${Math.round(a.prosperity)}, crime ${Math.round(a.crime)}, security ${Math.round(a.security)}, reputation ${Math.round(a.rep)}, cash ¤${Math.round(a.cash).toLocaleString()}. The city's mood toward the owner is ${a.public_standing.toFixed(1)} on -10..10.`,
+    `THE ARCOLOGY: ${a.name}, in ${a.region}, in week ${a.week}, with a population of ${a.population.toLocaleString()} and prosperity ${Math.round(a.prosperity)}, crime ${Math.round(a.crime)}, security ${Math.round(a.security)}, reputation ${Math.round(a.rep)}, cash ¤${Math.round(a.cash).toLocaleString()}, while the city's mood toward the owner stands at ${a.public_standing.toFixed(1)} on a scale running from -10 to 10.`,
     docs.length ? `ITS BELIEFS: ${docs.join(", ")}.` : "",
     cultureBrief(s) ? `HOW PEOPLE BEHAVE: ${cultureBrief(s).replace(/\n/g, " ")}` : "",
     lawsBrief(s) ? `LAWS IN FORCE: ${lawsBrief(s).replace(/\n/g, " ")}` : "",
@@ -335,14 +335,14 @@ export async function writeLawPulse(s: SaveState, report: WeekReport, snap = "")
   }
 }
 
-const LETTER_SYSTEM = `You write a letter, or a recorded message, from one of the player's slaves to the player, for Free Cities, an adult game about owning an arcology where slavery is legal. The player put her in charge of another city, and she runs it for them, completely loyal, entirely as herself. She writes because something happened. You'll find it under WHAT'S GOING WRONG and RECENTLY THERE, or in THIS WEEK. Write about THAT, as it happened to her: the people involved named, what they said and did, what she did, how she feels about it. Then say what she wants from the player, if anything. Write in the first person, to the player as she addresses them, in her own voice from her card. Keep it short, one to three paragraphs.
+const LETTER_SYSTEM = `You write a letter, or a recorded message, from one of the player's slaves to the player, for Free Cities, an adult game about owning an arcology where slavery is legal. The player put her in charge of another city, and she runs it for them, completely loyal and entirely herself while she does it, and she's writing now because something has happened there, which you'll find under WHAT'S GOING WRONG and RECENTLY THERE, or in THIS WEEK. Write about that, the way it happened to her, with the people involved named and what they said and did, what she did about it, and how she feels about it all, and then what she wants from the player, if she wants anything. It's written in the first person, to the player the way she always addresses them, in her own voice from her card, and it's short, one to three paragraphs.
 
 ${GOV_VOICE}
 
 ${HOUSE_STYLE}
 
 Output JSON only: {"letter":"the letter","decide":{"question":"what she wants decided, or empty","choices":[{"label":"what the player tells her or sends, 2-8 words","order":"an order id","value":"if it takes one"}]}}
-If she needs something, ask in decide with two or three choices from ORDERS. The support_ orders are help the player sends; the others are things she does. Otherwise leave decide.question empty.`;
+If she needs something, she asks for it in decide, with two or three choices taken from ORDERS, where the support_ orders are help the player sends her and the others are things she does herself; if she needs nothing, decide.question stays empty.`;
 
 /** Every other week, each governor writes. A letter that asks for a decision becomes an event. */
 export async function writeLetters(s: SaveState): Promise<number> {
@@ -561,7 +561,7 @@ export async function writeEnding(s: SaveState): Promise<boolean> {
     .sort((a, b) => (romanceRank(b) - romanceRank(a)) || (b.economics.weeks_owned - a.economics.weeks_owned)).slice(0, 8);
   const cards = people.map((p) => {
     const r = read(p, s.memory[p.id]);
-    return `· ${p.name}, ${p.age}, ${p.origin.nationality}, was a ${p.origin.career}. Her status is ${p.status}${p.exit_note ? ` (${p.exit_note})` : ""}, and she stands as ${romanceOf(p).standing} to the owner. Her devotion is ${r.devotion} and her trust ${r.trust}, and ${Math.round(r.fragility * 100)}% of it is fear. ${p.governs ? `She governs ${governorshipOf(s, p.governs)?.name}. ` : ""}Her job is ${p.assignment}. ${p.persona.core_traits.slice(0, 2).map((t) => t.replace(/[.;]\s*$/, "")).join(", and ")}.`;
+    return `· ${p.name}, ${p.age}, ${p.origin.nationality}, who was a ${p.origin.career} once, and whose status now is ${p.status}${p.exit_note ? ` (${p.exit_note})` : ""}, and she stands as ${romanceOf(p).standing} to the owner, with devotion at ${r.devotion} and trust at ${r.trust}, ${Math.round(r.fragility * 100)}% of it fear. ${p.governs ? `She's been given ${governorshipOf(s, p.governs)?.name} to govern for the owner. ` : ""}Her job is ${p.assignment}, and by nature she's ${p.persona.core_traits.slice(0, 2).map((t) => t.replace(/[.;]\s*$/, "")).join(", and ")}.`;
   });
   const gov = activeGovernors(s).map((g) => `· ${g.name}, governed by ${s.people[g.person]?.name}: ${g.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(", ")}, prosperity ${Math.round(g.prosperity)}.`);
   const events = chronicleOf(s).filter((e, i, xs) => e.week >= 0 && (i >= xs.length - 40 || /war|governor|deal|married|freed|died|sold/i.test(e.text))).slice(-60);

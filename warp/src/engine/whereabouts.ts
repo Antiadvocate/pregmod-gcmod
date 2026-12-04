@@ -98,6 +98,12 @@ export function workplaceOf(s: SaveState, p: Person): Whereabouts {
   return at(job.place, "at work", { withYou: job.withYou });
 }
 
+/** Locked in a cell (or the arcade): she isn't anywhere else, and nothing about her happens
+ *  anywhere else, until she's let out. */
+export function lockedUp(p: Person): boolean {
+  return /cellblock|confined/.test(p.assignment ?? "") || p.facility === "cellblock" || p.facility === "arcade";
+}
+
 /** Where she is right now, and what she's doing. */
 export function whereabouts(s: SaveState, p: Person, salt: string | number = s.turn): Whereabouts {
   const r = rng(`where:${p.id}:${s.arcology.week}:${salt}`);
@@ -107,7 +113,7 @@ export function whereabouts(s: SaveState, p: Person, salt: string | number = s.t
     return at(ward ? (built(s, "clinic") ? "clinic_floor" : "town_clinic") : "her_room", "in bed, still recovering from her surgery");
   }
   const job = workplace(s, p);
-  const locked = /cellblock|confined/.test(p.assignment ?? "") || p.facility === "cellblock" || p.facility === "arcade";
+  const locked = lockedUp(p);
   // Some of the time she's off: in her room, or wherever she does what she does with her own time.
   const does = p.persona.interests ?? [];
   if (!locked && does.length && r.chance(job.withYou ? 0.25 : 0.35)) {

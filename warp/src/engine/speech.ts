@@ -14,6 +14,7 @@
  */
 import type { Person } from "./types";
 import { rng } from "./rng";
+import { silenced } from "./agreements";
 
 /** The five usual axes, 0–1. */
 export interface Temperament {
@@ -144,7 +145,7 @@ export function liveDials(p: Person): SpeechDials {
   if (p.psyche.state === "broken") { d.words *= 0.35; d.sentence *= 0.6; d.feeling *= 0.2; d.humour = 0; d.asks = 0; }
   else if (rel <= -3) {
     const k = Math.min(1, (-rel - 2) / 6);
-    if (d.stress === "clams") { d.words *= 1 - 0.55 * k; d.sentence *= 1 - 0.3 * k; d.asks *= 1 - k; }
+    if (d.stress === "clams") { d.words *= 1 - 0.7 * k; d.sentence *= 1 - 0.5 * k; d.asks *= 1 - k; d.tangents *= 1 - k; }
     else { d.words *= 1 + 0.5 * k; d.spread = clamp01(d.spread + 0.3 * k); d.tangents = clamp01(d.tangents + 0.3 * k); }
     d.fumble = clamp01(d.fumble + 0.35 * k);
     d.humour *= d.stress === "babbles" ? 1 : 1 - k;
@@ -216,14 +217,19 @@ export function driftLine(p: Person, quotes: string[]): string {
   if (!quotes.length) return "";
   const m = measure(quotes), d = liveDials(p);
   const miss: string[] = [];
-  if (m.sentence && (m.sentence < d.sentence * 0.6 || m.sentence > d.sentence * 1.7)) miss.push(`her sentences came out at ${m.sentence} words; hers run about ${d.sentence}`);
-  if (m.words < d.words * 0.4 && d.words >= 20) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
-  if (m.words > d.words * 2.5 && d.words <= 30) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
+  // Fear and orders shorten people. A woman told to say "yes" and shut up, or too scared to get a
+  // sentence out, who comes out short, came out right: the check used to call that a miss and send
+  // the narrator back to her ordinary talkativeness, which is how a terrified slave kept chattering.
+  const hushed = !!silenced(p) || p.psyche.state === "broken" || (p.psyche.relaxation <= -3 && d.stress === "clams");
+  const pouring = p.psyche.relaxation <= -3 && d.stress !== "clams";
+  if (m.sentence && ((!hushed && m.sentence < d.sentence * 0.6) || (!pouring && m.sentence > d.sentence * 1.7))) miss.push(`her sentences came out at ${m.sentence} words; hers run about ${d.sentence}`);
+  if (!hushed && m.words < d.words * 0.4 && d.words >= 20) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
+  if (!pouring && m.words > d.words * 2.5 && d.words <= 30) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
   if (Math.abs(m.swearing - d.swearing) > 3 && m.words >= 25) miss.push(`she swore ${m.swearing} times in a hundred words; she swears about ${d.swearing}`);
   if (m.lines >= 3 && d.fumble >= 0.3 && m.fumble === 0) miss.push(`none of her lines had a fumble; about ${Math.round(d.fumble * 10)} in 10 of hers do`);
   if (!miss.length) return "";
   const first = p.name.split(" ")[0];
-  return `${first.toUpperCase()} CAME OUT WRONG LAST TIME: ${miss.join("; ")}. Write her to her numbers this time.`;
+  return `${first.toUpperCase()} DIDN'T QUITE SOUND LIKE HERSELF LAST TIME: ${miss.join("; ")}. So this time, let her talk the way she actually talks, at her own length and in her own rhythm.`;
 }
 
 /* ── her rhythm, as prose, for whoever writes about her ───────────────────────────────────── */
@@ -254,7 +260,7 @@ export function languageLine(p: Person): string {
   const d = dialsOf(p);
   if (!d.second) return "";
   const how = band(d.second.fluency, ["broken: she drops words, gets tenses wrong and reaches for words she doesn't find", "rough, with small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"]);
-  return `HER ENGLISH: ${d.second.language} is her first language, and her English is ${how}.${d.second.fluency < 0.8 ? ` When she's upset or swearing, a word of ${d.second.language} comes out.` : ""}`;
+  return `HER ENGLISH: ${d.second.language} is her first language, the one she thinks and dreams and counts in, and her English is ${how}.${d.second.fluency < 0.8 ? ` When she's upset or swearing, a word of ${d.second.language} comes out before she can stop it.` : ""}`;
 }
 
 /* ── checking a reply against her, and against the women she lives with ───────────────────── */

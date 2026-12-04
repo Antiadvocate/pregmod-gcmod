@@ -17,12 +17,13 @@ import { modelsAvailable } from "../config";
 import type { SaveState } from "./types";
 import { asFate, FATE_WORDS, sameName, settle, type Fate } from "./fates";
 import { isOwnerName } from "./you";
+import { deathsFrom } from "./deaths";
 
 export interface Option { id: string; label: string; note?: string }
 
 const SYSTEM = `You read what the player typed in answer to a situation in an adult text game, and decide which ONE of the numbered choices it comes closest to doing. Every choice is something the game can carry out. The game plays out the player's own words exactly as written, and the choice only decides what the game does about it. Always pick one, the nearest, even if the player said more, less or something different.
 
-The player owns the city, and their orders are carried out. If what they typed orders something done to a particular person in the situation (killed, executed, jailed, thrown out of the city, ruined, or paid off), list it under "orders" with the person's name as the situation gives it, the fate (dead, jailed, exiled, ruined or bought), and how, in a few words from what they typed. Only list orders the player actually gave, never the player's own slaves, and never the player. Usually there are none.
+The player owns the city, and their orders are carried out. If what they typed does something final to a particular person in the situation, or orders it done, whether that's killing them (shooting, stabbing, executing, having them shot, any of it), jailing them, throwing them out of the city, ruining them or paying them off, it goes under "orders" with the person's name as the situation gives it, the fate (dead, jailed, exiled, ruined or bought), and how, in a few words from what they typed. That includes the player's own slaves and servants when the player kills one, because the dead stay dead whoever they belonged to, though it never includes the player, and it's only what the player actually did or ordered rather than what they threatened, so most of the time the list is empty.
 
 Answer with JSON only: {"choice": <number>, "orders": [{"name": "...", "fate": "dead", "how": "..."}]}`;
 
@@ -94,14 +95,22 @@ function readOrders(text: string): Order[] {
 
 /**
  * Carry out the orders in what you typed: each person settled for good (engine/fates), everywhere
- * they're kept. Your own household is never touched from here; that's done on purpose, from her
- * page. Returns the facts, for the outcome to be written from.
+ * they're kept. One of your own is killed if you typed that she's to die, because a shot typed into
+ * an event used to be written and recorded while the woman it hit went back to work; any other fate
+ * for one of yours is done from her page. Returns the facts, for the outcome to be written from.
  */
 export function applyOrders(s: SaveState, orders: Order[]): string[] {
   const facts: string[] = [];
   for (const o of orders) {
-    const yours = Object.values(s.people).some((p) => (p.status === "owned" || p.status === "indentured") && sameName(`${p.name} ${p.surname ?? ""}`, o.name));
-    if (yours || isOwnerName(s, o.name)) continue;
+    const yours = Object.values(s.people).find((p) => (p.status === "owned" || p.status === "indentured") && sameName(`${p.name} ${p.surname ?? ""}`, o.name));
+    if (isOwnerName(s, o.name)) continue;
+    if (yours) {
+      if (o.fate !== "dead") continue;
+      const how = o.how || "on your order";
+      if (deathsFrom(s, [{ who: yours.id, how: `On your order: ${how}` }], { seen: true }).length)
+        facts.push(`By your order, ${yours.name} was killed (${how}), and that's final, so she's dead now and stays dead, and everyone who was there saw it done.`);
+      continue;
+    }
     const how = o.how || "on your order";
     const lines = settle(s, o.name, o.fate, `On your order: ${how}`, { by: "your order" });
     if (lines.length) facts.push(`By your order, ${o.name} was ${FATE_WORDS[o.fate]} (${how}). That's final, so they're ${o.fate === "dead" ? "dead" : FATE_WORDS[o.fate]}, and everyone there saw it done.`);

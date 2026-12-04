@@ -31,6 +31,7 @@ import { LAWS, LAW_BY_ID, type LawDef } from "../data/laws";
 import { pushNorm, cultureOf, type Norm } from "./culture";
 import { hasWomb, tryConception } from "./pregnancy";
 import { rng } from "./rng";
+import { freshPick } from "./freshname";
 import { settleHand, tickHand } from "./share";
 import { tickKept, roomBrief, jobOf } from "./kept";
 import { pickWant, wantsOf } from "./herwants";
@@ -121,12 +122,12 @@ export interface Cuck {
 }
 
 export const STYLE_NOTE: Record<ReignStyle, string> = {
-  doting: "She rules gently. She owns you because she loves you and wants you near her, and in front of other people she protects you.",
-  stern: "She rules firmly and fairly. She expects obedience without argument. In return she gives order and care.",
-  cruel: "She enjoys it. Her power over you is for her own pleasure, and she likes having an audience for it.",
-  playful: "Owning you is a game she's winning, full of teasing, dares and silly names. She likes showing you off.",
-  vengeful: "She remembers what you did to her, and she's paying it back. She stays in control the whole time. She's thorough.",
-  reluctant: "She never wanted this. She holds your collar because you gave it to her. She keeps asking you what to do, and she's afraid of getting it wrong.",
+  doting: "She rules gently, because she owns you out of love and wants you near her, and in front of other people she's the one who protects you.",
+  stern: "She rules firmly and fairly, and she expects obedience without argument, and in return she gives you order and a plain, steady sort of care.",
+  cruel: "She enjoys it, because her power over you is there for her own pleasure, and she likes having an audience while she uses it.",
+  playful: "Owning you is a game she's winning, full of teasing and dares and silly names, and she likes nothing better than showing you off.",
+  vengeful: "She remembers what you did to her and she's paying it back, thoroughly, and she stays in control of herself the whole time she does it.",
+  reluctant: "She never wanted this, and she holds your collar only because you gave it to her, so she keeps asking you what to do and lives in fear of getting it wrong.",
 };
 
 const fet = (p: Person, n: string) => p.persona.fetishes.find((f) => f.name === n)?.strength ?? 0;
@@ -264,12 +265,12 @@ const her = (s: SaveState, p?: Person) => p ?? (s.reign ? s.people[s.reign.keepe
 const fav = (s: SaveState, by: number) => { if (s.reign) s.reign.favour = clamp(s.reign.favour + by, -100, 100); };
 
 const TERMS_VOICE: Record<ReignStyle, (h: Person, r: Reign) => string> = {
-  doting: (h, r) => `${h.name} sits on the end of the bed with a list she has clearly rewritten several times. "I want you close," she says. "That's most of it." You'll call her ${r.her_title}, the way you always have. You'll wear ${r.dress}. You'll sleep ${r.sleep}. She wants you to ${r.duties.join(", and to ")}. She looks up to see how you take it.`,
-  stern: (h, r) => `${h.name} has you kneel on the rug in the office while she reads her terms off a single typed page. You'll call her ${r.her_title}. She'll call you ${r.your_name}. You'll wear ${r.dress}, and you'll sleep ${r.sleep}. Your duties are to ${r.duties.join(", to ")}. "Questions?" she asks, in a tone that says there aren't any.`,
-  cruel: (h, r) => `${h.name} calls you into the atrium with half the household watching and tells you what you are now. You'll call her ${r.her_title}. You're "${r.your_name}" from today. You'll wear ${r.dress}. You'll sleep ${r.sleep}. You will ${r.duties.join(", ")}. She's smiling the whole time.`,
-  playful: (h, r) => `${h.name} has made you a certificate with a gold seal, and she reads it out in a ridiculous voice. You'll call her ${r.her_title}. Your name is ${r.your_name} now. You'll wear ${r.dress}, and sleep ${r.sleep}. You will ${r.duties.join(", ")}. Then she puts the collar with the bell on you herself and laughs when it rings.`,
-  vengeful: (h, r) => `${h.name} doesn't raise her voice. She has had a long time to think about this. You'll call her ${r.her_title}, the way she had to call you. You're "${r.your_name}". You'll wear ${r.dress}, and sleep ${r.sleep}. You'll ${r.duties.join(", and ")}. "It's only what I had," she says. "You said I'd get used to it."`,
-  reluctant: (h, r) => `${h.name} holds your collar in both hands like it might go off. "I don't know what I'm supposed to do," she says. "Tell me what you want me to do and I'll do it. That's backwards, isn't it." She wants you to sleep ${r.sleep}, and to ${r.duties.join(", ")}.`,
+  doting: (h, r) => `${h.name} sits on the end of the bed with a list she has clearly rewritten several times, and before she reads any of it she says, "I want you close, and that's most of it, really." You'll call her ${r.her_title}, the way you always have, and you'll wear ${r.dress}, and you'll sleep ${r.sleep}, and she'd like you to ${r.duties.join(", and to ")}, and when she's finished she looks up from the page to see how you're taking it.`,
+  stern: (h, r) => `${h.name} has you kneel on the rug in the office while she reads her terms off a single typed page, in the same even voice she'd use for a supply contract: you'll call her ${r.her_title}, and she'll call you ${r.your_name}, and you'll wear ${r.dress} and sleep ${r.sleep}, and your duties are to ${r.duties.join(", to ")}. "Questions?" she asks at the end, in a tone that makes it quite clear there aren't going to be any.`,
+  cruel: (h, r) => `${h.name} calls you into the atrium with half the household watching and tells you what you are now, taking her time over it: you'll call her ${r.her_title}, and you're "${r.your_name}" from today, and you'll wear ${r.dress} and sleep ${r.sleep}, and you will ${r.duties.join(", ")}. She smiles the whole way through, because she's enjoying every word of it and wants the room to see that she is.`,
+  playful: (h, r) => `${h.name} has made you a certificate with a gold seal, and she reads it out in a ridiculous voice: you'll call her ${r.her_title}, and your name is ${r.your_name} now, and you'll wear ${r.dress} and sleep ${r.sleep}, and you will ${r.duties.join(", ")}. Then she puts the collar with the bell on you with her own hands, and laughs out loud when it rings.`,
+  vengeful: (h, r) => `${h.name} never raises her voice, because she's had a long time to think about this and she wants every word of it heard: you'll call her ${r.her_title}, the way she had to call you, and you're "${r.your_name}" now, and you'll wear ${r.dress} and sleep ${r.sleep}, and you'll ${r.duties.join(", and ")}. "It's only what I had," she says when she's done, "and you told me I'd get used to it, so I expect you will too."`,
+  reluctant: (h, r) => `${h.name} holds your collar in both hands as if it might go off, and says, "I don't know what I'm supposed to do, so tell me what you want me to do and I'll do it, which is backwards, isn't it?" What she wants, when you can get her to say anything at all, is for you to sleep ${r.sleep}, and to ${r.duties.join(", ")}.`,
 };
 
 const ORDERS: Record<ReignStyle, { text: string; public?: boolean }[]> = {
@@ -278,7 +279,7 @@ const ORDERS: Record<ReignStyle, { text: string; public?: boolean }[]> = {
   cruel: [{ text: "She orders you to serve the household dinner on your knees and eat what they leave on their plates." }, { text: "She orders you to spend the night in the arcade, where citizens can use you, \"to learn what it's for.\"", public: true }],
   playful: [{ text: "She wants you on a leash at her party tonight, doing tricks for her friends.", public: true }, { text: "She dares you to walk across the concourse in the maid's uniform and buy her an ice cream.", public: true }],
   vengeful: [{ text: "She orders you to scrub the cellblock floor, the same floor she used to scrub." }, { text: "She has you read aloud, to the household, a list of what you did to her." }],
-  reluctant: [{ text: "She asks you, quietly, to decide what happens to the newest girl. She doesn't want to." }, { text: "She asks whether she's doing it right. She's been crying." }],
+  reluctant: [{ text: "She asks you, quietly, to decide what happens to the newest girl, because she can't bear to decide it herself." }, { text: "She asks whether she's doing it right, and you can see she's been crying." }],
 };
 const FEET_ORDER = { text: "She sits on the edge of the fountain in the plaza and tells you to wash her feet, there, with people watching.", public: true };
 
@@ -291,7 +292,7 @@ function orderFor(s: SaveState, h: Person, r: Reign) {
 }
 
 const DEFIED: Record<ReignStyle, (h: Person) => string> = {
-  doting: (h) => `${h.name} doesn't punish you. She just goes quiet, and for the rest of the week she sleeps turned away from you.`,
+  doting: (h) => `${h.name} doesn't punish you; she just goes quiet, and for the rest of the week she sleeps turned away from you, which is somehow worse.`,
   stern: (h) => `${h.name} sends you to sleep in the hall for three nights and doesn't discuss it.`,
   cruel: (h) => `${h.name} has two of the house slaves hold you down while she canes you, and she makes the others watch.`,
   playful: (h) => `${h.name} laughs, clips a leash to your collar and keeps you on it for the rest of the day, even in the office.`,
@@ -299,7 +300,7 @@ const DEFIED: Record<ReignStyle, (h: Person) => string> = {
   reluctant: (h) => `${h.name} looks relieved, which is worse than if she'd been angry.`,
 };
 
-const OVER = "It doesn't matter any more. The collar is back in a drawer, and nobody in the penthouse brings it up.";
+const OVER = "It doesn't matter any more, because the collar is back in a drawer, and nobody in the penthouse is going to be the first to bring it up.";
 function reignEvent(id: string, seed: EventDef["seed"], options: EventDef["options"]): EventDef {
   // Only live while she holds your collar; an answer that arrives after it ended changes nothing.
   return {
@@ -321,30 +322,30 @@ const back = (s: SaveState, p: Person | undefined, how: string): string => {
   for (const o of Object.values(s.people)) if (o.status === "owned") o.bond.hope = clamp(o.bond.hope - 10, 0, 100);
   startRumor(s, `the owner took the arcology back from ${h?.name ?? "her"}`, { salience: 9, about: h?.id });
   pushNorm(s, "reversal", -10, `you took your collar back from ${h?.name ?? "her"}`);
-  return `${how}\n\nThe registry is changed back by the afternoon. ${h?.name ?? "She"} doesn't fight it. The household watched the whole thing, and none of them will be sure of anything you promise again.`;
+  return `${how}\n\nThe registry is changed back by the afternoon, and ${h?.name ?? "she"} doesn't fight it, but the household watched the whole thing, and none of them will ever be quite sure of anything you promise them again.`;
 };
 
 const EVENTS: EventDef[] = [
   reignEvent("reign_terms", (s, c) => { const h = c.person!; return TERMS_VOICE[s.reign!.style](h, s.reign!); }, [
     { id: "accept", label: "Accept all of it",
-      resolve: (s, _e, p) => { fav(s, 15); s.reign!.obeyed++; if (p) applyTreatment(p, { kind: "recognition", size: 4, why: "you accepted her terms" }, s.arcology.week); note(s, "You accepted her terms."); return `You accept all of it. ${p?.name ?? "She"} lets out a breath she's been holding, and from that night you ${s.reign!.sleep.replace(/^in /, "sleep in ").replace(/^on /, "sleep on ")}.`; } },
+      resolve: (s, _e, p) => { fav(s, 15); s.reign!.obeyed++; if (p) applyTreatment(p, { kind: "recognition", size: 4, why: "you accepted her terms" }, s.arcology.week); note(s, "You accepted her terms."); return `You accept all of it, and ${p?.name ?? "she"} lets out a breath she seems to have been holding since she sat down, and from that night on you ${s.reign!.sleep.replace(/^in /, "sleep in ").replace(/^on /, "sleep on ")}.`; } },
     { id: "bargain", label: "Accept, but ask for one thing back",
       resolve: (s, _e, p) => {
         const r = s.reign!;
-        if (r.style === "doting" || r.style === "reluctant" || r.style === "playful") { fav(s, 5); r.obeyed++; note(s, "She gave you something back."); return `You ask to keep your own name in private. ${p?.name ?? "She"} thinks about it and says yes, "when it's just us." The rest stands.`; }
-        if (r.style === "stern") { r.obeyed++; note(s, "She heard you out and changed nothing."); return `You ask. ${p?.name ?? "She"} hears you out properly, and then says no, and explains exactly why. The terms stand as written.`; }
-        fav(s, -5); r.duties.push("ask permission before you speak"); writeRules(s, p!, r); note(s, "You bargained, and she added a rule."); return `You ask. ${p?.name ?? "She"} adds a rule instead. From now on you ask permission before you speak.`;
+        if (r.style === "doting" || r.style === "reluctant" || r.style === "playful") { fav(s, 5); r.obeyed++; note(s, "She gave you something back."); return `You ask to keep your own name in private, and ${p?.name ?? "she"} thinks about it and says yes, "when it's just us," though the rest of it stands exactly as she wrote it.`; }
+        if (r.style === "stern") { r.obeyed++; note(s, "She heard you out and changed nothing."); return `You ask, and ${p?.name ?? "she"} hears you out properly, and then says no and explains exactly why, so the terms stand as written.`; }
+        fav(s, -5); r.duties.push("ask permission before you speak"); writeRules(s, p!, r); note(s, "You bargained, and she added a rule."); return `You ask, and ${p?.name ?? "she"} adds a rule instead, so from now on you ask her permission before you speak.`;
       } },
     { id: "refuse", label: "Refuse her terms",
-      resolve: (s, _e, p) => { const r = s.reign!; fav(s, -25); r.defied++; if (p) p.bond.resentment = clamp(p.bond.resentment + 10, 0, 100); note(s, "You refused her terms."); return `You refuse. ${DEFIED[r.style](p!)}\n\nThe terms stand anyway. She owns you on the registry, and she's told the household so.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; fav(s, -25); r.defied++; if (p) p.bond.resentment = clamp(p.bond.resentment + 10, 0, 100); note(s, "You refused her terms."); return `You refuse her terms, flatly and to her face. ${DEFIED[r.style](p!)}\n\nThe terms stand anyway, because she owns you on the registry, and she's already told the household as much.`; } },
     { id: "back", label: "Take the arcology back", note: "ends it",
       resolve: (s, _e, p) => back(s, p, `You take the collar off and put it on the desk between you.`) },
   ]),
-  reignEvent("reign_order", (s, c) => { const o = orderFor(s, c.person!, s.reign!); return `${o.text}${o.public ? "\n\nIt will be in front of other people." : ""}`; }, [
+  reignEvent("reign_order", (s, c) => { const o = orderFor(s, c.person!, s.reign!); return `${o.text}${o.public ? "\n\nIt will be in front of other people, and they'll remember it." : ""}`; }, [
     { id: "obey", label: "Do it",
-      resolve: (s, _e, p) => { const r = s.reign!; const o = orderFor(s, p!, r); fav(s, 7); r.obeyed++; if (o.public) pushNorm(s, "reversal", 3, `${p!.name} put the owner to work where people could see`); note(s, `You did what she told you: ${o.text.replace(/^She /, "she ")}`); if (p) applyTreatment(p, { kind: "recognition", size: 2, why: "you did as she said" }, s.arcology.week); return `You do it. ${r.style === "cruel" ? `${p!.name} watches the whole time and doesn't say a word until it's over, and then she says "good."` : r.style === "doting" ? `${p!.name} holds your hand afterwards and doesn't let go for a long time.` : r.style === "vengeful" ? `${p!.name} watches, and when you're done she says, "Now you know."` : `${p!.name} is pleased, and lets you see it.`}${o.public ? " People saw, and by the evening the concourse is talking about it." : ""}`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; const o = orderFor(s, p!, r); fav(s, 7); r.obeyed++; if (o.public) pushNorm(s, "reversal", 3, `${p!.name} put the owner to work where people could see`); note(s, `You did what she told you: ${o.text.replace(/^She /, "she ")}`); if (p) applyTreatment(p, { kind: "recognition", size: 2, why: "you did as she said" }, s.arcology.week); return `You do it, all of it. ${r.style === "cruel" ? `${p!.name} watches the whole time and doesn't say a word until it's over, and then she says "good."` : r.style === "doting" ? `${p!.name} holds your hand afterwards and doesn't let go for a long time.` : r.style === "vengeful" ? `${p!.name} watches, and when you're done she says, "Now you know."` : `${p!.name} is pleased, and lets you see it.`}${o.public ? " People saw, and by the evening the concourse is talking about it." : ""}`; } },
     { id: "plead", label: "Ask her to let you off",
-      resolve: (s, _e, p) => { const r = s.reign!; note(s, "You asked her to let you off an order."); if (r.style === "doting" || r.style === "reluctant") { fav(s, 2); return `You ask. ${p!.name} lets you off at once, and then worries that she asked for too much.`; } if (r.style === "cruel") { fav(s, -4); return `You ask. ${p!.name} says no, and that asking has doubled it.`; } fav(s, -2); return `You ask. ${p!.name} thinks about it and lets you off this once. She makes sure you know it's once.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; note(s, "You asked her to let you off an order."); if (r.style === "doting" || r.style === "reluctant") { fav(s, 2); return `You ask, and ${p!.name} lets you off at once, and then spends the evening worrying that she asked too much of you.`; } if (r.style === "cruel") { fav(s, -4); return `You ask, and ${p!.name} says no, and tells you that asking has just doubled it.`; } fav(s, -2); return `You ask, and ${p!.name} thinks about it and lets you off this once, and makes very sure you understand that it was once.`; } },
     { id: "defy", label: "Refuse",
       resolve: (s, _e, p) => { const r = s.reign!; fav(s, -12); r.defied++; if (p) p.bond.resentment = clamp(p.bond.resentment + 4, 0, 100); note(s, "You refused an order."); return `You refuse. ${DEFIED[r.style](p!)}`; } },
   ]),
@@ -352,33 +353,33 @@ const EVENTS: EventDef[] = [
     { id: "obey", label: "Go to her",
       resolve: (s, _e, p) => { const r = s.reign!; fav(s, 6); r.obeyed++; if (p) { p.psyche.arousal = clamp(p.psyche.arousal + 25, 0, 100); applyTreatment(p, { kind: "recognition", size: 2, why: "the owner came when she wanted him" }, s.arcology.week); } note(s, `She had you: ${(r.want?.text ?? "").replace(/^\S+ /, "she ")}`); if (r.want?.public && p) pushNorm(s, "reversal", 3, `${p.name} used the owner where people could see`); return `You go to her.`; } },
     { id: "beg", label: "Beg her for something else",
-      resolve: (s, _e, p) => { const r = s.reign!; note(s, "You begged her for something else."); if (r.style === "doting" || r.style === "reluctant" || r.style === "playful") { fav(s, 1); return `You beg. ${p!.name} listens, and asks what you want instead, and then decides whether you get it.`; } fav(s, -3); return `You beg. ${p!.name} lets you finish, and then has you anyway.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; note(s, "You begged her for something else."); if (r.style === "doting" || r.style === "reluctant" || r.style === "playful") { fav(s, 1); return `You beg, and ${p!.name} listens, and asks what you'd like instead, and then decides for herself whether you get it.`; } fav(s, -3); return `You beg, and ${p!.name} lets you finish, and then has you anyway.`; } },
     { id: "defy", label: "Refuse her",
       resolve: (s, _e, p) => { const r = s.reign!; fav(s, -12); r.defied++; if (p) p.bond.resentment = clamp(p.bond.resentment + 4, 0, 100); note(s, "You refused her in bed."); return `You refuse. ${DEFIED[r.style](p!)}`; } },
   ]),
-  reignEvent("reign_name", (s, c) => { const r = s.reign!; const nm = newName(r.style); return `${c.person!.name} has decided you need a new name. "${nm}," she says, and tries it out a few times while you stand there. "Yes. That's you."`; }, [
+  reignEvent("reign_name", (s, c) => { const r = s.reign!; const nm = newName(r.style); return `${c.person!.name} has decided you need a new name, and she says "${nm}," and tries it out a few times while you stand there, rolling it round her mouth, until she nods and says, "Yes, that's you, I think."`; }, [
     { id: "accept", label: "Answer to it",
-      resolve: (s, _e, p) => { const r = s.reign!; r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, 6); r.obeyed++; note(s, `She renamed you ${r.your_name}.`); startRumor(s, `${p!.name} calls the owner "${r.your_name}" now`, { about: p!.id, salience: 6 }); return `You answer to it. By the end of the week the household uses it too, and you find you turn your head when you hear it.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, 6); r.obeyed++; note(s, `She renamed you ${r.your_name}.`); startRumor(s, `${p!.name} calls the owner "${r.your_name}" now`, { about: p!.id, salience: 6 }); return `You answer to it, and by the end of the week the household is using it too, and you find you've started turning your head when you hear it.`; } },
     { id: "keep", label: "Ask to keep your own name",
-      resolve: (s, _e, p) => { const r = s.reign!; if (r.favour >= 20) { note(s, "She let you keep your name."); return `You ask. ${p!.name} looks at you for a while and says you can keep it, because you asked nicely.`; } r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, -3); note(s, `She renamed you ${r.your_name}, though you asked her not to.`); return `You ask. ${p!.name} says no. You're ${r.your_name} now.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; if (r.favour >= 20) { note(s, "She let you keep your name."); return `You ask, and ${p!.name} looks at you for a while and then says you can keep it, because you asked so nicely.`; } r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, -3); note(s, `She renamed you ${r.your_name}, though you asked her not to.`); return `You ask, and ${p!.name} says no, and you're ${r.your_name} now.`; } },
     { id: "refuse", label: "Refuse it",
-      resolve: (s, _e, p) => { const r = s.reign!; r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, -10); r.defied++; note(s, "You refused the name she gave you."); return `You refuse it. She uses it anyway, every time, until the others do too. ${DEFIED[r.style](p!)}`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; r.your_name = newName(r.style); writeRules(s, p!, r); fav(s, -10); r.defied++; note(s, "You refused the name she gave you."); return `You refuse it, and she uses it anyway, every single time, until the others start using it too. ${DEFIED[r.style](p!)}`; } },
   ]),
   reignEvent("reign_display", (s, c) => { const r = s.reign!; const h = c.person!; return r.shown === "private"
-    ? `${h.name} has decided you don't leave the penthouse without her. She's told security. When you try the lift, it doesn't open for you.`
-    : `${h.name} is throwing a party in the atrium for forty citizens, and you are the entertainment. ${r.style === "doting" ? "She wants them to see you with her, happy in her collar." : r.style === "cruel" ? "She's told the guests they can do what they like with you." : r.style === "playful" ? "There's a programme. You're on it three times." : "You'll serve, and she'll tell them how she took the arcology from you."}`; }, [
+    ? `${h.name} has decided you don't leave the penthouse without her, and she's told security so, and when you try the lift you find it simply won't open for you any more.`
+    : `${h.name} is throwing a party in the atrium for forty citizens, and you are the entertainment. ${r.style === "doting" ? "She wants them to see you with her, and happy in her collar, and she's told you as much." : r.style === "cruel" ? "She's told the guests they can do whatever they like with you, and some of them have already been asking what that means." : r.style === "playful" ? "There's a printed programme, and you're on it three times." : "You'll serve, and while you do, she'll tell them how she took the arcology from you."}`; }, [
     { id: "go", label: "Go along with it",
-      resolve: (s, _e, p) => { const r = s.reign!; fav(s, 8); r.obeyed++; if (r.shown === "private") { note(s, "She keeps you in the penthouse now."); return `You stop trying the lift. ${p!.name} takes you out herself, on her arm, once or twice a week, and the rest of the time the penthouse is the whole world.`; } pushNorm(s, "reversal", 6, `${p!.name} showed off the owner at a party`); pushNorm(s, "exposure", 2, `${p!.name}'s party`); s.arcology.rep -= 300; startRumor(s, `${p!.name} showed the owner off at a party in the atrium`, { about: p!.id, salience: 8 }); note(s, "She showed you off at a party."); return `You go along with it. Forty citizens see what the owner of ${s.arcology.name} is now, and they tell everyone they know. The Owners' Association hears about it the next day.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; fav(s, 8); r.obeyed++; if (r.shown === "private") { note(s, "She keeps you in the penthouse now."); return `You stop trying the lift, and ${p!.name} takes you out herself, on her arm, once or twice a week, and the rest of the time the penthouse is the whole world.`; } pushNorm(s, "reversal", 6, `${p!.name} showed off the owner at a party`); pushNorm(s, "exposure", 2, `${p!.name}'s party`); s.arcology.rep -= 300; startRumor(s, `${p!.name} showed the owner off at a party in the atrium`, { about: p!.id, salience: 8 }); note(s, "She showed you off at a party."); return `You go along with it, and forty citizens see what the owner of ${s.arcology.name} is now, and go and tell everyone they know, so that the Owners' Association has heard all about it by the next day.`; } },
     { id: "ask", label: "Ask her not to",
-      resolve: (s, _e, p) => { const r = s.reign!; if (r.style === "doting" || r.style === "reluctant" || r.favour >= 30) { note(s, "She called it off because you asked."); return `You ask, and ${p!.name} calls it off. She doesn't hold it against you.`; } fav(s, -4); note(s, "You asked her not to, and she did it anyway."); return `You ask. ${p!.name} goes ahead anyway.`; } },
+      resolve: (s, _e, p) => { const r = s.reign!; if (r.style === "doting" || r.style === "reluctant" || r.favour >= 30) { note(s, "She called it off because you asked."); return `You ask, and ${p!.name} calls it off, and she doesn't hold it against you.`; } fav(s, -4); note(s, "You asked her not to, and she did it anyway."); return `You ask, and ${p!.name} goes ahead anyway.`; } },
     { id: "refuse", label: "Refuse",
       resolve: (s, _e, p) => { const r = s.reign!; fav(s, -12); r.defied++; note(s, "You refused to be shown off."); return `You refuse. ${DEFIED[r.style](p!)}`; } },
   ]),
-  reignEvent("reign_deputy", (s, c) => { const d = s.reign?.deputy ? s.people[s.reign.deputy] : undefined; return `${c.person!.name} tells you that when she's out, ${d?.name ?? "one of the others"} is in charge of you. ${d?.name ?? "She"} is standing behind her while she says it, and doesn't look away from you.`; }, [
+  reignEvent("reign_deputy", (s, c) => { const d = s.reign?.deputy ? s.people[s.reign.deputy] : undefined; return `${c.person!.name} tells you that when she's out, ${d?.name ?? "one of the others"} is in charge of you, and ${d?.name ?? "she"} stands behind her the whole time she's saying it, and keeps her eyes on you, and never once looks away.`; }, [
     { id: "accept", label: "Accept it",
-      resolve: (s, _e, p) => { const d = s.reign?.deputy ? s.people[s.reign.deputy] : undefined; fav(s, 5); s.reign!.obeyed++; if (d) { applyTreatment(d, { kind: "recognition", size: 5, why: "put in charge of the owner" }, s.arcology.week); moveEdge(s.edges, d.id, "owner", { power: 20 }); keep(agreementsOf(d), { rule: "is in charge of you when " + p!.name + " is out, and gives you orders", week: s.arcology.week, by: "her" }); } note(s, `She put ${d?.name ?? "one of the others"} in charge of you.`); return `You accept it. The first time ${d?.name ?? "she"} gives you an order, her voice shakes. By the third time it doesn't.`; } },
+      resolve: (s, _e, p) => { const d = s.reign?.deputy ? s.people[s.reign.deputy] : undefined; fav(s, 5); s.reign!.obeyed++; if (d) { applyTreatment(d, { kind: "recognition", size: 5, why: "put in charge of the owner" }, s.arcology.week); moveEdge(s.edges, d.id, "owner", { power: 20 }); keep(agreementsOf(d), { rule: "is in charge of you when " + p!.name + " is out, and gives you orders", week: s.arcology.week, by: "her" }); } note(s, `She put ${d?.name ?? "one of the others"} in charge of you.`); return `You accept it, and the first time ${d?.name ?? "she"} gives you an order her voice shakes, but by the third time it's perfectly steady.`; } },
     { id: "refuse", label: "Refuse to take orders from her",
-      resolve: (s, _e, p) => { fav(s, -10); s.reign!.defied++; s.reign!.deputy = undefined; note(s, "You refused to take orders from one of the others."); return `You refuse. ${p!.name} says she'll think about it, which means she's angry.`; } },
+      resolve: (s, _e, p) => { fav(s, -10); s.reign!.defied++; s.reign!.deputy = undefined; note(s, "You refused to take orders from one of the others."); return `You refuse, and ${p!.name} says she'll think about it, which from her means she's angry.`; } },
   ]),
   reignEvent("reign_future", (s, c) => futureText(s, c.person!), [
     { id: "yes", label: "Say yes",
@@ -405,10 +406,10 @@ function futureKind(s: SaveState, h: Person): "marry" | "covenant" | "worse" | "
 function futureText(s: SaveState, h: Person): string {
   const r = s.reign!;
   switch (futureKind(s, h)) {
-    case "marry": return `${h.name} wants to marry you. "As mine," she says. "Still in my collar. On the registry." Then, after a moment: "Or I give it back and we do it as equals. I'd rather the first one. But I'd take the second."`;
-    case "covenant": return `${h.name} has had the covenant drawn up. Permanent, registered, witnessed, and no taking it back. She puts the pen in your hand. "Six months," she says. "I know what you are now. Do you?"`;
-    case "worse": return `${h.name} has been thinking about what you're for. She could keep you as you are. She could give you to the household, to be all of theirs and not just hers. ${r.style === "vengeful" ? "Or she could do what you once did to someone else, and put you in the arcade for a season." : "Or she could put you in the arcade, where the citizens can have you, and keep the arcology for herself."} She wants to hear you ask for the first one.`;
-    case "return": return `${h.name} gives you your collar back. She's holding it out to you with both hands. "I can't," she says. "I tried. I can't be the one."`;
+    case "marry": return `${h.name} wants to marry you, "as mine," she says, "still in my collar, and on the registry," and then, after a moment, "or I give it back and we do it as equals. I'd rather the first one, if I'm honest, but I'd take the second."`;
+    case "covenant": return `${h.name} has had the covenant drawn up, permanent, registered and witnessed, with no taking it back, and she puts the pen in your hand. "Six months," she says, "and I know what you are now, so the only question is whether you do."`;
+    case "worse": return `${h.name} has been thinking about what you're for, and she could keep you just as you are, or she could give you to the household, to be all of theirs and not only hers. ${r.style === "vengeful" ? "Or she could do what you once did to someone else, and put you in the arcade for a season." : "Or she could put you in the arcade, where the citizens can have you, and keep the arcology for herself."} What she wants is to hear you ask for the first one.`;
+    case "return": return `${h.name} gives you your collar back, holding it out to you with both hands, and says, "I can't, I tried, I really did, but I can't be the one."`;
   }
 }
 
@@ -422,7 +423,7 @@ function futureYes(s: SaveState, h: Person): string {
     startRumor(s, `${h.name} married the owner, and kept the collar on`, { about: h.id, salience: 10 });
     pushNorm(s, "reversal", 12, `${h.name} married the owner and kept the collar on`);
     note(s, "She married you, and you're still hers.");
-    return `The wedding is in the concourse. ${h.name} leads you up the aisle on a silver chain, and the registry clerk writes "spouse, and property" in the one box.`;
+    return `The wedding is held in the concourse, and ${h.name} leads you up the aisle on a silver chain, and the registry clerk writes "spouse, and property" in the one box.`;
   }
   if (kind === "covenant") {
     r.permanent = true; fav(s, 15);
@@ -431,32 +432,32 @@ function futureYes(s: SaveState, h: Person): string {
     s.canon.push(`The former owner of ${s.arcology.name} signed a permanent covenant making them ${h.name}'s for life.`);
     pushNorm(s, "reversal", 10, `the owner signed a permanent covenant to ${h.name}`);
     note(s, "You signed the covenant. It's permanent.");
-    return `You sign it. ${h.name} signs under you, and the clerk stamps it. It's the first covenant under the Collar Covenant, and the clerk frames a copy for the civic hall.`;
+    return `You sign it, and ${h.name} signs under you, and the clerk stamps it, and since it's the first covenant ever made under the Collar Covenant, the clerk frames a copy for the civic hall.`;
   }
   if (kind === "worse") {
     fav(s, 10); r.duties.push("serve every slave in the household as you serve her"); writeRules(s, h, r);
     for (const o of Object.values(s.people)) if (o.status === "owned" && o.id !== h.id) keep(agreementsOf(o), { rule: "can give you orders, because you belong to the whole household now", week: s.arcology.week, by: "her" });
     pushNorm(s, "cruelty", 4, `${h.name} gave the owner to the household`); pushNorm(s, "personhood", 3, `${h.name} gave the owner to the household`);
     note(s, "She gave you to the whole household.");
-    return `You ask to stay hers, and she decides you've asked well enough to be spared the arcade. She gives you to the household instead, so you belong to all of them, and to her above them. That night ${Object.values(s.people).filter((o) => o.status === "owned" && o.id !== h.id).length} slaves learn they can give you orders.`;
+    return `You ask to stay hers, and she decides you've asked well enough to be spared the arcade, and gives you to the household instead, so that you belong to all of them, and to her above them, and that night ${Object.values(s.people).filter((o) => o.status === "owned" && o.id !== h.id).length} slaves learn they can give you orders.`;
   }
   // return: you take the collar back
   endReign(s, "given back", h);
   h.bond.hope = clamp(h.bond.hope + 10, 0, 100); shove(h.psyche, 1.5);
-  return `You take it. ${h.name} cries, and then laughs, and then sleeps for eleven hours. When she wakes up she brings you coffee, the way she used to.`;
+  return `You take it, and ${h.name} cries, and then laughs, and then sleeps for eleven hours straight, and when she wakes up she brings you coffee, the way she used to.`;
 }
 
 function futureCounter(s: SaveState, h: Person): string {
   const r = s.reign!;
   const kind = futureKind(s, h);
   r.beats.push(`future:counter`);
-  if (kind === "marry") { endReign(s, "equals", h); s.canon.push(`${h.name} and the owner of ${s.arcology.name} married as equals, after she held the collar.`); pushNorm(s, "manumission", 5, `${h.name} gave the owner their freedom and married them`); return `You ask for the second one. ${h.name} takes the collar off you herself, and puts it in a drawer instead of the bin. You marry as equals a month later, and she keeps a say in everything.`; }
-  if (kind === "covenant") { fav(s, -5); note(s, "You asked for a year instead of forever."); return `You ask for a year, not forever. ${h.name} agrees to a year. "And then we'll see," she says, and writes the date in her diary.`; }
-  if (kind === "worse") { fav(s, -15); r.defied++; note(s, "You asked for something else, and she was not pleased."); pushNorm(s, "cruelty", 3, `${h.name} put the owner in the arcade for a week`); return `You ask for something else. ${h.name} puts you in the arcade for a week "to think about it", and has the citizens' comments read to you when you come out.`; }
+  if (kind === "marry") { endReign(s, "equals", h); s.canon.push(`${h.name} and the owner of ${s.arcology.name} married as equals, after she held the collar.`); pushNorm(s, "manumission", 5, `${h.name} gave the owner their freedom and married them`); return `You ask for the second one, and ${h.name} takes the collar off you herself and puts it in a drawer rather than the bin, and you marry as equals a month later, with her keeping a say in everything.`; }
+  if (kind === "covenant") { fav(s, -5); note(s, "You asked for a year instead of forever."); return `You ask for a year rather than forever, and ${h.name} agrees to a year, "and then we'll see," she says, and writes the date down in her diary.`; }
+  if (kind === "worse") { fav(s, -15); r.defied++; note(s, "You asked for something else, and she was not pleased."); pushNorm(s, "cruelty", 3, `${h.name} put the owner in the arcade for a week`); return `You ask for something else, and ${h.name} puts you in the arcade for a week "to think about it", and has the citizens' comments read to you when you come out.`; }
   // return: you make her keep it
   r.style = "stern"; r.favour = 20; Object.assign(r, terms(s, h, "stern")); writeRules(s, h, r);
   note(s, "You made her keep the collar, and she's growing into it.");
-  return `You won't take it. You tell her she can do this, and she stands there holding it for a long time. Then she puts it back on you, carefully, and the next morning she has a list of terms typed on a single page.`;
+  return `You won't take it, and you tell her she can do this, and she stands there holding it for a long time before she puts it back on you, carefully, and the next morning she has a list of terms typed out on a single page.`;
 }
 
 registerEvents(EVENTS);
@@ -479,9 +480,11 @@ function pickLover(s: SaveState, h: Person): Cuck {
   const week = s.arcology.week;
   if (slave) return { id: slave.id, name: slave.name, who: `one of your own slaves`, sires: !!slave.body.dick && slave.body.dick > 0 && !!slave.body.balls && slave.body.balls > 0, stage: 0, since: week, last: week };
   const want = h.persona.attracted_to === "women" ? WOMEN : h.persona.attracted_to === "men" ? MEN : [...MEN, ...WOMEN];
-  const pick = rng(`lover:${h.id}:${week}`).pick(want);
+  const r = rng(`lover:${h.id}:${week}`);
+  const man = want === MEN || (want !== WOMEN && r.chance(MEN.length / want.length));
+  const pick = freshPick(s, r, man ? MEN : WOMEN, man ? "man" : "woman");
   const [name, who] = pick.split(", ");
-  return { name, who, sires: MEN.includes(pick), stage: 0, since: week, last: week };
+  return { name, who, sires: man, stage: 0, since: week, last: week };
 }
 
 /** You ask her to take a lover. */
@@ -493,38 +496,38 @@ export function askForLover(s: SaveState): string {
   fav(s, r.style === "reluctant" ? -2 : 6);
   note(s, "You asked her to take a lover.");
   fireEvent(s, "cuck_lover", { person: h });
-  return r.style === "reluctant" ? `You ask ${h.name} to take a lover. She goes red and says she'll think about it, and a week later she tells you she has.` : `You ask ${h.name} to take a lover. She looks at you for a long moment, and smiles.`;
+  return r.style === "reluctant" ? `You ask ${h.name} to take a lover, and she goes red and says she'll think about it, and a week later she comes and tells you, not quite meeting your eye, that she has.` : `You ask ${h.name} to take a lover, and she looks at you for a long moment, and then she smiles.`;
 }
 
 const loverName = (s: SaveState) => s.reign?.cuck?.name ?? "her lover";
 
 const CUCK_EVENTS: EventDef[] = [
   reignEvent("cuck_lover", (s, c) => { const r = s.reign!; const k = r.cuck!; const h = c.person!; return k.asked
-    ? `${h.name} tells you she's chosen someone, ${k.name}, ${k.who}. "You asked for this," she says. "So you'll be grateful."`
-    : { doting: `${h.name} sits you down, and she's nervous. There's someone else, ${k.name}, ${k.who}. She wants to keep seeing them, and she wants you to be all right with it, because she's not giving you up either.`, stern: `${h.name} informs you she has taken a lover, ${k.name}, ${k.who}. She isn't asking. She's telling you so you'll know how to behave when they're here.`, cruel: `${h.name} tells you about ${k.name}, ${k.who}, with the door open so the household can hear. She describes what they did last night in some detail, and watches your face the whole time.`, playful: `${h.name} bounces into the room with a love bite on her neck. "Guess who," she says. It's ${k.name}, ${k.who}, and she wants you to meet them.`, vengeful: `${h.name} says you had your pick of the household for years. Now she has hers, ${k.name}, ${k.who}. "You can watch," she says, "the way we had to."`, reluctant: `${h.name} confesses she's been seeing ${k.name}, ${k.who}. She's frightened you'll be angry, and she keeps saying she's sorry.` }[r.style]; }, [
-    { id: "accept", label: "Accept it", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 1; k.last = s.arcology.week; fav(s, 8); s.reign!.obeyed++; note(s, `She took a lover: ${k.name}.`); if (k.id && s.people[k.id]) { addRole(s.edges, p!.id, k.id, "her lover"); addRole(s.edges, k.id, p!.id, "her lover"); keep(agreementsOf(s.people[k.id]), { rule: `is ${p!.name}'s lover, and you serve them both`, week: s.arcology.week, by: "her" }); } return `You tell her it's all right. ${k.name} is at dinner that Friday, in your old seat, and ${p!.name} holds their hand on the table where you can see it.`; } },
-    { id: "watch", label: "Ask to be there", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 1; k.watches = true; k.last = s.arcology.week; fav(s, 12); s.reign!.obeyed++; note(s, "You asked to be in the room."); return `You ask if you can be there. ${p!.name} laughs, surprised, and then says yes. "In the chair in the corner," she says. "And you don't touch yourself unless I say."`; } },
-    { id: "beg", label: "Beg her not to", resolve: (s, _e, p) => { const r = s.reign!; if (r.style === "doting" || r.style === "reluctant" || r.favour >= 50) { r.cuck = undefined; note(s, "You begged her not to, and she gave them up."); return `You beg her. ${p!.name} is quiet for a long time, and then she says she'll stop seeing them. She does, as far as you know.`; } r.cuck!.stage = 1; r.cuck!.last = s.arcology.week; fav(s, -8); note(s, "You begged, and she did it anyway."); return `You beg her. ${DEFIED[r.style](p!)} She keeps seeing ${loverName(s)} anyway.`; } },
+    ? `${h.name} tells you she's chosen someone, ${k.name}, ${k.who}, and then she adds, "You asked for this, so you'll be grateful for it, and I'll expect to see that you are."`
+    : { doting: `${h.name} sits you down, and she's nervous, because there's someone else, ${k.name}, ${k.who}, and she wants to keep seeing them, and she wants you to be all right with it, because she's not giving you up either.`, stern: `${h.name} informs you that she has taken a lover, ${k.name}, ${k.who}, and she isn't asking your opinion; she's telling you so that you'll know how to behave when they're here.`, cruel: `${h.name} tells you about ${k.name}, ${k.who}, with the door open so the household can hear, and she describes what they did last night in some detail, and watches your face the whole time she's doing it.`, playful: `${h.name} bounces into the room with a love bite on her neck and says "Guess who," and it turns out to be ${k.name}, ${k.who}, and she wants you to meet them.`, vengeful: `${h.name} says you had your pick of the household for years, and now she has hers, ${k.name}, ${k.who}. "You can watch," she says, "the way we had to."`, reluctant: `${h.name} confesses she's been seeing ${k.name}, ${k.who}, and she's frightened you'll be angry, and she keeps saying she's sorry over and over.` }[r.style]; }, [
+    { id: "accept", label: "Accept it", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 1; k.last = s.arcology.week; fav(s, 8); s.reign!.obeyed++; note(s, `She took a lover: ${k.name}.`); if (k.id && s.people[k.id]) { addRole(s.edges, p!.id, k.id, "her lover"); addRole(s.edges, k.id, p!.id, "her lover"); keep(agreementsOf(s.people[k.id]), { rule: `is ${p!.name}'s lover, and you serve them both`, week: s.arcology.week, by: "her" }); } return `You tell her it's all right, and ${k.name} is at dinner that Friday, sitting in your old seat, and ${p!.name} holds their hand on the table where you can see it.`; } },
+    { id: "watch", label: "Ask to be there", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 1; k.watches = true; k.last = s.arcology.week; fav(s, 12); s.reign!.obeyed++; note(s, "You asked to be in the room."); return `You ask if you can be there, and ${p!.name} laughs, surprised, and then says yes, "in the chair in the corner, and you keep your hands to yourself unless I say otherwise."`; } },
+    { id: "beg", label: "Beg her not to", resolve: (s, _e, p) => { const r = s.reign!; if (r.style === "doting" || r.style === "reluctant" || r.favour >= 50) { r.cuck = undefined; note(s, "You begged her not to, and she gave them up."); return `You beg her, and ${p!.name} is quiet for a long time, and then she says she'll stop seeing them, and as far as you ever find out, she does.`; } r.cuck!.stage = 1; r.cuck!.last = s.arcology.week; fav(s, -8); note(s, "You begged, and she did it anyway."); return `You beg her. ${DEFIED[r.style](p!)} She keeps seeing ${loverName(s)} anyway.`; } },
     { id: "back", label: "Take the arcology back", note: "ends it", resolve: (s, _e, p) => back(s, p, `You tell ${p!.name} that if she's taking a lover, she's giving back the collar.`) },
   ]),
-  reignEvent("cuck_room", (s, c) => { const k = s.reign!.cuck!; return `${c.person!.name} has ${k.name} in her bed tonight, and she wants you in the room. ${s.reign!.style === "cruel" || s.reign!.style === "vengeful" ? "Kneeling at the foot of it." : s.reign!.style === "playful" ? "She's put a cushion on the floor for you, with your name on it." : "In the chair by the window."}`; }, [
-    { id: "watch", label: "Watch", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.watches = true; k.last = s.arcology.week; fav(s, 8); s.reign!.obeyed++; pushNorm(s, "reversal", 2, `${p!.name} made the owner watch her with her lover`); note(s, `You watched her with ${k.name}.`); return `You watch. ${p!.name} keeps her eyes on you most of the time, even when ${k.name} is making her cry out, and afterwards she tells you to come and kiss her.`; } },
-    { id: "serve", label: "Serve them", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.watches = true; k.last = s.arcology.week; fav(s, 14); s.reign!.obeyed++; if (!s.reign!.duties.some((d) => /lover/.test(d))) s.reign!.duties.push(`serve her and ${k.name} in bed, undressing them, fetching what they want and cleaning up after`); writeRules(s, p!, s.reign!); note(s, `You served her and ${k.name} in bed.`); return `You undress her for ${k.name}, and fetch what they ask for, and afterwards you clean her up with a warm cloth while ${k.name} watches. ${p!.name} strokes your hair while you do it. It's a duty now.`; } },
-    { id: "outside", label: "Wait outside the door", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.last = s.arcology.week; fav(s, 2); note(s, "You waited outside the door."); return `You wait outside the door. You can hear all of it. When ${k.name} leaves in the morning, they nod to you on the way past.`; } },
+  reignEvent("cuck_room", (s, c) => { const k = s.reign!.cuck!; return `${c.person!.name} has ${k.name} in her bed tonight, and she wants you in the room with them${s.reign!.style === "cruel" || s.reign!.style === "vengeful" ? ", kneeling at the foot of it where you can't miss anything." : s.reign!.style === "playful" ? ", and she's put a cushion on the floor for you, with your name stitched on it." : ", in the chair by the window, where she can see you."}`; }, [
+    { id: "watch", label: "Watch", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.watches = true; k.last = s.arcology.week; fav(s, 8); s.reign!.obeyed++; pushNorm(s, "reversal", 2, `${p!.name} made the owner watch her with her lover`); note(s, `You watched her with ${k.name}.`); return `You watch, and ${p!.name} keeps her eyes on you most of the time, even when ${k.name} is making her cry out, and afterwards she tells you to come and kiss her.`; } },
+    { id: "serve", label: "Serve them", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.watches = true; k.last = s.arcology.week; fav(s, 14); s.reign!.obeyed++; if (!s.reign!.duties.some((d) => /lover/.test(d))) s.reign!.duties.push(`serve her and ${k.name} in bed, undressing them, fetching what they want and cleaning up after`); writeRules(s, p!, s.reign!); note(s, `You served her and ${k.name} in bed.`); return `You undress her for ${k.name}, and fetch what they ask for, and afterwards you clean her up with a warm cloth while ${k.name} watches and ${p!.name} strokes your hair, and from that night on it's one of your duties.`; } },
+    { id: "outside", label: "Wait outside the door", resolve: (s, _e, p) => { const k = s.reign!.cuck!; k.stage = 2; k.last = s.arcology.week; fav(s, 2); note(s, "You waited outside the door."); return `You wait outside the door, where you can hear all of it, and when ${k.name} leaves in the morning they give you a nod on the way past, as if you were the doorman.`; } },
     { id: "refuse", label: "Refuse", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 2; r.cuck!.last = s.arcology.week; fav(s, -12); r.defied++; note(s, "You refused to be in the room."); return `You refuse. ${DEFIED[r.style](p!)}`; } },
   ]),
-  reignEvent("cuck_bed", (s, c) => `${c.person!.name} tells you ${loverName(s)} is staying the nights from now on. There's only room for two in her bed, and it isn't going to be you.`, [
-    { id: "accept", label: "Take the floor", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; r.sleep = `at the foot of her bed while ${loverName(s)} sleeps in it with her`; writeRules(s, p!, r); fav(s, 8); r.obeyed++; note(s, `${loverName(s)} has your place in her bed.`); return `You sleep at the foot of the bed that night, and every night after. Some nights they're quiet. Most nights they aren't.`; } },
-    { id: "ask", label: "Ask for one night a week", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; if (r.favour >= 25 || r.style === "doting") { r.sleep = `at the foot of her bed, except Sundays, when she has you in it`; writeRules(s, p!, r); note(s, "She gave you Sundays."); return `You ask for one night. ${p!.name} gives you Sundays, and tells ${loverName(s)} so in front of you.`; } r.sleep = `at the foot of her bed while ${loverName(s)} sleeps in it with her`; writeRules(s, p!, r); fav(s, -3); return `You ask. ${p!.name} says no, and pats the floor.`; } },
-    { id: "refuse", label: "Refuse", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; r.sleep = "in the hall outside her room"; writeRules(s, p!, r); fav(s, -12); r.defied++; return `You refuse. She has you sleep in the hall instead. ${DEFIED[r.style](p!)}`; } },
+  reignEvent("cuck_bed", (s, c) => `${c.person!.name} tells you ${loverName(s)} is staying the nights from now on, and there's only room for two in her bed, and the second one isn't going to be you.`, [
+    { id: "accept", label: "Take the floor", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; r.sleep = `at the foot of her bed while ${loverName(s)} sleeps in it with her`; writeRules(s, p!, r); fav(s, 8); r.obeyed++; note(s, `${loverName(s)} has your place in her bed.`); return `You sleep at the foot of the bed that night, and every night after it, and some nights they're quiet up there, though most nights they aren't.`; } },
+    { id: "ask", label: "Ask for one night a week", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; if (r.favour >= 25 || r.style === "doting") { r.sleep = `at the foot of her bed, except Sundays, when she has you in it`; writeRules(s, p!, r); note(s, "She gave you Sundays."); return `You ask for one night, and ${p!.name} gives you Sundays, and tells ${loverName(s)} so in front of you.`; } r.sleep = `at the foot of her bed while ${loverName(s)} sleeps in it with her`; writeRules(s, p!, r); fav(s, -3); return `You ask, and ${p!.name} says no, and pats the floor.`; } },
+    { id: "refuse", label: "Refuse", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 3; r.cuck!.last = s.arcology.week; r.sleep = "in the hall outside her room"; writeRules(s, p!, r); fav(s, -12); r.defied++; return `You refuse, so she has you sleep in the hall instead. ${DEFIED[r.style](p!)}`; } },
   ]),
-  reignEvent("cuck_public", (s, c) => `At her party tonight ${c.person!.name} introduces ${loverName(s)} as her lover, and you as her cuckold, to forty citizens and three arcology owners. She's waiting for you to say something.`, [
-    { id: "own", label: "Own it", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 4; r.cuck!.public = true; r.cuck!.last = s.arcology.week; fav(s, 12); r.obeyed++; pushNorm(s, "reversal", 8, `the owner stood up at a party as ${p!.name}'s cuckold`); pushNorm(s, "exposure", 3, `${p!.name}'s party`); s.arcology.rep -= 400; startRumor(s, `the owner is ${p!.name}'s cuckold, and said so at her party`, { about: p!.id, salience: 9 }); note(s, "She made you her cuckold in public."); return `You say it yourself. You're hers, and ${loverName(s)} is hers too, and you're grateful for it. The room goes quiet, and then someone starts clapping. The Association hears about it before breakfast.`; } },
-    { id: "private", label: "Ask her to keep it private", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 4; r.cuck!.last = s.arcology.week; if (r.style === "doting" || r.favour >= 30) { note(s, "She kept it private because you asked."); return `You ask her quietly. She changes the subject, and introduces you as her husband instead. Nobody believes it, but nobody says so.`; } r.cuck!.public = true; fav(s, -4); startRumor(s, `the owner is ${p!.name}'s cuckold`, { about: p!.id, salience: 8 }); return `You ask. ${p!.name} says it louder.`; } },
+  reignEvent("cuck_public", (s, c) => `At her party tonight ${c.person!.name} introduces ${loverName(s)} as her lover, and you as her cuckold, to forty citizens and three arcology owners, and then she turns to you and waits, along with everyone else, for you to say something.`, [
+    { id: "own", label: "Own it", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 4; r.cuck!.public = true; r.cuck!.last = s.arcology.week; fav(s, 12); r.obeyed++; pushNorm(s, "reversal", 8, `the owner stood up at a party as ${p!.name}'s cuckold`); pushNorm(s, "exposure", 3, `${p!.name}'s party`); s.arcology.rep -= 400; startRumor(s, `the owner is ${p!.name}'s cuckold, and said so at her party`, { about: p!.id, salience: 9 }); note(s, "She made you her cuckold in public."); return `You say it yourself, that you're hers, and ${loverName(s)} is hers too, and you're grateful for it, and the room goes quiet until somebody starts clapping, and the Association has heard all about it before breakfast.`; } },
+    { id: "private", label: "Ask her to keep it private", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 4; r.cuck!.last = s.arcology.week; if (r.style === "doting" || r.favour >= 30) { note(s, "She kept it private because you asked."); return `You ask her quietly, and she changes the subject and introduces you as her husband instead, which nobody in the room believes for a moment, though they're all too polite to say so.`; } r.cuck!.public = true; fav(s, -4); startRumor(s, `the owner is ${p!.name}'s cuckold`, { about: p!.id, salience: 8 }); return `You ask, and ${p!.name} says it again, louder.`; } },
   ]),
-  reignEvent("cuck_child", (s, c) => `${c.person!.name} is pregnant, and it's ${loverName(s)}'s. She wants to talk about who raises it.`, [
-    { id: "theirs", label: "Let her and her lover raise it", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.child = "theirs"; r.cuck!.stage = 5; fav(s, 6); note(s, `She's carrying ${loverName(s)}'s child, and they'll raise it.`); return `You tell her it's theirs. ${p!.name} kisses you on the forehead, like you've done something sweet.`; } },
-    { id: "yours", label: "Offer to raise it as yours", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.child = "yours"; r.cuck!.stage = 5; fav(s, 14); r.duties.push(`raise ${loverName(s)}'s child as your own`); writeRules(s, p!, r); startRumor(s, `the owner is raising ${loverName(s)}'s child for ${p!.name}`, { about: p!.id, salience: 8 }); note(s, `You'll raise ${loverName(s)}'s child as yours.`); return `You offer. ${p!.name} cries, which she hasn't done in front of you since she took the collar. The registry will say the child is yours.`; } },
+  reignEvent("cuck_child", (s, c) => `${c.person!.name} is pregnant, and it's ${loverName(s)}'s, and she wants to talk about who's going to raise it.`, [
+    { id: "theirs", label: "Let her and her lover raise it", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.child = "theirs"; r.cuck!.stage = 5; fav(s, 6); note(s, `She's carrying ${loverName(s)}'s child, and they'll raise it.`); return `You tell her it's theirs, and ${p!.name} kisses you on the forehead, the way you would a child who'd done something sweet.`; } },
+    { id: "yours", label: "Offer to raise it as yours", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.child = "yours"; r.cuck!.stage = 5; fav(s, 14); r.duties.push(`raise ${loverName(s)}'s child as your own`); writeRules(s, p!, r); startRumor(s, `the owner is raising ${loverName(s)}'s child for ${p!.name}`, { about: p!.id, salience: 8 }); note(s, `You'll raise ${loverName(s)}'s child as yours.`); return `You offer, and ${p!.name} cries, which she hasn't done in front of you since the day she took the collar, and when the child comes the registry will say it's yours.`; } },
     { id: "refuse", label: "Refuse to have anything to do with it", resolve: (s, _e, p) => { const r = s.reign!; r.cuck!.stage = 5; fav(s, -15); r.defied++; return `You refuse. ${DEFIED[r.style](p!)}`; } },
   ]),
 ];
@@ -550,7 +553,7 @@ function tickLover(s: SaveState, h: Person, r: Reign, rnd: ReturnType<typeof rng
   if (k.id && s.people[k.id]?.status !== "owned") { note(s, `${k.name} is gone, and so is her lover.`); r.cuck = undefined; return out; }
   if (k.stage === 0) return out;
   const nights = 2 + rnd.int(0, 4);
-  out.push(line(`${k.name} spent ${nights} nights in ${h.name}'s bed this week.${k.watches ? " You were in the room for most of them." : ""}`, "neutral", 3, h.id));
+  out.push(line(`${k.name} spent ${nights} nights in ${h.name}'s bed this week${k.watches ? ", and you were in the room for most of them" : ""}.`, "neutral", 3, h.id));
   if (k.sires && hasWomb(h) && !h.womb.fetuses.length) {
     if (f("pregnancy") >= 40) h.womb.contraceptives = false;
     tryConception(s, h, k.id ?? null, nights);
@@ -626,7 +629,7 @@ export function tickReign(s: SaveState): ReportLine[] {
     const how = { doting: "holding your hand", stern: "a step behind her, eyes down", cruel: "on a short chain", playful: "on a leash with a bell", vengeful: "carrying her bags", reluctant: "beside her, where she can see you" }[r.style];
     pushNorm(s, "reversal", 1.5, `${h.name} walks the owner in public`);
     note(s, `She took you ${where}, ${how}.`);
-    out.push(line(`${h.name} took you ${where}, ${how}. People looked.`, "neutral", 4, h.id));
+    out.push(line(`${h.name} took you ${where}, ${how}, and people looked.`, "neutral", 4, h.id));
   } else pushNorm(s, "reversal", 0.3, `${h.name} holds the owner's collar`);
 
   // Your room, your job, and this week's list.
@@ -663,7 +666,7 @@ export function tickReign(s: SaveState): ReportLine[] {
       pushNorm(s, best.l.norm, best.l.dir * 5, `${h.name} signed the ${best.l.name}`);
       const against = (cultureOf(s).norms[best.l.norm] - best.l.at) * best.l.dir < -40;
       if (against) s.arcology.public_standing = clamp(s.arcology.public_standing - 1, -10, 10);
-      const msg = `${h.name} signed the ${best.l.name} into law: "${best.l.text}"${extra}${against ? " The city didn't ask for it, and says so." : ""}`;
+      const msg = `${h.name} signed the ${best.l.name} into law: "${best.l.text}"${extra}${against ? " The city didn't ask for it, and it's saying so, loudly." : ""}`;
       note(s, `She signed the ${best.l.name}.`);
       out.push(line(msg, "warning", 8, h.id));
     }
@@ -676,7 +679,7 @@ export function decide(s: SaveState, h: Person, r: Reign, house: Person[], warm:
   switch (r.style) {
     case "doting": {
       const friend = house.filter((p) => warm(p) > 45).sort((a, b) => warm(b) - warm(a))[0];
-      if (friend && rnd.chance(0.3)) { friend.status = "free"; friend.exit_week = week; friend.exit_note = `freed by ${h.name}`; pushNorm(s, "manumission", 3, `${h.name} freed ${friend.name}`); return `${h.name} freed ${friend.name}. She told you afterwards.`; }
+      if (friend && rnd.chance(0.3)) { friend.status = "free"; friend.exit_week = week; friend.exit_note = `freed by ${h.name}`; pushNorm(s, "manumission", 3, `${h.name} freed ${friend.name}`); return `${h.name} freed ${friend.name}, and only told you afterwards.`; }
       s.arcology.cash -= 1500; for (const p of house) p.bond.hope = clamp(p.bond.hope + 3, 0, 100);
       return `${h.name} gave the whole household a day off and paid for a dinner out of the arcology's accounts.`;
     }
@@ -684,7 +687,7 @@ export function decide(s: SaveState, h: Person, r: Reign, house: Person[], warm:
       const lazy = [...house].sort((a, b) => a.bond.read.devotion - b.bond.read.devotion)[0];
       if (lazy.assignment !== "work as a servant" && !lazy.facility) { lazy.assignment = "house servant"; applyTreatment(lazy, { kind: "coercion", size: 2, why: `${h.name} reassigned her` }, week); }
       s.arcology.cash += 800;
-      return `${h.name} went through the household and the accounts. ${lazy.name} is scrubbing floors now, and the arcology spent ¤800 less.`;
+      return `${h.name} went through the household and the accounts with a fine comb, so ${lazy.name} is scrubbing floors now, and the arcology spent ¤800 less this week.`;
     }
     case "cruel": {
       const hated = house.filter((p) => warm(p) < -20).sort((a, b) => warm(a) - warm(b))[0];
@@ -692,20 +695,20 @@ export function decide(s: SaveState, h: Person, r: Reign, house: Person[], warm:
         hated.status = "sold"; hated.exit_week = week; hated.exit_note = `sold by ${h.name}`;
         for (const f of Object.values(s.arcology.facilities)) { f.workers = f.workers.filter((w) => w !== hated.id); if (f.manager === hated.id) f.manager = undefined; }
         hated.facility = undefined; s.arcology.cash += 8000;
-        return `${h.name} sold ${hated.name} for ¤8,000. You found out when her room was empty.`;
+        return `${h.name} sold ${hated.name} for ¤8,000, and you only found out when you passed her room and it was empty.`;
       }
       const t = rnd.pick(house); applyTreatment(t, { kind: "cruelty", size: 5, why: `${h.name} had her whipped` }, week); pushNorm(s, "cruelty", 1, `${h.name}'s household`);
       return `${h.name} had ${t.name} whipped in the atrium, for something nobody could name afterwards.`;
     }
     case "playful": {
       s.arcology.cash -= 3000; s.arcology.rep += 200; for (const p of house) p.bond.hope = clamp(p.bond.hope + 2, 0, 100);
-      return `${h.name} threw a party on the terrace and invited half the upper floors. It cost ¤3,000, and people are still talking about it.`;
+      return `${h.name} threw a party on the terrace and invited half the upper floors, and it cost ¤3,000, and people are still talking about it.`;
     }
     case "vengeful": {
       const hurt = house.filter((p) => p.bond.resentment > 35).sort((a, b) => b.bond.resentment - a.bond.resentment)[0];
       if (hurt && rnd.chance(0.4)) { hurt.status = "free"; hurt.exit_week = week; hurt.exit_note = `freed by ${h.name}, because of what you did to her`; pushNorm(s, "manumission", 3, `${h.name} freed a slave the owner had mistreated`); return `${h.name} freed ${hurt.name}. "Because of what you did to her," she told you, "and because I could."`; }
       const fave = house.filter((p) => (p.romance?.standing ?? "property") !== "property")[0];
-      if (fave) { fave.assignment = "house servant"; return `${h.name} took ${fave.name} out of your old rooms and put her to scrubbing floors. "You don't get favourites," she said.`; }
+      if (fave) { fave.assignment = "house servant"; return `${h.name} took ${fave.name} out of your old rooms and put her to scrubbing floors, and when you looked at her she only said, "You don't get favourites any more."`; }
       return "";
     }
     case "reluctant":
@@ -724,13 +727,13 @@ export function reignCard(s: SaveState, h: Person): string {
   const r = reignOf(s);
   if (!r || r.keeper !== h.id) return "";
   return [
-    `SHE OWNS YOU. She holds your collar and runs ${s.arcology.name}, so write her that way in every scene. ${r.portrait ? `HOW SHE KEEPS YOU. This was read from everything between you, and it wins over anything else on her card, including how she feels about you. ${r.portrait}` : STYLE_NOTE[r.style]}`,
-    `HER RULES FOR YOU, which she enforces. You call her "${r.her_title}", and she calls you "${r.your_name}". You wear ${r.dress}, and you sleep ${r.sleep}. Your duties are to ${r.duties.join(", to ")}.`,
-    r.cuck && r.cuck.stage > 0 ? `SHE HAS A LOVER, ${r.cuck.name} (${r.cuck.who}), and you are her cuckold${r.cuck.public ? ", and the city knows it" : ""}. ${r.cuck.watches ? "She makes you watch, and serve them. " : ""}${r.cuck.stage >= 3 ? `${r.cuck.name} sleeps in her bed, and you don't. ` : ""}${r.cuck.child ? `She's carrying ${r.cuck.name}'s child${r.cuck.child === "yours" ? ", which you will raise as yours" : ""}. ` : ""}` : "",
+    `SHE OWNS YOU. She holds your collar and runs ${s.arcology.name}, and every scene with her is written knowing that. ${r.portrait ? `HOW SHE KEEPS YOU. This was read from everything that's passed between you, so it wins over anything else on her card, even over how she feels about you. ${r.portrait}` : STYLE_NOTE[r.style]}`,
+    `HER RULES FOR YOU, which she enforces and notices the moment they slip: you call her "${r.her_title}" and she calls you "${r.your_name}", you wear ${r.dress}, and you sleep ${r.sleep}, and your duties are to ${r.duties.join(", to ")}.`,
+    r.cuck && r.cuck.stage > 0 ? `SHE HAS A LOVER, ${r.cuck.name} (${r.cuck.who}), and you are her cuckold${r.cuck.public ? ", and the whole city knows it" : ""}, which is something she rarely lets you forget for long. ${r.cuck.watches ? "She makes you watch the two of them together, and serve them both when they want something. " : ""}${r.cuck.stage >= 3 ? `${r.cuck.name} sleeps in her bed now, and you sleep wherever she's put you instead. ` : ""}${r.cuck.child ? `She's carrying ${r.cuck.name}'s child${r.cuck.child === "yours" ? ", which you will raise as yours" : ""}. ` : ""}` : "",
     roomBrief(s),
     jobOf(s) ? `YOUR JOB, WHICH SHE GAVE YOU: ${jobOf(s)!.name}.${(r.tasks ?? []).length ? ` This week she wants you to do these things: ${(r.tasks ?? []).map((x) => `${x.text}${x.state === "open" ? "" : ` (${x.state})`}`).join(", and ")}.` : ""}` : "",
-    r.hand === "shared" ? `YOU STILL HAVE A HAND IN RUNNING THINGS, because she lets you. You give orders and make decisions as before, and she overrules you when she doesn't like them.${(r.overruled ?? []).length ? ` Lately she stopped these: ${(r.overruled ?? []).slice(-3).map((x) => `"${x.what}"`).join(", ")}.` : ""}` : `YOU HAVE NO SAY IN RUNNING ${s.arcology.name.toUpperCase()}. She decides everything. You can ask her, advise her or beg her, and whether she listens is up to her.`,
-    `She is ${favourWord(r.favour)} (you've obeyed ${r.obeyed} times and defied her ${r.defied}). ${r.shown === "public" ? "She likes to show you off in public." : r.shown === "private" ? "She keeps you to herself, in the penthouse." : "Sometimes she takes you out with her."}${r.married ? " She married you, and you are still hers." : ""}${r.permanent && !r.married ? " She made it permanent." : ""}`,
+    r.hand === "shared" ? `YOU STILL HAVE A HAND IN RUNNING THINGS, because she lets you, so you give orders and make decisions much as you always did, and she overrules you whenever she doesn't like them.${(r.overruled ?? []).length ? ` Among the things she's stopped you doing lately are these, and you remember every one of them: ${(r.overruled ?? []).slice(-3).map((x) => `"${x.what}"`).join(", ")}.` : ""}` : `YOU HAVE NO SAY IN RUNNING ${s.arcology.name.toUpperCase()}, because she decides everything now, and while you can ask her, advise her or beg her, whether she listens is entirely up to her.`,
+    `She is ${favourWord(r.favour)} (you've obeyed ${r.obeyed} times and defied her ${r.defied}), and ${r.shown === "public" ? "she likes to show you off in public whenever she gets the chance" : r.shown === "private" ? "she keeps you to herself, up in the penthouse, where nobody else gets to look at you" : "sometimes she takes you out with her, and sometimes she leaves you behind"}.${r.married ? " She married you, and you are still hers, on the registry and everywhere else." : ""}${r.permanent && !r.married ? " She made it permanent, so there's no taking it back." : ""}`,
   ].filter(Boolean).join("\n");
 }
 
@@ -739,8 +742,8 @@ export function householdUnderHer(s: SaveState, p: Person): string {
   const r = reignOf(s);
   const h = r ? s.people[r.keeper] : undefined;
   if (!r || !h) return "";
-  const tone = { doting: "The household treats you gently now, and a bit awkwardly.", stern: "The household treats you as her property, politely.", cruel: "Some of the household enjoy seeing you brought low, and she lets them.", playful: "The household finds it funny, and so do you, some days.", vengeful: "The household has watched her pay you back, and some of them have scores of their own.", reluctant: "The household is confused about who is in charge, and so is she." }[r.style];
-  return `THE OWNER BELONGS TO ${h.name.toUpperCase()} NOW. She calls you "${r.your_name}", and you wear ${r.dress}. ${tone}${r.deputy === p.id ? ` ${p.name} is in charge of you when ${h.name} is out.` : ""}`;
+  const tone = { doting: "The household treats you gently now, if a bit awkwardly, as though nobody's quite sure what to do with their hands around you.", stern: "The household treats you as her property, politely and correctly, the way they'd treat anything else of hers.", cruel: "Some of the household enjoy seeing you brought low, and she lets them enjoy it as much as they like.", playful: "The household finds the whole thing funny, and so do you, on some days more than others.", vengeful: "The household has watched her pay you back, and some of them have scores of their own they'd like to settle while they can.", reluctant: "The household is confused about who is actually in charge, and so, a good deal of the time, is she." }[r.style];
+  return `THE OWNER BELONGS TO ${h.name.toUpperCase()} NOW, and she calls you "${r.your_name}" and has you wear ${r.dress}. ${tone}${r.deputy === p.id ? ` ${p.name} is in charge of you whenever ${h.name} is out, and gives you orders.` : ""}`;
 }
 
 /** For the scene digest, next to the player. */
@@ -748,5 +751,5 @@ export function reignBrief(s: SaveState): string {
   const r = reignOf(s);
   const h = r ? s.people[r.keeper] : undefined;
   if (!r || !h) return "";
-  return `THE PLAYER BELONGS TO ${h.name}. The player wears ${r.dress}, sleeps ${r.sleep}, calls her "${r.her_title}", and is called "${r.your_name}". ${STYLE_NOTE[r.style]}`;
+  return `THE PLAYER BELONGS TO ${h.name}, and wears ${r.dress}, sleeps ${r.sleep}, calls her "${r.her_title}", and answers to "${r.your_name}". ${STYLE_NOTE[r.style]}`;
 }

@@ -68,7 +68,7 @@ export function rulesLine(s: SaveState): string {
     slaveSex(s) ? (r.consent === "required" ? "sex between slaves needs the other girl's consent, and no slave forces another" : "a slave may take another who doesn't want it, and the house allows it") : "",
     r.relationships === "forbidden" ? "there are no relationships between slaves, not even close friendships" : r.relationships === "friends" ? "slaves can be friends, but not lovers" : "slaves may be lovers",
   ].filter(Boolean);
-  return `HOUSE RULES BETWEEN SLAVES. These are the owner's rules, slaves keep them, and breaking one is a real offence. The rules are that ${bits.join(", that ")}.`;
+  return `HOUSE RULES BETWEEN SLAVES. These are the owner's own rules, and the slaves keep them, because breaking one is a real offence with real consequences, and what they say is that ${bits.join(", that ")}.`;
 }
 
 /** Weekly: what the release rule does. A slave allowed to see to herself, or to the other girls,

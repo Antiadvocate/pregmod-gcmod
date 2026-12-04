@@ -528,13 +528,14 @@ export function endWeek(s: SaveState): WeekReport {
   }
 
   if (arc.cash < 0) problems.push(`You are ${Math.abs(arc.cash)} in the red.`);
-  if (arc.food.stores < 100 && arc.food.consumption > 0) problems.push(`Food stores are nearly out. The city eats ${arc.food.consumption.toLocaleString()} a week${s.menials?.owned ? ` (${(s.menials.owned * 2).toLocaleString()} of it your menials)` : ""}, and the shortfall is bought at ¤8 a unit. Automated farm decks or hydroponic towers (Arcology → Public works), or menials on the farms (each grows 14 and eats 2), fix it.`);
+  if (arc.food.stores < 100 && arc.food.consumption > 0) problems.push(`Food stores are nearly out, with the city eating ${arc.food.consumption.toLocaleString()} a week${s.menials?.owned ? ` (${(s.menials.owned * 2).toLocaleString()} of it your menials)` : ""}, and the shortfall being bought in at ¤8 a unit, which automated farm decks or hydroponic towers (Arcology → Public works) would fix, or else menials put on the farms (each grows 14 and eats 2).`);
   const overworked = alive(s).filter((p) => p.health.energy < 12);
   if (overworked.length) problems.push(`${overworked.length} of your slaves are exhausted.`);
   const wornOut = alive(s).filter((p) => wear(p.psyche) > 0.7);
   if (wornOut.length) problems.push(`${wornOut.length} of your slaves have been stressed for so long it's permanently affected them.`);
   const u = unrest(s);
-  if (u > 50) problems.push(unrestLine(s, u));
+  // Only a problem if it can come out. Hated and held down is how plenty of owners like it.
+  if (u > 50 && heldDown(s) < 0.9) problems.push(unrestLine(s, u));
 
   // You get better at this by doing it: a week of running a household is a week of practice.
   practise(s, "slaving", 0.5 + alive(s).length * 0.05);

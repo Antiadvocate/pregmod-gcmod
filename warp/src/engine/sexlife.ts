@@ -49,7 +49,7 @@ export function skillsLine(p: Person): string {
     `as a whore she's ${SKILL_WORD(s.whoring)}`,
     `as a performer she's ${SKILL_WORD(s.entertainment)}`,
   ].filter(Boolean);
-  return `HER SKILLS. These are facts, so show them in what she does, whether she's skilled or clumsy. ${parts.join(", ").replace(/^./, (c) => c.toUpperCase())}.`;
+  return `HER SKILLS. These are facts, so they show in what she actually does, whether that's skilled or clumsy. ${parts.join(", ").replace(/^./, (c) => c.toUpperCase())}.`;
 }
 
 /* ── who she is in bed ───────────────────────────────────────────────────────────────────────
@@ -60,79 +60,79 @@ export function skillsLine(p: Person): string {
  * reading of her personality, and how it sits with her obeying the owner is said too. */
 
 const FETISH_SHOWS: Record<string, string> = {
-  dom: "she wants to be the one in charge. She takes the top whenever she can get it, pins wrists, sets the pace, tells her partner what to do and how, kisses hard and bites. Giving orders and making someone take it is what gets her wet. Lying there being used does little for her, and she tries to turn it around",
-  sadist: "someone else's pain gets her off. She pinches, slaps, bites and digs her nails in, and she watches the face she's hurting. A wince or a whimper does more for her than anything done to her",
-  masochist: "pain gets her off. She wants it rough, pushes into the slap, asks to be hurt and comes harder for a bruise. Gentle sex does nothing for her and she gets impatient with it",
-  submissive: "she wants to be told what to do and held down. An order or a hand on her throat melts her, she goes soft and wet when she's gripped and used, and she's lost when someone asks her what she wants",
-  humiliation: "being watched and shamed gets her off. She wants an audience, to be exposed, and to be called what she is. She blushes and gets wetter for it, and privacy bores her",
-  cumslut: "she's after cum. She wants it in her mouth or on her face, asks for it, swallows it and licks up what she missed, and the taste is what finishes her",
-  buttslut: "she wants it in her ass. She pushes back onto it, asks for it there, and comes hardest from anal",
-  boobs: "her breasts are everything to her. Having them played with, sucked, squeezed or fucked gets her off faster than anything else, and she offers them first",
-  pregnancy: "she wants to be bred. She begs to be filled and wants it left inside her, and being pregnant, or even the thought of it, makes her desperate",
-  armpits: "she wants her armpits worshipped. She lifts an arm and puts a face in it, she's stopped shaving them, and a tongue there gets her wetter than one between her legs",
-  musk: "she wants her smell to be wanted. She comes to bed unwashed on purpose, pushes a face into her armpit, her neck or the arch of her foot, and watches it breathe her in",
-  facesitting: "she wants to sit on a face. She climbs up, settles her whole weight, closes her thighs and grinds, and she lifts off when she decides to, not when she's asked",
-  assworship: "she wants her ass worshipped. She presents it, reaches back to spread herself, and tells the tongue where to go and how long to stay there",
-  goddess: "she wants to be worshipped rather than fucked. She wants to be knelt to, praised out loud and kissed all over as if her body were holy, and being treated as something to use leaves her cold",
-  pegging: "she wants to fuck her partner with a strap-on. She talks about it, buckles it on given half a chance, and the sound a man makes taking it is what she's after",
+  dom: "she wants to be the one in charge, so she takes the top whenever she can get it and pins wrists and sets the pace, telling her partner what to do and how, and she kisses hard and bites, because giving orders and making someone take it is what gets her wet, while lying there being used does very little for her and she's always trying to turn it around",
+  sadist: "someone else's pain is what gets her off, so she pinches and slaps and bites and digs her nails in, and all the while she watches the face she's hurting, because a wince or a whimper does more for her than anything anyone could do to her",
+  masochist: "pain is what gets her off, so she wants it rough and pushes into the slap rather than away from it, and she asks to be hurt and comes harder for a bruise, while gentle sex does nothing for her at all and she gets visibly impatient with it",
+  submissive: "she wants to be told what to do and held down, and an order or a hand on her throat melts her, so she goes soft and wet when she's gripped and used, and she's quite lost when someone asks her what she wants",
+  humiliation: "being watched and shamed is what gets her off, so she wants an audience, and to be exposed in front of it and called what she is, and she blushes scarlet and gets wetter for every word of it, while privacy just bores her",
+  cumslut: "she's after cum, and she wants it in her mouth or on her face, so she asks for it and swallows it and licks up whatever she missed, and the taste of it is what finishes her",
+  buttslut: "she wants it in her ass, so she pushes back onto it and asks for it there by name, and it's anal that makes her come hardest of anything",
+  boobs: "her breasts are everything to her, and having them played with or sucked or squeezed or fucked gets her off faster than anything else, so they're the first thing she offers whenever anyone comes near her",
+  pregnancy: "she wants to be bred, so she begs to be filled and wants it left inside her afterwards, and being pregnant, or even just the thought of it, makes her desperate",
+  armpits: "she wants her armpits worshipped, so she lifts an arm and puts a face in it, and she's stopped shaving them for the purpose, and a tongue there gets her wetter than one between her legs ever could",
+  musk: "she wants her smell to be wanted, so she comes to bed unwashed on purpose and pushes a face into her armpit or her neck or the arch of her foot, and watches it breathe her in",
+  facesitting: "she wants to sit on a face, so she climbs up and settles her whole weight and closes her thighs and grinds, and she lifts off when she decides to rather than when she's asked",
+  assworship: "she wants her ass worshipped, so she presents it and reaches back to spread herself, and then she tells the tongue exactly where to go and how long it's expected to stay there",
+  goddess: "she wants to be worshipped rather than fucked, knelt to and praised out loud and kissed all over as if her body were holy, and being treated as something to use leaves her cold",
+  pegging: "she wants to fuck her partner with a strap-on, so she talks about it and buckles it on given half a chance, and the sound a man makes taking it is what she's really after",
   keyholder: "she wants her partner locked in a cage with the only key on a chain around her neck. Until he is, she owns when he comes: she makes him ask, stops him at the edge, and takes an orgasm he had without her say-so as hers he wasted. Once he's locked, she checks the lock, keeps count of the days, and teases him through the bars by stroking it, grinding on it, and sitting on his face while he strains against it. She edges him when she unlocks him, ruins it more often than not, and squeezes or flicks the cage and his balls when he begs. She takes other men while he's locked, makes him watch or listen or clean up afterwards, and reminds him that they get to come and he doesn't",
-  spit: "she wants to spit in an open mouth or on a face and watch it get swallowed. It's a small thing, and it gets her wetter than it should",
-  ballbusting: "she gets off on hurting balls. She uses a knee, a slap or a slow squeeze, and she watches for the face someone makes",
+  spit: "she wants to spit in an open mouth or on a face and watch it get swallowed, and although it's only a small thing it gets her a good deal wetter than you'd think it should",
+  ballbusting: "she gets off on hurting balls, whether with a knee or a slap or a long slow squeeze, and the part she's really waiting for is the face someone makes when she does it",
   findom: "money spent on her because she said so is what gets her wet. She puts a price on things, holds out her hand and waits, and makes sure the owner sees what his money bought. The handing over does more for her than being touched, and it shows in her face and her mood, never in her explaining it",
-  sph: "she gets off on laughing at a cock. She measures it with her fingers, compares it to her toys and to men she's had, and says exactly how little it does for her. A small one delights her",
-  cuckoldress: "she wants her partner to watch her with someone bigger and better, and to hear about it afterwards in detail. His face while it happens is the point",
-  petplay: "she wants to be a pet, with ears, a collar and a leash, on all fours, praised and petted, with a bowl on the floor. She stays in it for hours",
-  breathplay: "a hand on a throat is her thing, whether it's hers on her partner's or someone's on hers. The edge of running out of air is where she comes",
-  voyeur: "she gets off watching other people fuck, her owner with someone else, or anyone who doesn't know she's there. She'd rather watch than join in",
-  tickling: "being tickled until she can't breathe gets her off, and she begs for it to stop and for it to go on in the same breath",
+  sph: "she gets off on laughing at a cock, so she measures it with her fingers and compares it to her toys and to men she's had, and says exactly how little it does for her, and a properly small one is a real delight to her",
+  cuckoldress: "she wants her partner to watch her with someone bigger and better, and then to hear all about it afterwards in detail, because his face while it happens is the whole point of it for her",
+  petplay: "she wants to be a pet, with ears and a collar and a leash, down on all fours being praised and petted with a bowl on the floor, and once she's in it she'll happily stay there for hours",
+  breathplay: "a hand on a throat is her thing, whether it's hers on her partner's or someone else's on hers, because right at the edge of running out of air is where she comes",
+  voyeur: "she gets off watching other people fuck, her owner with someone else or anyone at all who doesn't know she's there, and given the choice she'd rather watch than join in",
+  tickling: "being tickled until she can't breathe gets her off, and she begs for it to stop and for it to go on in the very same breath",
   "scat": "shit gets her off. She wants to squat over a partner and go on him, or to have it done on her, to smear it and smell it and be filthy with it, and the disgust on someone's face is half of it",
   "watersports": "piss gets her off. She wants to piss on a partner, in his mouth and over his face, or to kneel in the shower and be pissed on and made to drink it, and the warmth and the shame of it is what does it",
   "trampling": "she wants to stand on her partner. She walks up and down his body, grinds a heel into his stomach, stands on his hands and his face and shifts her weight while he takes it",
   "boots": "she wants her boots worshipped. She sits with her boot held out and has her partner lick the leather clean, sole and heel, and kiss it, and thank her for letting him",
-  "bondage": "she wants to be tied. Rope, cuffs, a spreader bar, anything that means she can't move, and being used or left like that is what gets her off. The tighter the better",
+  "bondage": "she wants to be tied, with rope or cuffs or a spreader bar or anything else that means she can't move, and being used or simply left like that is what gets her off, and the tighter it is the better she likes it",
   "rigger": "she wants to tie her partner up. She trusses him wrist to ankle, gags him, and uses him, teases him or leaves him there as she likes, and his struggling in the ropes is what does it for her",
   "spanking": "she wants to be spanked, over a knee with her ass bare, hard and for a long time, counting them out, and she comes harder sore",
   "disciplinarian": "she wants to punish her partner. She bends him over, spanks him or canes him, makes him count each one and thank her, and stops when she's satisfied, not when he asks",
-  "exhibitionism": "she wants to be watched. The window open, the door unlocked, a crowd on the concourse, and the more strangers who see her fucked the harder she comes",
+  "exhibitionism": "she wants to be watched, so she likes the window open and the door unlocked and a crowd on the concourse, and the more strangers who see her fucked the harder she comes",
   "freeuse": "she wants to be free use, taken whenever someone wants her, without warning or asking, in the middle of whatever she's doing, and to just carry on while it's done to her",
   "sissy": "she wants to sissify her partner. She puts him in panties, a skirt and heels, does his makeup, gives him a girl's name, and fucks him like a girl, and his shame is what gets her off",
   "cei": "she wants a man to eat his own cum. She makes him come on her feet, her hand or her belly and lick it up, or makes him swallow it out of her, and watching him do it is what gets her off",
-  "denial": "she wants to be denied. Brought right to the edge, over and over, and stopped, and told no, for hours or for days, until she's begging, and coming at all is the reward",
-  "praise": "praise gets her off. Being told she's a good girl, that she's beautiful, that she's doing well, while she's being fucked, does more for her than any touch, and she comes on the words",
-  "degradation": "she wants to be degraded. Called a whore, a slut, a cunt, a hole, spat on, slapped and treated like a thing, and the filthier it gets the harder she comes",
-  "ravishment": "she wants to be taken. Ambushed, held down while she fights, hands over her mouth, and fucked whatever she says, and losing the fight is what gets her off",
-  "lactation": "milk gets her off. Being milked by hand or by a pump, someone nursing at her, her breasts full and leaking, and she comes from it",
+  "denial": "she wants to be denied, brought right to the edge over and over and then stopped and told no, for hours or for days, until she's begging, so that coming at all is the reward",
+  "praise": "praise is what gets her off, so being told she's a good girl and that she's beautiful and that she's doing well while she's being fucked does more for her than any touch, and she comes on the words",
+  "degradation": "she wants to be degraded, called a whore and a slut and a cunt and a hole, spat on and slapped and treated like a thing, and the filthier it gets the harder she comes",
+  "ravishment": "she wants to be taken, ambushed and held down while she fights with a hand over her mouth and fucked whatever she says, because losing the fight is what gets her off",
+  "lactation": "milk is what gets her off, whether she's being milked by hand or by a pump or has someone nursing at her, and with her breasts full and leaking she can come from that alone",
   "mommydom": "she wants to mother her partner. He's her good boy, she nurses him, praises him, tells him what's good for him and fucks him slow, and his needing her is what gets her off",
-  "latex": "she wants latex. Sealed in it head to foot or putting her partner in it, polished, tight and squeaking, and the smell of rubber is enough to get her wet",
-  "knifeplay": "she wants a blade. The flat of a knife drawn over her skin, the point at her throat, the edge on a nipple, and the fear of it is what gets her off",
-  "wax": "she wants hot wax. Dripped slow onto her breasts and her belly and between her legs, so she flinches at every drop, and peeled off afterwards",
-  "gangbang": "she wants a crowd. A room of men using her one after another and at once, every hole, until she's dripping and can't stand, and she wants to lose count",
-  "footworship": "she wants her feet worshipped. Rubbed, kissed, her toes sucked one at a time and her soles licked, by someone on his knees, and she comes from it",
-  "chastity": "she wants to be locked. A chastity belt she can't take off, the key on her owner's neck, touched only when he decides, and the wanting is what does it",
+  "latex": "she wants latex, whether she's sealed in it head to foot or putting her partner in it, all polished and tight and squeaking, and the smell of rubber alone is enough to get her wet",
+  "knifeplay": "she wants a blade, the flat of a knife drawn over her skin or the point at her throat or the edge resting on a nipple, and it's the fear of it that gets her off",
+  "wax": "she wants hot wax, dripped slow onto her breasts and her belly and between her legs so that she flinches at every drop, and then peeled off her afterwards",
+  "gangbang": "she wants a crowd, a whole room of men using her one after another and all at once in every hole until she's dripping and can't stand, and she wants to lose count of them",
+  "footworship": "she wants her feet worshipped, rubbed and kissed with her toes sucked one at a time and her soles licked by someone down on his knees, and she can come from that alone",
+  "chastity": "she wants to be locked, in a chastity belt she can't take off with the key on her owner's neck, so she's touched only when he decides, and it's the wanting that does it for her",
   furniture: "she wants a person for furniture, as a footstool under her feet, a seat, or a table for her drink, and she wants to forget they're there",
 };
 
 const PARAPHILIA_SHOWS: Record<string, string> = {
-  abusive: "she needs to dominate someone and abuse them sexually. She holds them down, uses them for her own pleasure, makes them cry and keeps going. It's what gets her off, and nothing else really does. When she's starved of it she's tense, short-tempered and rough with things and people",
-  malicious: "she needs to hurt people to get off, with real pain, tears and marks. She looks for chances to be cruel, and it's the only thing that finishes her. When she's starved of it she's vicious in small ways",
-  "self hating": "she needs to be hurt and degraded. She thinks she deserves it, begs for it, and wants it to go further than is safe, and kindness makes her uneasy",
-  "attention whore": "she needs to be seen having sex. An audience is the point, and sex in private barely registers",
-  "cum addict": "she needs cum, constantly. She thinks about it all day, begs for it, and gets shaky and irritable without it",
-  "anal addict": "she needs it in her ass, constantly. She begs for anal, and nothing else gets her off",
-  "breast growth": "she's obsessed with her breasts getting bigger. She talks about it, touches them, and their growing is what gets her off",
-  breeder: "she's obsessed with being bred and being pregnant. It's what she wants from every fuck, and not being pregnant torments her",
-  neglectful: "she's given up having needs of her own. All that matters to her in bed is the other person's pleasure, and her own barely registers",
+  abusive: "she needs to dominate someone and abuse them sexually, holding them down and using them for her own pleasure and making them cry and then keeping on going, because that's what gets her off and nothing else really does, and when she's starved of it she's tense and short-tempered and rough with things and people alike",
+  malicious: "she needs to hurt people to get off, with real pain and tears and marks left behind, so she's always looking for chances to be cruel, since it's the only thing that ever finishes her, and when she's starved of it she turns vicious in a hundred small ways",
+  "self hating": "she needs to be hurt and degraded, because somewhere along the way she decided she deserves it, so she begs for it and wants it to go further than is safe, and kindness only makes her uneasy",
+  "attention whore": "she needs to be seen having sex, because the audience is the whole point of it for her, and sex in private barely registers at all",
+  "cum addict": "she needs cum, constantly, so she thinks about it all day and begs for it whenever she can, and she gets shaky and irritable when she goes without",
+  "anal addict": "she needs it in her ass, constantly, so she begs for anal at every opportunity, since nothing else really gets her off any more",
+  "breast growth": "she's obsessed with her breasts getting bigger, so she talks about it and touches them all the time, and it's their growing that actually gets her off",
+  breeder: "she's obsessed with being bred and being pregnant, so it's what she wants out of every single fuck, and not being pregnant torments her",
+  neglectful: "she's given up having needs of her own, so all that matters to her in bed is the other person's pleasure, and her own barely registers with her any more",
   "scent obsessed": "she needs her smell worshipped. She won't wash before bed, she pushes faces into her armpits and under her feet, and nothing gets her off unless someone breathes her in first",
-  "goddess complex": "she needs to be worshipped. She expects kneeling, praise and service as her due, and sex that isn't worship barely registers with her",
-  throne: "she needs to sit on faces. Having a partner underneath her is how she comes, and she stays down longer every time",
-  "keyholder for life": "she needs her partner locked up, permanently. The cage stays on, the key never leaves her neck, and release is something she hands out once in a long while and usually ruins. Teasing him through it, hurting it, and having other men in front of him while he's locked are what get her off. An unlocked man in her bed bores her",
-  humiliatrix: "she needs to humiliate her partner, by laughing at him, spitting on him, pegging him and telling him what he is. It's the only thing that finishes her",
+  "goddess complex": "she needs to be worshipped, and she expects the kneeling and the praise and the service as no more than her due, so sex that isn't worship barely registers with her",
+  throne: "she needs to sit on faces, because having a partner underneath her is how she comes, and she stays down a little longer every time",
+  "keyholder for life": "she needs her partner locked up, permanently, so the cage stays on and the key never leaves her neck, and release is something she hands out once in a long while and usually ruins when she does, because teasing him through it and hurting it and having other men in front of him while he's locked are what get her off, and an unlocked man in her bed just bores her",
+  humiliatrix: "she needs to humiliate her partner, laughing at him and spitting on him and pegging him and telling him what he is, because that's the only thing that ever really finishes her",
   cuckqueen: "she needs her partner to watch her with someone else, and to know he isn't enough",
-  "pet for life": "she needs to be a pet, on a leash, praised and petted and past words. Being a person in bed doesn't do anything for her any more",
+  "pet for life": "she needs to be a pet, on a leash, praised and petted and gone somewhere past words, because being a person in bed doesn't do anything for her any more",
   "breath addict": "she needs the edge of running out of air, from a hand on a throat or a face under her thighs, and without it she can't come",
-  "filth pig": "she needs filth. Shit and piss on her or from her, the smell and the mess, and clean sex barely registers. Starved of it she's restless and crude",
+  "filth pig": "she needs filth, shit and piss on her or from her with all the smell and the mess that comes with it, so clean sex barely registers, and when she's starved of it she gets restless and crude",
   "piss slut": "she needs piss, on her or from her, in her mouth or over her face, and sex without it leaves her cold",
-  "tribute junkie": "she needs to be paid, with tribute, gifts and money handed over because she said so. It's what she thinks about, and it's what she comes from",
+  "tribute junkie": "she needs to be paid, with tribute and gifts and money handed over just because she said so, and it's what she thinks about all day and what she comes from at night",
 };
 
 /** The paraphilias that need a victim rather than a partner. */
@@ -149,17 +149,17 @@ export function dominantInBed(p: Person): boolean {
  *  so the bed lines never tell her to wait to be handed control when her nature says she takes it. */
 function devotedDom(s: SaveState, p: Person): string {
   const reach = reachOf(s, p, dominantStrength(p));
-  if (reach === "takes") return "She's devoted to the owner, and with her that doesn't mean gentle. She takes charge of him without waiting to be handed it. She gives him orders, holds him down, uses him and hurts him the way her nature wants, and how much she loves him shows in how hard she goes. She stops if he really stops her.";
-  if (reach === "slips") return "She obeys the owner and she wants control, both at once. Now and then she grabs it before she thinks, pins him, gives an order or gets rough, and the moment she catches herself she backs off, knowing she's overstepped, unless he lets her carry on. When he hands her control, she uses it hard.";
+  if (reach === "takes") return "She's devoted to the owner, and with her that doesn't mean gentle, because she takes charge of him without waiting to be handed it, giving him orders and holding him down and using him and hurting him the way her nature wants, so that how much she loves him shows in how hard she goes, though she does stop if he really means to stop her.";
+  if (reach === "slips") return "She obeys the owner and she wants control, both at once, so now and then she grabs it before she thinks and pins him or gives an order or gets rough, and the moment she catches herself she backs off, knowing she's overstepped, unless he lets her carry on, and on the occasions when he actually hands her control she uses it hard.";
   return "";
 }
 
 /** How a dominant streak sits with how she takes orders. */
 function withOrders(stance: Stance, devoted = ""): string {
   if ((stance === "eager" || stance === "obedient") && devoted) return devoted;
-  if (stance === "eager" || stance === "obedient") return "She obeys the owner and she wants control, both at once. She asks him for it, drops hints and pushes a little, and she only takes charge when he hands it to her. Until he does she gives him no orders, and if she's told to lie still and take it she does, and it shows as frustration rather than pleasure.";
-  if (stance === "reluctant" || stance === "resists" || stance === "fights") return "With an owner she doesn't want, it comes out as a fight. She shoves back, goes for the top, scratches and bites, and the struggle does more for her than she'd ever admit.";
-  if (stance === "terrified") return "Fear holds it down when she's with the owner, so it comes out on anyone weaker than her.";
+  if (stance === "eager" || stance === "obedient") return "She obeys the owner and she wants control, both at once, so she asks him for it and drops hints and pushes a little, but she only actually takes charge when he hands it to her, and until he does she keeps her orders to herself, and if she's told to lie still and take it she does, and it comes out as frustration rather than pleasure.";
+  if (stance === "reluctant" || stance === "resists" || stance === "fights") return "With an owner she doesn't want, it comes out as a fight, so she shoves back and goes for the top and scratches and bites, and the struggle does more for her than she'd ever admit to anyone.";
+  if (stance === "terrified") return "Fear holds it down when she's with the owner, so it comes out instead on anyone she finds who's weaker than her.";
   if (stance === "free") return "She isn't bound to obey him, and in bed she takes charge as far as he lets her.";
   return "";
 }
@@ -169,10 +169,10 @@ function targets(s: SaveState, p: Person): string {
   const others = Object.values(s.people).filter((x) => x.id !== p.id && x.age >= 18 && (x.status === "owned" || x.status === "indentured"));
   if (!others.length) return reachOf(s, p, dominantStrength(p)) === "takes"
     ? "There's no other slave in the house, so it all lands on the owner, and she doesn't wait to be handed control to put it there."
-    : "There's no other slave in the house, so it has nowhere to go but the owner. She's rough with him when he hands her control, and the rest of the time it shows as restlessness.";
+    : "There's no other slave in the house, so it has nowhere to go but the owner, and she's rough with him when he hands her control, while the rest of the time it shows as a restlessness she can't quite get rid of.";
   if (forcedAllowed(s)) return "The house rules let her take the other slaves whether they want it or not, and she does.";
-  if (slaveSex(s)) return "The house rules let her have the other slaves only if they agree, and what she needs goes past what they'll agree to.";
-  return "The house rules forbid her from touching the other slaves, and it eats at her. She watches them, and the need comes out on the owner when he lets it.";
+  if (slaveSex(s)) return "The house rules let her have the other slaves only if they agree, and what she needs goes well past anything they're ever going to agree to.";
+  return "The house rules forbid her from touching the other slaves, and it eats at her, so she watches them, and the need comes out on the owner whenever he lets it.";
 }
 
 /** Kinks that live in the rest of the day too, not only in bed: being paid, being served, using
@@ -182,7 +182,7 @@ const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckol
 /** What she wants and hates in bed, known or not, and who she is when sex happens. */
 export function desireLines(p: Person, s?: SaveState): string[] {
   const out: string[] = [];
-  const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and never name it.";
+  const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and leave it to the owner to put a name to it once they've worked it out.";
   const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
   for (const f of fets) {
     const d = FETISH_BY_ID[f.name];
@@ -190,16 +190,16 @@ export function desireLines(p: Person, s?: SaveState): string[] {
     out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows}${f.known ? "" : ` ${hide}`}`);
   }
   const lean = leaningOf(p, s?.turn ?? 0);
-  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers. ${fets.length > 2 ? "They" : "Both"} belong in her scenes over time, not only the first. If sex comes up in this one, it leans toward ${FETISH_BY_ID[lean].name}: that's what she reaches for, asks for or steers toward first, unless the owner wants something else. The others can surface too.`);
+  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers, so ${fets.length > 2 ? "all of them" : "both of them"} belong in her scenes over time and not only the first one listed. If sex comes up in this one it leans toward ${FETISH_BY_ID[lean].name}, which is what she reaches for or asks for or steers toward first unless the owner wants something else, though the others can surface too when the moment suits them.`);
   const para = p.persona.paraphilia;
   if (para) out.push(`HER PARAPHILIA: ${para}. It isn't a preference any more but a need, because ${PARAPHILIA_SHOWS[para] ?? "she's restless and miserable without it, and she lights up when she gets it"}.`);
   const q = p.persona.quirk ? QUIRK_BY_ID[p.persona.quirk.id] : undefined;
   if (q) out.push(`HER SEXUAL QUIRK: ${q.id}. ${q.note}${p.persona.quirk!.known ? "" : ` ${hide}`}`);
   const fl = p.persona.flaw ? FLAW_BY_ID[p.persona.flaw.id] : undefined;
-  if (fl) out.push(`HER SEXUAL FLAW: ${fl.id}. ${fl.note}${(p.persona.flaw!.worn ?? 0) > 60 ? " It's wearing down, and she minds less than she did." : ""}${p.persona.flaw!.known ? "" : ` ${hide}`}`);
+  if (fl) out.push(`HER SEXUAL FLAW: ${fl.id}. ${fl.note}${(p.persona.flaw!.worn ?? 0) > 60 ? " It's wearing down, though, and she minds it rather less than she used to." : ""}${p.persona.flaw!.known ? "" : ` ${hide}`}`);
   const strong = fets.some((f) => f.strength >= 30) || !!para;
   if (strong && p.psyche.state !== "broken") {
-    const parts = ["IN BED. This is a fact. When sex happens, or when she's turned on, her fetish and paraphilia above decide what she reaches for, what gets her off and what leaves her cold. They win over the quieter reading of her personality and voice, so a shy, careful or obedient woman can be a dom in bed, and the contrast is the point. Show it in what she does every time sex happens."];
+    const parts = ["IN BED. This is a fact. When sex happens, or whenever she's turned on, her fetish and paraphilia above decide what she reaches for and what gets her off and what leaves her cold. Those things win over the quieter reading of her personality and voice, so a shy or careful or obedient woman can perfectly well be a dom in bed, and the contrast is half of what makes her interesting. It shows in what she does every time sex happens, whether or not anyone remarks on it."];
     if (s && dominantInBed(p)) {
       const how = withOrders(obeys(s, p).stance, devotedDom(s, p));
       if (how) parts.push(how);
@@ -227,17 +227,17 @@ export function actDesireLine(s: SaveState, p: Person, actId: string): string {
   if (!act || p.psyche.state === "broken" || !dominantInBed(p)) return "";
   const hers = act.tags.some((t) => ["domination", "using another", "pain on another", "punishing another", "femdom"].includes(t));
   const abusive = ABUSIVE.has(p.persona.paraphilia ?? "");
-  if (hers) return `SHE'S IN CHARGE HERE, and this is a fact. This is what she's made for. She takes control for real, sets the pace, holds you down and tells you what to do and how, and it gets her wetter than anything done to her.${abusive ? " She's rough, she pushes past what you asked if you let her, and she loves the moment it stops being comfortable for you." : ""}`;
+  if (hers) return `SHE'S IN CHARGE HERE, and this is a fact, and it's what she was made for, so she takes control for real, setting the pace and holding you down and telling you what to do and how, and it gets her wetter than anything anyone could do to her.${abusive ? " She's rough with it, and she pushes past what you asked if you let her, and she loves the moment it stops being comfortable for you." : ""}`;
   // Served, not used: a pedicure or her feet worshipped is you doing something for her, and a dom
   // enjoys it; it isn't her cue to start giving orders.
   const served = act.receives || act.group === "tenderness" || act.group === "hers" || act.tags.includes("worship");
-  if (served) return "SHE LIKES BEING SERVED, and this is a fact. You doing this for her suits her, and it shows in how she settles into it and enjoys it, not in her giving you orders.";
+  if (served) return "SHE LIKES BEING SERVED, and this is a fact. You doing this for her suits her very well, and it shows in how she settles into it and enjoys it, rather than in her starting to give you orders.";
   const stance = obeys(s, p).stance;
-  if (stance === "terrified") return "SHE'D RATHER BE ON TOP, and this is a fact. Being used isn't what she wants, but she's too afraid of you to show it, and it leaves her cold.";
+  if (stance === "terrified") return "SHE'D RATHER BE ON TOP, and this is a fact. Being used isn't what she wants, but she's far too afraid of you to let any of that show, so it simply leaves her cold while she lies there and takes it.";
   const devoted = (stance === "eager" || stance === "obedient") ? devotedDom(s, p) : "";
   if (devoted) return `SHE'D RATHER BE ON TOP, and this is a fact. ${devoted}`;
-  if (stance === "eager" || stance === "obedient") return "SHE'D RATHER BE ON TOP, and this is a fact. Being used isn't what she wants. She may ask to be on top or push back a little, but if you don't let her she does what you want, and it shows as frustration rather than pleasure. She gives you no orders.";
-  return "SHE'D RATHER BE ON TOP, and this is a fact. She fights for control as much as she fights against you, shoving back, going for the top, biting and scratching.";
+  if (stance === "eager" || stance === "obedient") return "SHE'D RATHER BE ON TOP, and this is a fact. Being used isn't what she wants, so she may ask to be on top or push back a little, but if you don't let her she does what you want anyway, and it shows as frustration rather than pleasure, and the orders she'd like to give stay behind her teeth.";
+  return "SHE'D RATHER BE ON TOP, and this is a fact, so she fights for control quite as much as she fights against you, shoving back and going for the top and biting and scratching.";
 }
 
 /** How good she is at the act in front of her, for the narrator. */

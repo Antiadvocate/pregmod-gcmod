@@ -173,7 +173,8 @@ export function tickCulture(s: SaveState): string[] {
     if ((d as { culture_done?: boolean }).culture_done) continue;
     (d as { culture_done?: boolean }).culture_done = true;
     const w = d.public ? 3 : 0.7;
-    const why = d.summary.slice(0, 90);
+    // Cut at a clause, not mid-word: a petition quoting it used to say you "pulled it ou".
+    const why = d.summary.length <= 140 ? d.summary : (() => { const c = d.summary.slice(0, 140); const at = Math.max(c.lastIndexOf(", "), c.lastIndexOf("; ")); return at > 50 ? c.slice(0, at) : c.slice(0, c.lastIndexOf(" ")); })();
     for (const t of d.tags) {
       const map: Record<string, Partial<Record<Norm, number>>> = {
         cruelty: { cruelty: 2 }, humiliated_her: { cruelty: 1.2, personhood: -0.8 }, punished: { order: 0.8, cruelty: 0.6 },

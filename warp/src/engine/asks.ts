@@ -273,83 +273,83 @@ function cultureGarment(s: SaveState, pick: <T>(xs: T[]) => T): string | undefin
  *  standing not to ask. */
 const WORDING: Record<string, { ask: string[]; tell: string[]; timid?: string[]; sullen?: string[] }> = {
   act: {
-    ask: ["She catches your sleeve on the way past. \"Tonight— I want {act}. I've been thinking about it all day.\"", "\"Can I ask for something? {Act}. That's what I want.\"", "She tells you what she wants, a little red in the face. \"{Act}. Please.\""],
-    tell: ["\"Tonight it's {act}. I've decided.\"", "She tells you what's happening tonight. \"{Act}.\" It isn't a question.", "\"{Act}. Tonight. Don't be late.\""],
-    timid: ["She starts to ask for something twice and stops. The third time she gets it out. \"{Act}— if that's all right.\" Then she apologises for asking."],
+    ask: ["She catches your sleeve as you go past and hangs on to it for a second longer than she needs to. \"Tonight, I want {act}, and I've been thinking about it all day, so if you're going to say no, say it now, before I think about it any more.\"", "\"Can I ask you for something? I want {act}, that's all it is, and I've wanted it for a while now, so I thought I'd better just come out and say so.\"", "She tells you what she wants, going a little red in the face as she gets it out, as though saying it out loud is worse than wanting it. \"{Act}, please, if you'll let me have it,\" she says, and then she waits."],
+    tell: ["\"Tonight it's {act},\" she tells you, in the tone of someone reading out a schedule. \"I've decided, so you can stop looking at me like that.\"", "She tells you what's happening tonight, which is {act}, and she says it the way you'd mention the weather, because it isn't a question and you both know it.", "\"It's {act} tonight,\" she says over her shoulder on her way out, \"so don't be late, because I'm not going to wait around for you.\""],
+    timid: ["She starts to ask you for something twice and stops both times, and it's only on the third go that she gets it out at all. \"{Act}, if that's all right,\" she says, and then, before you've even answered, she's apologising for having asked."],
   },
   getoff: {
-    ask: ["She's been restless for days. \"Please. I need you to get me off. Just that.\"", "\"I'm going out of my mind. Will you— please?\""],
-    tell: ["\"I've been wound up for three days. Fix it.\"", "She pulls your hand between her legs and holds it there. \"Now.\""],
+    ask: ["She's been restless for days, fidgeting and pressing her thighs together whenever she thinks nobody's looking, and in the end she just asks. \"Please, I need you to get me off, that's all, nothing else, just that.\"", "\"I'm going out of my mind here,\" she says, and she sounds like she means it. \"Will you, please, before I start climbing the walls?\""],
+    tell: ["\"I've been wound up for three days straight,\" she says, \"and you're the one who did it, so you can fix it.\"", "She takes your hand, pulls it down between her legs and holds it there against her so you can feel how ready she is, and all she says is \"Now,\" as though there's nothing else to discuss."],
   },
   serve: {
     ask: [],
-    tell: ["She sits back, spreads her knees, and looks at the floor in front of her. \"{Act}. On your knees.\"", "\"You're going to {act}, and you're going to take your time.\"", "She points at the floor. \"{Act}. Now.\""],
+    tell: ["She sits back, spreads her knees, and looks pointedly at the floor in front of her, so you know exactly where she wants you before she says a word. \"{Act}, and you can do it on your knees.\"", "\"You're going to {act},\" she says, settling in as though she's got all evening, \"and you're going to take your time about it, because I'll know if you don't.\"", "She points at the floor in front of her without bothering to look up, and tells you it's {act}, and that she meant now rather than whenever you get round to it."],
   },
   stay: {
-    ask: ["\"Can I stay tonight? Not for anything. Just to stay.\"", "She asks if she can sleep in your bed. She says she won't take up much room."],
-    tell: ["\"I'm sleeping in your bed tonight.\""],
+    ask: ["\"Can I stay tonight?\" she asks, and then, quickly, in case you've got the wrong idea, \"Not for anything, I mean, just to stay, if that's all right.\"", "She asks whether she can sleep in your bed tonight, and promises, rather earnestly, that she won't take up much room at all."],
+    tell: ["\"I'm sleeping in your bed tonight,\" she tells you, and from the way she says it she's already decided which side is hers."],
   },
   rest: {
-    ask: ["She asks for a week off. She's careful about how she puts it.", "\"I'm running on nothing. Could I have a few days?\""],
-    tell: ["\"I'm taking the week off. I'm telling you so you don't have to hear it from someone else.\""],
-    sullen: ["\"I'm dead on my feet. Give me a week or I'll be no use to you anyway.\""],
+    ask: ["She asks you for a week off, and she's very careful about how she puts it, picking her way round the words as though one wrong one might get her a no.", "\"I'm running on nothing at this point,\" she says, and she looks it. \"Could I have a few days, do you think, just to get myself back?\""],
+    tell: ["\"I'm taking the week off,\" she says, \"and I'm telling you myself so that you don't have to hear it from someone else and get the wrong idea about it.\""],
+    sullen: ["\"I'm dead on my feet,\" she says, without much grace, \"so give me a week, or I'll be no use to you anyway and you'll just have to put up with that instead.\""],
   },
   spa: {
-    ask: ["\"I'm not well. Could I go to the spa? Just until I'm better.\""],
-    tell: ["\"I'm going to the spa. I'll be back when I'm back.\""],
+    ask: ["\"I'm not well,\" she says, and you can hear it in her voice. \"Could I go to the spa for a bit, just until I'm better, and then I'll come straight back?\""],
+    tell: ["\"I'm going to the spa,\" she tells you, \"and I'll be back when I'm back, so don't send anyone after me before then.\""],
   },
   off_drugs: {
-    ask: ["\"Take me off the aphrodisiacs. Please. I can't tell which parts are me any more.\"", "She asks to come off the drugs. She's shaking."],
-    tell: ["\"I'm stopping the aphrodisiacs. Don't argue.\""],
+    ask: ["\"Take me off the aphrodisiacs, please,\" she says, and her voice isn't quite steady, \"because I can't tell any more which parts of me are me and which parts are the drugs.\"", "She asks you to take her off the drugs, and she's shaking a little as she asks, though whether that's the drugs or the asking is hard to say."],
+    tell: ["\"I'm stopping the aphrodisiacs,\" she says, \"and I'd rather you didn't argue with me about it, because I've already made my mind up.\""],
   },
   contraceptives_on: {
-    ask: ["She nervously asks to be put on contraceptives.", "\"Could I— I'd like to be on the pill. If that's allowed.\""],
-    tell: ["\"I'm going on contraceptives. I'm not having your child. Not yet.\""],
-    sullen: ["\"Put me on the pill. I'm not carrying anything of yours.\""],
+    ask: ["She asks you, nervously and not quite meeting your eye, whether she could be put on contraceptives.", "\"Could I, um, I'd like to be on the pill,\" she says, and then adds, in a smaller voice, \"if that's allowed, I mean, I don't know if it is.\""],
+    tell: ["\"I'm going on contraceptives,\" she says, \"because I'm not having your child, not yet anyway, and I'd like that to be my choice for once.\""],
+    sullen: ["\"Put me on the pill,\" she says flatly, \"because I'm not carrying anything of yours around inside me if I can help it.\""],
   },
   contraceptives_off: {
-    ask: ["\"Take me off the contraceptives.\" She isn't being coy about why.", "\"I want to be bred. Take me off the pills.\""],
-    tell: ["\"I've stopped the pills. You know what that means. Act like it.\""],
+    ask: ["\"Take me off the contraceptives,\" she says, and she isn't being remotely coy about why she wants it, either.", "\"I want to be bred,\" she tells you, quite plainly, \"so take me off the pills and let's get on with it.\""],
+    tell: ["\"I've stopped taking the pills,\" she says, watching your face, \"and you know perfectly well what that means, so you might as well start acting like it.\""],
   },
   unlock: {
-    ask: ["\"Could you unlock me? Please? Just for a while.\"", "She asks to be let out of the chastity, very politely."],
-    tell: ["She holds out her hand for the key."],
-    sullen: ["\"Get this thing off me.\""],
+    ask: ["\"Could you unlock me, please?\" she asks. \"Just for a while, I mean, I'm not asking for it to come off for good.\"", "She asks, very politely and with a great deal of care over the wording, whether she might be let out of the chastity for a while."],
+    tell: ["She holds her hand out for the key, palm up, and waits there with it held out as though there's no question at all of you not handing it over."],
+    sullen: ["\"Get this thing off me,\" she says, plucking at it with obvious disgust, and she doesn't bother to dress the request up as anything nicer than that."],
   },
   clothes: {
-    ask: ["She asks for something to wear. She has something in mind: {value}.", "\"Could I have {value}? I'm tired of being cold.\""],
-    tell: ["\"Order me {value}. My size. This week.\""],
-    timid: ["She asks, very quietly, whether she could have something to cover herself with. {Value}, if it's not too much."],
+    ask: ["She asks you for something to wear, and it turns out she has something particular in mind, which is {value}, and she's clearly been thinking about it.", "\"Could I have {value}?\" she asks. \"Only I'm tired of being cold all the time, and I think it would suit me, too.\""],
+    tell: ["\"Order me {value},\" she says, \"in my size, and this week rather than whenever you remember, please.\""],
+    timid: ["She asks, so quietly you have to lean in to hear it, whether she could have something to cover herself with, and says that {value} would do, if it's not too much to ask for."],
   },
   clothes_code: {
-    ask: ["\"Every slave on the concourse is in {value}. Could I have the same? People stare.\"", "She asks to be dressed like the other girls in the city: {value}."],
-    tell: ["\"Get me {value}. I'm not the only one on the floor dressed wrong.\""],
-    timid: ["She mentions, looking at the floor, that the other slaves all wear {value}."],
+    ask: ["\"Every slave on the concourse is in {value},\" she says, \"and I'm the odd one out, so could I have the same, please, because people stare at me and I can feel them doing it.\"", "She asks to be dressed the way the other girls in the city are dressed, which these days is {value}, so that she stops standing out quite so much."],
+    tell: ["\"Get me {value},\" she says, \"because I'm not going to be the only one on the floor who's dressed wrong, not when everyone can see it.\""],
+    timid: ["She mentions, looking at the floor rather than at you, that the other slaves all seem to wear {value}, and leaves it there, hoping you'll take the hint."],
   },
   spare: {
-    ask: ["She asks you about {target}. It's not for herself but for {target}. She wants her taken off what she's on.", "\"{Target} isn't going to last where she is. Please move her.\""],
-    tell: ["\"I'm taking {target} off that rota. I'm telling you as a courtesy.\""],
+    ask: ["She comes to you about {target}, and it isn't for herself at all this time but for {target}, whom she wants taken off whatever she's on now, and she's plainly been working up to asking for a while.", "\"{Target} isn't going to last where she is,\" she says, \"and I know it's not my place, but please, could you move her somewhere else before it's too late?\""],
+    tell: ["\"I'm taking {target} off that rota,\" she tells you, \"and I'm only telling you as a courtesy, so that you know where she's gone.\""],
   },
   name: {
-    ask: ["\"Could you call me {value} again? It's my name.\" It's the first thing she's ever asked you for."],
-    tell: ["\"My name is {value}. Use it.\""],
+    ask: ["\"Could you call me {value} again?\" she asks. \"It's my name, you see, and I'd like to hear it,\" and it's the first thing she's ever asked you for in all the time she's been here."],
+    tell: ["\"My name is {value},\" she says, \"so use it, please, because I'm done answering to anything else.\""],
   },
   exclusive: {
-    ask: ["She asks if she could be the only one you sleep with.", "\"Could it just be me? Only me?\""],
-    tell: ["\"I'm the only one you touch now. I'm not asking.\""],
+    ask: ["She asks whether she could be the only one you sleep with, and then looks as though she's half afraid of the answer.", "\"Could it just be me?\" she asks. \"Only me, I mean, and nobody else, if you'd want that.\""],
+    tell: ["\"I'm the only one you touch now,\" she says, \"and I'm not asking you, I'm telling you, so you'd best get used to the idea.\""],
   },
   answer: {
-    ask: ["She asks what's going to happen to her in the long run.", "\"What are you going to do with me? Long term. I need to know.\""],
-    tell: ["\"Tell me the plan. All of it.\""],
+    ask: ["She asks you what's going to happen to her in the long run, which is something she's clearly been turning over for some time.", "\"What are you going to do with me?\" she asks. \"Long term, I mean, not this week, because I need to know, and not knowing is worse than anything you could tell me.\""],
+    tell: ["\"Tell me the plan,\" she says, \"all of it, the whole thing, because I'm not going to keep guessing.\""],
   },
   room: {
-    ask: ["She asks if she could have {value} in her room. She's thought about where it would go.", "\"Could I have {value}? For my room. I'd look after it.\""],
-    tell: ["\"I want {value} in my room. This week.\""],
-    timid: ["She asks, so quietly you nearly miss it, whether she might have {value}. Only if it isn't any trouble."],
+    ask: ["She asks whether she could have {value} in her room, and it's clear she's already thought about exactly where it would go and how it would look there.", "\"Could I have {value}?\" she asks. \"For my room, I mean, and I'd look after it properly, I promise I would.\""],
+    tell: ["\"I want {value} in my room,\" she says, \"and I want it this week, so if you could see to it I'd be grateful.\""],
+    timid: ["She asks, so quietly that you very nearly miss it, whether she might have {value}, and then adds that it's only if it isn't any trouble, as though she's already expecting it to be."],
   },
   money: {
-    ask: ["She wants ¤{value} spent on something that's only for her, and she isn't going to justify it."],
-    tell: ["\"I spent ¤{value}. It's on the account. It was for me.\"", "She hands you a receipt for ¤{value}. \"That's what that is.\""],
+    ask: ["She wants ¤{value} spent on something that's only for her, and she isn't going to justify it to you, either, which is rather the point of asking."],
+    tell: ["\"I spent ¤{value},\" she says. \"It's on the account, and it was for me, so there's nothing more to say about it.\"", "She hands you a receipt for ¤{value} and says \"That's what that is,\" as though it explains itself, and from her point of view it does."],
   },
 };
 
@@ -590,14 +590,14 @@ export async function voiceAsk(s: SaveState, ask: Ask): Promise<string> {
   const doctrines = Object.entries(s.arcology.doctrines).filter(([, d]) => d.adoption >= 30).map(([id, d]) => `${DOCTRINE_BY_ID[id]?.noun ?? id} (${Math.round(d.adoption)}%)`);
   const flaw = p.persona.flaw ? FLAW_BY_ID[p.persona.flaw.id]?.note : undefined;
   const res = await call({ narration: true, tag: "ask",
-    system: `You write one short scene for Free Cities, an adult text game about owning an arcology where slavery is legal. One of the owner's slaves wants something from them. Write the moment she asks. Say where she catches the owner, why she's asking now, which comes out of her record and what has already happened between them, and what she says in her own words, the way this particular person would say it. She's crude if she's crude, frightened if she's frightened, and cold if she's cold. She lives in this arcology and knows its laws, its customs and how its slaves dress, so if what she wants goes against a law or a custom, she knows it and it shows. Don't change what she's asking for. Write three to six sentences in the second person and the present tense, with her line in quotes.
+    system: `You write one short scene for Free Cities, an adult text game about owning an arcology where slavery is legal. One of the owner's slaves wants something from them, and you're writing the moment she finally asks: where she catches the owner, why it's now that she's asking, which comes out of her record and what has already happened between them, and what she says in her own words, the way this particular person would say it, so that she's crude if she's crude and frightened if she's frightened and cold if she's cold. She lives in this arcology and knows its laws and its customs and how its slaves dress, so if what she wants goes against a law or a custom she knows that perfectly well, and it shows in how she asks. What she's asking for stays exactly what it is. Write three to six sentences in the second person and the present tense, with her line in quotes.
 
 ${HOUSE_STYLE}
 
 Output JSON only: {"says":"the scene"}\n\n${FC_VOICE}`,
     user: [
       `HER: ${p.name}, ${p.age}. ${p.persona.speech_pattern}`,
-      p.persona.portrait ? `WHO SHE IS, written at the pace she talks:\n${p.persona.portrait}` : p.persona.exchanges?.length ? `HOW SHE TALKS. This is an ordinary exchange, so don't reuse it. You: "${p.persona.exchanges[0].you}" / ${p.name}: "${p.persona.exchanges[0].her}"` : p.persona.voice?.example_lines?.length ? `SHE SOUNDS LIKE THIS: "${p.persona.voice.example_lines[0]}"` : "",
+      p.persona.portrait ? `WHO SHE IS, written at the pace she talks:\n${p.persona.portrait}` : p.persona.exchanges?.length ? `HOW SHE TALKS, from an ordinary exchange that's here for her voice rather than for its words: You: "${p.persona.exchanges[0].you}" / ${p.name}: "${p.persona.exchanges[0].her}"` : p.persona.voice?.example_lines?.length ? `SHE SOUNDS LIKE THIS: "${p.persona.voice.example_lines[0]}"` : "",
       p.persona.voice?.never_says?.length ? `THINGS SHE NEVER SAYS: ${p.persona.voice.never_says.join(", ")}.` : "",
       `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
       p.persona.values?.length ? `WHAT SHE VALUES: ${p.persona.values.join(", ")}.` : "",
@@ -607,7 +607,7 @@ Output JSON only: {"says":"the scene"}\n\n${FC_VOICE}`,
       `HER STANDING WITH HER OWNER: ${rom.standing}, with ${Math.round(rom.dominion)} out of 100 say in the household.`,
       powerBetween(s, p),
       `HOW SHE IS: she's ${p.bond.read.label}, her mood is ${p.psyche.mood}, and she's wearing ${p.clothes}.`,
-      mannerLines(p).length ? `HOW SHE IS WITH PARTICULAR PEOPLE. If what she asks touches one of them, it shows: ${mannerLines(p).join(", and ")}.` : "",
+      mannerLines(p).length ? `HOW SHE IS WITH PARTICULAR PEOPLE, which shows if what she's asking touches any of them: ${mannerLines(p).join(", and ")}.` : "",
       w.laws.length ? `LAWS OF THE ARCOLOGY: ${w.laws.map((l) => `the ${l.name} says "${l.text.replace(/\.$/, "")}"${l.exempt ? " (the owner's household is exempt)" : ""}`).join(". ")}.` : "",
       habits.length ? `HOW THE CITY BEHAVES: ${habits.join(" ")}` : "",
       doctrines.length ? `WHAT THE CITY BELIEVES: ${doctrines.join(", ")}` : "",
@@ -616,7 +616,7 @@ Output JSON only: {"says":"the scene"}\n\n${FC_VOICE}`,
       chronicleBrief(s, [p.id], 6),
       `WHAT SHE IS ASKING FOR: ${ask.text}`,
       ask.against ? `IT GOES AGAINST ${ask.against}, and she knows it.` : "",
-      ask.kind === "instruction" ? `She isn't asking. She has enough standing to tell her owner, and she does.` : "",
+      ask.kind === "instruction" ? `She isn't really asking, because she has enough standing in the household by now to tell her owner what's going to happen, and that's what she does.` : "",
     ].filter(Boolean).join("\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,

@@ -99,7 +99,7 @@ export const LAWS: LawDef[] = [
   },
   {
     id: "chattel_act", name: "Chattel Act", norm: "personhood", dir: -1, at: -45, repealAt: -10,
-    text: "A slave is property in law. Killing one is damage to goods, payable to the owner.",
+    text: "A slave is property in law, and killing one is damage to goods, payable to the owner.",
     petitioners: "the slave traders at the docks", pull: { personhood: -30, cruelty: 15 }, opposes: ["slave_testimony", "manumission_registry"],
     weekly: (s, house) => {
       s.arcology.prosperity = clamp(s.arcology.prosperity + 0.2, 5, 200);

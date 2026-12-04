@@ -77,6 +77,7 @@ import "./nomoral.test.ts";
 import "./senses.test.ts";
 import "./bans.test.ts";
 import "./direction.test.ts";
+import "./fear.test.ts";
 import "./continuity.test.ts";
 import "./pending.test.ts";
 import "./resume.test.ts";

@@ -86,7 +86,7 @@ export function reactTo(s: SaveState, size: number, publicly: boolean): Reaction
 
     if (p.psyche.state === "broken") {
       shove(p.psyche, -0.2);
-      out.push({ id: p.id, tone: "bad", line: `${p.name} is told about the change and agrees with it. She'd have agreed with anything you said.` });
+      out.push({ id: p.id, tone: "bad", line: `${p.name} is told about the change and agrees with it at once, though she'd have agreed with anything you said, and you both know it.` });
       continue;
     }
 
@@ -114,7 +114,7 @@ export function reactTo(s: SaveState, size: number, publicly: boolean): Reaction
       // Forty weeks of fear, and then you hand them a lever.
       shiftDominion(s, p, size * 1.2, "she has been waiting for exactly this");
       p.bond.resentment = clamp(p.bond.resentment - size * 0.4, 0, 100);
-      out.push({ id: p.id, tone: "warning", line: `${p.name} takes her new power without a word. She resents you a lot, and now she can do something about it.` });
+      out.push({ id: p.id, tone: "warning", line: `${p.name} takes her new power without a word, and since she resents you a great deal, she now has something she can actually do about it.` });
     } else if (r.fragility > 0.7) {
       out.push({ id: p.id, tone: "neutral", line: `${p.name} assumes it's a test and carries on exactly as before.` });
     } else if (publicly) {
@@ -170,7 +170,7 @@ export function doGesture(s: SaveState, id: string): { line: string; reactions: 
       break;
     default:
       startRumor(s, `the owner knelt to ${her.name} in the main room of the club`, { salience: 9 });
-      line = `You kneel to ${her.name} in the middle of the club. Nobody says anything, but everyone stares.`;
+      line = `You kneel to ${her.name} in the middle of the club, and the whole room keeps its mouth shut and stares as if it can't quite believe what it's seeing.`;
   }
   const reactions = reactTo(s, g.gain, g.rep !== 0);
   note(s, line, "good");
@@ -237,8 +237,8 @@ export function tickReversal(s: SaveState): ReportLine[] {
       lines.push({
         tone: "good", weight: 5,
         text: standing
-          ? `Service fees: ¤${take.toLocaleString()} across ${standing} standing arrangements and the rest of the house. There's still a waiting list.`
-          : `Service fees: ¤${take.toLocaleString()}. Nobody in the household has real power yet, but people are paying anyway.`,
+          ? `Service fees: ¤${take.toLocaleString()} across ${standing} standing arrangements and the rest of the house, and there's still a waiting list of people eager to pay more.`
+          : `Service fees: ¤${take.toLocaleString()}, which people are paying anyway, even though no one in the household holds any real power yet.`,
       });
     }
   }
@@ -268,7 +268,7 @@ export function tickReversal(s: SaveState): ReportLine[] {
         delete s.arcology.doctrines[newest[0]];
         lines.push({ tone: "warning", weight: 7, text: `${DOCTRINE_BY_ID[newest[0]]?.noun ?? newest[0]} has been abandoned.` });
       }
-      lines.push({ tone: "warning", weight: 10, text: `People have started calling ${s.arcology.name} Supplicationist. It started as an insult, but the name has stuck.` });
+      lines.push({ tone: "warning", weight: 10, text: `People have started calling ${s.arcology.name} Supplicationist, and although it started out as an insult, the name has stuck and some of them are starting to say it without a sneer.` });
     }
     const doc = (s.arcology.doctrines[SUPPLICATIONISM.id] ??= {
       adoption: 0, decoration: 0, research: true, policies: {}, adopted_week: s.arcology.week,
@@ -311,7 +311,7 @@ export function resolveChain(s: SaveState, optionId: string): { line: string; re
     case "first_time:explain":
       bump(3);
       if (her) shiftDominion(s, her, 5, "he explained it");
-      line = "You explained what you wanted. She said she understood, but she didn't agree to anything.";
+      line = "You explained what you wanted, and she said she understood, but she was careful to agree to nothing at all.";
       break;
     case "first_time:up":
       bump(0);
@@ -395,7 +395,7 @@ export function resolveChain(s: SaveState, optionId: string): { line: string; re
         if (m) remember(m, { content: "the afternoon he signed away the half of it that was his", week, importance: 10, charge: "bright", core: true });
         shove(her.psyche, 3, { hard: true });
       }
-      line = "You file only her ownership of you. The clerk asks twice whether you understand what you're giving up.";
+      line = "You file only her ownership of you, and the clerk asks you twice whether you understand what you're giving up.";
       break;
     case "the_register:withdraw": bump(-10); line = "You withdraw the filing."; break;
 
@@ -415,10 +415,10 @@ export function resolveChain(s: SaveState, optionId: string): { line: string; re
 
     case "waiting_list:raise": s.arcology.cash += 30000; bump(6); line = "You tripled the price again, and the list got longer."; break;
     case "waiting_list:vet": bump(9); line = "You vetted all thirty-one names yourself."; break;
-    case "waiting_list:open": s.arcology.cash += 15000; bump(4); s.arcology.crime += 6; line = "You opened it to anyone who can pay. It's a lot of money, and some of the clients are criminals."; break;
+    case "waiting_list:open": s.arcology.cash += 15000; bump(4); s.arcology.crime += 6; line = "You opened it to anyone who can pay, which brings in a lot of money, though some of the clients turn out to be criminals."; break;
 
     case "abuse:cover": s.arcology.cash -= 25000; bump(0); line = "You paid to make it go away, but the clinic staff know."; break;
-    case "abuse:confront": bump(4); line = "You took it up with her. She listened, but didn't agree, and there was nothing you could do about it."; break;
+    case "abuse:confront": bump(4); line = "You took it up with her, and she listened, but she didn't agree, and with the power she holds now there was nothing you could do about it."; break;
     case "abuse:strip":
       bump(-14); publicly = true;
       line = "You took her power away in front of the household. Every slave got the message.";
@@ -487,15 +487,15 @@ export function endgame(s: SaveState, how: "stand" | "her"): string {
   if (score >= 8) {
     rev.ended = "held";
     s.canon.push(`${s.arcology.name} held. The Association's takeover failed.`);
-    return `Nobody inside betrayed you. ${forYou} of your slaves stood between the freight doors and the men who came through them${against ? `, and ${against} didn't` : ", and not one of them stood aside"}. By Thursday the elevators work again, and two other arcologies have written asking how you did it.`;
+    return `Not one person inside betrayed you, and ${forYou} of your slaves stood between the freight doors and the men who came through them${against ? `, and ${against} didn't` : ", and not one of them stood aside"}, so by Thursday the elevators work again, and two other arcologies have written asking how on earth you did it.`;
   }
   if (score >= 0) {
     rev.ended = "held";
-    return `You hold on, barely. ${forYou} of your slaves stood with you and ${against} didn't. By Friday morning the arcology is yours again, but four people are gone.`;
+    return `You hold on, but only barely, because ${forYou} of your slaves stood with you and ${against} didn't, and although by Friday morning the arcology is yours again, four people are gone and won't be coming back.`;
   }
   rev.ended = "broken";
   s.canon.push(`The Association took ${s.arcology.name} back. The instruments were voided.`);
-  return `Someone opened the doors from the inside. ${against} of your slaves had been waiting for a chance to betray you, and the Association gave them one. By Monday the ownership papers are void and everything goes back to how it was.`;
+  return `Someone opened the doors from the inside, because ${against} of your slaves had been waiting for a chance to betray you and the Association was happy to give them one, and by Monday the ownership papers are void and everything has gone back to how it was.`;
 }
 
 export const DOCTRINE = SUPPLICATIONISM;

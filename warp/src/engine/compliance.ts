@@ -37,14 +37,14 @@ export interface Obeys {
 }
 
 const LINE: Record<Stance, string> = {
-  hollow: "She's mindbroken. She does whatever she's told, and there's nobody behind it.",
-  eager: "She wants to please. She does what she's told quickly, and she likes being told.",
-  obedient: "She obeys. She does what she's told properly, without needing to be told twice, but what she doesn't like still shows on her face.",
-  reluctant: "She obeys slowly and grudgingly. She stalls, needs to be told twice, does it badly or with a sullen face, and tries to get out of what she hates.",
-  terrified: "She obeys because she's terrified of the owner. She does it at once, shaking, sometimes crying, apologising and begging not to be hurt. It's fear rather than willingness.",
+  hollow: "She's mindbroken, so she does whatever she's told without a flicker, and there's nobody left behind her eyes to mind it.",
+  eager: "She wants to please, so she does what she's told quickly and well, and she likes being told, and it shows in how she does it.",
+  obedient: "She obeys, and does what she's told properly without needing to be told twice, but whatever she doesn't like still shows on her face while she does it.",
+  reluctant: "She obeys, but slowly and grudgingly, stalling and needing to be told twice and doing it badly or with a sullen face, and she tries to wriggle out of whatever she hates.",
+  terrified: "She obeys because she's terrified of the owner, so she does it at once, shaking and sometimes crying, apologising and begging not to be hurt, and anyone watching can see it's fear that moves her rather than any willingness.",
   resists: "She doesn't want to obey, and it shows. She stalls, makes excuses, begs to be let off and pulls away, and she does what she hates only when she's made to, by being held, threatened or punished into it.",
-  fights: "She refuses. She says no, argues, pulls away, and may try to run or hit out. It only happens if the owner forces it, with his own hands, restraints or the guards, or punishes her into it, and she hates him for it.",
-  free: "She isn't bound to obey. She does what the owner asks if she wants to, and says no if she doesn't.",
+  fights: "She refuses, and says no and argues and pulls away, and she may try to run or hit out, so whatever she hates only happens if the owner forces it, with his own hands, restraints or the guards, or punishes her into it, and she hates him for it.",
+  free: "She isn't bound to obey, so she does what the owner asks if she wants to, and says no if she'd rather not.",
 };
 
 const LABEL: Record<Stance, string> = {
@@ -86,14 +86,14 @@ export function obeys(s: SaveState, p: Person): Obeys {
   if (flaw && stance !== "hollow") parts.push(`Because of her flaw, ${flaw.friction}.`);
   else if (p.persona.behavior?.flaw && stance !== "hollow") parts.push(`Her flaw (${p.persona.behavior.flaw}) gets in the way of doing what she's told.`);
   if (pushes) parts.push("She's been indulged for weeks and never disciplined, and she's started pushing her luck. She bargains, sulks, drags her feet and ignores small orders to see what she can get away with.");
-  if (!["hollow", "eager", "free"].includes(stance)) parts.push("Kindness, gifts or a nice word in the scene don't change this. She doesn't come round on her own, and she doesn't enjoy what she didn't want or thank the owner for it. The owner decides whether to force it, call the guards or punish her.");
+  if (!["hollow", "eager", "free"].includes(stance)) parts.push("This is where she stands however the scene goes, and a kindness or a gift or a nice word in the moment leaves it where it is, because she stays as unwilling as she was and takes no pleasure in what she never wanted. What happens then is up to the owner, who can force it, call the guards or punish her.");
   return { stance, pushes, line: parts.join(" "), label: pushes ? `${LABEL[stance]}, pushing her luck` : LABEL[stance] };
 }
 
 /** For her card. */
 export function obeysLine(s: SaveState, p: Person): string {
   if (s.player.owned_by === p.id) return "";
-  return `HOW SHE TAKES ORDERS. The game decides this, so write her this way. ${obeys(s, p).line} Whether she obeys is decided here, but how it sounds is up to her, in her own words, voice and habits from the rest of her card, and never in a stock slave's lines. Two slaves who both resist don't sound alike.`;
+  return `HOW SHE TAKES ORDERS. The game decides this, so write her this way. ${obeys(s, p).line} Whether she obeys is decided here, but how it sounds is up to her, in her own words and voice and the habits from the rest of her card rather than a stock slave's lines, so two slaves who both resist will sound nothing like each other.`;
 }
 
 /** Whether an act she's made to do is forced on her. */

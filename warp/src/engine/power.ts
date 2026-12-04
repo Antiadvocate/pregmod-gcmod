@@ -287,36 +287,36 @@ export function makeMove(s: SaveState, id: string, m: Move): { ok: boolean; line
   const practise = (n: number) => { const now = s.player.skills.diplomacy ?? 0; s.player.skills.diplomacy = clamp(now + n * (1 - now / 130), 0, 100); };
   let line = "";
   switch (m) {
-    case "envoy": { const by = Math.round(5 + dip * 14 + r.int(-2, 4)); shift(s, id, by); practise(1.5); line = `Your envoy spends a week in ${p.name}. They come back warmer (+${by}).`; break; }
-    case "gift": { const by = Math.round(12 + dip * 8); shift(s, id, by); practise(0.5); line = `${p.name} receives your gift in public. Their opinion of you rises (+${by}).`; break; }
-    case "pact": { p.rec.pact = true; shift(s, id, 5); practise(2); line = `A trade pact with ${p.name}. Cargo moves both ways, and both of you get richer every week.`; break; }
-    case "alliance": { p.rec.status = "allied"; p.rec.since = s.arcology.week; shift(s, id, 10); practise(3); startRumor(s, `${s.arcology.name} and ${p.name} are allies now`, { salience: 7 }); line = `${p.name} signs an alliance with you. Their forces will fight beside yours.`; break; }
+    case "envoy": { const by = Math.round(5 + dip * 14 + r.int(-2, 4)); shift(s, id, by); practise(1.5); line = `Your envoy spends a week in ${p.name} being agreeable at dinners, and they come back a good deal warmer towards you than they were (+${by}).`; break; }
+    case "gift": { const by = Math.round(12 + dip * 8); shift(s, id, by); practise(0.5); line = `${p.name} receives your gift in public, where everyone can see how generous you've been, and their opinion of you rises accordingly (+${by}).`; break; }
+    case "pact": { p.rec.pact = true; shift(s, id, 5); practise(2); line = `You sign a trade pact with ${p.name}, and cargo starts moving both ways across the water, and both of you get a little richer every week for it.`; break; }
+    case "alliance": { p.rec.status = "allied"; p.rec.since = s.arcology.week; shift(s, id, 10); practise(3); startRumor(s, `${s.arcology.name} and ${p.name} are allies now`, { salience: 7 }); line = `${p.name} signs an alliance with you, which means that when it comes to fighting, their forces will be standing beside yours.`; break; }
     case "tribute": {
       const yes = r.chance(clamp(0.35 + (p.attitude + 30) / 150 + dip * 0.3, 0.05, 0.95));
-      if (yes) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 120); shift(s, id, -10); line = `${p.name} agrees to pay you ¤${p.rec.pays.toLocaleString()} a week. They aren't happy about it.`; }
-      else { shift(s, id, -25); p.rec.grudge = clamp(p.rec.grudge + 20, 0, 100); line = `${p.name} refuses, and publishes your demand so the world can see it.`; }
+      if (yes) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 120); shift(s, id, -10); line = `${p.name} agrees to pay you ¤${p.rec.pays.toLocaleString()} a week, because they've looked at your forces and can't see a way round it, though they aren't remotely happy about it.`; }
+      else { shift(s, id, -25); p.rec.grudge = clamp(p.rec.grudge + 20, 0, 100); line = `${p.name} refuses, and publishes your demand in full so that the rest of the world can see exactly what you asked of them.`; }
       practise(1); break;
     }
     case "ultimatum": {
       const yes = r.chance(clamp(0.5 + dip * 0.3 + (forces(s).total / p.strength - 3) * 0.1, 0.1, 0.95));
-      if (yes) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 160); p.rec.grudge = clamp(p.rec.grudge + 25, 0, 100); line = `${p.name} submits. Its government will pay you ¤${p.rec.pays.toLocaleString()} a week and answer to you.`; }
+      if (yes) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 160); p.rec.grudge = clamp(p.rec.grudge + 25, 0, 100); line = `${p.name} submits, because the alternative was looking at your forces across the border, and its government will pay you ¤${p.rec.pays.toLocaleString()} a week from now on and answer to you.`; }
       else { line = `${p.name} rejects your ultimatum.`; return { ok: true, line: `${line} ${startWarLine(s, id, "you")}` }; }
       break;
     }
     case "spy": {
       const caught = r.chance(clamp(0.35 - (s.player.skills.hacking ?? 0) / 300, 0.05, 0.6));
       p.rec.hurt += Math.round(p.strength * 0.15);
-      if (caught) { shift(s, id, -20); p.rec.grudge = clamp(p.rec.grudge + 15, 0, 100); line = `Your operation in ${p.name} works, but they catch one of your people, and they know who sent him.`; }
-      else line = `Your people blow up a fuel depot and a radar station in ${p.name}. Nobody can prove it was you.`;
+      if (caught) { shift(s, id, -20); p.rec.grudge = clamp(p.rec.grudge + 15, 0, 100); line = `Your operation in ${p.name} does what it was meant to, but they catch one of your people on the way out, and it doesn't take them long to work out who sent him.`; }
+      else line = `Your people blow up a fuel depot and a radar station in ${p.name}, and everybody there has a fair idea who's behind it, but nobody can prove it was you.`;
       break;
     }
     case "coup": {
       const ok = r.chance(clamp(0.3 + (forces(s).total / p.strength) * 0.05 + (100 - p.attitude) / 600, 0.1, 0.8));
-      if (ok) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 100); p.rec.attitude = 40; line = `The coup in ${p.name} succeeds. Its new government owes you everything, and knows it.`; }
-      else { shift(s, id, -45); p.rec.grudge = clamp(p.rec.grudge + 40, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 600); line = `The coup in ${p.name} fails. Your people are paraded on their television, and the whole world knows it was you.`; }
+      if (ok) { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 100); p.rec.attitude = 40; line = `The coup in ${p.name} succeeds, and its new government owes you everything it has, and knows it, and is very careful to stay on your good side.`; }
+      else { shift(s, id, -45); p.rec.grudge = clamp(p.rec.grudge + 40, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 600); line = `The coup in ${p.name} fails, and your people are paraded on their television for a week, so now the whole world knows it was you who sent them.`; }
       break;
     }
-    case "debt": { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 90); shift(s, id, -10); line = `You own ${p.name}'s debt. Its government does what your bank says now, and pays ¤${p.rec.pays.toLocaleString()} a week in interest.`; break; }
+    case "debt": { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 90); shift(s, id, -10); line = `You own ${p.name}'s debt now, which means its government does what your bank tells it to and pays you ¤${p.rec.pays.toLocaleString()} a week in interest for the privilege.`; break; }
   }
   note(s, line);
   return { ok: true, line };
@@ -365,7 +365,7 @@ export function tickPowers(s: SaveState): { lines: string[]; cash: number } {
     if (rec.governor) { rec.attitude = 100; rec.grudge = 0; const n = s.arcology.neighbours.find((x) => x.id === p.id); if (n) { n.attitude = 100; n.scheme = undefined; } }
     if (rec.status === "vassal") {
       cash += rec.pays ?? 0;
-      if (!rec.governor && p.attitude < -50 && r.chance(0.06)) { rec.status = "free"; rec.pays = 0; lines.push(`${p.name} has stopped paying you, and thrown out your people. It's in revolt.`); note(s, `${p.name} revolted.`); }
+      if (!rec.governor && p.attitude < -50 && r.chance(0.06)) { rec.status = "free"; rec.pays = 0; lines.push(`${p.name} has stopped paying you and thrown your people out, and as far as anyone can tell it's in open revolt against you.`); note(s, `${p.name} revolted.`); }
       continue;
     }
     // Opinion drifts: your diplomacy, your media, pacts, and what they hold against you.
@@ -419,110 +419,110 @@ function gift(s: SaveState, n: number, how: string): string[] {
 export const POWER_EVENTS: EventDef[] = [
   {
     id: "assassins", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `Your security chief wakes you at four in the morning. Two men were caught in the service shafts under the penthouse with rifles and floor plans, and one of them has talked: ${aboutOf(s, "assassins").name} sent them. They wanted you dead before the end of the month.\n\nThe second man hasn't said anything yet.`,
+    seed: (s) => `Your security chief wakes you at four in the morning, because two men were caught in the service shafts under the penthouse with rifles and floor plans, and one of them has already talked and says ${aboutOf(s, "assassins").name} sent them to have you dead before the end of the month.\n\nThe second man hasn't said anything yet, though nobody has stopped asking him.`,
     options: [
-      { id: "public", label: "Parade them on every feed, and name who sent them", resolve: (s) => { const p = aboutOf(s, "assassins"); s.arcology.rep += 400; shift(s, p.id, -10); for (const o of powers(s)) if (o.id !== p.id) shift(s, o.id, -3 * (o.attitude < 0 ? 0 : 1)); return `The confessions run on every feed in the Free Cities. ${p.name} denies all of it and nobody believes them. Your own people rally to you, and the world gets a little more nervous.`; } },
-      { id: "return", label: "Send them back where they came from, in pieces", resolve: (s) => { const p = aboutOf(s, "assassins"); p.rec.grudge = clamp(p.rec.grudge + 20, 0, 100); s.arcology.security = clamp(s.arcology.security + 6, 0, 100); return `You send the bodies back to ${p.name} in a refrigerated container, with your compliments. They understand the message. So does everyone who hears about it.`; } },
-      { id: "turn", label: "Turn the quiet one, and send him home", resolve: (s) => { const p = aboutOf(s, "assassins"); p.rec.hurt += Math.round(p.strength * 0.1); return `The quiet one goes home a rich man and your agent. For months you know what ${p.name} is planning before its own ministers do.`; } },
+      { id: "public", label: "Parade them on every feed, and name who sent them", resolve: (s) => { const p = aboutOf(s, "assassins"); s.arcology.rep += 400; shift(s, p.id, -10); for (const o of powers(s)) if (o.id !== p.id) shift(s, o.id, -3 * (o.attitude < 0 ? 0 : 1)); return `The confessions run on every feed in the Free Cities, and ${p.name} denies all of it and nobody believes a word, and your own people rally round you while the rest of the world gets a little more nervous about who it's dealing with.`; } },
+      { id: "return", label: "Send them back where they came from, in pieces", resolve: (s) => { const p = aboutOf(s, "assassins"); p.rec.grudge = clamp(p.rec.grudge + 20, 0, 100); s.arcology.security = clamp(s.arcology.security + 6, 0, 100); return `You send the bodies back to ${p.name} in a refrigerated container with your compliments, and they understand the message perfectly well, and so does everyone else who hears about it.`; } },
+      { id: "turn", label: "Turn the quiet one, and send him home", resolve: (s) => { const p = aboutOf(s, "assassins"); p.rec.hurt += Math.round(p.strength * 0.1); return `The quiet one goes home a rich man and your agent, and for months afterwards you know what ${p.name} is planning before its own ministers have been told.`; } },
     ],
   },
   {
     id: "terror", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `A bomb went off on the concourse at the evening rush. Eleven dead, forty wounded, and the fountain is a crater. The group that claimed it is a front, and your analysts are certain who pays for it: ${aboutOf(s, "terror").name}.\n\nThe city is waiting to see what you do.`,
+    seed: (s) => `A bomb went off on the concourse at the evening rush, and there are eleven dead and forty wounded and a crater where the fountain was. The group that claimed it is only a front, and your analysts are certain that the one paying for it is ${aboutOf(s, "terror").name}.\n\nThe whole city is waiting to see what you'll do about it.`,
     options: [
-      { id: "lockdown", label: "Lock the city down and hunt the cell", resolve: (s) => { s.arcology.security = clamp(s.arcology.security + 10, 0, 100); s.arcology.prosperity = clamp(s.arcology.prosperity - 6, 0, 200); s.arcology.crime = clamp(s.arcology.crime - 8, 0, 100); return `Checkpoints on every level for two weeks. Your people find the cell in a flat in the residential block and none of them are taken alive. Trade suffers, but nobody complains out loud.`; } },
-      { id: "strike", label: "Hit back at them, today", note: "missiles or drones, if you have them", resolve: (s) => { const p = aboutOf(s, "terror"); const f = forces(s); const hit = f.by.missile + f.by.air; p.rec.hurt += Math.round(Math.min(p.strength * 0.3, hit * 0.5 + 5)); shift(s, p.id, -15); s.arcology.rep += hit > 20 ? 300 : -100; return hit > 20 ? `Your answer lands on ${p.name} before the funerals are over, when their intelligence headquarters is flattened on live television. Your citizens cheer it.` : `You don't have the reach to hit them properly. What you can send does little, and everyone sees how little.`; } },
-      { id: "mourn", label: "Mourn them in public, and say nothing about who", resolve: (s) => { s.arcology.public_standing = clamp(s.arcology.public_standing + 2, -10, 10); s.arcology.prosperity = clamp(s.arcology.prosperity - 3, 0, 200); return `You stand at the crater in front of the cameras and read every name. The city loves you for it. ${aboutOf(s, "terror").name} decides you're soft.`; } },
+      { id: "lockdown", label: "Lock the city down and hunt the cell", resolve: (s) => { s.arcology.security = clamp(s.arcology.security + 10, 0, 100); s.arcology.prosperity = clamp(s.arcology.prosperity - 6, 0, 200); s.arcology.crime = clamp(s.arcology.crime - 8, 0, 100); return `There are checkpoints on every level for two weeks, and your people find the cell in a flat in the residential block and none of them are taken alive, and trade suffers for it, but nobody is foolish enough to complain about that out loud.`; } },
+      { id: "strike", label: "Hit back at them, today", note: "missiles or drones, if you have them", resolve: (s) => { const p = aboutOf(s, "terror"); const f = forces(s); const hit = f.by.missile + f.by.air; p.rec.hurt += Math.round(Math.min(p.strength * 0.3, hit * 0.5 + 5)); shift(s, p.id, -15); s.arcology.rep += hit > 20 ? 300 : -100; return hit > 20 ? `Your answer lands on ${p.name} before the funerals are even over, when their intelligence headquarters is flattened on live television, and your citizens cheer it in the streets.` : `You don't have the reach to hit them properly, and what you can send does very little, and everyone watching can see exactly how little it did.`; } },
+      { id: "mourn", label: "Mourn them in public, and say nothing about who", resolve: (s) => { s.arcology.public_standing = clamp(s.arcology.public_standing + 2, -10, 10); s.arcology.prosperity = clamp(s.arcology.prosperity - 3, 0, 200); return `You stand at the crater in front of the cameras and read out every name, and the city loves you for it, though ${aboutOf(s, "terror").name} watches the same broadcast and decides you're soft.`; } },
     ],
   },
   {
     id: "sabotage", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `There was a fire in the power plant's control room, and another the same night in the water works. They weren't accidents. The same accelerant was used in both, and there's a trail that leads to agents of ${aboutOf(s, "sabotage").name}. Half the arcology was dark for six hours.`,
+    seed: (s) => `There was a fire in the power plant's control room, and another the same night in the water works, and they weren't accidents, because the same accelerant was used in both and there's a trail from them that leads straight to agents of ${aboutOf(s, "sabotage").name}, and in the meantime half the arcology was dark for six hours.`,
     options: [
-      { id: "repair", label: "Pay for the repairs and harden everything", note: "¤40,000", resolve: (s) => { s.arcology.cash -= 40_000; s.arcology.security = clamp(s.arcology.security + 5, 0, 100); return `Repairs, new locks, new guards, new background checks on everyone who works on the plant. It costs a fortune and it will not happen again in the same way.`; } },
-      { id: "expel", label: "Expel every citizen of theirs from the arcology", resolve: (s) => { const p = aboutOf(s, "sabotage"); shift(s, p.id, -15); s.arcology.population = Math.max(200, Math.round(s.arcology.population * 0.98)); s.arcology.security = clamp(s.arcology.security + 4, 0, 100); return `Everyone holding ${p.name}'s papers is put on buses to the border within the week. Some of them had lived here for years.`; } },
+      { id: "repair", label: "Pay for the repairs and harden everything", note: "¤40,000", resolve: (s) => { s.arcology.cash -= 40_000; s.arcology.security = clamp(s.arcology.security + 5, 0, 100); return `You pay for the repairs and new locks and new guards, and new background checks on everyone who works on the plant, and it costs a fortune, but whatever happens next time, it won't happen in quite the same way.`; } },
+      { id: "expel", label: "Expel every citizen of theirs from the arcology", resolve: (s) => { const p = aboutOf(s, "sabotage"); shift(s, p.id, -15); s.arcology.population = Math.max(200, Math.round(s.arcology.population * 0.98)); s.arcology.security = clamp(s.arcology.security + 4, 0, 100); return `Everyone holding ${p.name}'s papers is put on buses to the border within the week, including a good many who had lived here for years and thought of the place as home.`; } },
     ],
   },
   {
     id: "envoy_demand", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => { const p = aboutOf(s, "envoy_demand"); return `${p.name} has sent an envoy. It wants ¤${Math.round(15_000 + p.strength * 150).toLocaleString()} for shipping lanes it says are its own, and an answer today.`; },
+    seed: (s) => { const p = aboutOf(s, "envoy_demand"); return `${p.name} has sent an envoy, who wants ¤${Math.round(15_000 + p.strength * 150).toLocaleString()} for the use of shipping lanes it says are its own, and would like your answer today, before she leaves.`; },
     options: [
-      { id: "pay", label: "Pay it", resolve: (s) => { const p = aboutOf(s, "envoy_demand"); s.arcology.cash -= Math.round(15_000 + p.strength * 150); shift(s, p.id, 12); p.rec.no_fee_until = s.arcology.week + 20; return `You pay. The envoy thanks you, and ${p.name} treats you a little better for a while. Others will have heard you pay.`; } },
-      { id: "counter", label: "Talk her down", note: "Diplomacy", resolve: (s) => { const p = aboutOf(s, "envoy_demand"); const good = (s.player.skills.diplomacy ?? 0) > 40; if (good) { shift(s, p.id, 10); return `By dinner she's agreed it was a misunderstanding, and by midnight you've agreed to a joint patrol of the lanes instead. She leaves impressed.`; } shift(s, p.id, -8); return `You try to talk her round and it goes badly. She leaves early, and ${p.name} remembers the tone.`; } },
+      { id: "pay", label: "Pay it", resolve: (s) => { const p = aboutOf(s, "envoy_demand"); s.arcology.cash -= Math.round(15_000 + p.strength * 150); shift(s, p.id, 12); p.rec.no_fee_until = s.arcology.week + 20; return `You pay, and the envoy thanks you, and ${p.name} treats you a little better for a while, though others will have heard that you paid and may come asking the same way.`; } },
+      { id: "counter", label: "Talk her down", note: "Diplomacy", resolve: (s) => { const p = aboutOf(s, "envoy_demand"); const good = (s.player.skills.diplomacy ?? 0) > 40; if (good) { shift(s, p.id, 10); return `By dinner she's agreed it was all a misunderstanding, and by midnight the two of you have agreed to a joint patrol of the lanes instead, and she leaves rather impressed with you.`; } shift(s, p.id, -8); return `You try to talk her round and it goes badly, so she leaves early, and ${p.name} remembers the tone of the whole thing for some time afterwards.`; } },
       { id: "refuse", label: "Throw her out", resolve: (s) => {
         const p = aboutOf(s, "envoy_demand");
         const stronger = forces(s).total >= p.strength * 1.2;
         s.arcology.rep += 100;
         // Thrown out by someone bigger, they drop it for good; by someone smaller, they remember.
-        if (stronger) { shift(s, p.id, -5); p.rec.no_fee_until = s.arcology.week + 104; return `You have her escorted to the lifts. ${p.name} drops the matter, and doesn't raise it again. Your citizens like the story.`; }
+        if (stronger) { shift(s, p.id, -5); p.rec.no_fee_until = s.arcology.week + 104; return `You have her escorted to the lifts, and ${p.name}, which knows how the numbers fall between you, drops the matter and doesn't raise it again, and your citizens very much like the story.`; }
         shift(s, p.id, -15); p.rec.grudge = clamp(p.rec.grudge + 10, 0, 100); p.rec.no_fee_until = s.arcology.week + 30;
-        return `You have her escorted to the lifts. ${p.name} recalls its ambassador from the Free Cities' council in protest, and they're the kind to remember it. Your citizens like the story.`;
+        return `You have her escorted to the lifts, and ${p.name} recalls its ambassador from the Free Cities' council in protest, and they're the kind to remember a thing like that, though your citizens very much like the story.`;
       } },
     ],
   },
   {
     id: "first_contact", severity: "minor", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => { const p = aboutOf(s, "first_contact"); return `${p.name} has noticed you. A letter comes from its government, polite and careful and saying very little. They'd like to know what kind of neighbour you mean to be.`; },
+    seed: (s) => { const p = aboutOf(s, "first_contact"); return `${p.name} has noticed you, and a letter comes from its government, polite and careful and saying very little, except that they'd like to know what kind of neighbour you mean to be.`; },
     options: [
-      { id: "warm", label: "Answer warmly, and invite them", resolve: (s) => { const p = aboutOf(s, "first_contact"); shift(s, p.id, 12); p.rec.known = clamp((p.rec.known ?? 0) + 15, 0, 100); return `You write back yourself, and ask them to visit. ${p.name} reads it as a good sign, and starts paying attention to you.`; } },
-      { id: "cool", label: "Answer coolly, and let them wonder", resolve: (s) => { const p = aboutOf(s, "first_contact"); p.rec.known = clamp((p.rec.known ?? 0) + 10, 0, 100); p.rec.grudge = Math.max(0, p.rec.grudge - 2); return `Two lines, correct and nothing more. ${p.name} files you as someone to be careful with.`; } },
-      { id: "ignore", label: "Don't answer", resolve: (s) => { const p = aboutOf(s, "first_contact"); shift(s, p.id, -6); p.rec.known = clamp((p.rec.known ?? 0) + 5, 0, 100); return `You don't answer. ${p.name} notices that too, and decides you're either very busy or very rude, and can't make up its mind which is worse.`; } },
+      { id: "warm", label: "Answer warmly, and invite them", resolve: (s) => { const p = aboutOf(s, "first_contact"); shift(s, p.id, 12); p.rec.known = clamp((p.rec.known ?? 0) + 15, 0, 100); return `You write back yourself and ask them to visit, and ${p.name} reads that as a good sign and starts paying rather more attention to you than it was.`; } },
+      { id: "cool", label: "Answer coolly, and let them wonder", resolve: (s) => { const p = aboutOf(s, "first_contact"); p.rec.known = clamp((p.rec.known ?? 0) + 10, 0, 100); p.rec.grudge = Math.max(0, p.rec.grudge - 2); return `You send two lines, correct and nothing more, and ${p.name} files you away as someone to be careful with.`; } },
+      { id: "ignore", label: "Don't answer", resolve: (s) => { const p = aboutOf(s, "first_contact"); shift(s, p.id, -6); p.rec.known = clamp((p.rec.known ?? 0) + 5, 0, 100); return `You don't answer at all, and ${p.name} notices that too, and decides you're either very busy or very rude, and can't quite make up its mind which would be worse.`; } },
     ],
   },
   {
     id: "aid_ask", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => { const p = aboutOf(s, "aid_ask"); const n = p.rec.need; return `${p.name} is asking for help, because it needs ${n?.what ?? "money"}. ${n?.why ?? ""} ${(p.rec.known ?? 0) < 40 ? "They don't know you, and the request is careful, almost apologetic." : "They know who they're asking."}`.trim(); },
+    seed: (s) => { const p = aboutOf(s, "aid_ask"); const n = p.rec.need; return `${p.name} is asking for help, because it needs ${n?.what ?? "money"}. ${n?.why ?? ""} ${(p.rec.known ?? 0) < 40 ? "They don't really know you yet, so the request is a careful one, almost apologetic, as though they're not sure what kind of answer they'll get." : "They know who they're asking, and they've thought about what you might want for it."}`.trim(); },
     options: [
       { id: "give", label: "Send what they need", note: "it costs you", resolve: (s) => {
         const p = aboutOf(s, "aid_ask"); const n = p.rec.need; const cost = Math.round(6_000 + p.strength * 150);
         if (n?.what === "soldiers") { empireOf(s).readiness = clamp(empireOf(s).readiness - 15, 0, 100); } else s.arcology.cash -= cost;
         shift(s, p.id, 25); p.rec.grudge = Math.max(0, p.rec.grudge - 10); p.rec.known = clamp((p.rec.known ?? 0) + 15, 0, 100); p.rec.owed = s.arcology.week; delete p.rec.need;
         s.arcology.rep += 150;
-        return n?.what === "soldiers" ? `Your soldiers go. ${p.name} won't forget who came when it counted.` : `It costs you ¤${cost.toLocaleString()}. ${p.name} won't forget who came when it counted, and they owe you now.`; } },
-      { id: "price", label: "Help them, at a price", resolve: (s) => { const p = aboutOf(s, "aid_ask"); const gain = Math.round(p.strength * 120); s.arcology.cash += gain; shift(s, p.id, 6); p.rec.known = clamp((p.rec.known ?? 0) + 10, 0, 100); delete p.rec.need; return `You help, and you name your price: ¤${gain.toLocaleString()} more than it cost you, and a favour later. They pay it, because they have to.`; } },
-      { id: "no", label: "Turn them down", resolve: (s) => { const p = aboutOf(s, "aid_ask"); shift(s, p.id, -8); p.rec.known = clamp((p.rec.known ?? 0) + 5, 0, 100); return `You turn them down. ${p.name} goes looking elsewhere, and remembers where it looked first.`; } },
+        return n?.what === "soldiers" ? `Your soldiers go, and ${p.name} won't forget in a hurry who came when it counted.` : `It costs you ¤${cost.toLocaleString()}, but ${p.name} won't forget in a hurry who came when it counted, and they owe you now, which is worth something.`; } },
+      { id: "price", label: "Help them, at a price", resolve: (s) => { const p = aboutOf(s, "aid_ask"); const gain = Math.round(p.strength * 120); s.arcology.cash += gain; shift(s, p.id, 6); p.rec.known = clamp((p.rec.known ?? 0) + 10, 0, 100); delete p.rec.need; return `You help, and you name your price, which comes to ¤${gain.toLocaleString()} more than it cost you and a favour later on, and they pay it, because they have to.`; } },
+      { id: "no", label: "Turn them down", resolve: (s) => { const p = aboutOf(s, "aid_ask"); shift(s, p.id, -8); p.rec.known = clamp((p.rec.known ?? 0) + 5, 0, 100); return `You turn them down, and ${p.name} goes looking for help elsewhere, and remembers where it looked first.`; } },
     ],
   },
   {
     id: "protection_ask", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
     seed: (s) => { const p = aboutOf(s, "protection_ask"); return `${p.name}'s envoy asks to see you, and doesn't sit until you tell her to. Her city is small and its neighbours aren't, and she's here to ask for your protection, meaning your name over theirs and your ships in their harbour once in a while. They'll pay ¤${Math.round(p.strength * 90).toLocaleString()} a week for it, and answer to you.`; },
     options: [
-      { id: "take", label: "Take them under your wing, and their money", resolve: (s) => { const p = aboutOf(s, "protection_ask"); p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 90); shift(s, p.id, 20); s.arcology.rep += 150; return `${p.name} is yours now, in all but the flag. The first payment arrives before the envoy is home.`; } },
-      { id: "name", label: "Lend them your name, for nothing", resolve: (s) => { const p = aboutOf(s, "protection_ask"); p.rec.pact = true; shift(s, p.id, 30); return `You tell her to keep the money. ${p.name} will remember this for a generation, and its neighbours already know.`; } },
-      { id: "no", label: "Send her home with nothing", resolve: (s) => { const p = aboutOf(s, "protection_ask"); shift(s, p.id, -8); return `She thanks you for your time and goes home to tell them no. Somebody else will take them under their wing instead.`; } },
+      { id: "take", label: "Take them under your wing, and their money", resolve: (s) => { const p = aboutOf(s, "protection_ask"); p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 90); shift(s, p.id, 20); s.arcology.rep += 150; return `${p.name} is yours now in everything but the flag, and the first payment arrives before the envoy has even got home.`; } },
+      { id: "name", label: "Lend them your name, for nothing", resolve: (s) => { const p = aboutOf(s, "protection_ask"); p.rec.pact = true; shift(s, p.id, 30); return `You tell her to keep the money, and ${p.name} will remember that for a generation, and its neighbours already know whose name is over it now.`; } },
+      { id: "no", label: "Send her home with nothing", resolve: (s) => { const p = aboutOf(s, "protection_ask"); shift(s, p.id, -8); return `She thanks you for your time and goes home to tell them no, and somebody else will take them under their wing instead, and collect the money you didn't.`; } },
     ],
   },
   {
     id: "trade_offer", severity: "minor", endogenous: false, candidates: () => [], weight: () => 0,
     seed: (s) => `${aboutOf(s, "trade_offer").name} proposes a trade pact, with tariffs dropped on both sides, a joint shipping office, and a regular summit. Their trade minister is in the lobby with the papers ready to sign.`,
     options: [
-      { id: "sign", label: "Sign it", resolve: (s) => { const p = aboutOf(s, "trade_offer"); p.rec.pact = true; shift(s, p.id, 8); return `You sign. Within a month their cargo is on your docks every day, and your goods are in their shops. Both sides are richer for it.`; } },
-      { id: "decline", label: "Decline, politely", resolve: (s) => { const p = aboutOf(s, "trade_offer"); shift(s, p.id, -4); return `You decline, with a dinner and a gift to soften it. ${p.name} takes it well enough, and keeps the offer open.`; } },
+      { id: "sign", label: "Sign it", resolve: (s) => { const p = aboutOf(s, "trade_offer"); p.rec.pact = true; shift(s, p.id, 8); return `You sign, and within a month their cargo is on your docks every day and your goods are in their shops, and both sides are a little richer for it.`; } },
+      { id: "decline", label: "Decline, politely", resolve: (s) => { const p = aboutOf(s, "trade_offer"); shift(s, p.id, -4); return `You decline, with a dinner and a gift to soften it, and ${p.name} takes it well enough and keeps the offer open in case you change your mind.`; } },
     ],
   },
   {
     id: "summit", severity: "minor", endogenous: false, candidates: () => [], weight: () => 0,
     seed: (s) => `${aboutOf(s, "summit").name} invites you to a summit, three days at an island resort with no press, just its leader and you. Everyone will want something, but nobody will say so on the first day.`,
     options: [
-      { id: "go", label: "Go yourself", resolve: (s) => { const p = aboutOf(s, "summit"); shift(s, p.id, 12); const now = s.player.skills.diplomacy ?? 0; s.player.skills.diplomacy = clamp(now + 3 * (1 - now / 130), 0, 100); return `Three days of long dinners and short meetings. You come back with an understanding, a better sense of how these people think, and a friend in ${p.name}'s cabinet.`; } },
-      { id: "send", label: "Send someone in your place", resolve: (s) => { const p = aboutOf(s, "summit"); shift(s, p.id, 3); return `Your deputy goes in your place. It's fine. ${p.name} notices that it isn't you.`; } },
+      { id: "go", label: "Go yourself", resolve: (s) => { const p = aboutOf(s, "summit"); shift(s, p.id, 12); const now = s.player.skills.diplomacy ?? 0; s.player.skills.diplomacy = clamp(now + 3 * (1 - now / 130), 0, 100); return `It's three days of long dinners and short meetings, and you come back with an understanding, a better sense of how these people think, and a friend in ${p.name}'s cabinet.`; } },
+      { id: "send", label: "Send someone in your place", resolve: (s) => { const p = aboutOf(s, "summit"); shift(s, p.id, 3); return `Your deputy goes in your place and it all goes well enough, but ${p.name} notices that it isn't you sitting at the table.`; } },
     ],
   },
   {
     id: "alliance_offer", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `${aboutOf(s, "alliance_offer").name} wants more than trade. Its leader proposes an alliance, with mutual defence, shared intelligence, and their forces beside yours in any war you fight. To seal it, they're sending a gift that's customary between powers here, which is two of the best slaves in their city.`,
+    seed: (s) => `${aboutOf(s, "alliance_offer").name} wants more than trade, and its leader proposes an alliance, with mutual defence, shared intelligence, and their forces beside yours in any war you fight. To seal it, they're sending a gift that's customary between powers here, which is two of the best slaves in their city.`,
     options: [
-      { id: "accept", label: "Accept the alliance, and the gift", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); p.rec.status = "allied"; p.rec.pact = true; p.rec.since = s.arcology.week; const who = gift(s, 2, `a gift from ${p.name} to seal your alliance`); return `You accept. ${p.name} is your ally now, and ${who.join(" and ")} arrive the next day with the treaty papers, kneeling in the lobby.`; } },
-      { id: "gift_only", label: "Take the gift, not the alliance", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); shift(s, p.id, -15); const who = gift(s, 2, `a gift from ${p.name}`); return `You keep ${who.join(" and ")} and send the treaty back unsigned. ${p.name} won't make the offer again soon.`; } },
-      { id: "decline", label: "Decline both", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); shift(s, p.id, -5); return `You decline. ${p.name} is disappointed, and polite about it, and goes on liking you a little less than before.`; } },
+      { id: "accept", label: "Accept the alliance, and the gift", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); p.rec.status = "allied"; p.rec.pact = true; p.rec.since = s.arcology.week; const who = gift(s, 2, `a gift from ${p.name} to seal your alliance`); return `You accept, and ${p.name} is your ally now, and ${who.join(" and ")} arrive the next day along with the treaty papers and kneel in the lobby waiting for you.`; } },
+      { id: "gift_only", label: "Take the gift, not the alliance", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); shift(s, p.id, -15); const who = gift(s, 2, `a gift from ${p.name}`); return `You keep ${who.join(" and ")} and send the treaty back unsigned, and ${p.name} won't be making you that offer again any time soon.`; } },
+      { id: "decline", label: "Decline both", resolve: (s) => { const p = aboutOf(s, "alliance_offer"); shift(s, p.id, -5); return `You decline, and ${p.name} is disappointed and very polite about it, and goes on liking you a little less than it did before.`; } },
     ],
   },
   {
     id: "ally_gift", severity: "minor", endogenous: false, candidates: () => [], weight: () => 0,
     seed: (s) => `${aboutOf(s, "ally_gift").name}, your ally, asks for your help, because a rival is massing on its border and it wants your forces seen standing beside it. In return, its leader offers a share of the reconstruction contracts when it's over.`,
     options: [
-      { id: "help", label: "Send forces", resolve: (s) => { const p = aboutOf(s, "ally_gift"); const e = empireOf(s); e.readiness = clamp(e.readiness - 15, 0, 100); shift(s, p.id, 12); s.arcology.cash += Math.round(20_000 + p.strength * 200); return `Your forces stand on their border for a month. The rival thinks better of it. The contracts come through, and ${p.name} won't forget who turned up.`; } },
-      { id: "refuse", label: "Stay out of it", resolve: (s) => { const p = aboutOf(s, "ally_gift"); shift(s, p.id, -20); return `You stay out. ${p.name} handles it alone, barely, and asks itself what the alliance is for.`; } },
+      { id: "help", label: "Send forces", resolve: (s) => { const p = aboutOf(s, "ally_gift"); const e = empireOf(s); e.readiness = clamp(e.readiness - 15, 0, 100); shift(s, p.id, 12); s.arcology.cash += Math.round(20_000 + p.strength * 200); return `Your forces stand on their border for a month until the rival thinks better of it, and the contracts come through, and ${p.name} won't forget who turned up when it mattered.`; } },
+      { id: "refuse", label: "Stay out of it", resolve: (s) => { const p = aboutOf(s, "ally_gift"); shift(s, p.id, -20); return `You stay out of it, and ${p.name} handles it alone, barely, and spends some time afterwards asking itself what exactly the alliance is for.`; } },
     ],
   },
 ];

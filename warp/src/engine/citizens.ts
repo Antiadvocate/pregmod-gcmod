@@ -104,7 +104,7 @@ export function industry(s: SaveState): { level: number; output: number; line: s
   const level = levels(s, ["industrial", "power", "docks", "dairy"]);
   const output = Math.round(cityYield(s).industry);
   const tax = citizensOf(s).tax.business;
-  const line = !level ? "There's no industry yet." : `${level} levels of works, plant, docks and dairy. They knock ${Math.min(45, output)}% off everything you build${tax > 0.25 ? ", but the business tax is squeezing them" : ""}.`;
+  const line = !level ? "There's no industry yet." : `You have ${level} levels of works, plant, docks and dairy, and between them they knock ${Math.min(45, output)}% off everything you build${tax > 0.25 ? ", though the business tax is squeezing them" : ""}.`;
   return { level, output, line };
 }
 

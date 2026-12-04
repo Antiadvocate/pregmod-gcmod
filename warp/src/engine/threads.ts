@@ -552,12 +552,12 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
       if (a) applyTreatment(a, { kind: "kindness", size: 8, why: "given something, in front of the other one" }, week);
       if (b) { b.bond.resentment = clamp(b.bond.resentment + 12, 0, 100); shove(b.psyche, -0.7, { hard: true }); }
       cool(30);
-      line = `You give ${nm("a")} a room of her own with a real bed. ${nm("b")} gets nothing.\n\nIt works. ${nm("a")} is suddenly much less interested in plotting, and ${nm("b")} is jealous of her friend instead of angry at you.`;
+      line = `You give ${nm("a")} a room of her own with a real bed in it, and ${nm("b")} gets nothing at all.\n\nIt works rather well, because ${nm("a")} is suddenly much less interested in plotting now she has something to lose, and ${nm("b")} is too busy being jealous of her friend to remember she was angry at you.`;
       break;
     }
     case "talkers:leave":
       t.heat = clamp(t.heat + 12, 0, 100);
-      line = `You take your coffee and go. Behind you, ${nm("a")} and ${nm("b")} start whispering again before the door has closed.`;
+      line = `You take your coffee and go, and behind you ${nm("a")} and ${nm("b")} have started whispering again before the door has even swung shut.`;
       break;
 
     /* the favourite */
@@ -575,8 +575,8 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         const r = read(q, s.memory[q.id]);
         // Whether an explanation lands is not the player's call. A woman who trusts you can hear
         // it; one who does not hears a better-dressed version of the same answer.
-        if (r.trust > 20) { applyTreatment(q, { kind: "recognition", size: 7, why: "told the truth about why" }, week); cool(45); closes = true; line = `You tell ${nm("passed")} honestly why you chose ${nm("risen")}. She listens, and after a while she nods. She doesn\'t like it, but she accepts it, and she stops sulking.`; }
-        else { q.bond.resentment = clamp(q.bond.resentment + 10, 0, 100); cool(8); line = `You explain why you chose ${nm("risen")}. ${nm("passed")} listens to all of it and says, "Yes, of course." She clearly doesn\'t believe a word, and the resentment goes underground.`; }
+        if (r.trust > 20) { applyTreatment(q, { kind: "recognition", size: 7, why: "told the truth about why" }, week); cool(45); closes = true; line = `You tell ${nm("passed")} honestly why you chose ${nm("risen")}, and she listens to all of it, and after a while she nods, and though she doesn't like it any better she accepts it, and stops sulking about the place.`; }
+        else { q.bond.resentment = clamp(q.bond.resentment + 10, 0, 100); cool(8); line = `You explain why you chose ${nm("risen")}, and ${nm("passed")} listens to all of it and says, "Yes, of course," in a voice that makes it perfectly plain she doesn't believe a word, and the resentment goes underground where you can't see it any more.`; }
       }
       break;
     }
@@ -591,7 +591,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
     }
     case "favourite:nothing":
       t.heat = clamp(t.heat + 10, 0, 100);
-      line = `You turn the figures the right way up and say nothing. ${nm("passed")} goes back downstairs and complains to anyone who\'ll listen.`;
+      line = `You turn the figures the right way up and say nothing, and ${nm("passed")} goes back downstairs and complains about it to anyone who'll stand still long enough to listen.`;
       break;
 
     /* the pair */
@@ -658,7 +658,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
       if (pick) { applyTreatment(pick, { kind: "cruelty", size: 8, why: "blamed for the rumor without evidence" }, week); }
       for (const p of Object.values(s.people)) if (held(p)) p.bond.fear = clamp(p.bond.fear + 5, 0, 100);
       cool(35);
-      line = pick ? `You went looking and blamed ${pick.name}, who may or may not have started it. Everyone saw you punish her.` : "You went looking and found nothing.";
+      line = pick ? `You went looking and settled on ${pick.name}, who may or may not have been the one who started it, and everyone in the house saw you punish her for it.` : "You went looking and found nothing.";
       break;
     }
 
@@ -668,7 +668,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
       if (one) applyTreatment(one, { kind: "recognition", size: 8, why: "backed openly" }, week);
       if (other) { applyTreatment(other, { kind: "cruelty", size: 8, why: "lost the owner's support in front of everyone" }, week); }
       cool(65); closes = true;
-      line = `You carry your plate down to the servants\' hall and sit at ${nm("one")}\'s table. The room goes silent.\n\n${nm("other")}\'s table finishes eating without a word. The factions are over. One side won, and the other knows it was you who decided.`;
+      line = `You carry your plate down to the servants\' hall and sit down at ${nm("one")}'s table, and the whole room goes silent.\n\n${nm("other")}'s table finishes eating without a word, and that's the end of the factions, because one side has won and the other knows perfectly well it was you who decided which.`;
       break;
     }
     case "fracture:mix": {
@@ -697,7 +697,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         shove(her.psyche, 1.5);
       }
       cool(70); closes = true;
-      line = `You take ${nm("her")} off everything for a month, with no work, no duties and nothing asked of her. For two weeks she mostly sleeps.\n\nIn the third week she asks for a book. It\'s the first thing she\'s wanted in months.`;
+      line = `You take ${nm("her")} off everything for a month, with no work and no duties and nothing at all asked of her, and for the first two weeks she mostly sleeps.\n\nIn the third week she asks for a book, and it's the first thing she's wanted for herself in months.`;
       break;
     }
     case "gone_quiet:reach": {
@@ -709,14 +709,14 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         her.psyche.braced_run = Math.max(0, her.psyche.braced_run - 4);
       }
       cool(30);
-      line = `You don\'t let ${nm("her")} drift. You make her talk to you every day, make her choose things, make her react. She hates every minute of it.\n\nBut she\'s there for every minute, and slowly she starts coming back.`;
+      line = `You won't let ${nm("her")} drift, so you make her talk to you every day and choose things and react to things, and she hates every minute of it.\n\nBut she's there for every one of those minutes, which is the point, and slowly she starts coming back to herself.`;
       break;
     }
     case "gone_quiet:use": {
       const her = P("her");
       if (her) { her.psyche.capacity = clamp(her.psyche.capacity - 0.5, -6, 6); }
       t.heat = clamp(t.heat + 15, 0, 100);
-      line = `You leave ${nm("her")} to her towels. She\'s the most reliable worker in the building, never late, never wrong.\n\nThere\'s a little less of her every week.`;
+      line = `You leave ${nm("her")} to her towels, and she's the most reliable worker in the building, on time to the minute and right to the last towel.\n\nThere's a little less of her every week, though, and as far as you can tell you're the only one who's noticed.`;
       break;
     }
 
@@ -730,7 +730,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         her.bond.bond = clamp(her.bond.bond + 6, -100, 100);
       }
       closes = true;
-      line = `You show ${nm("her")} her intake sheet. She reads it twice, then looks up at you, surprised. "I don\'t remember being like that," she says.\n\nShe keeps the sheet.`;
+      line = `You show ${nm("her")} her intake sheet, and she reads it twice and then looks up at you, quite surprised. "I don't remember being like that," she says.\n\nShe asks if she can keep the sheet, and you let her, and she folds it up small and puts it somewhere safe.`;
       break;
     }
     case "remodelled:write":
@@ -759,7 +759,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         her.bond.fear = clamp(her.bond.fear - 9, 0, 100);
       }
       cool(35);
-      line = `You treat ${nm("her")} exactly the same every day, with the same orders, the same tone and the same time. At first she keeps testing it, waiting for it to break.\n\nIt doesn\'t. She\'s slowly starting to trust it.`;
+      line = `You treat ${nm("her")} exactly the same every day, the same orders in the same tone at the same time, and at first she keeps testing it, waiting for the day it breaks.\n\nIt doesn't break, and slowly, without quite meaning to, she's starting to trust it.`;
       break;
     }
     case "watcher:confirm": {
@@ -792,7 +792,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
       const her = P("her");
       if (her) { applyTreatment(her, { kind: "kindness", size: 6, why: "given part of what she asked for, and told why" }, week); }
       cool(40);
-      line = `You give ${nm("her")} the room, but not the day off. She thanks you, and means it.\n\nShe hasn\'t given up on the day, though. She\'ll ask again.`;
+      line = `You give ${nm("her")} the room, but not the day off, and she thanks you for it and means it.\n\nShe hasn't given up on the day, though, and you can tell from the way she says thank you that she'll be asking again before long.`;
       break;
     }
     case "debt:refuse": {
@@ -804,7 +804,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         if (m) remember(m, { content: "the day she asked for what she'd earned and was refused", week, importance: 8, charge: "sharp", core: true });
       }
       cool(70); closes = true;
-      line = `You tell ${nm("her")} no, and you tell her why. She nods and leaves.\n\nShe's been coldly polite to you ever since, and nothing more.`;
+      line = `You tell ${nm("her")} no, and you tell her why, and she nods and leaves.\n\nShe's been coldly polite to you ever since, and never anything more than that.`;
       break;
     }
     case "debt:punish": {
@@ -815,7 +815,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
         shove(her.psyche, -2.2, { hard: true });
       }
       cool(100); closes = true;
-      line = `You remind ${nm("her")} what she is, in a way she won't forget. She'll never ask you for anything again.\n\nNeither will any slave who hears about it.`;
+      line = `You remind ${nm("her")} what she is, in a way she won't forget in a hurry, and she'll never ask you for anything again.\n\nNor will any other slave in the house who hears about it, and they all hear about it.`;
       break;
     }
 
@@ -847,7 +847,7 @@ export function answerThread(s: SaveState, threadId: string, optionId: string): 
 export function threadBrief(s: SaveState): string {
   const live = liveThreads(s).filter((t) => t.heat > 25);
   if (!live.length) return "";
-  const out: string[] = ["ONGOING SITUATIONS IN THE HOUSEHOLD. This is background, so only bring them in if the action touches them:"];
+  const out: string[] = ["ONGOING SITUATIONS IN THE HOUSEHOLD. These are going on in the background of the house, so bring them in only where the action actually touches them:"];
   for (const t of live) {
     const def = THREAD_BY_KIND[t.kind];
     if (!def) continue;

@@ -69,7 +69,7 @@ export function sizeLine(s: SaveState): string {
   if (e.dick === null) return "";
   const cm = inches(dickCM(e.dick));
   if (e.bought) return ` The owner's cock was surgically enlarged, from ${dickWord(e.born ?? 1)} to ${dickWord(e.dick)} (about ${cm} now), and the people who knew it before know. Nobody laughs at its size any more. When it comes up, the joke is about the surgery, the money, and what he must have been like before.`;
-  if (e.big) return ` The owner's cock is ${dickWord(e.dick)} (about ${cm}), and people who see it notice, the way people do, with a look, a comment or a comparison. It's never written as average.`;
+  if (e.big) return ` The owner's cock is ${dickWord(e.dick)} (about ${cm}), and people who see it notice, the way people always do, with a look or a comment or a comparison, because there's nothing average about it and everybody who's seen it knows that perfectly well.`;
   if (!e.small) return "";
   const m = menace(s);
   const talk = talkOfIt(s);
@@ -77,7 +77,7 @@ export function sizeLine(s: SaveState): string {
   const how = m >= 0.55
     ? "The owner is feared, so nobody ever says it to the owner's face. It shows in a glance held a little too long, a careful blank face, a look exchanged behind the owner's back, a slave biting the inside of her cheek, or a joke three floors down that stops when the owner walks in. Use it only where it fits, and rarely. Being careful means fewer words, not code. When someone is caught at it, what they said was plain and crude, like 'his cock is the size of my thumb', and the scene is about how frightened they are now. Never invent a coded joke, a riddle or a metaphor for it (pipes, ladles, small change) that the player would have to decode."
     : m >= 0.3
-      ? "People are mostly careful about it. It shows in a smirk caught and wiped off, a comparison made quietly, or a slave who has to look away to keep a straight face. Someone bolder or drunker might say it."
+      ? "People are mostly careful about it, so it shows in a smirk caught and wiped off, a comparison made quietly, or a slave who has to look away to keep a straight face, though somebody bolder or drunker than the rest might actually come out and say it."
       : "People don't hide that they've noticed. There's a smirk, a comparison, a slave who giggles and has to apologise, a joke at the owner's expense when they think it's safe, and now and then somebody who says it outright.";
   return ` The owner's cock is ${dickWord(e.dick)} (about ${cm}), it was born that way and never fixed, and people who see it notice, and talk. ${known} ${how} Slaves who like laughing at a cock (size humiliation) find it delightful, and a size queen is quietly disappointed. Never pretend it's bigger than it is.`;
 }
@@ -99,14 +99,14 @@ export function sizeSource(s: SaveState): { id: string; label: string; text: str
 }
 
 const QUIET = [
-  "One of the kitchen staff was caught holding up her little finger to the others. She dropped it the moment she saw you, and nobody in the room breathed.",
-  "Your security chief hands you a list of graffiti cleaned off the lower levels this week, with one item quietly left off it. You ask. He goes pale.",
-  "The laughter in the slave quarters stops when you walk in. It starts again, softly, after you've gone.",
+  "One of the kitchen staff was caught holding up her little finger to the others, and she dropped it the moment she saw you, and for a long moment afterwards nobody in the room so much as breathed.",
+  "Your security chief hands you a list of the graffiti cleaned off the lower levels this week, with one item quietly left off it, and when you ask him about it he goes very pale indeed.",
+  "The laughter in the slave quarters stops dead when you walk in, and starts up again, softly, once you've gone and they think you're out of earshot.",
   "A citizen at dinner said something about 'the smallest things in the arcology' and spent the rest of the evening looking terrified.",
 ];
 const LOUD = [
-  "Somebody has written a measurement next to your name on the wall of the lower concourse toilets. It's accurate.",
-  "A comedian in the club on the promenade does ten minutes about the top floor. The room loves it.",
+  "Somebody has written a measurement next to your name on the wall of the lower concourse toilets, and the annoying thing about it is that it's accurate.",
+  "A comedian in the club on the promenade does ten minutes about the top floor, and the room absolutely loves it.",
   "One of the girls you've had is telling the dormitory a story about you that has them all in stitches.",
   "A drunk on the concourse shouted something about you as your car went by, and the crowd laughed.",
 ];
@@ -153,7 +153,7 @@ export function enlarge(s: SaveState): { ok: boolean; line: string } {
   s.player.surgery = { dick_from: from, dick_week: s.arcology.week };
   practise(s, "medicine", 1);
   if (talkOfIt(s) >= 10) startRumor(s, "the owner had their cock made bigger", { salience: 8, charge: -1 });
-  return { ok: true, line: `The surgeons take a day and keep you under for most of it. It's ${dickWord(to)} now. Everyone who knew it before will know it was bought.` };
+  return { ok: true, line: `The surgeons take a day over it and keep you under for most of that, and it's ${dickWord(to)} now, though everyone who knew it before is going to know it was bought.` };
 }
 
 /** Back the way it was born. */

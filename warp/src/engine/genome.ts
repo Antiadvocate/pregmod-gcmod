@@ -256,7 +256,7 @@ export function readWords(text: string): GeneSpec {
   spec.complexity = clamp(parts.length, 1, 5);
   spec.remade = 3 + parts.length * 2;
   spec.summary = parts.length ? parts.join(", ") : "nothing the clinics can do";
-  spec.society = parts.length ? `Everyone the program reached shows it, with ${parts.join(", ")}. People notice who has had it and who hasn't.` : "";
+  spec.society = parts.length ? `Everyone the program reached shows it, with ${parts.join(", ")}, and people notice who has had it and who hasn't, and treat them accordingly.` : "";
   spec.side_effects = spec.complexity >= 3 ? "Some of the edited run fevers for a week while it takes." : "None worth reporting.";
   return spec;
 }
@@ -309,7 +309,7 @@ export async function design(s: SaveState, draft: { name: string; text: string; 
         `APPLIED TO: ${who}.`,
         `THE CITY: ${s.arcology.name}, ${Math.round(s.arcology.population).toLocaleString()} citizens, prosperity ${Math.round(s.arcology.prosperity)}.`,
         ``,
-        `Answer with JSON. Change only what the owner's words ask for. Any field you leave out stays as the people were born. Colour and height fields are only for when the words ask for them. Anything else the words ask for (night vision, gills, stronger bones, slower ageing, a tail) goes in "traits", in the words' own terms.`,
+        `Answer with JSON, changing only what the owner's words ask for, so that any field you leave out stays as the people were born, and the colour and height fields only come into it when the words ask for them, while anything else the words ask for (night vision, gills, stronger bones, slower ageing, a tail) goes in "traits", in the words' own terms.`,
         `{"summary": "<what it does, a few words>", "complexity": <1-5 for how hard it is, where a colour is 1, one resistance is 2, and several changes are 3-5>,`,
         ` ONLY IF ASKED: "skin": "<one of ${GENE_COLOURS.join(", ")}>", "hair": "<same list>", "eyes": "<same list>", "height": <cm change, -12..12>,`,
         ` "resist": {"heat": <0-0.9>, "cold": <0-0.9>, "disease": <0-0.9>, "pollution": <0-0.9>}, "health": <0-20 one-off>, "remade": <0-15, how far it pushes the city toward remade bodies>,`,

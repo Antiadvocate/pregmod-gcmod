@@ -59,3 +59,21 @@ check("the house style says people outside know who they're dealing with", /OUTS
   s.arcology.security = 10; s.arcology.cash = -5000;
   check("and a weak owner is told so", /weaker than they should be/.test(weightBrief(s)));
 }
+
+// The watch put a man you'd shot back in the cells, because his name was on its list of stock names.
+{
+  const { freshPick, reviveNoOne } = await import("../src/engine/freshname.ts");
+  const { rng } = await import("../src/engine/rng.ts");
+  const s = newGame({ seed: "idris", starting_slaves: 2 } as never);
+  const list = ["Idris Okafor", "Tomas Ruiz"];
+  settle(s, "Idris Okafor", "dead", "you shot him in the corridor");
+  const picks = Array.from({ length: 30 }, (_, i) => freshPick(s, rng(`p${i}`), list, "man"));
+  check("a stock name that's already somebody, dead or alive, is never drawn again", picks.every((x) => x === "Tomas Ruiz"), picks);
+  settle(s, "Tomas Ruiz", "exiled", "thrown out");
+  const fresh = freshPick(s, rng("p"), list, "man");
+  check("and when the list runs out, a new name is made up", fresh !== "Idris Okafor" && fresh !== "Tomas Ruiz" && /\w+ \w+/.test(fresh), fresh);
+  (s.fronts ??= { list: [], watch: { temper: 0, last_case: 0, cases: 0 }, paid: {} } as never).watch.case = { kind: "insult", sex: "man", who: "Idris Okafor" } as never;
+  s.events.push({ id: "e-w", kind: "watch_case", seed: "Idris Okafor, a dock foreman, stood on a table.", options: [], week: s.arcology.week, severity: "minor" } as never);
+  reviveNoOne(s, rng("r"));
+  check("a dead man already back in a pending watch case is given another name", (s.fronts!.watch as { case?: { who?: string } }).case?.who !== "Idris Okafor" && !s.events.at(-1)!.seed.includes("Idris"), s.events.at(-1)!.seed);
+}

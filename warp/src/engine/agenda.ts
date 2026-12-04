@@ -18,14 +18,15 @@ import type { Person, SaveState } from "./types";
 import { rng } from "./rng";
 import { FETISH_BY_ID, FLAW_BY_ID } from "../data/intimacy";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
+import { cowed, silenced } from "./agreements";
 
 /** How far she sees, by her head: what she notices, and what she makes of what's said. */
 export const MIND: Record<Person["persona"]["intelligence"], string> = {
-  impaired: "She takes everything at face value and misses a lot of what's going on. She answers the words rather than what was meant, and sometimes answers a different question.",
-  slow: "She takes what's said at face value and answers the question as it was worded. She notices what's in front of her, not what it means.",
-  average: "She notices the obvious things, and now and then what's behind them.",
-  sharp: "She notices what's behind what's said, and remembers what was said last time.",
-  brilliant: "She notices the thing two steps on and connects it to something from days or weeks ago, and sometimes she answers the question before it's asked.",
+  impaired: "She takes everything at face value and misses a good deal of what's going on around her, so she tends to answer the words rather than what was meant by them, and now and then she answers a different question altogether.",
+  slow: "She takes what's said at face value and answers the question exactly as it was put to her, and she notices what's right in front of her without quite getting round to what it means.",
+  average: "She notices the obvious things, and every so often she catches what's sitting behind them as well.",
+  sharp: "She notices what's sitting behind what people say, and she remembers what was said last time, and holds onto it.",
+  brilliant: "She notices the thing two steps further on and connects it to something from days or weeks ago, and sometimes she's answered the question before anyone's got round to asking it.",
 };
 
 /** What she might be after or keeping back, as facts the engine can point at. */
@@ -68,19 +69,26 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
   const step = Math.floor(m.log.filter((l) => l.role === "you").length / 3);
   const blocks = people.map((p) => {
     const first = p.name.split(" ")[0];
+    // Too frightened to want anything out loud. What she was after before doesn't carry over: a
+    // woman who just watched you kill a man doesn't come back round to her shift rota.
+    if (cowed(p)) return [
+      `FOR ${first.toUpperCase()}:`,
+      silenced(p) ? `· She's been told to keep quiet, and she's frightened of what you'd do to her if she didn't.` : `· She's far too frightened of you right now to go after anything by talking.`,
+      `· So what she WANTS out of this is just to get through it in one piece: to do as she's told, to not catch your eye, and to not end up being the next one. If there's anything else she wants, and there probably is, it only shows in what she does with her body and where she looks, because she isn't about to push for it, or explain herself, or bargain, or ask, or offer you anything you didn't ask for, and whatever she was after earlier has stopped mattering next to this.`,
+    ].join("\n");
     const stuff = agendaMaterial(s, p, `${m.id}:${p.id}:${step}`);
     const last = m.agenda?.[p.id];
     return [
       `FOR ${first.toUpperCase()}:`,
       ...stuff.map((x) => `· ${x}`),
       `· How her head works: ${MIND[p.persona.intelligence] ?? MIND.average}`,
-      last ? `· Last time she was after this: ${last}. She keeps after it, unless she got it, was refused outright, or something bigger has come up.` : "",
+      last ? `· Last time she was after this: ${last}, and she keeps after it, unless she's got it already, or been refused outright, or something bigger has come along and pushed it out of her head.` : "",
     ].filter(Boolean).join("\n");
   });
   return `## WHAT SHE'S AFTER (decide this first)
 Start your reply with a block between <plan> and </plan>. The player never sees it. In it, one line for each of the owner's women who speaks in this reply, like this:
 NAME | WANTS: what she wants out of this exchange, which can be something the owner hasn't brought up | KEEPING BACK: what she isn't saying | NOTICED: one thing she has noticed, as far as her head reaches
-Build it from the scene and from what's below. Then write the scene with it in hand: she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does.
+Build it from the scene and from what's below. Then write the scene with it in hand: unless her block says she's too frightened to, she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does.
 
 ${blocks.join("\n\n")}`;
 }

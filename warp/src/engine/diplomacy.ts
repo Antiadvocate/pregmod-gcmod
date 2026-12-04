@@ -133,7 +133,7 @@ export const TERMS: Record<string, Term> = {
     label: "you pay them a sum now (to buy goodwill or seal something)", value: "the amount in ¤",
     open: (s) => (s.arcology.cash > 1000 ? null : "you don't have the money"),
     cap: (s) => Math.max(0, Math.round(s.arcology.cash)),
-    apply: (s, p, v) => { const n = clamp(Math.round(Number(v) || 5000), 500, Math.max(500, Math.round(s.arcology.cash))); s.arcology.cash -= n; const by = clamp(Math.round(n / Math.max(400, p.strength * 120)), 1, 20); shift(s, p.id, by); return `You pay ${p.name} ¤${n.toLocaleString()}. They like you better for it (+${by}).`; },
+    apply: (s, p, v) => { const n = clamp(Math.round(Number(v) || 5000), 500, Math.max(500, Math.round(s.arcology.cash))); s.arcology.cash -= n; const by = clamp(Math.round(n / Math.max(400, p.strength * 120)), 1, 20); shift(s, p.id, by); return `You pay ${p.name} ¤${n.toLocaleString()}, and they like you a good deal better for it (+${by}).`; },
   },
   pact: {
     label: "a trade pact, with money both ways every week", value: "nothing",
@@ -163,7 +163,7 @@ export const TERMS: Record<string, Term> = {
   stake: {
     label: "they sell you a share of their arcology", value: "percentage points, at most 15",
     open: (_s, p, lev) => (p.kind !== "neighbour" ? "only a neighbouring arcology sells shares" : (p.owned ?? 0) >= 100 ? "you own all of it" : friendly(p, 20) || lev >= 1.5 ? null : "they need to like you (20+) or fear you"),
-    apply: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const pts = clamp(Math.round(Number(v) || 5), 1, Math.min(15, 100 - n.ownership)); const price = Math.round(pts * n.prosperity * 90); if (s.arcology.cash < price) return `A ${pts}% stake would cost ¤${price.toLocaleString()}, which you don't have.`; s.arcology.cash -= price; n.ownership = clamp(n.ownership + pts, 0, 100); return `You buy ${pts}% of ${p.name} for ¤${price.toLocaleString()}. You hold ${Math.round(n.ownership)}% now.`; },
+    apply: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const pts = clamp(Math.round(Number(v) || 5), 1, Math.min(15, 100 - n.ownership)); const price = Math.round(pts * n.prosperity * 90); if (s.arcology.cash < price) return `A ${pts}% stake would cost ¤${price.toLocaleString()}, which you don't have.`; s.arcology.cash -= price; n.ownership = clamp(n.ownership + pts, 0, 100); return `You buy ${pts}% of ${p.name} for ¤${price.toLocaleString()}, which brings what you hold of it to ${Math.round(n.ownership)}%.`; },
   },
   stop_scheme: {
     label: "they call off whatever they're doing against you", value: "nothing",
@@ -188,7 +188,7 @@ export const TERMS: Record<string, Term> = {
   submit: {
     label: "they submit to you completely, so their city is yours to run, and you can put one of your women in charge of it", value: "nothing",
     open: (_s, p, lev) => (p.rec.status === "conquered" ? "it's already yours" : lev >= 3 || (friendly(p, 85) && lev >= 1.5) ? null : "needs three times their strength, or them devoted to you and you much the stronger"),
-    apply: (s, p) => { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 160); p.rec.grudge = clamp(p.rec.grudge + 10, 0, 100); startRumor(s, `${p.name} has submitted to the owner`, { salience: 9 }); return `${p.name} submits. It's yours to run. Put someone in charge of it from the War Room.`; },
+    apply: (s, p) => { p.rec.status = "vassal"; p.rec.since = s.arcology.week; p.rec.pays = Math.round(p.strength * 160); p.rec.grudge = clamp(p.rec.grudge + 10, 0, 100); startRumor(s, `${p.name} has submitted to the owner`, { salience: 9 }); return `${p.name} submits, and it's yours to run now, so you can put someone in charge of it from the War Room.`; },
   },
 };
 
@@ -223,9 +223,9 @@ export function powerBrief(s: SaveState, p: PowerView): string {
   const theirLog = e.log.filter((l) => l.text.includes(p.name)).slice(-4).map((l) => `week ${l.week}: ${l.text}`);
   return [
     `${p.name.toUpperCase()}: ${p.kind === "neighbour" ? "a neighbouring arcology" : p.kind === "freecity" ? "a Free City" : "an Old World state"}, ${p.km.toLocaleString()} km away. ${p.lines.filter(Boolean).join(" ")}`,
-    `ITS RULER: ${ruler.name}, ${ruler.title}, a ${ruler.age}-year-old ${ruler.sex}. Their manner is ${ruler.manner}. They want ${ruler.wants}, they're afraid of ${ruler.fears}, and their vice is ${ruler.vice}.`,
+    `ITS RULER: ${ruler.name}, ${ruler.title}, a ${ruler.age}-year-old ${ruler.sex} whose manner is ${ruler.manner}, and what they want is ${ruler.wants}, while what they're afraid of is ${ruler.fears}, and their vice, the thing that can be used on them, is ${ruler.vice}.`,
     `STRENGTH: theirs ${p.strength}, the player's ${forces(s).total}. ${rel}`,
-    `OPINION OF THE PLAYER: ${p.attitude} out of ±100. Grudge ${Math.round(p.rec.grudge)}. Status: ${p.rec.status}${p.rec.pact ? ", trade pact" : ""}${war ? `, AT WAR (front ${war.front}, positive means the player is winning)` : ""}.`,
+    `OPINION OF THE PLAYER: they stand at ${p.attitude} out of ±100 towards the player, with a grudge of ${Math.round(p.rec.grudge)} held against them, and their status with the player is ${p.rec.status}${p.rec.pact ? ", with a trade pact between them" : ""}${war ? `, and they are AT WAR (front ${war.front}, positive means the player is winning)` : ""}.`,
     p.rec.laws?.length ? `They already keep these of the player's laws: ${p.rec.laws.map((id) => LAW_BY_ID[id]?.name).filter(Boolean).join(", ")}.` : "",
     p.rec.governor && s.people[p.rec.governor] ? `It is governed for the player by ${s.people[p.rec.governor].name}, one of the player's slaves.` : "",
     theirLog.length ? `RECENT DEALINGS: ${theirLog.join(" | ")}` : "",

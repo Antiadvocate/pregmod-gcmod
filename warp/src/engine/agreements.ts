@@ -68,6 +68,17 @@ export function readInstructions(text: string): { calls?: string; rules: string[
 }
 
 export function agreementsOf(p: Person): Agreement[] { return (p.agreements ??= []); }
+
+/** An order that she keep quiet: "says only yes and stays silent until spoken to", "no talking". */
+const SILENCE = /\b(silent|silence|quiet|mute|no talking|not (to )?(speak|talk)|never speaks?|only (says?|answers?)|until (she'?s |she is )?(spoken|talked) to|speaks? only when)\b/i;
+export function silenced(p: Person): string | undefined {
+  return (p.agreements ?? []).find((a) => a.by === "you" && SILENCE.test(a.rule))?.rule;
+}
+
+/** Too frightened of the owner to go after anything in words: deep clench, terror, broken, or ordered silent. */
+export function cowed(p: Person): boolean {
+  return p.psyche.state === "broken" || p.psyche.relaxation <= -4 || p.bond.fear >= 70 || !!silenced(p);
+}
 export function houseRules(s: SaveState): Agreement[] { return (s.house_rules ??= []); }
 
 /** Store a rule, replacing an older one that says the same kind of thing. */
@@ -117,5 +128,7 @@ export function agreementsBrief(s: SaveState, p: Person): string {
   const house = houseRules(s).filter((a) => !a.calls || !mine.some((m) => m.calls));
   const all = [...house, ...mine];
   if (!all.length) return "";
-  return `STANDING ORDERS. She agreed to these, and she keeps to them in every scene from now on without being reminded, every part of each, unless she's openly defying you, in which case the defiance is the point of the scene. They come before any habit listed under HOW YOU TWO DO THINGS. ${sentences(all.map((a) => (/^(you|she|her|the|no|every|all|a|an|if|when|only|never|always)\b/i.test(a.rule) ? a.rule : `she ${a.rule}`)))}`;
+  const hush = silenced(p);
+  const quiet = hush ? ` More than any of that, though, she's been told to keep her mouth shut (${hush.replace(/[.!]+$/, "")}), and she believes you mean it. So she doesn't say a thing unless you actually turn to her wanting an answer, and even then she gives you exactly what she was allowed and not a word on top of it. A question you didn't really want answered, or an order to go and do something, isn't you inviting her to talk, and she knows the difference, because right now it feels like her life might depend on knowing it. However chatty she normally is, and whatever her usual habits are, they've been put away for the time being; what she's feeling still comes out, but it comes out in her face and her hands and the way she holds herself, not in words.` : "";
+  return `STANDING ORDERS. She agreed to these, and she keeps to them in every scene from now on without being reminded, every part of each, unless she's openly defying you, in which case the defiance is the point of the scene. They come before any habit listed under HOW YOU TWO DO THINGS. ${sentences(all.map((a) => (/^(you|she|her|the|no|every|all|a|an|if|when|only|never|always)\b/i.test(a.rule) ? a.rule : `she ${a.rule}`)))}${quiet}`;
 }

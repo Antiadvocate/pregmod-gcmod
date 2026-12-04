@@ -40,7 +40,7 @@ check("quotes are found in prose and not in the options", spoken('She looks up. 
 
 her.persona.speech = { ...dialsOf(her), sentence: 18, words: 60, fumble: 0.4, swearing: 0 };
 const clipped = driftLine(her, ["Lagos.", "Small flat.", "Stripped.", "Same job."]);
-check("a clipped reply from a woman who runs on is named", /CAME OUT WRONG/.test(clipped) && /sentences came out at/.test(clipped), clipped);
+check("a clipped reply from a woman who runs on is named", /DIDN.T QUITE SOUND LIKE HERSELF/.test(clipped) && /sentences came out at/.test(clipped), clipped);
 check("a reply in her own rhythm isn't", driftLine(her, ["I grew up in Lagos, in a flat over a tailor's shop, and my mother sold cloth downstairs all day.", "The power went off so much — so much — that I did my homework on the stairs because the stairwell had a window, and that's where I learned to read properly."]) === "");
 
 /* ── she knows who she's talking to ─────────────────────────────────────────────────────────── */

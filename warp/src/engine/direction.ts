@@ -42,6 +42,7 @@ import { PLAIN_RULES } from "./style";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { isBanned } from "./bans";
 import { hasPending } from "./pending";
+import { lockedUp } from "./whereabouts";
 
 export interface WorldDirection {
   /** What the player asked for, in their words. */
@@ -184,7 +185,7 @@ export function tickDirection(s: SaveState): DirectionWeek {
   if (d.reach <= 0 && d.peak >= 12) {
     d.put_down = s.arcology.week;
     s.canon.push(`What was growing in ${s.arcology.name} (${d.text.replace(/[.!]+$/, "")}) was put down by its owner, and it is over.`);
-    out.lines.push({ text: `It's over. Whatever was moving under the arcology (${short(d.text)}) has been stamped out, and the people who were part of it have gone quiet or gone.`, tone: "good", weight: 12 });
+    out.lines.push({ text: `It's over, and you can feel the difference walking the concourse. Whatever was moving under the arcology (${short(d.text)}) has been stamped flat, and the people who were part of it have either gone very quiet or gone altogether, and nobody's in any hurry to be the one who brings it up again.`, tone: "good", weight: 12 });
     return out;
   }
 
@@ -195,8 +196,8 @@ export function tickDirection(s: SaveState): DirectionWeek {
     s.canon.push(trueLine(s, d));
     out.lines.push({
       text: hidden
-        ? `It surfaces all at once, and it was everywhere: ${short(d.text)}. You fought it, so it grew where you weren't looking, and now there's nowhere it isn't.`
-        : `It's simply how things are now: ${short(d.text)}. Nobody remembers it being otherwise.`,
+        ? `It comes up all at once, and it turns out it was everywhere the whole time: ${short(d.text)}. You fought it, so it did its growing in all the places you weren't looking, and now that it's out in the light there's honestly nowhere left that it isn't.`
+        : `It's just how things are here now, ${short(d.text)}, and if you asked around, you'd have a hard time finding anyone who remembers it being any other way, or who'd admit to it if they did.`,
       tone: "warning", weight: 14,
     });
     return out;
@@ -205,14 +206,14 @@ export function tickDirection(s: SaveState): DirectionWeek {
   if (d.came_true && d.reach < 85) {
     d.came_true = undefined;
     s.canon = s.canon.filter((c) => c !== trueLine(s, d));
-    out.lines.push({ text: `It isn't the whole truth of the place any more. You've pushed it back, and people who went along with it are looking at you to see what comes next.`, tone: "good", weight: 11 });
+    out.lines.push({ text: `It isn't the whole truth of the place any more, because you've shoved it back hard enough that people noticed, and the ones who went along with it are watching you now, a bit nervously, to see what you're going to do about them.`, tone: "good", weight: 11 });
   }
 
   const st = stageOf(d);
   if (st > d.stage && st < 5) {
     out.lines.push({ text: stageLine(st, hidden), tone: "warning", weight: 9 });
   } else if (st < d.stage && before > d.reach) {
-    out.lines.push({ text: `What was spreading through the arcology has lost ground this week. It isn't gone.`, tone: "good", weight: 7 });
+    out.lines.push({ text: `Whatever was spreading through the arcology has lost some ground this week, though you'd be kidding yourself if you thought it was gone.`, tone: "good", weight: 7 });
   }
   d.stage = st;
   return out;
@@ -221,17 +222,17 @@ export function tickDirection(s: SaveState): DirectionWeek {
 function stageLine(st: number, hidden: boolean): string {
   if (hidden) return [
     "",
-    "Something you can't put a name to keeps turning up at the edges of your week. Nobody will talk about it when you're in the room.",
-    "People go quiet when you come in. Whatever it is, more of them are in on it than were.",
-    "You keep finding the traces after the fact. Whatever you stamped on didn't die. It went where you aren't.",
-    "It's almost everywhere now, and nearly everyone is careful to keep it from you.",
+    "Something you can't quite put a name to keeps turning up around the edges of your week, and whenever you're in the room, nobody seems to want to talk about it.",
+    "Conversations have a way of stopping when you walk in lately, and whatever it is they stop talking about, there are more of them in on it than there were.",
+    "You keep finding the traces of it after the fact, which tells you that whatever you stamped on didn't actually die; it just went and did its business wherever you happen not to be.",
+    "It's very nearly everywhere now, and very nearly everyone has got quite good at keeping it out of your sight.",
   ][st];
   return [
     "",
-    "Small things in the arcology have started to rhyme with each other.",
-    "It's spreading. Anyone who looks can see it now.",
-    "It's out in the open over most of the arcology.",
-    "It's nearly the whole truth of the place.",
+    "Little things around the arcology have started to rhyme with each other, in a way that's easy to shrug off if you want to.",
+    "It's spreading, and these days anyone who bothers to look can see it plainly enough.",
+    "It's out in the open over most of the arcology now, and people have more or less stopped pretending otherwise.",
+    "It's very nearly the whole truth of the place, and the bits that hold out against it are starting to look like the odd ones.",
   ][st];
 }
 
@@ -259,7 +260,7 @@ export function crackDown(s: SaveState): string {
   d.resolve += 1;
   d.acted = s.arcology.week;
   d.log.push({ week: s.arcology.week, n: -2, why: `a crackdown, ¤${cost.toLocaleString()}` });
-  return `¤${cost.toLocaleString()} on raids, informants and the watch. It loses ground, and what's left of it goes further under.`;
+  return `You spend ¤${cost.toLocaleString()} on raids and informants and keeping the watch busy, and it loses ground for it, though what's left of it only goes further down where you can't see it.`;
 }
 
 /** Your name, spent on it: you say in public that it ends, and people believe you. */
@@ -277,7 +278,7 @@ export function speakAgainst(s: SaveState): string {
   d.resolve += 1;
   d.acted = s.arcology.week;
   d.log.push({ week: s.arcology.week, n: -2, why: `you spoke against it in public (−${cost} reputation)` });
-  return `You put your name against it, in public. It costs you ${cost} reputation, and it loses ground.`;
+  return `You put your own name against it, out loud and in public, and it costs you ${cost} reputation to do it, but people listen, and it loses ground.`;
 }
 
 /** Money behind it: you fund it, house it, let it be seen that you approve. */
@@ -294,7 +295,7 @@ export function backIt(s: SaveState): string {
   d.resolve = 0;
   d.acted = s.arcology.week;
   d.log.push({ week: s.arcology.week, n: 2, why: `you put ¤${cost.toLocaleString()} behind it` });
-  return `¤${cost.toLocaleString()} behind it, and people can tell you approve. It spreads, and it stops hiding from you.`;
+  return `You put ¤${cost.toLocaleString()} behind it, and people can tell perfectly well that you approve, so it spreads faster and stops bothering to hide from you.`;
 }
 
 /* ── what every writer is told ────────────────────────────────────────────────────────────── */
@@ -302,12 +303,12 @@ export function backIt(s: SaveState): string {
 export type DirectionWhere = "scene" | "event" | "story" | "city" | "beat";
 
 const STAGE_TELL = [
-  "It hasn't happened yet. Lay a first block only where a chance comes up naturally: a coincidence, a look between two people, a remark that makes sense only later, someone somewhere they wouldn't be expected. Nobody names it and nobody explains it. Most of the time, leave it out.",
-  "It's an undercurrent. Small things recur and start to rhyme: the same sign, the same absences, people acting a little off in the same way, a few who seem to know something the others don't. Nothing is confirmed, and anything seen can be explained away.",
-  "It's spreading. Anyone who looks can see it. Some of what happens happens because of it, and some of the people in the owner's life are part of it or being drawn in, and act strangely because of it. It still moves through ordinary life rather than announcing itself, and it's still deniable.",
-  "It's in the open over most of the arcology. Most events and storylines are touched by it. People act on it openly, it has reached the household, and the city has arranged itself around it in ways people take for granted.",
-  "It's nearly the whole truth of the place. Every person, every storyline and the city itself are coloured by it. What resists it is the exception, and is noticed.",
-  "It has come fully true. It's how the world is now, an established fact, and everything here lives inside it.",
+  "It hasn't really happened yet, so all you're doing is laying a first brick, and only where a chance comes up on its own: a coincidence that passes without remark, a look between two people that goes on a beat too long, something somebody says that won't make sense until much later, a person turning up somewhere they've no business being. It stays unnamed and unexplained, and most of the time it simply isn't in the scene at all, which is exactly how it should be this early.",
+  "It's an undercurrent now, the kind of thing you'd only notice if you were already looking for it. Small things keep coming back and starting to rhyme with each other, the same sign in two places, the same gaps, people being a little bit off in the same particular way, a few of them acting like they know something the others don't, and none of it is confirmed and all of it could be explained away by someone who wanted to.",
+  "It's spreading, and anyone who cares to look can see it. Some of what happens now happens because of it, and some of the people in the owner's life are part of it already or are being drawn in, and they behave strangely because of it, but it still moves through ordinary life rather than announcing itself, and anybody asked about it could still deny it with a straight face.",
+  "It's out in the open across most of the arcology. Most of what happens and most of the stories running have it in them somewhere, people act on it without bothering to hide it, it's got into the owner's own household, and the city has rearranged itself around it in ways people have already started to take for granted.",
+  "It's very nearly the whole truth of the place. Every person, every storyline and the city itself have its colour on them, and the things that still hold out against it are the exceptions, and they get noticed, and people talk about them.",
+  "It has come completely true, and it's simply how the world is now, as settled and unremarkable as the weather, so everything that happens here happens inside it.",
 ];
 
 /** How likely any one scene or event is to carry it, by stage. Hidden, it touches as often but shows less. */
@@ -332,17 +333,18 @@ export function directionBrief(s: SaveState, where: DirectionWhere, key: string 
   const hidden = !d.came_true && d.cover >= 55;
   const careful = !d.came_true && d.cover >= 30 && !hidden;
   const carry = where === "beat" || touches(s, `${where}:${key}`);
+  const piece = where === "scene" ? "scene" : where === "story" ? "chapter" : where === "city" ? "piece" : "event";
   const lines = [
-    `## WHERE THE WORLD IS GOING (the author's direction for this story. Never quote it, never call it a direction, and never have anyone sum it up in a speech.)`,
-    `The world of this game is moving, slowly and on its own, toward this: "${d.text}"`,
-    `Where it stands now: ${STAGE_TELL[st]}`,
-    hidden ? `The owner has fought it, so it has gone under. It keeps growing, but out of the owner's sight: nobody does it in front of them, people deny it to their face or go quiet when they walk in, and the owner hears of it secondhand or finds the traces afterwards. Show only what an attentive person would catch.` : "",
-    careful ? `It's careful around the owner. People in it don't show their hand to them unless they're sure of them.` : "",
-    d.lean > 0.3 && !hidden ? `The owner has been going along with it, so people are bolder with it around them and it reaches further into everything.` : "",
-    d.signs.length ? `What has already shown of it (build on these, and don't repeat them):\n${d.signs.slice(-6).map((x) => `· week ${x.week}: ${x.text}`).join("\n")}` : "",
+    `## WHERE THE WORLD IS GOING (this is the author's own direction for the story, meant for you and nobody in it, so nobody ever quotes it, calls it a direction, or stands up and explains it in a speech)`,
+    `Slowly, and more or less on its own, the world of this game is drifting toward this: "${d.text}"`,
+    `As for where it's got to: ${STAGE_TELL[st]}`,
+    hidden ? `The owner has fought it, and so it's gone underground, which doesn't mean it's stopped; it carries on growing, only now it does its growing out of the owner's sight. Nobody does it in front of them, people deny it to their face or go a bit quiet when they walk in, and when the owner learns about it at all, it's secondhand, or because they've stumbled on what was left behind afterwards. Show only the sort of thing a sharp-eyed person might catch.` : "",
+    careful ? `It's wary around the owner, and the people who are part of it keep their cards close unless they're quite sure of them.` : "",
+    d.lean > 0.3 && !hidden ? `The owner has been going along with it, and people have noticed, so they're bolder with it when the owner's around, and it's reaching further into everything than it otherwise would.` : "",
+    d.signs.length ? `Here's what's already shown of it, so build on these rather than repeating them:\n${d.signs.slice(-6).map((x) => `· week ${x.week}: ${x.text}`).join("\n")}` : "",
     where === "beat" ? "" : carry
-      ? `This ${where === "scene" ? "scene" : where === "story" ? "chapter" : where === "city" ? "piece" : "event"} should carry a trace of it, sized to where it stands now: ${st <= 1 ? "a small, natural detail, nothing more" : st === 2 ? "something someone does or says because of it" : "it can be part of what this is about"}. It has to come out of the people and the place, as if it would have happened anyway.`
-      : `Leave it out of this one unless the owner brings it up. Not everything is about it.`,
+      ? `This ${piece} ought to carry a trace of it, sized to where it's got to: ${st <= 1 ? "a small, natural detail and nothing more than that" : st === 2 ? "something somebody does or says because of it" : "it can be part of what this is actually about"}. Whatever it is has to grow out of the people and the place, as though it would have happened anyway.`
+      : `Leave it out of this one, unless the owner brings it up themselves; not everything has to be about it, and it'll feel more real for being absent sometimes.`,
   ];
   return lines.filter(Boolean).join("\n");
 }
@@ -354,17 +356,17 @@ export function directionSource(s: SaveState): string {
   if (!d || d.put_down || !touches(s, `feed:${Math.floor(Date.now() / 600000)}`)) return "";
   const st = stageOf(d);
   const hidden = !d.came_true && d.cover >= 55;
-  const how = st === 0 ? "Nobody is talking about it yet. At most, an odd detail someone mentions without knowing what it is."
-    : hidden ? "People talk about it only sideways, in jokes, hints and deleted posts, and never where the owner might see."
-    : st <= 2 ? "Some people have noticed and talk about it, half-sure, some excited and some uneasy."
-    : "People talk about it openly, as part of ordinary life.";
-  return `The world here is moving toward this: "${d.text}". It's at the stage of ${stageName(d).toLowerCase()}. ${how}${d.signs.length ? ` What has shown of it: ${d.signs.slice(-3).map((x) => x.text).join(" | ")}` : ""}`;
+  const how = st === 0 ? "Nobody's really talking about it yet; at most, somebody mentions an odd little detail without having any idea what it belongs to."
+    : hidden ? "People only talk about it sideways, in jokes and hints and posts that get deleted an hour later, and never anywhere the owner might be reading."
+    : st <= 2 ? "Some people have noticed, and they talk about it half-sure of themselves, some of them excited by it and some of them uneasy."
+    : "People talk about it openly, the way they talk about anything else that's just part of life here.";
+  return `The world here is drifting toward this, "${d.text}", and it's got about as far as ${stageName(d).toLowerCase()}, which means that ${how.charAt(0).toLowerCase()}${how.slice(1)}${d.signs.length ? ` What's shown of it so far: ${d.signs.slice(-3).map((x) => x.text).join(" | ")}` : ""}`;
 }
 
 /** For a writer whose choices are tagged: how each choice should say which way it leans. */
 export function leanAsk(s: SaveState): string {
   if (!directionLive(s)) return "";
-  return `On every choice/option you write, add "toward": 1 if taking it goes along with or feeds WHERE THE WORLD IS GOING, -1 if it fights or exposes it, 0 if it has nothing to do with it. If this event shows something of it, also add a top-level "sign": one short sentence of what it showed, for continuity. Otherwise leave "sign" out.`;
+  return `One more thing on each choice or option you write: give it a "toward", which is 1 if taking it goes along with WHERE THE WORLD IS GOING or feeds it, -1 if it fights it or drags it into the light, and 0 if it's got nothing to do with it either way. And if this event lets something of it show, add a "sign" at the top level as well, a sentence saying what it showed, so the next thing written can pick it up; if it doesn't, just leave "sign" out.`;
 }
 
 /** The tags off a writer's options, keyed by the option ids the game gave them. */
@@ -389,21 +391,21 @@ export function answeredLean(s: SaveState, e: PendingEvent, optionId: string): v
 export function directionBookLine(s: SaveState): string {
   const d = directionOf(s);
   if (!d || d.put_down) return "";
-  return `WORLD DIRECTION. The world is moving toward this: "${d.text}". Add to the JSON "direction": a number from -2 to 2 for how the OWNER's own words and actions this turn treated it: -2 fought it hard (punished it, ordered it ended, exposed it), -1 resisted, refused or disapproved of it, 0 didn't touch it, 1 went along with it or allowed it, 2 embraced, joined or spread it. Score only what the owner did, never what others did. If the prose showed something of it, add "direction_sign": one short sentence saying what. Otherwise omit both.`;
+  return `WORLD DIRECTION. The world is drifting toward this: "${d.text}". Add a "direction" to the JSON saying how the OWNER's own words and actions this turn treated it, from -2 to 2: -2 if they fought it hard (punished it, ordered it stopped, dragged it into the open), -1 if they pushed back on it, refused it or plainly didn't like it, 0 if they never touched it, 1 if they went along with it or let it happen, and 2 if they embraced it, joined in or helped it spread. Only score what the owner did, never what anybody else did. If the prose let something of it show, add a "direction_sign" too, a sentence saying what it was; if neither applies, leave both out.`;
 }
 
 /* ── its own event, every few weeks ───────────────────────────────────────────────────────── */
 
-const BEAT_SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. The author is steering this world toward something (WHERE THE WORLD IS GOING), and this event is one step down that road, the size the stage says and no bigger. It has to come out of these people and this city, as if it would have happened anyway, and it builds on what has already shown of it. It ends where the owner has to decide what to do.
+const BEAT_SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and nobody thinks twice about it. The author has been quietly steering this world toward something (WHERE THE WORLD IS GOING), and this event is one more step down that road, about as big a step as the stage it's at allows and no bigger. It has to grow out of these particular people and this particular city, as though it would have happened anyway, and it should pick up from whatever has already shown of it, and it ends right at the point where the owner has to decide what they're going to do about it.
 
-At an early stage it's small and deniable: something noticed, someone acting oddly, a thing found. Later it's bigger and more open. If the owner has driven it under, the owner sees only the traces, or hears of it from someone else, after the fact.
+Early on, it's small and easy to explain away, something noticed, somebody acting a bit oddly, a thing turning up where it shouldn't. Later on it gets bigger and more brazen. And if the owner has been fighting it and driven it underground, then the owner only ever sees what's left behind, or hears about it from somebody else after the fact.
 
-If SOMEONE OF YOURS is given, she can be in it (part of it, drawn in, a witness, a target) or not; use her only if it fits. Don't invent named people; strangers stay unnamed.
+If SOMEONE OF YOURS is given, she can be in it, as part of it or someone being drawn in, a witness or a target, or she can be left out of it entirely; only use her if she genuinely fits. Don't invent anyone with a name; strangers stay strangers.
 
 Output ONE strict JSON object and nothing else:
-{"title":"2-5 words","situation":"one or two short paragraphs, present tense, second person","with_her":true,"options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, never the effect's description","effect":"one id from the list","value":"optional","toward":1}],"sign":"one sentence: what this event established about it, for continuity"}
+{"title":"2-5 words","situation":"one or two paragraphs, present tense, second person","with_her":true,"options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, never the effect's description","effect":"one id from the list","value":"optional","toward":1}],"sign":"a sentence saying what this event established about it, so the next one can pick it up"}
 
-Give three or four options: at least one that goes along with it ("toward":1), at least one that fights it ("toward":-1), and one that leaves it alone ("toward":0, effect "nothing").`;
+Give three or four options, and among them at least one that goes along with it ("toward":1), at least one that fights it ("toward":-1), and one that simply leaves it be ("toward":0, effect "nothing").`;
 
 /** When the next one is due: every five or six weeks at first, every two when it's everywhere. */
 function beatGap(d: WorldDirection): number {
@@ -420,7 +422,7 @@ export async function writeBeat(s: SaveState, snap = ""): Promise<PendingEvent |
   const d = directionOf(s);
   if (!d || d.put_down || !modelsAvailable()) return null;
   d.next_beat = s.arcology.week + beatGap(d);
-  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !hasPending(s, p.id) && !(p.health.recovery_weeks > 0));
+  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !hasPending(s, p.id) && !(p.health.recovery_weeks > 0) && !lockedUp(p));
   const her: Person | undefined = pool.length ? pool[hash(`beat:${s.arcology.week}:${d.text}`) % pool.length] : undefined;
   const res = await call({ narration: true, tag: "direction",
     system: `${BEAT_SYSTEM}\n\n${HOUSE_STYLE}`,

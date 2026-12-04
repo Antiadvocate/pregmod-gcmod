@@ -147,9 +147,9 @@ export function dossier(s: SaveState, p: Person): string {
     p.body.lactation ? "Lactating." : "",
     roomLine(p),
     `WHAT SHE'S DOING: ${p.assignment}${p.facility ? ` in the ${s.arcology.facilities[p.facility]?.name}` : ""}.`,
-    `WHAT SHE'S INTO: ${fetish || "no particular fetish"}${p.persona.quirk ? `. Her quirk is ${p.persona.quirk.id}` : ""}${p.persona.flaw ? `. Her flaw is that she ${p.persona.flaw.id}` : ""}${p.persona.paraphilia ? `. She has a PARAPHILIA, ${p.persona.paraphilia}` : ""}.`,
+    `WHAT SHE'S INTO: ${fetish || "no particular fetish"}${p.persona.quirk ? `, and the quirk she's known for is ${p.persona.quirk.id}` : ""}${p.persona.flaw ? `, and her flaw, the thing that gets her into trouble, is that she ${p.persona.flaw.id}` : ""}${p.persona.paraphilia ? `, and on top of all that she has a PARAPHILIA, ${p.persona.paraphilia}, which is more a need than a taste` : ""}.`,
     `HOW SHE IS: she's ${condition(p)}, her arousal is ${Math.round(p.psyche.arousal)}, and her mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` What's on her mind is ${p.psyche.active_states.join(", ")}.` : ""}`,
-    `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}). ${Math.round(r.fragility * 100)}% of her obedience is fear. Her resentment is ${Math.round(p.bond.resentment)} and her hope is ${Math.round(p.bond.hope)}.`,
+    `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}), and ${Math.round(r.fragility * 100)}% of the obedience she shows you is really fear, while her resentment stands at ${Math.round(p.bond.resentment)} and her hope at ${Math.round(p.bond.hope)}.`,
     `HER STANDING: ${rom.standing}${rom.dominion > -80 ? `, with ${Math.round(rom.dominion)} out of 100 say in the household` : ""}.`,
     `TALKS LIKE: ${p.persona.speech_pattern}`,
     `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
@@ -166,20 +166,20 @@ export function dossier(s: SaveState, p: Person): string {
 
 export const SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. An event is a short situation with one of the player's slaves that ends with the player having to decide what to do.
 
-Build it from her record: her fetish, her flaw, her job, her body, her room, what has been done to her, what she remembers, how she feels about you, and above all WHAT HAS ALREADY HAPPENED between you. The story should come out of that. The best event is the next step of something already on her record, a promise you made, a punishment she hasn't got over, something left open, with consequences that follow from it. If OPEN THREADS are listed, continue one of them. It should be something that could only happen with her, this week.
+Build it out of her record, her fetish and her flaw and her job, her body and her room, what has been done to her and what she remembers and how she feels about you, and above all out of WHAT HAS ALREADY HAPPENED between you, because that's where the story is. The best event is the next step of something that's already on her record, a promise you made or a punishment she hasn't got over or something that got left open, with consequences that follow on from it the way they would in life, and if OPEN THREADS are listed, it carries one of them on. It should be something that could only happen with her, and only this week.
 
-This is a porn game, and every event has a sexual charge: her body, sex, a kink, desire, or power used on someone's body. A thread with no sex in it, like stolen food, a count that's short, a list or a quarrel about chores, is finished. Don't continue it. If her record only has threads like that, start something sexual from her fetishes, body and nature instead.
+This is a porn game, so every event has a sexual charge to it, whether that's her body, sex itself, a kink, wanting something, or power used on someone's body. A thread with no sex in it at all, like stolen food or a count that's come up short or a list or a squabble over chores, has run its course and can be left where it is, and if that's all her record has, start something sexual instead, out of her fetishes and her body and her nature.
 
 ${HOUSE_STYLE}
 
-Do not invent people who are not on the record, except strangers with no name. Everyone is an adult.
+The people in it are the ones on her record, plus any nameless strangers the situation needs, and everyone is an adult.
 
 Output ONE strict JSON object and nothing else:
 {"title":"2-5 words","situation":"one or two short paragraphs, present tense, ending where you have to decide","options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, like "she won't forget it" or "costs you ¤2,000", and never the effect's description","effect":"one id from the list","value":"optional"}],"hook":"one line saying what this leaves open for later, or empty"}
 
-Give three or four options, each a real alternative, and at least one of them leaves it alone.
+Give three or four options, each of them a real alternative to the others, and at least one of them leaves the whole thing alone.
 
-It is now the week named under THE PLACE AND TIME, and each turn of the game is a week. Everything on her record happened in earlier weeks and is over, so don't restage it. This is the next thing, happening now.`;
+It is now the week named under THE PLACE AND TIME, and each turn of the game is a week, so everything on her record happened in earlier weeks and is over and done with; what you're writing is the next thing, the one happening now, rather than any of that played over again.`;
 
 /** The effects as the model reads them: id, what it does, and what to put in "value". */
 export function effectList(): string {
@@ -195,7 +195,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
     system: SYSTEM,
-    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one up if it still makes sense after everything that's happened since, but don't just carry it on where it stopped. Mix it with what else is going on, or leave it and start something else. Never follow the same thread week after week.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK. Use it. ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}`,
+    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}`,
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -251,12 +251,12 @@ export function npcEffect(s: SaveState, effect: string, value: string | undefine
     case "kindness": case "recognition": {
       const n = Math.round(40 - 120 * cityCruelty(s));
       s.arcology.rep = Math.max(0, s.arcology.rep + n); std(0.5);
-      return `${who} won't forget how you treated them.${n ? ` (${n > 0 ? "+" : ""}${n} reputation${n < 0 ? ": people here take it for softness" : ""})` : ""}`;
+      return `${who} won't forget how you treated them, and says so to anyone who'll listen${n ? ` (${n > 0 ? "+" : ""}${n} reputation${n < 0 ? ": people here take it for softness" : ""})` : ""}.`;
     }
     case "cruelty": case "coercion": {
       const n = Math.round(40 + 120 * cityCruelty(s));
       s.arcology.rep = Math.max(0, s.arcology.rep + n); s.arcology.crime = clamp(s.arcology.crime - 1, 0, 100);
-      return `${who} learns what crossing you costs. People are a little more careful around you.${n ? ` (${n > 0 ? "+" : ""}${n} reputation${n < 0 ? ": people here think it beneath you" : ""})` : ""}`;
+      return `${who} learns what crossing you costs, and everyone who watched it happen is a little more careful around you afterwards${n ? ` (${n > 0 ? "+" : ""}${n} reputation${n < 0 ? ": people here think it beneath you" : ""})` : ""}.`;
     }
     case "nothing": return "You let it go.";
     default: return `You deal with ${who} and it's done.`;
@@ -297,13 +297,13 @@ export function resolveDynamic(s: SaveState, e: PendingEvent, optionId: string):
  *  Surfaced in the UI rather than left as a surprise: a cloud model in the narrator slot produces
  *  refusals and half-written scenes, and the player should be told that before they wonder why. */
 export function dynamicReadiness(s: SaveState): { ready: boolean; local: boolean; note: string } {
-  if (!modelsAvailable()) return { ready: false, local: false, note: "No model is configured. Written events still happen, but generated events need a model." };
+  if (!modelsAvailable()) return { ready: false, local: false, note: "No model is configured, so the written events still happen as usual, but the generated ones need a model before they can turn up." };
   const local = isLocalModel(s.models.narrator_model);
   return {
     ready: true,
     local,
     note: local
       ? "Using a local model. Nothing it writes leaves your machine."
-      : "Using a hosted model. Hosted models often refuse or tone down this game's content, so a local model in the narrator slot works better here.",
+      : "You're using a hosted model, and hosted models often refuse this game's content or tone it down, so a local model in the narrator slot tends to work better here.",
   };
 }

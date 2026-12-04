@@ -42,7 +42,7 @@ export const DRESS_CODES: DressCode[] = [
   { id: "office", name: "Office modesty", look: "Citizens wear tailoring and slaves wear neat uniforms, with hemlines below the knee.",
     citizen: "conservative clothing", citizenShoes: "pumps", husband: "a dark suit", slave: "conservative clothing", collar: "a satin choker", slaveShoes: "flats",
     backers: [L("decency_statute", "the Decency Statute"), D("professionalism", "Slave Professionalism"), N("exposure", { below: -20 }, "a modest city")] },
-  { id: "open", name: "Open skin", look: "Skin is the fashion. Citizens wear almost nothing, and slaves wear nothing at all.",
+  { id: "open", name: "Open skin", look: "Skin is the fashion, so citizens wear almost nothing, and slaves wear nothing at all.",
     citizen: "slutty business attire", citizenShoes: "heels", husband: "an open silk shirt and tailored trousers", slave: "no clothing", collar: "a plain collar", slaveShoes: "barefoot",
     backers: [L("nudity_ordinance", "the Nudity Ordinance"), D("hedonist", "Decadent Hedonism"), N("exposure", { above: 45 }, "an open city", 1.5)] },
   { id: "livery", name: "Household livery", look: "Slaves wear their household's colours, well cut and kept clean, and people ask their names.",

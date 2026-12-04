@@ -173,7 +173,7 @@ function reactionLine(p: Person, score: number, why: string): string {
   if (score < -35) return `${p.name} realizes what's been done before anyone tells her, and screams. ${cap(why)}.`;
   if (score < -15) return `${p.name} is upset, and quiet and withdrawn for two weeks. ${cap(why)}.`;
   if (score < -4) return `${p.name} accepts it. ${cap(why)}.`;
-  if (score > 14) return `${p.name} spends her first day out of surgery admiring herself in the mirror. She's delighted.`;
+  if (score > 14) return `${p.name} spends her first day out of surgery admiring herself in the mirror from every angle she can manage, and she's absolutely delighted with what she sees.`;
   if (score > 4) return `${p.name} is pleased with the result. ${cap(why)}.`;
   return `${p.name} is back on her feet by Thursday. ${cap(why)}.`;
 }

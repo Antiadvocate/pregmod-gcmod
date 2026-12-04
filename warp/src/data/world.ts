@@ -42,14 +42,14 @@ export const REGION_STATE_WORD: Record<RegionState, string> = {
 /** Headline templates. `{r}` is a region name, `{n}` a neighbouring arcology, `{fs}` a future society. */
 export const HEADLINES = {
   collapse: [
-    "The last government in {r} has fallen. Refugees are heading for the coast by the thousand.",
+    "The last government in {r} has fallen, and refugees are heading for the coast by the thousand with whatever they can carry.",
     "{r} has collapsed into warlordism. Slave brokers report record supply.",
-    "Order has broken down across {r}. The Free Cities are shutting their doors to boats from there.",
+    "Order has broken down right across {r}, and one by one the Free Cities are shutting their doors to boats from there.",
   ],
   war: [
     "War has broken out in {r}. Shipping through the region is being attacked.",
     "Fighting in {r} has spread to the ports. Insurers have stopped covering cargo.",
-    "Two factions in {r} are fighting over what's left. Prisoners of war are already turning up on the auction blocks.",
+    "Two factions in {r} are fighting over whatever's left of it, and their prisoners of war are already turning up on the auction blocks.",
   ],
   unrest: [
     "Riots in {r} over food prices.",
@@ -57,7 +57,7 @@ export const HEADLINES = {
     "Anti-slavery militants have attacked a Free City trade office in {r}.",
   ],
   plague: [
-    "A new fever is spreading in {r}. Several Free Cities have quarantined ships from there.",
+    "A new fever is spreading in {r}, and several of the Free Cities have already started quarantining ships from there.",
     "Plague in {r}: hospitals are overwhelmed and bodies are being burned in the streets.",
   ],
   boom: [
@@ -104,7 +104,7 @@ export const HEADLINES = {
     "A new line of growth hormones is on the market, promising bigger results in half the time.",
     "Pirates seized a cargo of slaves off the coast, and the ship's owner is offering a reward.",
     "An arcology in the south has banned clothing for slaves in public areas.",
-    "Old World governments are threatening sanctions against the Free Cities, again. Nobody expects them to follow through.",
+    "Old World governments are threatening sanctions against the Free Cities again, and nobody expects them to follow through this time either.",
     "A famous Old World athlete has signed herself into voluntary enslavement to pay off debts.",
     "A slave revolt in a small arcology up the coast was put down, and the owner has vowed to make examples.",
     "The Grand Exchange reports that trained dairy cows are fetching record prices.",

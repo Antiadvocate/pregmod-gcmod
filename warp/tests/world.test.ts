@@ -277,15 +277,21 @@ import { practise, skill } from "../src/engine/player.ts";
   check("and maximum security doesn't change how they feel", Math.abs(unrest(s) - high) < 0.01);
   // But it changes what they dare. Ten weeks under a full lid: nobody refuses, nobody runs.
   s.arcology.policies["surveillance"] = 1;
-  check("security, cameras and the rest keep a lid on it", heldDown(s) >= 0.9 && /keep a lid on it/.test(unrestLine(s)), heldDown(s));
+  check("security, cameras and the rest keep a lid on it", heldDown(s) >= 0.9 && /nobody is going to do a thing about it/.test(unrestLine(s)), heldDown(s));
   let acted = 0;
   for (let w = 0; w < 10; w++) { s.arcology.week++; acted += tickSecurity(s).lines.filter((l) => /refused an order|ran away|escaped/.test(l.text)).length; }
   check("so under a full lid the angry house does nothing about it", acted === 0, acted);
   s.arcology.security = 0; delete s.arcology.policies["surveillance"];
-  check("and with the lid off, the report says there's nothing stopping them", /little to stop them/.test(unrestLine(s)), unrestLine(s));
+  check("and with the lid off, the report says there's nothing stopping them", /isn't much standing between that and somebody doing something/.test(unrestLine(s)), unrestLine(s));
   let loose = 0;
   for (let w = 0; w < 30; w++) { s.arcology.week++; loose += tickSecurity(s).lines.filter((l) => /refused an order|ran away|escaped/.test(l.text)).length; }
   check("and it comes out", loose > 0, loose);
+  // Terror is a lid as well. Nobody at fear 100 who watched you shoot a man runs, guards or no guards.
+  // (the loop above lets them run, so bring everyone home first: an empty house has nobody to be afraid)
+  for (const p of Object.values(s.people)) { if (p.exit_note === "escaped") { p.status = "owned"; delete p.exit_note; delete p.exit_week; } p.bond.fear = 100; }
+  s.arcology.security = 0;
+  check("a household terrified of you is held down even with no guards", heldDown(s) >= 0.6, heldDown(s));
+  for (const p of Object.values(s.people)) p.bond.fear = 0;
   s.arcology.security = 100;
   for (const p of Object.values(s.people)) { p.bond.resentment = 0; p.bond.hope = 70; p.bond.bond = 50; refresh(p, s.memory[p.id]); }
   check("what moves it is what the people are carrying", unrest(s) < 20, unrest(s));

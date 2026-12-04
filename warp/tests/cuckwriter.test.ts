@@ -131,8 +131,8 @@ fail = false;
   check("the choice and the order both come back", r.id === "threat" && r.orders?.length === 2 && r.orders[0].fate === "dead", r);
   const facts = applyOrders(s, r.orders!);
   check("she is dead, on file, for good", s.faces?.["oksana hrytsenko"]?.fate?.fate === "dead", s.faces?.["oksana hrytsenko"]);
-  check("and the outcome is written from it", facts.length === 1 && /Oksana Hrytsenko was killed \(shot, then hanged/.test(facts[0]), facts);
-  check("one of your own slaves is never killed from a typed answer", s.people[mine.id].status === "owned");
+  check("and the outcome is written from it", facts.length === 2 && /Oksana Hrytsenko was killed \(shot, then hanged/.test(facts[0]), facts);
+  check("and one of your own you had shot is dead too, not back at work next week", s.people[mine.id].status === "dead" && /killed \(shot\)/.test(facts[1]), facts);
 }
 
 g.fetch = oldFetch;

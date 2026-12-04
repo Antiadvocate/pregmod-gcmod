@@ -263,8 +263,8 @@ export function explain(p: Person, mem?: PersonMemory): string[] {
   const b = p.bond;
   const out: string[] = [];
 
-  if (r.fragility > 0.65) out.push(`${Math.round(r.fragility * 100)}% of her obedience is fear. If you stop keeping it up, it'll be gone in a month.`);
-  else if (r.fragility < 0.25 && b.bond > 20) out.push(`She obeys because she's attached to you, not out of fear. It would last if you were away.`);
+  if (r.fragility > 0.65) out.push(`${Math.round(r.fragility * 100)}% of her obedience is fear, which works perfectly well for as long as you keep it up, though if you ever stopped, it would be gone inside a month.`);
+  else if (r.fragility < 0.25 && b.bond > 20) out.push(`She obeys because she's attached to you rather than because she's frightened of you, so it would hold up even if you were away for a while.`);
 
   if (b.resentment > 55) out.push(`She resents how she's been treated, and it's dragging everything else down.`);
   if (b.hope < 12) out.push(`She's lost hope. Promises mean nothing to her until you keep one.`);
@@ -278,7 +278,7 @@ export function explain(p: Person, mem?: PersonMemory): string[] {
   else if (p.psyche.state === "fracturing") out.push(`She's close to breaking after four weeks of constant stress.`);
 
   const w = wear(p.psyche);
-  if (w > 0.55) out.push(`Months of stress have hardened her for good. Small things don't bother her any more, but big ones still do.`);
+  if (w > 0.55) out.push(`Months of stress have hardened her for good, so the small things don't bother her any more, though the big ones still get through.`);
 
   if (b.weeks_since_kindness > 8) out.push(`You haven't done anything nice for her in ${b.weeks_since_kindness} weeks.`);
   if (r.flight_risk > 0.35) out.push(`She's thinking about running.`);

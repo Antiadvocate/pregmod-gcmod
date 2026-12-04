@@ -33,15 +33,15 @@ export interface Twist {
 }
 
 export const TWISTS: Twist[] = [
-  { id: "boom", name: "Boom Town", what: "Money is pouring into the region. Prosperity climbs on its own, and the markets charge for it.",
+  { id: "boom", name: "Boom Town", what: "Money is pouring into the region, so prosperity climbs more or less on its own, though the markets know it and charge you for the privilege.",
     setup: (s) => { s.arcology.prosperity += 15; },
     tick: (s) => { if (s.arcology.prosperity < 170) s.arcology.prosperity = clamp(s.arcology.prosperity + 0.5, 0, 200); return null; } },
   { id: "flood", name: "Buyer's Market", what: "A war up north has flooded the region with captives. Slaves are cheap." },
-  { id: "old_money", name: "Old Money", what: "The Association is watching you closely. You start known, with less cash to show for it.",
+  { id: "old_money", name: "Old Money", what: "The Association is watching you closely from the start, so you begin with a name people already know and rather less cash to show for it.",
     setup: (s) => { s.arcology.rep += 1200; s.arcology.public_standing = clamp(s.arcology.public_standing + 2, -10, 10); s.arcology.cash = Math.round(s.arcology.cash * 0.8); } },
   { id: "neighbours", name: "Bad Neighbours", what: "Every neighboring arcology wants what's yours. They start out hostile.",
     setup: (s) => { for (const n of s.arcology.neighbours) n.attitude = clamp(n.attitude - 35, -100, 100); s.arcology.security = clamp(s.arcology.security + 10, 0, 100); } },
-  { id: "fever", name: "Fever Season", what: "Something is going round the lower levels. Every few weeks, somebody in your house comes down with it.",
+  { id: "fever", name: "Fever Season", what: "Something is going round the lower levels this year, and every few weeks somebody in your house comes down with it, however careful you are.",
     tick: (s) => {
       if (s.arcology.week % 6 !== 0) return null;
       const house = Object.values(s.people).filter((p) => p.status === "owned");
@@ -50,7 +50,7 @@ export const TWISTS: Twist[] = [
       p.health.illness = Math.max(p.health.illness, 2) as 2;
       return { text: `${p.name} has the fever that's going round.`, tone: "bad", weight: 7, person: p.id };
     } },
-  { id: "lean", name: "Lean Year", what: "Power and imported food cost more this year. The building eats money before you've done anything.",
+  { id: "lean", name: "Lean Year", what: "Power and imported food cost more this year, so the building eats money every week before you've even got round to doing anything with it.",
     tick: (s) => { const n = Math.round(800 + s.arcology.population * 0.4); s.arcology.cash -= n; return { text: `Lean-year surcharges on power and food: ¤${n.toLocaleString()}.`, tone: "bad", weight: 3 }; } },
 ];
 
@@ -206,9 +206,9 @@ function fate(s: SaveState, p: Person): string {
   if (p.psyche.state === "broken") return `${p.name} is still here, mindbroken, doing whatever she's told.`;
   if (r.devotion > 70) return `${p.name}, ${time} in, would follow you anywhere.${fact}`;
   if (r.devotion > 35) return `${p.name} has made her peace with the place, ${time} in.${fact}`;
-  if (p.bond.fear > 55) return `${p.name} only stays because she's afraid of you. If she weren't, she'd be gone by morning.${fact}`;
+  if (p.bond.fear > 55) return `${p.name} only stays because she's afraid of you, and if she weren't, she'd be gone by morning.${fact}`;
   if (p.bond.resentment > 50) return `${p.name} is still here after ${time}, and she still hates you.${fact}`;
-  return `${pick.pick([`${p.name} does her work and keeps to herself.`, `${p.name} has been here ${time} and is still distant with you.`, `${p.name} gets by, and not much more.`])}${fact}`;
+  return `${pick.pick([`${p.name} does her work and keeps herself to herself, and that's about all anyone can say of her.`, `${p.name} has been here ${time} and is still distant with you, as though she's waiting for something.`, `${p.name} gets by, and not much more than that, from one week to the next.`])}${fact}`;
 }
 
 function titleFor(s: SaveState, lost: string | null): string {
@@ -236,10 +236,10 @@ export function epilogue(s: SaveState, lost: string | null): Ending {
   const run = runOf(s);
   const lines: string[] = [];
   const opening: Record<string, string> = {
-    broke: `Your debts caught up with you. The receivers came up in the elevator with a court order and a locksmith, and changed the codes on you.`,
-    empty: `By the end you had no slaves left. The dormitories were empty, and you slept in the penthouse alone.`,
-    revolt: `Your slaves revolted. It started in the laundry and reached your floor by midnight. They didn't need guns. They had the door codes, and there were more of them than you.`,
-    signed: `You signed away the last of your ownership. You still live in the penthouse, but someone else owns it.`,
+    broke: `Your debts caught up with you in the end, and the receivers came up in the elevator with a court order and a locksmith, and changed the codes on you while you watched.`,
+    empty: `By the end you had no slaves left at all, and the dormitories stood empty, and you slept in the penthouse alone with nobody to hear you come in.`,
+    revolt: `Your slaves revolted, and it started in the laundry and reached your floor by midnight, and they didn't need guns to do it, because they had the door codes and there were a great many more of them than there were of you.`,
+    signed: `You signed away the last of your ownership, and you still live in the penthouse, but it belongs to someone else now, and everyone in the building knows it.`,
   };
   if (lost) lines.push(opening[lost]);
   else lines.push(`${s.arcology.week >= 100 ? "Two years" : `${s.arcology.week} weeks`}. ${s.arcology.name} has ${Math.round(s.arcology.population).toLocaleString()} people living in it, ${money(s.arcology.cash)} in the accounts, and your name on ${Math.round(s.arcology.ownership)}% of it.`);

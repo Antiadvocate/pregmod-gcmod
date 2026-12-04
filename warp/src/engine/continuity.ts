@@ -49,7 +49,7 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
     const who = solo ? `(?:she|${first})` : first;
     if (p.body.voice === 0) {
       const talks = new RegExp(`\\b${who}\\s+(?:${SPEAKS})\\b`, "i").test(prose) || new RegExp(`["“][^"”]{2,}["”],?\\s+${who}\\s+(?:${SPEAKS})\\b`, "i").test(prose);
-      if (talks) out.push(`${p.name} is mute and cannot say a word. Give her no dialogue at all, only wordless sounds, gestures or writing.`);
+      if (talks) out.push(`${p.name} is mute and can't say a single word, so whatever she has to get across comes out in wordless sounds, in gestures, or in writing, and never as dialogue.`);
     }
     // A pregnancy, or a baby, the game doesn't have. Written once, it was remembered, and every
     // scene after it talked about a child nobody could find.
@@ -66,7 +66,7 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
     const wrong = statedAges(prose, who, solo).find((n) => n !== p.age);
     if (wrong !== undefined) out.push(`${p.name} is ${p.age}, not ${wrong}. Whenever her age comes up, she's ${p.age}.`);
     if (p.body.eyes === "blind" && new RegExp(`\\b${who}\\s+(?:${SEES})\\b`, "i").test(prose)) {
-      out.push(`${p.name} is blind and sees nothing. She never looks at, watches or meets the eyes of anyone; she knows things by touch, sound and smell.`);
+      out.push(`${p.name} is blind and sees nothing at all, so rather than looking at people or watching them or meeting anybody's eyes, she knows what's going on by touch and sound and smell.`);
     }
   }
   for (const f of Object.values(s.faces ?? {})) {

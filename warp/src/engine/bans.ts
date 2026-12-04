@@ -91,7 +91,7 @@ export function bansBrief(s: SaveState): string {
     const who = b.faces.map((id) => Object.values(facesOf(s)).find((f) => f.id === id)?.name).filter(Boolean);
     return `· ${[b.words.length ? `anything about ${b.words.join(", ")}` : "", who.length ? `${who.join(", ")}` : ""].filter(Boolean).join(", and ")}${b.what && !b.words.includes(b.what) ? ` (the "${b.what}" storyline)` : ""}`;
   });
-  return `ENDED FOR GOOD BY THE PLAYER. Never mention, continue, hint at or build on these, in any scene, event, memory or follow-up, and never bring these people into anything again. They're gone from the story:\n${lines.join("\n")}`;
+  return `ENDED FOR GOOD BY THE PLAYER. Never mention, continue, hint at or build on these, in any scene, event, memory or follow-up, and never bring these people into anything again, because as far as the story is concerned they're gone for good:\n${lines.join("\n")}`;
 }
 
 /** Bring it back: the ban goes, and the people in it are allowed back into stories. */

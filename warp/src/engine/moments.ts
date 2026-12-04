@@ -22,7 +22,7 @@ import { modelsAvailable } from "../config";
 import { castBrief, facesIn, keyOf, meet, parseCast } from "./faces";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief } from "./share";
-import { CONVERSATION, HOUSE_STYLE, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, householdLine } from "./prompts";
+import { CONVERSATION, HOUSE_STYLE, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, householdLine, fearLine } from "./prompts";
 import { didntFollow, finishLast } from "./style";
 import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
@@ -102,22 +102,26 @@ export const MOMENT_SYSTEM = `You continue a scene in Free Cities, an adult text
 
 ${HOUSE_STYLE}
 
-You're given the slave's card, which is fact, along with the world and the scene so far. Write what happens next, in response to the player's last line. If the last thing in the scene is a short summary of something that just happened, write that moment out in full first: what she does, what she says, how she takes it. GUIDELINES FOR SCENES AND DIALOGUE, below, says how long to write and how she talks. Whatever the owner does himself happens exactly as the player wrote it. Whatever he tells HER to do happens only as far as HOW SHE TAKES ORDERS on her card allows. A slave who resists stalls, begs, refuses or pulls away. The reply stops there, so the owner can decide whether to force it, call the guards or punish her. Never make her give in, come round, enjoy it or thank him for something her card says she wouldn't. Write the owner as WHO THE OWNER IS describes them, in their manner and their words, and never as a stock cold slave-owner. Don't write their inner feelings. Everyone treats the owner as their place really allows, which is under THE POWER BETWEEN YOU on each card, so an owned slave doesn't talk back or tell the owner off unless her card says she's openly defiant. Don't end the scene. Stop at a point where the player can answer, which is after an order he gave has been carried out, never partway through it. Each turn of the game is a week. What the cards list as past (between you, what she remembers, what you have done) happened in earlier weeks and is over. It shapes how people act now, but this scene is its own, set where the scene so far puts it. Don't carry on an earlier scene, and don't move this one back into its place.
+You've got the slave's card, which you can take as plain fact, along with the world and the scene so far, and what you're writing is whatever happens next in answer to the player's last line. If the last thing in the scene is only a short summary of something that just happened, write that moment out properly first, what she does and what she says and how she takes it, before you go on; GUIDELINES FOR SCENES AND DIALOGUE, below, says how long to write and how she talks. Whatever the owner does himself happens exactly the way the player wrote it, but whatever he tells HER to do happens only as far as HOW SHE TAKES ORDERS on her card allows, so a slave who resists stalls or begs or refuses or pulls away, and the reply stops right there, because whether to force it, call the guards or punish her is the owner's call to make and not yours. She gives in, comes round, enjoys it or thanks him only where her card says she would. The owner is written the way WHO THE OWNER IS describes them, in their own manner and their own words rather than as some stock cold slave-owner, and from the outside, so whatever they feel inside stays theirs. Everyone in the scene treats the owner the way their place really allows, which is under THE POWER BETWEEN YOU on each card, and that means an owned slave keeps her opinions of him to herself and only talks back or tells him off if her card says she's openly defiant.
+
+The scene is still going at the end of your reply, so stop at a point where the player can answer, which is once an order he gave has been carried out rather than somewhere partway through it. Each turn of the game is a week, so whatever the cards list as past (between you, what she remembers, what you have done) happened in earlier weeks and is over and done with; it shapes how people behave now, but this scene is its own, set wherever the scene so far puts it, rather than a carrying-on of some earlier scene or a drift back to wherever that one happened.
 
 ${CONVERSATION}
 
-Then, on its own line, write OPTIONS: and under it exactly four lines, each starting with "- ". They give four clearly different things the player could say or do next, in the player's voice, under twelve words each. One is kind, one is harsh, one is sexual, and one moves things along or leaves. When she's resisting, the harsh one forces it or punishes her: holding her down, calling the guards, sending her to the cellblock, or a beating.`;
+Then, on its own line, write OPTIONS: and under it exactly four lines, each starting with "- ". They give four clearly different things the player could say or do next, in the player's voice, under twelve words each, and of the four, one is kind, one is harsh, one is sexual and one moves things along or leaves; when she's resisting, the harsh one forces it or punishes her, whether that's holding her down, calling the guards, sending her to the cellblock or giving her a beating.`;
 
 /** A scene with nobody of yours in it: a citizen, a trader, an official, a stranger. */
 export const CITY_SCENE_SYSTEM = `You continue a scene in Free Cities, an adult text game about owning an arcology where slavery is legal. The player owns the arcology. This scene isn't with one of the player's slaves. It's with whoever the situation is about, such as citizens, traders, officials, rivals, visitors or strangers.
 
 ${HOUSE_STYLE}
 
-Write what happens next, in response to the player's last line. If the last thing in the scene is a short summary of something that just happened, write that moment out in full first. Give the people in it names if they have none, and voices of their own. They know who the player is and act on it, going by what the ARCOLOGY section says about the city, its laws and what people know the player did. GUIDELINES FOR SCENES AND DIALOGUE, below, says how long to write and how they talk. Follow the player's reply exactly, and if they do something, write it happening and how people react. Write the owner as WHO THE OWNER IS describes them, in their manner and their words, and never as a stock cold slave-owner. Don't write their inner feelings. Everyone treats the owner as their place really allows, which is under THE POWER BETWEEN YOU on each card, so an owned slave doesn't talk back or tell the owner off unless her card says she's openly defiant. Don't end the scene. Stop at a point where the player can answer, which is after an order he gave has been carried out, never partway through it. Each turn of the game is a week. What the cards list as past (between you, what she remembers, what you have done) happened in earlier weeks and is over. It shapes how people act now, but this scene is its own, set where the scene so far puts it. Don't carry on an earlier scene, and don't move this one back into its place.
+What you're writing is whatever happens next in answer to the player's last line, and if the last thing in the scene is only a short summary of something that just happened, write that moment out properly first. The people in it get names if they haven't got any, and voices of their own, and they know perfectly well who the player is and act on it, going by what the ARCOLOGY section says about the city, its laws and what people know the player has done; GUIDELINES FOR SCENES AND DIALOGUE, below, says how long to write and how they talk. The player's reply happens exactly as they put it, so if they do something, write it happening and then how people take it. The owner is written the way WHO THE OWNER IS describes them, in their own manner and their own words rather than as some stock cold slave-owner, and from the outside, so whatever they feel inside stays theirs. Everyone treats the owner the way their place really allows, which is under THE POWER BETWEEN YOU on each card, and that means an owned slave keeps her opinions to herself and only talks back or tells the owner off if her card says she's openly defiant.
+
+The scene is still going at the end of your reply, so stop at a point where the player can answer, which is once an order they gave has been carried out rather than somewhere partway through it. Each turn of the game is a week, so whatever the cards list as past (between you, what she remembers, what you have done) happened in earlier weeks and is over and done with; it shapes how people behave now, but this scene is its own, set wherever the scene so far puts it, rather than a carrying-on of some earlier scene or a drift back to wherever that one happened.
 
 ${CONVERSATION}
 
-Then, on its own line, write OPTIONS: and under it exactly four lines, each starting with "- ". They give four clearly different things the player could say or do next, in the player's voice, under twelve words each. One is generous, one is hard, one uses the moment for the player's gain or pleasure, and one ends it or moves on.`;
+Then, on its own line, write OPTIONS: and under it exactly four lines, each starting with "- ". They give four clearly different things the player could say or do next, in the player's voice, under twelve words each, and of the four, one is generous, one is hard, one turns the moment to the player's own gain or pleasure, and one ends it or moves on to something else.`;
 
 /* ── what she's been saying too much ─────────────────────────────────────────────────────────
  * A model given a character with habits uses every habit in every reply, and the next reply copies
@@ -187,7 +191,7 @@ export function propsAgain(replies: string[], names: string[] = []): string[] {
 export function againLine(s: SaveState, m: Moment, skip: string[] = []): string {
   const names = [s.player.name ?? "", ...(m.person ? [s.people[m.person]?.name ?? ""] : []), ...(m.others ?? []).map((id) => s.people[id]?.name ?? "")];
   const props = propsAgain(m.log.filter((l) => l.role === "scene").map((l) => l.text), names).filter((k) => !skip.some((x) => x.includes(k)));
-  return props.length ? `## ALREADY USED IN THIS SCENE\nThese came up in more than one of the last few replies. Even where a card mentions them, leave them out of this one and move the scene on.\n${props.map((k) => `"${k}"`).join(", ")}` : "";
+  return props.length ? `## ALREADY USED IN THIS SCENE\nThese have come up in more than one of the last few replies already, so even where a card mentions them, leave them out of this one and let the scene move on to something new.\n${props.map((k) => `"${k}"`).join(", ")}` : "";
 }
 
 export function overused(s: SaveState, p: Person, m: Moment): string {
@@ -399,6 +403,7 @@ export async function playMoment(
     changedLine(s, m),
     m.pictured ? "" : cityPicture(s),
     directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
+    fearLine(s, [p, ...others].filter((x): x is Person => !!x)),
     speakers.length ? agendaBrief(s, m, speakers) : "",
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
@@ -544,7 +549,7 @@ export function impactOf(d: Diff | null): number {
 function changedLine(s: SaveState, m: Moment): string {
   if (!m.city) return "";
   const d = cityDelta(m.city, citySnap(s));
-  return d.length ? `## HOW THE CITY HAS CHANGED SINCE THIS SCENE LAST MOVED\nThese are facts. Where they touch the people or the place in this scene, it shows.\n${d.map((x) => `· ${x}`).join("\n")}` : "";
+  return d.length ? `## HOW THE CITY HAS CHANGED SINCE THIS SCENE LAST MOVED\nThese have all really happened, and wherever they touch the people in this scene or the place it's set, it shows in how things are now.\n${d.map((x) => `· ${x}`).join("\n")}` : "";
 }
 
 /** The same week, but things happened elsewhere after this scene last moved. */
@@ -552,7 +557,7 @@ function elsewhere(s: SaveState, m: Moment): string {
   if (m.chron === undefined) return "";
   const fresh = (s.chronicle ?? []).slice(m.chron).slice(-6);
   if (!fresh.length) return "";
-  return `## WHAT'S HAPPENED ELSEWHERE SINCE THIS SCENE LAST MOVED\nThe player left this scene and did other things before coming back. The people here may have heard, and if it changes things, they act on it. Pick up from where things stand now.\n${fresh.map((e) => `· ${e.text.slice(0, 220)}`).join("\n")}`;
+  return `## WHAT'S HAPPENED ELSEWHERE SINCE THIS SCENE LAST MOVED\nThe player left this scene and went off and did other things before coming back to it, and the people here may well have heard about some of them, and if it changes anything for them they act on it, so pick up from where things actually stand now.\n${fresh.map((e) => `· ${e.text.slice(0, 220)}`).join("\n")}`;
 }
 
 /** What a scene with citizens needs to know: the city, its laws, what you've done, what's said. */
@@ -572,7 +577,7 @@ function cityContext(s: SaveState): string {
 /* ── with no model: her own voice, and the next things to say ─────────────────────────────── */
 
 function offlineAnswer(s: SaveState, p: Person | undefined, reply: string): string {
-  if (!p) return reply ? "They hear you out. Whatever they were going to say, they think better of it, and wait to see what you do next." : "";
+  if (!p) return reply ? "They hear you out, and whatever they were going to say, they think better of it and wait instead to see what you're going to do next, because with you that's usually the safer way round." : "";
   const r = rng(`moment:${p.id}:${s.turn}:${reply.length}:${s.arcology.week}`);
   const t = reply.toLowerCase();
   const week = s.arcology.week;
@@ -581,7 +586,7 @@ function offlineAnswer(s: SaveState, p: Person | undefined, reply: string): stri
   if (!reply) { body = `${p.name} waits to see what you'll do.`; what = "open"; }
   else if (/enslave myself|be your slave|take my collar|collar me|belong to you|own me|i'm yours|i kneel|kneel (?:before|in front of|at)/.test(t)) {
     applyTreatment(p, { kind: "recognition", size: 4, why: reply.slice(0, 60) }, week); shove(p.psyche, 0.6);
-    return `${p.name} stares at you on your knees in front of her. For a long moment she doesn't move at all. Then she reaches out, slowly, and puts her hand on your head, as if she's checking that it's real. ${r.pick([`"Say it again," she says.`, `"You mean that," she says. It isn't a question.`, `"Then look at me," she says, "and don't get up until I tell you."`])}`;
+    return `${p.name} stares down at you on your knees in front of her, and for a long moment she doesn't move at all, as if moving might break whatever this is; then she reaches out, slowly, and puts her hand on your head, the way you'd check that something is really there. ${r.pick([`"Say it again," she says, very quietly, as though she's afraid she misheard you the first time.`, `"You mean that," she says, and it isn't a question, though her voice wobbles a little on the end of it all the same.`, `"Then look at me," she says, "and don't get up until I tell you," and she sounds as surprised as you are to hear herself say it.`])}`;
   }
   else if (/hold|hug|kiss|sorry|thank|gentle|comfort|well done|good girl|stay/.test(t)) {
     applyTreatment(p, { kind: "kindness", size: 2, why: reply.slice(0, 60) }, week); shove(p.psyche, 0.3);

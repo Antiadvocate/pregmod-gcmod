@@ -62,7 +62,7 @@ check("stopping doesn't fall through to the fallback model", !stopped.ok && stop
   check("calls are sent one at a time, a moment apart", most === 1 && starts[1] - starts[0] >= 350, { most, gap: starts[1] - starts[0] });
   g.fetch = async () => new Response(JSON.stringify({ error: { message: "Provider returned error", metadata: { provider_name: "Mistral", raw: "Rate limit exceeded" } } }), { status: 429, headers: { "retry-after": "0.01" } });
   const r = await call({ system: "s", user: "u", model: "mistralai/mistral-small" });
-  check("a paid model's rate limit names the provider refusing", /by Mistral: Rate limit exceeded[\s\S]*not your account/.test(r.error ?? ""), r.error);
+  check("a paid model's rate limit names the provider refusing", /by Mistral: Rate limit exceeded[\s\S]*anything wrong with your account/.test(r.error ?? ""), r.error);
 }
 
 // Stop works while a call is still waiting behind others, an urgent call goes first, and a dead

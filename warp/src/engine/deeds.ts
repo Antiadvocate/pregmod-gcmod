@@ -36,6 +36,8 @@ import { addWays, dropWays } from "./ways";
 import { RECORD_RULES, soundsLikeAnalysis } from "./style";
 import { hasHeat } from "./chronicle";
 import { isBanned } from "./bans";
+import { lockedUp } from "./whereabouts";
+import { deathsFrom } from "./deaths";
 
 export interface Deed {
   id: string;
@@ -116,7 +118,7 @@ export const DEED_TAGS: Record<string, TagDef> = {
   },
   owner_submitted: {
     label: "you deferred to her",
-    when: "the player handed her AUTHORITY, by obeying a decision of hers outside sex, asking her permission for something that's the owner's to decide, letting her decide something about the household, the city or other people, or backing down to her in an argument. It's never sex or worship. Kneeling to her feet, being fucked or used by her, begging in bed, or giving her free use of the owner's body counts as bottomed, not this",
+    when: "the player handed her AUTHORITY, by obeying a decision of hers outside sex, asking her permission for something that's the owner's to decide, letting her decide something about the household, the city or other people, or backing down to her in an argument, which is a matter of who decides things rather than anything that happens in bed, so that kneeling to her feet, being fucked or used by her, begging in bed or giving her free use of the owner's body all count as bottomed instead of this",
     apply: (c) => {
       if (!c.p) return;
       shiftDominion(c.s, c.p, 12, c.d.summary);
@@ -143,13 +145,13 @@ export const DEED_TAGS: Record<string, TagDef> = {
     label: "you promised her freedom", when: "the player promised to free her, someday or on a condition",
     household: { kind: "recognition", size: 1 },
     apply: (c) => { if (!c.p) return; c.p.bond.hope = clamp(c.p.bond.hope + 20, 0, 100); c.out.push(`${nm(c.p)} is counting on it`); },
-    echo: { after: [4, 8], situation: (s, d, p) => `${nm(p)} brings it up again, quietly, while she's dressing you. "${d.summary.replace(/^You /, "you ")}," she says, and she remembers exactly what you said. She wants to know when.`,
+    echo: { after: [4, 8], situation: (s, d, p) => `${nm(p)} brings it up again, quietly, while she's dressing you. "${d.summary.replace(/^You /, "you ")}," she says, and it's plain she remembers exactly what you said, word for word, and what she wants to know now is when.`,
       options: [{ label: "Keep your word", effect: "promise_kept", value: 9 }, { label: "Tell her not yet", effect: "recognition", value: 2 }, { label: "Tell her you never meant it", effect: "promise_broken", value: 10 }] },
   },
   promise_made: {
     label: "you promised her something", when: "the player promised her anything short of freedom, like a gift, a day off, protection, or to come back",
     apply: (c) => { if (!c.p) return; c.p.bond.hope = clamp(c.p.bond.hope + 8, 0, 100); },
-    echo: { after: [2, 4], situation: (s, d, p) => `${nm(p)} hasn't forgotten what you promised her. She mentions it in passing, trying not to make it sound like she's keeping score.`,
+    echo: { after: [2, 4], situation: (s, d, p) => `${nm(p)} hasn't forgotten what you promised her, and she mentions it in passing, trying very hard not to make it sound as though she's been keeping score all this time.`,
       options: [{ label: "Do it now", effect: "promise_kept", value: 6 }, { label: "Put it off", effect: "promise_broken", value: 3 }, { label: "Deny you ever said it", effect: "promise_broken", value: 7 }] },
   },
   promise_broken: {
@@ -161,7 +163,7 @@ export const DEED_TAGS: Record<string, TagDef> = {
     label: "you married her or promised to", when: "the player married her, proposed, or swore to make her their wife",
     household: { kind: "recognition", size: 2 },
     apply: (c) => { raise(c, c.d.tags.includes("owner_enslaved") ? "keeper" : "betrothed"); if (c.d.public) doctrine(c, "paternalist", 4); },
-    echo: { after: [2, 5], situation: (s, d, p) => `The registry office sends up the forms. ${nm(p)} has already filled in her half, in careful block capitals, and left yours blank on the desk.`,
+    echo: { after: [2, 5], situation: (s, d, p) => `The registry office sends up the forms, and ${nm(p)} has already filled in her half, in careful block capitals, and left yours lying blank on the desk where you're sure to see it.`,
       options: [{ label: "Sign them", effect: "promise_kept", value: 10 }, { label: "Leave them unsigned for now", effect: "recognition", value: 1 }, { label: "Tear them up", effect: "promise_broken", value: 12 }] },
   },
   gift: {
@@ -179,7 +181,7 @@ export const DEED_TAGS: Record<string, TagDef> = {
   confided: {
     label: "you told her something private", when: "the player confided in her, admitted weakness, or told her a secret about themself",
     apply: (c) => { treat(c, "recognition", 5, c.d.summary); if (c.p) moveEdge(c.s.edges, c.p.id, "owner", { trust: 4 }); c.out.push(`${nm(c.p)} knows something about you now`); },
-    echo: { after: [3, 7], situation: (s, d, p) => `One of the other slaves repeats something to you that only ${nm(p)} could have known, the thing you told her. It's going around the slave quarters.`,
+    echo: { after: [3, 7], situation: (s, d, p) => `One of the other slaves repeats something to you that only ${nm(p)} could have known, the thing you told her, and it seems it's been going around the slave quarters for a while now.`,
       options: [{ label: "Confront her", effect: "coercion", value: 5 }, { label: "Let it go", effect: "recognition", value: 2 }, { label: "Punish her for it publicly", effect: "cruelty", value: 7 }] },
   },
   she_confided: {
@@ -200,14 +202,14 @@ export const DEED_TAGS: Record<string, TagDef> = {
     label: "you humiliated her", when: "the player mocked her, degraded her, or shamed her",
     household: { kind: "cruelty", size: 1 },
     apply: (c) => { treat(c, "cruelty", 5, c.d.summary); doctrine(c, "degradationist", c.d.public ? 4 : 1); if (c.d.public) rep(c, 100); },
-    echo: { after: [3, 6], situation: (s, d, p) => `${nm(p)} has been different since. Quieter. This morning another slave found her crying in the laundry and came to you instead of her.`,
+    echo: { after: [3, 6], situation: (s, d, p) => `${nm(p)} has been different since, quieter and more careful of herself, and this morning another slave found her crying in the laundry and came to you about it instead of to her.`,
       options: [{ label: "Go to her", effect: "kindness", value: 5 }, { label: "Leave her there", effect: "cruelty", value: 3 }, { label: "Tell the other girl to mind her own business", effect: "coercion", value: 3 }] },
   },
   cruelty: {
     label: "you were cruel to her", when: "the player hurt her badly, tortured her, or did something she will not get over",
     household: { kind: "cruelty", size: 3 },
     apply: (c) => { treat(c, "cruelty", 9, c.d.summary); if (c.p) { c.p.bond.fear = clamp(c.p.bond.fear + 12, 0, 100); const m = c.s.memory[c.p.id]; if (m) remember(m, { content: ownerSide(c.d.summary, c.s.player.pronouns), week: c.s.arcology.week, importance: 9, charge: "sharp", core: true }); } },
-    echo: { after: [4, 8], situation: (s, d, p) => `Your security chief brings you a note found under ${nm(p)}'s mattress. It's a list of your movements for the last two weeks, in her handwriting.`,
+    echo: { after: [4, 8], situation: (s, d, p) => `Your security chief brings you a note found under ${nm(p)}'s mattress, and it turns out to be a list of your movements for the last two weeks, written out in her handwriting.`,
       options: [{ label: "Confront her with it", effect: "coercion", value: 6 }, { label: "Break her for it", effect: "cruelty", value: 9 }, { label: "Ask her what she wants", effect: "recognition", value: 5 }, { label: "Put it back and watch", effect: "nothing" }] },
   },
   mercy: {
@@ -271,6 +273,7 @@ export const CONSEQUENCE_SYSTEM = `You read a finished scene from Free Cities, a
  "her_memory":"one sentence in her own first person (I, me, my), with the player as 'the owner', saying what she'll remember, with who did what to whom exactly as the scene had it, so if the owner served her, the owner is the one serving",
  "lasting_fact":"one sentence that is now true of the world because of this, or empty",
  "sold":["names of the player's slaves that the player actually had sold or taken away to be sold in this scene, as an order carried out rather than a threat, or empty if none"],
+ "killed":["names of the player's own slaves who died in this scene, her included if it was her, killed by the player or on his order or any other way, or empty if none"],
  "threatened":["names of OTHER people in the scene (not her) whom the player threatened to sell, exile or punish, or empty if none"],
  "ways":["0 to 2 lines about a way the player and SHE do things together that this scene set up, confirmed or repeated, like a ritual, how they talk to each other, what she calls him or what always happens, written so a later scene can keep it, for example 'he talks to her soles, never her face, and she answers through them'. Only what the player wanted or went along with: if he complained about it, punished her for it or ordered the opposite, it is NOT a way. If he said how it should go instead, write that. Leave it empty if the scene didn't settle anything"],
  "ways_end":["lines copied from HOW YOU TWO DO THINGS on her card that the player rejected in this scene, by complaining about it, punishing her for it, or ordering or saying the opposite. Empty if none"],
@@ -300,7 +303,7 @@ const since = (m: Moment) => m.log.slice(m.from ?? 0);
 
 interface Read {
   summary?: string; tags?: string[]; public?: boolean; witnesses?: string[]; her_memory?: string; lasting_fact?: string;
-  sold?: string[]; threatened?: string[];
+  sold?: string[]; threatened?: string[]; killed?: string[];
   dealt_with?: { name?: string; fate?: string; how?: string }[];
   ways?: string[];
   ways_end?: string[];
@@ -425,9 +428,11 @@ function byName(s: SaveState, name: string): Person | undefined {
 
 /** What the player did in the scene to people other than her: a sale ordered in a scene is a sale,
  *  and a threat lands on the woman it was made to. */
-export function othersInScene(s: SaveState, deed: Deed, r: { sold?: string[]; threatened?: string[] }): string[] {
+export function othersInScene(s: SaveState, deed: Deed, r: { sold?: string[]; threatened?: string[]; killed?: string[] }): string[] {
   const out: string[] = [];
   const week = s.arcology.week;
+  const killed = (r.killed ?? []).map(String).map((n) => byName(s, n)).filter((x): x is Person => !!x);
+  out.push(...deathsFrom(s, killed.map((x) => ({ who: x.id, how: deed.summary })), { seen: deed.witnesses.length > 0 || deed.public }));
   for (const name of (r.sold ?? []).map(String).slice(0, 4)) {
     const x = byName(s, name);
     if (!x || s.player.owned_by === x.id) continue;
@@ -612,6 +617,14 @@ export function tickDeeds(s: SaveState): { text: string; person?: string }[] {
   for (const d of deedsOf(s)) {
     const f = d.follow;
     if (!f || f.fired || f.due > s.arcology.week) continue;
+    // Written before she was locked up, it has her somewhere she can't be now: the corridor in her
+    // heels, waiting at your door with a glass poured. It waits until she's let out, and if she's
+    // still in there two months on, the moment it was about has passed.
+    const her = d.person ? s.people[d.person] : undefined;
+    if (her && lockedUp(her) && !/\b(cell|cells|cellblock|bars|locked|lock|storeroom|cot)\b/i.test(f.situation)) {
+      if (s.arcology.week - f.due >= 8) f.fired = true;
+      continue;
+    }
     if (fireFollow(s, d)) out.push({ text: `What you did in week ${d.week} comes back: ${d.summary}`, person: d.person });
   }
   return out;
