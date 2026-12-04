@@ -26,6 +26,7 @@ import "./manner.test.ts";
 import "./freed.test.ts";
 import "./execute.test.ts";
 import "./power.test.ts";
+import "./sulk.test.ts";
 import "./self.test.ts";
 import "./feet.test.ts";
 import "./features.test.ts";
