@@ -42,6 +42,7 @@ import { PLAIN_RULES } from "./style";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { isBanned } from "./bans";
 import { hasPending } from "./pending";
+import { lockedUp } from "./whereabouts";
 
 export interface WorldDirection {
   /** What the player asked for, in their words. */
@@ -421,7 +422,7 @@ export async function writeBeat(s: SaveState, snap = ""): Promise<PendingEvent |
   const d = directionOf(s);
   if (!d || d.put_down || !modelsAvailable()) return null;
   d.next_beat = s.arcology.week + beatGap(d);
-  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !hasPending(s, p.id) && !(p.health.recovery_weeks > 0));
+  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !hasPending(s, p.id) && !(p.health.recovery_weeks > 0) && !lockedUp(p));
   const her: Person | undefined = pool.length ? pool[hash(`beat:${s.arcology.week}:${d.text}`) % pool.length] : undefined;
   const res = await call({ narration: true, tag: "direction",
     system: `${BEAT_SYSTEM}\n\n${HOUSE_STYLE}`,

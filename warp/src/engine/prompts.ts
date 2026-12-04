@@ -64,6 +64,7 @@ import { speechLine } from "./speech";
 import { portraitLines } from "./likeness";
 import { governorLine } from "./governor";
 import { familyLine } from "./pregnancy";
+import { lockedUp } from "./whereabouts";
 
 /**
  * HOUSE STYLE. Shared across every prompt that generates prose so that the main narrator,
@@ -356,7 +357,9 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   const chest = breastsLine(p);
   if (chest) lines.push(chest);
   if (p.health.health < -20) lines.push(`HEALTH: unwell (${p.health.health}). ${p.health.injuries.filter((i) => !i.healed_week).map((i) => i.what).join("; ")}`);
-  lines.push(`ASSIGNMENT: ${p.assignment}.`);
+  lines.push(lockedUp(p)
+    ? `ASSIGNMENT: ${p.assignment}. She's locked up, behind a door she can't open from her side, and she stays there until you say otherwise, so wherever anything happens to her, it happens in the cell or through its bars, or because you've had her brought out in front of you, and she doesn't turn up anywhere else in the arcology on her own, however much she might like to.`
+    : `ASSIGNMENT: ${p.assignment}.`);
   lines.push(purseLine(p));
   const known = knownLine(s, p);
   if (known) lines.push(known);

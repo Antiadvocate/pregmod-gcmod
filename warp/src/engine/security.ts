@@ -38,19 +38,23 @@ export function control(s: SaveState): number {
   return arc.security / 50 + guardStrength(s) + (arc.mercenaries.hired ? arc.mercenaries.strength / 40 : 0) + (arc.policies?.["surveillance"] ? 1 : 0);
 }
 
-/** How much of the unrest that would come out, force keeps in: 0 to 1. At 0.9 or more it's a full
- *  lid, and nobody dares. Maximum security with cameras is about that, and so is a devoted armed
- *  bodyguard with cameras. */
+/** How much of the unrest that would come out, force and fear keep in: 0 to 1. At 0.9 or more it's
+ *  a full lid, and nobody dares. Maximum security with cameras is about that, and so is a devoted
+ *  armed bodyguard with cameras. So is a household that's terrified of you: a woman at fear 100 who
+ *  watched you shoot a man for touching her doesn't run, whatever she thinks of you, and the game
+ *  used to count only the guards and treat her as a riot waiting to happen. */
 export function heldDown(s: SaveState): number {
-  return clamp(control(s) / 3, 0, 1);
+  const mine = Object.values(s.people).filter((p) => p.status === "owned" || p.status === "indentured");
+  const dread = mine.length ? mine.reduce((n, p) => n + clamp((p.bond.fear - 40) / 60, 0, 1), 0) / mine.length : 0;
+  return clamp(control(s) / 3 + dread * 0.6, 0, 1);
 }
 
 /** For the report: the unrest, and what's keeping it from coming out, or not. */
 export function unrestLine(s: SaveState, u = unrest(s)): string {
   const held = heldDown(s);
-  if (held >= 0.9) return `Household unrest is at ${Math.round(u)}. Your guards and cameras keep a lid on it, so nobody dares act on it, but they feel it all the same, and it comes out if the lid comes off.`;
-  if (held >= 0.45) return `Household unrest is at ${Math.round(u)}. Your security keeps most of it down, but not all of it. More of it (a devoted bodyguard, full surveillance, a higher security level) would hold it, and better treatment would end it.`;
-  return `Household unrest is at ${Math.round(u)}, and there's little to stop them acting on it. A devoted bodyguard, full surveillance or more security would hold it down, and better treatment would end it.`;
+  if (held >= 0.9) return `Unrest in the household is sitting at ${Math.round(u)}, which is a polite way of saying they hate it here, and it doesn't much matter, because between the guards, the cameras and how frightened of you they all are, nobody is going to do a thing about it except carry it around with them, and it only comes out if you ever let go of the leash.`;
+  if (held >= 0.45) return `Unrest in the household is at ${Math.round(u)}, and you're holding most of it down but not quite all of it, so somebody might yet try something; more guards, cameras in the corridors, a bodyguard who'd die for you or simply more reason to be afraid of you would close the gap, and so would less reason to hate you, if you happened to care which.`;
+  return `Unrest in the household is at ${Math.round(u)}, and there isn't much standing between that and somebody doing something about it, whether that's running, refusing you in front of the others or something worse, so either hold it down with force and fear or take the heat out of it by treating them better, whichever suits you.`;
 }
 
 export function tickSecurity(s: SaveState): SecurityWeek {

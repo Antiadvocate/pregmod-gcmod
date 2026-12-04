@@ -36,6 +36,7 @@ import { addWays, dropWays } from "./ways";
 import { RECORD_RULES, soundsLikeAnalysis } from "./style";
 import { hasHeat } from "./chronicle";
 import { isBanned } from "./bans";
+import { lockedUp } from "./whereabouts";
 
 export interface Deed {
   id: string;
@@ -612,6 +613,14 @@ export function tickDeeds(s: SaveState): { text: string; person?: string }[] {
   for (const d of deedsOf(s)) {
     const f = d.follow;
     if (!f || f.fired || f.due > s.arcology.week) continue;
+    // Written before she was locked up, it has her somewhere she can't be now: the corridor in her
+    // heels, waiting at your door with a glass poured. It waits until she's let out, and if she's
+    // still in there two months on, the moment it was about has passed.
+    const her = d.person ? s.people[d.person] : undefined;
+    if (her && lockedUp(her) && !/\b(cell|cells|cellblock|bars|locked|lock|storeroom|cot)\b/i.test(f.situation)) {
+      if (s.arcology.week - f.due >= 8) f.fired = true;
+      continue;
+    }
     if (fireFollow(s, d)) out.push({ text: `What you did in week ${d.week} comes back: ${d.summary}`, person: d.person });
   }
   return out;
