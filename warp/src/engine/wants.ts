@@ -17,6 +17,7 @@
 import { keepingFew, theFew } from "./fewslaves";
 import type { PendingEvent, Person, SaveState } from "./types";
 import { read } from "./obedience";
+import { experienced } from "./character";
 import { romanceOf } from "./romance";
 import { lawsOf } from "./court";
 import { LAW_BY_ID } from "../data/laws";
@@ -82,6 +83,15 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   if (p.health.energy < 15) add("body", "She's exhausted.", 1.2);
   if (p.psyche.arousal > 80) add("body", "She's been wound up for days.", 1.2 * (p.psyche.libido / 60));
   if (p.health.addiction > 40) add("body", "She's hooked on what you give her.", 1.5);
+
+  // What she likes, and what she's worked out the owner likes. Sex is the coin of the house, and
+  // plenty of the women in it are good at it, enjoy it, or have learned to spend it to stay safe.
+  if (p.psyche.state !== "broken") {
+    if (experienced(p)) add("pleasure", `She's good at sex and she likes it${p.origin.career ? `, which is how she made her living as a ${p.origin.career}` : ""}, and she has opinions about how her talents are being used.`, 1.8, false);
+    if (p.psyche.libido > 60) add("pleasure", `She wants sex, a lot (libido ${Math.round(p.psyche.libido)}), and she's thinking about it most of the day.`, 1 + p.psyche.libido / 80, false);
+    const fierce = ["arrogant", "bitchy", "liberated", "spiteful"].includes(p.persona.behavior?.flaw ?? "");
+    if (!fierce && p.bond.fear >= 35 && r.devotion < 40) add("angle", "She's frightened of the owner and has worked out that pleasing him, in bed and out of it, is how a slave stays safe here, so she's started doing it on purpose, playing the woman he seems to want and watching to see what it gets her.", 2 + p.bond.fear / 50, false);
+  }
 
   // How she is with you.
   if (r.flight_risk > 0.3) add("flight", `She's thinking about running (risk ${Math.round(r.flight_risk * 100)}%).`, 3 + r.flight_risk * 3);
@@ -166,7 +176,7 @@ export const WANT_SYSTEM = `You write one event for Free Cities, an adult text g
 How to build it:
 - Start from HER REASONS THIS WEEK, which are facts the game found. Pick the one or two that matter most to her and build what she wants out of them, filtered through who she is (her background, her career before, her personality, her fetishes and her flaws), how she stands with the owner, and the laws she lives under.
 - Tie it to THIS WEEK. Something that actually happened, a person, a law, a sale, a rumour, the war or the weather, is the reason it's happening now, so name it.
-- It has to make sense. A frightened slave doesn't make demands, and a devoted one doesn't scheme against the owner. A woman who hates a law and knows the owner wrote it handles that carefully or recklessly, according to who she is.
+- It has to make sense. A frightened slave doesn't make demands; she curries favour instead, flatters him, offers herself, plays the woman the owner seems to want and watches to see what it gets her, because that's how slaves stay alive, and a devoted one doesn't scheme against the owner. Sex is the coin of this house and plenty of the women in it like it, so what she wants can just as easily be filthy as sad: to be fucked, to be noticed in bed, to show off what she's good at, to be sent back out on the street because she's good at it and misses it. A woman who hates a law and knows the owner wrote it handles that carefully or recklessly, according to who she is.
 - If ENGINE REQUEST is given, it's a concrete thing she could ask for. Use it if it fits what she wants, in which case the "grant" and "refuse" effects carry it out, or ignore it.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner has to answer, with her words in her own voice.
 

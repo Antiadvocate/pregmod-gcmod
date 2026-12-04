@@ -20,3 +20,23 @@ import { CONVERSATION } from "../src/engine/prompts.ts";
 }
 check("a direct question gets the answer first", /the answer is the first thing out of her mouth/.test(CONVERSATION));
 check("pushing her makes her plainer, not vaguer", /gets plainer and faster/.test(CONVERSATION));
+
+// THE OTHER HALF OF THE HOUSE: the women who like it, sell it well, or have learned to spend it.
+import { CLASSICS } from "../src/engine/classics.ts";
+import { reasonsOf, WANT_SYSTEM } from "../src/engine/wants.ts";
+{
+  const s = newGame({ seed: "good-night", starting_slaves: 2 } as never);
+  const [pro, scared] = Object.values(s.people).filter((x) => x.status === "owned");
+  pro.origin.career = "prostitute"; pro.assignment = "whore"; pro.persona.behavior = { flaw: "none", worn: 0 } as never;
+  pro.bond.bond = -40; pro.bond.resentment = 60; pro.bond.fear = 10;
+  scared.origin.career = "librarian"; scared.skills.oral = 5; scared.skills.vaginal = 5; scared.skills.anal = 0; scared.skills.whoring = 0;
+  scared.bond.fear = 70; scared.bond.bond = -10; scared.persona.behavior = { flaw: "none", worn: 0 } as never;
+  const fits = (id: string, who: typeof pro) => CLASSICS.find((d) => d.id === id)!.candidates(s).some((c) => c.person?.id === who.id);
+  check("a whore who knows her trade comes home pleased with her night", fits("cl_good_night", pro));
+  check("and shows off what she's good at", fits("cl_shows_off", pro));
+  check("and doesn't cover herself in the shower or turn clients away out of pride", !fits("cl_shower", pro) && !fits("cl_whore_refuses", pro));
+  check("a frightened slave angles for the owner's favour", fits("cl_angling", scared));
+  check("which is a reason she wants something this week", reasonsOf(s, scared).some((r) => r.tag === "angle"));
+  check("and the pro's trade is one too", reasonsOf(s, pro).some((r) => r.tag === "pleasure"));
+  check("the want writer knows frightened slaves curry favour and wants can be filthy", /curries favour/.test(WANT_SYSTEM) && /filthy as sad/.test(WANT_SYSTEM));
+}
