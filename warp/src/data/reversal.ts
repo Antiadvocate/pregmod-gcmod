@@ -44,11 +44,11 @@ export const CHAIN: ChainEvent[] = [
     id: "first_time",
     week: 3,
     title: "The first time",
-    text: (_s, her = "she") => `It's late, and you and ${her} are the only ones still awake on this floor. You've wanted to try this for a while.
+    text: (_s, her = "she") => `It's late, and you and ${her} are the only ones still awake on this floor, and you've wanted to try this for a while now, long enough that the wanting has stopped feeling like a passing whim.
 
-You don't explain. You get down on one knee in front of ${her} and wait.
+So you skip the explaining altogether, get down on one knee in front of ${her}, and wait.
 
-${her} doesn't know what to do. Nobody has ever knelt to ${her} before, least of all the person who owns ${her}. ${her} reaches out a hand and stops halfway, unsure whether this is some kind of test.`,
+${her} has no idea what to do with that, because in all ${her} life nobody has ever knelt to ${her}, least of all the person who owns ${her}, and ${her} reaches out a hand and then stops it halfway, plainly wondering whether this is some kind of test and what happens to ${her} if ${her} fails it.`,
     options: [
       { id: "hold", label: "Stay down until she says something", note: "however long it takes" },
       { id: "explain", label: "Tell her what you want", note: "easier for her, but it's your idea, not hers" },
@@ -60,11 +60,11 @@ ${her} doesn't know what to do. Nobody has ever knelt to ${her} before, least of
     week: 7,
     needs_deference: 5,
     title: "In front of the others",
-    text: (s, her = "she") => `There are four people in the suite tonight, and three of them are pretending to be busy.
+    text: (s, her = "she") => `There are four people in the suite tonight, and three of them are pretending very hard to be busy.
 
-You've knelt to ${her} twice more since the first night, both times behind a closed door. Tonight the door is open. ${her} has noticed, and hasn't asked you to close it.
+You've knelt to ${her} twice more since that first night, both times behind a closed door, but tonight the door is open, and ${her} has noticed that it is and hasn't asked you to close it.
 
-When you kneel, one of the other slaves drops something in the next room. Nobody comes to look. The walls in ${s.arcology.name}'s penthouse are thin, and everyone is going to know about this by morning.`,
+When you kneel, one of the other slaves drops something in the next room, and then everyone in there stays exactly where they are rather than come and look, which tells you they heard. The walls in ${s.arcology.name}'s penthouse are thin, so the whole household is going to know about this by morning, whatever anyone pretends tonight.`,
     options: [
       { id: "louder", label: "Do it where they can all see", note: "your slaves will have opinions" },
       { id: "quiet", label: "Close the door", note: "keeps it private, but slows things down" },
@@ -76,11 +76,11 @@ When you kneel, one of the other slaves drops something in the next room. Nobody
     week: 11,
     needs_deference: 15,
     title: "What she is called",
-    text: (_s, her = "she") => `Your steward has been listing ${her} as "the girl in the east suite" on the household schedule for two months, because nobody told her what else to write.
+    text: (_s, her = "she") => `Your steward has been listing ${her} as "the girl in the east suite" on the household schedule for two months, because in all that time nobody told her what else to write.
 
-You tell her. She writes it down without comment. The schedule gets printed every morning and posted in the servants' hall, where forty slaves read it over breakfast.
+So you tell her, and she writes it down without a word of comment, which is very much her job, and the schedule gets printed every morning and posted in the servants' hall, where forty slaves read it over their breakfast.
 
-By ten o'clock two of them have asked ${her} whether it's a joke.`,
+By ten o'clock two of them have already gone and asked ${her}, carefully, whether it's some sort of joke.`,
     options: [
       { id: "formal", label: "Put it on every document in the house", note: "the register, the schedule, the accounts" },
       { id: "verbal", label: "Keep it spoken, not written" },
@@ -92,11 +92,11 @@ By ten o'clock two of them have asked ${her} whether it's a joke.`,
     week: 15,
     needs_deference: 22,
     title: "The concourse",
-    text: (s, her = "she") => `At shift change the concourse is packed with citizens who all know your face.
+    text: (s, her = "she") => `At shift change the concourse is packed with citizens who all know your face, which is rather the point of going then.
 
-${her} walks in front. You walk half a step behind, carrying ${her} bag. A man outside the exchange stops talking mid-sentence. A woman at a fruit stall looks at ${her} collar, then at you carrying the bag, then quickly looks away.
+${her} walks in front and you walk half a step behind, carrying ${her} bag, and the effect spreads out around you like a ripple: a man outside the exchange stops talking in the middle of a sentence, and a woman at a fruit stall looks at ${her} collar, then at you with the bag in your hand, and then very quickly somewhere else entirely.
 
-Nobody says anything. They'll be talking about it all week.`,
+Not one of them says a word to your face, but they'll all be talking about it for the rest of the week.`,
     options: [
       { id: "slow", label: "Take the long way round", note: "let everyone get a good look" },
       { id: "brisk", label: "Get it over with" },
@@ -108,11 +108,11 @@ Nobody says anything. They'll be talking about it all week.`,
     week: 19,
     needs_deference: 28,
     title: "A broker drops you",
-    text: () => `Halvorsen has been your slave broker for two years. He's found you eleven slaves, some from places nobody else could reach, and he's never asked what you wanted any of them for.
+    text: () => `Halvorsen has been your slave broker for two years, and in that time he's found you eleven slaves, some of them from places no other broker could reach, without once asking what you wanted any of them for.
 
-This morning he sends a short message. His firm is "reviewing its client list," he won't be able to work with you any more, and he wishes you well. At the bottom: *Please don't use my name at the Cape.*
+This morning he sends a short message saying that his firm is "reviewing its client list," that he won't be able to work with you any more, and that he wishes you well, and at the bottom, almost as an afterthought: *Please don't use my name at the Cape.*
 
-Word about your household has clearly got out, and he doesn't want to be associated with it.`,
+Word about your household has clearly got out, then, and a man who was perfectly happy to sell you eleven people is apparently squeamish about being associated with what you get up to with them.`,
     options: [
       { id: "pay", label: "Pay him to stay", note: "expensive, and it'll only last about a year" },
       { id: "replace", label: "Find a broker who doesn't care", note: "the shark's people never care" },
@@ -124,11 +124,11 @@ Word about your household has clearly got out, and he doesn't want to be associa
     week: 23,
     needs_deference: 34,
     title: "Dinner at Kestrel",
-    text: (_s, her = "she") => `The invitation is for one. You bring ${her}.
+    text: (_s, her = "she") => `The invitation is for one, and you bring ${her} anyway.
 
-Eiger, who owns Kestrel, is far too polite to make a scene, so he has ${her} seated. Over the soup he asks ${her} questions about your arcology's water supply, and ${her} answers them well. The whole table listens, and you can tell every guest there will be gossiping about it next week.
+Eiger, who owns Kestrel, is far too polite to make a scene about it, so he has ${her} seated, and over the soup he asks ${her} questions about your arcology's water supply, and ${her} answers them well, better than he expected, and the whole table goes quiet to listen, and you can tell every guest there is going to be gossiping about it next week.
 
-Eiger's wife never looks at you once. She stares at ${her} all evening.`,
+Eiger's wife, for her part, doesn't look at you once all evening, because she's too busy staring at ${her}.`,
     options: [
       { id: "serve", label: "Serve her plate yourself, at the table", note: "in front of everyone" },
       { id: "normal", label: "Behave like a normal guest" },
@@ -144,7 +144,7 @@ Eiger's wife never looks at you once. She stares at ${her} all evening.`,
 
 He wants to spend an evening serving ${her}: fetching and carrying for ${her}, being told off by ${her}, and having people know he did it. The amount he's offering made your steward check it twice.
 
-He's not the first person to want this. He's the first one rich enough to ask.`,
+He's not the first person to want this, you suspect, only the first one rich enough, and brave enough, to come and ask for it out loud.`,
     options: [
       { id: "take", label: "Take the money", note: "a new source of income, and it'll change the arcology's economy" },
       { id: "free", label: "Let him, but refuse payment", note: "costs you money, earns something else" },
@@ -156,11 +156,11 @@ He's not the first person to want this. He's the first one rich enough to ask.`,
     week: 32,
     needs_deference: 50,
     title: "The paperwork",
-    text: (s, her = "she") => `The slave registry in ${s.arcology.name} has processed twelve thousand transfers of ownership, and never one that goes both ways at once.
+    text: (s, her = "she") => `The slave registry in ${s.arcology.name} has processed twelve thousand transfers of ownership, and not one of them before today has gone both ways at once.
 
-The clerk reads your filing twice, then calls her supervisor. The two of them argue quietly at the counter about whether a document saying you own ${her} and ${her} owns you is invalid or just unusual.
+The clerk reads your filing twice and then calls her supervisor, and the two of them stand at the counter arguing in low voices about whether a document saying you own ${her} and ${her} owns you is invalid or merely unusual.
 
-They decide it's just unusual. They file it at 3:40 that afternoon and hand you a copy with both your names on it, printed the same size.`,
+In the end they settle on unusual, and they file it at 3:40 that afternoon and hand you a copy with both your names on it, printed the same size.`,
     options: [
       { id: "file", label: "File it", note: "you can still sell her, because that's on the paper too" },
       { id: "onesided", label: "File only her ownership of you", note: "gives up your right to sell her" },
@@ -182,11 +182,11 @@ They decide it's just unusual. They file it at 3:40 that afternoon and hand you 
       const B = dreads?.name ?? "another slave";
       const years = asks ? Math.max(1, Math.round(asks.economics.weeks_owned / 52)) : 4;
 
-      return `${A} and ${B} come to see you together.
+      return `${A} and ${B} come to see you together, though it's quickly clear they haven't come for the same thing.
 
-${A} does the talking. She wants what ${her} has, and she's clearly practiced her speech about how good she'd be at it.
+${A} does the talking, because she wants what ${her} has, and she's obviously practiced her speech about how good she'd be at it, probably in front of a mirror.
 
-${B} stands behind her and says nothing. She wants the opposite. She's spent ${years === 1 ? "most of a year" : `${years} years`} learning to be a good slave, she likes it, and the idea of being put in charge frightens her. She only came along because refusing would have looked bad.`;
+${B} stands behind her and keeps quiet, because she wants the very opposite: she's spent ${years === 1 ? "most of a year" : `${years} years`} learning to be a good slave, and she likes it, and the idea of being put in charge of anything frightens her half to death, so she only came along because saying no to ${A} would have looked bad.`;
     },
     options: [
       { id: "both", label: "Give each of them what she asked for", note: "one gets power, the other stays a slave" },
@@ -199,11 +199,11 @@ ${B} stands behind her and says nothing. She wants the opposite. She's spent ${y
     week: 42,
     needs_deference: 64,
     title: "The Owners' Association writes to you",
-    text: (s) => `It's a one-page letter on the Association's letterhead, signed by nine arcology owners who have all eaten at your table.
+    text: (s) => `It's a one-page letter on the Association's letterhead, signed by nine arcology owners who have all eaten at your table at one time or another.
 
-It doesn't accuse you of anything. It expresses "concern" about "reports of arrangements within your household," reminds you that the Free Cities depend on "the clarity of certain relations," and invites you to explain yourself at the spring session.
+It's careful to accuse you of nothing at all; it expresses "concern" about "reports of arrangements within your household," reminds you that the Free Cities depend on "the clarity of certain relations," and invites you to come and explain yourself at the spring session.
 
-It never actually says "degenerate," but that's what it means. These nine people built your standing in ${s.arcology.name}, and they can tear it down within a year or two.`,
+The word "degenerate" appears nowhere in it, but that's plainly what it means, and these nine people are the ones who built your standing in ${s.arcology.name}, so they could tear it down again within a year or two if they put their minds to it.`,
     options: [
       { id: "attend", label: "Attend and defend yourself", note: "costs standing now, earns legitimacy later" },
       { id: "ignore", label: "Don't reply" },
@@ -231,11 +231,11 @@ The price has tripled since that first manufacturer and it's still oversubscribe
     week: 52,
     needs_deference: 74,
     title: "Someone goes too far",
-    text: (_s, her = "one of them") => `You find out from the clinic, not from anyone who was there.
+    text: (_s, her = "one of them") => `You find out from the clinic, rather than from anyone who was actually there, which tells you something in itself.
 
-A paying guest was hurt on Tuesday: not badly, not permanently, and not by accident. He's not going to complain, because a complaint would mean admitting what he was doing there.
+A paying guest was hurt on Tuesday, not badly and not permanently, but not by accident either, and he's not going to complain about it, because a complaint would mean admitting what he was doing there in the first place.
 
-The clinic's report names ${her}. You could have guessed who it would be.`,
+The clinic's report names ${her}, and if you're honest with yourself you could have guessed who it would be before you read that far.`,
     options: [
       { id: "cover", label: "Make it go away", note: "costs money, stays quiet" },
       { id: "confront", label: "Take it up with her", note: "she has real power now, and that's the problem" },
@@ -247,11 +247,11 @@ The clinic's report names ${her}. You could have guessed who it would be.`,
     week: 58,
     needs_deference: 78,
     title: "The port slows down",
-    text: (s) => `Nobody announces anything. Everything just takes longer.
+    text: (s) => `There's no announcement of any kind, only a slow, creeping sense that everything is taking longer than it used to.
 
-Two shipments of medical supplies sit at the Cape for eleven days over a paperwork problem nobody can explain. Your bank asks for "additional assurances" on your construction loans. A supplier who has delivered every Thursday for three years starts delivering on Fridays, apologizes, and won't say why.
+Two shipments of medical supplies sit at the Cape for eleven days over a paperwork problem that somehow can't be explained, and your bank asks for "additional assurances" on your construction loans, and a supplier who has delivered every Thursday for three years starts delivering on Fridays instead, apologizes for it, and won't say why.
 
-None of it is illegal. The other arcologies are showing ${s.arcology.name} what it'll cost to keep going like this.`,
+None of it is illegal, and all of it is deliberate, because the other arcologies are showing ${s.arcology.name}, politely and at length, what it's going to cost to keep going like this.`,
     options: [
       { id: "absorb", label: "Pay the extra costs and carry on", note: "expensive every week" },
       { id: "allies", label: "Find arcologies that want in", note: "there are more than you'd think" },
@@ -263,11 +263,11 @@ None of it is illegal. The other arcologies are showing ${s.arcology.name} what 
     week: 64,
     needs_deference: 82,
     title: "They offer to buy you out",
-    text: (s, her = "she") => `Eiger comes in person, which is both a courtesy and a threat.
+    text: (s, her = "she") => `Eiger comes in person, which is both a courtesy and a threat, and he knows you'll take it as both.
 
-He offers more than ${s.arcology.name} is worth, and you both know it. The extra is what the Association will pay to have your arrangement undone. The condition is simple. The ownership papers are voided and your household is broken up.
+He offers more than ${s.arcology.name} is worth, and you both know it, because the extra is what the Association will pay to have your arrangement undone, and the condition attached to it is a simple one: the ownership papers are voided and your household is broken up.
 
-He asks after ${her} by name, politely, and waits for your answer.`,
+Then he asks after ${her} by name, quite politely, and sits back to wait for your answer.`,
     options: [
       { id: "refuse", label: "Refuse", note: "and expect what comes next" },
       { id: "sell", label: "Take it", note: "ends the story, and your household is broken up" },
@@ -279,11 +279,11 @@ He asks after ${her} by name, politely, and waits for your answer.`,
     week: 69,
     needs_deference: 85,
     title: "They come for it",
-    text: (s) => `Last month it was paperwork. Last week the Association held a vote and nobody told you the result. Yesterday your security chief caught two men on the freight level with no business there and fake papers. This morning the elevators to the residential ring stopped working, and the concourse cameras are going dark one floor at a time.
+    text: (s) => `Last month it was paperwork, and last week the Association held a vote whose result somehow never reached you, and yesterday your security chief caught two men on the freight level who had no business there and fake papers to prove it. This morning the elevators to the residential ring stopped working, and the concourse cameras are going dark one floor at a time.
 
 Nobody is going to storm ${s.arcology.name}. They're going to take it over the usual way, by getting enough of the right people inside it to switch sides at once.
 
-What matters now is who in your arcology is loyal to you.`,
+So what matters now, more than money or guns or anything the Association can vote on, is who in your arcology is actually loyal to you.`,
     options: [
       { id: "stand", label: "Hold the arcology", note: "depends on your slaves' loyalty, not your guns" },
       { id: "her", label: "Put her out in front", note: "show the arcology who runs it" },

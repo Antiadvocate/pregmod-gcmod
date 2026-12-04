@@ -46,10 +46,10 @@ export function householdRead(s: SaveState): HouseholdRead {
     "fair enough, as owners go";
 
   const lines: string[] = [];
-  if (frag > 0.65) lines.push(`Your slaves obey mostly out of fear (${Math.round(frag * 100)}%). If you stop keeping it up, it'll be gone within a month.`);
+  if (frag > 0.65) lines.push(`Your slaves obey mostly out of fear (${Math.round(frag * 100)}%), which works perfectly well for as long as you keep it up, but fear wears thin when nothing feeds it, and if you stop keeping it up it'll be gone within a month.`);
   else if (frag < 0.3) lines.push(`Most of your slaves are genuinely attached to you, which holds up when you're away or have a bad month.`);
-  if (resent / n > 50) lines.push(`Your slaves resent you a lot. Sooner or later one of them will act on it.`);
-  if (hope / n < 15) lines.push(`Your slaves have lost hope. Promises mean nothing to them until you keep one.`);
+  if (resent / n > 50) lines.push(`Your slaves resent you a lot, and sooner or later one of them is going to act on it.`);
+  if (hope / n < 15) lines.push(`Your slaves have lost hope, so promises mean nothing to them until you actually keep one.`);
   else if (hope / n > 55) lines.push(`Your slaves are hopeful, and they work harder for it.`);
   const broken = household.filter((p) => p.psyche.state !== "intact").length;
   if (broken) lines.push(`${broken} of them ${broken === 1 ? "is" : "are"} broken or close to it.`);
@@ -68,10 +68,10 @@ export const PLAYER_SKILLS: { id: string; name: string; does: string }[] = [
   { id: "command", name: "Command", does: "your forces fight harder, with every point adding half a percent to your military strength, in defence and at war" },
   { id: "diplomacy", name: "Diplomacy", does: "other powers warm to you each week, and your envoys, treaties and ultimatums land better" },
   // The four that work on people in the room: a slave on her knees, a ruler on the line, a crowd.
-  { id: "charisma", name: "Charisma", does: "people open up to you and come round to you. A slave tells you the truth sooner, a ruler gives more in talks, and every scene writes you as someone people want to agree with" },
-  { id: "seduction", name: "Seduction", does: "what you do in bed lands better. More of it is wanted and less of it is resented, and you find out what she's into sooner" },
-  { id: "intimidation", name: "Intimidation", does: "people fear you without hating you as much. Punishment and cruelty leave less resentment, and in a scene people back down when you lean on them" },
-  { id: "insight", name: "Insight", does: "you read people well. Her tastes, flaws and lies show sooner, a slave who's only afraid can't pass for loyal, and the scenes let you notice what she's hiding" },
+  { id: "charisma", name: "Charisma", does: "people open up to you and come round to you, so a slave tells you the truth sooner, a ruler gives more in talks, and every scene writes you as someone people want to agree with" },
+  { id: "seduction", name: "Seduction", does: "what you do in bed lands better, because more of it is wanted and less of it is resented, and you find out what she's into a good deal sooner" },
+  { id: "intimidation", name: "Intimidation", does: "people fear you without hating you as much, so punishment and cruelty leave less resentment behind them, and in a scene people back down when you lean on them" },
+  { id: "insight", name: "Insight", does: "you read people well, so her tastes, flaws and lies show sooner, a slave who's only afraid can't pass for loyal, and the scenes let you notice what she's hiding" },
 ];
 
 /** A skill the player wrote for themselves. It has a number like any other, it grows by being
@@ -129,10 +129,10 @@ export function skillsBrief(s: SaveState): string {
   if (other.length) lines.push(`They're also good at ${other.map((x) => `${x.name.toLowerCase()} (${Math.round(s.player.skills[x.id] ?? 0)})`).join(", ")}, and when it comes up, they know what they're doing.`);
   for (const c of s.player.custom_skills ?? []) {
     const n = s.player.skills[c.id] ?? 0;
-    lines.push(`They have a skill of their own, ${c.name}, at ${Math.round(n)} out of 100 (${skillWord(n)}). In their words, "${c.does}" It's real in this world. When they use it, it works about as well as that number says, so at ${Math.round(n)} it ${n >= 65 ? "almost always works, and people who've seen it are wary of it" : n >= 40 ? "usually works, though not on everyone" : n >= 20 ? "works sometimes, unreliably, and takes effort" : "rarely works yet"}.`);
+    lines.push(`They have a skill of their own, ${c.name}, at ${Math.round(n)} out of 100 (${skillWord(n)}), and in their words it's this: "${c.does}" It's as real in this world as anything else, and when they use it it works about as well as that number says, so at ${Math.round(n)} it ${n >= 65 ? "almost always works, and people who've seen it are wary of it" : n >= 40 ? "usually works, though not on everyone" : n >= 20 ? "works sometimes, unreliably, and takes effort" : "rarely works yet"}.`);
   }
   if (!lines.length) return "";
-  return `WHAT THE OWNER IS GOOD AT. These skills run from 0 to 100. Let them decide how things go when the owner tries them, the way a die roll would.\n${lines.map((l) => `· ${l}`).join("\n")}`;
+  return `WHAT THE OWNER IS GOOD AT. These skills run from 0 to 100, and they decide how things go when the owner tries them, much the way a die roll would, so a high number mostly comes off and a low one mostly lets them down.\n${lines.map((l) => `· ${l}`).join("\n")}`;
 }
 
 /** THE SKILLS, AND THE PLACES EACH OF THEM IS READ.
@@ -174,9 +174,9 @@ export const skill = {
 /** Three ways to get better at something with money instead of years. */
 export type Tier = "tutor" | "course" | "implant";
 export const TIERS: Record<Tier, { name: string; note: string; base: number; weeks: number; gain: number }> = {
-  tutor: { name: "Private tutor", note: "The best in the world at it, flown in to teach you one to one. Some weeks of your evenings.", base: 15000, weeks: 3, gain: 8 },
+  tutor: { name: "Private tutor", note: "The best in the world at it, flown in to teach you one to one, which costs you some weeks of your evenings.", base: 15000, weeks: 3, gain: 8 },
   course: { name: "Intensive immersion", note: "A month away at a war college, a diplomatic academy or a lab, with people who don't know who you are.", base: 60000, weeks: 4, gain: 18 },
-  implant: { name: "Neural augmentation", note: "A procedure most of the world can't buy. It's done in a day, and the knowledge is just there when you wake.", base: 300000, weeks: 0, gain: 25 },
+  implant: { name: "Neural augmentation", note: "A procedure most of the world can't buy, done in a day, and when you wake the knowledge is just there, as if it always had been.", base: 300000, weeks: 0, gain: 25 },
 };
 
 /** What a tier costs you for a skill, at the level you're at: the last points are the dear ones. */
@@ -203,7 +203,7 @@ export function buyTraining(s: SaveState, id: string, tier: Tier): { ok: boolean
   if (!TIERS[tier].weeks) {
     s.player.skills[id] = clamp(now + gain * (1 - now / 140), 0, 100);
     s.arcology.rep += 100;
-    return { ok: true, line: `You go under for an afternoon. When you wake, ${sk.name.toLowerCase()} is simply there, as if you'd always known it. (${Math.round(now)} → ${Math.round(s.player.skills[id])})` };
+    return { ok: true, line: `You go under for an afternoon, and when you wake ${sk.name.toLowerCase()} is simply there, as if you'd always known it and only needed reminding. (${Math.round(now)} → ${Math.round(s.player.skills[id])})` };
   }
   s.player.training = { skill: id, tier, left: TIERS[tier].weeks, gain };
   return { ok: true, line: `${TIERS[tier].name} in ${sk.name.toLowerCase()}: ${TIERS[tier].weeks} weeks.` };

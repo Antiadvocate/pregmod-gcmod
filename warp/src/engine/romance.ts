@@ -72,7 +72,7 @@ export const RUNGS: Rung[] = [
     id: "favourite", name: "Favourite", what: "You pay her more attention than the others, and everyone knows it.",
     rite: "notice",
     gate: { devotion: 25, weeks: 3 },
-    effect: "Small bond gain every week you spend time with her. Some of the other slaves will be jealous.",
+    effect: "A small bond gain every week you spend time with her, though some of the other slaves are going to be jealous of it.",
   },
   {
     id: "kept", name: "Kept", what: "She lives in your suite and doesn't work any more.",
@@ -84,7 +84,7 @@ export const RUNGS: Rung[] = [
     id: "courted", name: "Courted", what: "You're openly courting her, as if she were a free woman.",
     rite: "court",
     gate: { devotion: 60, trust: 45, fragility: 0.35, bond: 40, hope: 35, weeks: 8, tilt: 0.1 },
-    effect: "Her hope rises every week. Future societies that see slaves as property will cost you reputation.",
+    effect: "Her hope rises every week, but future societies that see slaves as property will cost you reputation for it.",
   },
   {
     id: "betrothed", name: "Betrothed", what: "You've publicly promised to marry her, and it's on the registry.",
@@ -93,7 +93,7 @@ export const RUNGS: Rung[] = [
     effect: "Breaking the engagement will turn all your slaves against you.",
   },
   {
-    id: "wife", name: "Wife", what: "You're married to her. Your citizens and your future societies all have opinions about that.",
+    id: "wife", name: "Wife", what: "You're married to her, and your citizens and your future societies all have their opinions about that.",
     rite: "wedding",
     gate: { devotion: 85, trust: 80, fragility: 0.15, bond: 75, hope: 65, weeks: 10, tilt: 0.35 },
     effect: "She's legally your wife now, not a slave, and she starts getting a say in how things are run.",
@@ -102,7 +102,7 @@ export const RUNGS: Rung[] = [
     id: "keeper", name: "She has the collar", what: "She owns you now, legally.",
     rite: "reversal",
     gate: { devotion: 90, trust: 85, fragility: 0.1, bond: 85, dominion: 85, weeks: 12, tilt: 0.4 },
-    effect: "She runs the arcology. The weekly report goes to her, and she makes the decisions.",
+    effect: "She runs the arcology, so the weekly report goes to her and she's the one who makes the decisions.",
   },
 ];
 
@@ -142,7 +142,7 @@ export function nextRung(s: SaveState, p: Person): { rung: Rung; ready: boolean;
       : `her memories of this place are only ${tilt.toFixed(2)} good, and this needs ${g.tilt}`);
   }
   if (g.fragility !== undefined && r.fragility > g.fragility) {
-    blocked.push(`${Math.round(r.fragility * 100)}% of her obedience is fear, and this rung allows ${Math.round(g.fragility * 100)}%. She'd say yes to anything right now because she's afraid to say no.`);
+    blocked.push(`${Math.round(r.fragility * 100)}% of her obedience is fear, and this rung allows ${Math.round(g.fragility * 100)}%, so she'd say yes to anything right now, mostly because she's too afraid to say no.`);
   }
   if (p.age < 5) blocked.push("she is a child");
   if (p.status !== "owned" && p.status !== "indentured" && rom.standing === "property") blocked.push("she is not yours");
@@ -173,7 +173,7 @@ const line = (text: string, tone: ReportLine["tone"], weight: number, person?: s
 export const RITES: Record<string, Rite> = {
   notice: {
     id: "notice", name: "Single her out", cash: 0, rep: 0,
-    seed: (_s, p) => `You send for ${p.name} for the third time this week. The other slaves are starting to notice.`,
+    seed: (_s, p) => `You send for ${p.name} for the third time this week, and the other slaves are starting to notice, and to wonder what it means for them.`,
     apply: (s, p) => {
       applyTreatment(p, { kind: "recognition", size: 4, why: "singled out in front of the household" }, s.arcology.week);
       startRumor(s, `${p.name} is the owner's favorite`, { about: p.id, salience: 5 });
@@ -196,7 +196,7 @@ export const RITES: Record<string, Rite> = {
   },
   court: {
     id: "court", name: "Court her, publicly", cash: 9000, rep: 200,
-    seed: (_s, p) => `You've started courting ${p.name} in public. People stop you on the concourse to ask if it's true.`,
+    seed: (_s, p) => `You've started courting ${p.name} in public, and people have begun stopping you on the concourse to ask whether it's really true.`,
     apply: (s, p) => {
       applyTreatment(p, { kind: "promise_kept", size: 6, why: "courted in public like a free woman" }, s.arcology.week);
       p.bond.hope = clamp(p.bond.hope + 25, 0, 100);
@@ -221,7 +221,7 @@ export const RITES: Record<string, Rite> = {
   },
   wedding: {
     id: "wedding", name: "Marry her", cash: 25000, rep: 900,
-    seed: (s, p) => `The concourse is packed. ${p.name} stands at the front in a wedding dress that cost more than she did, and half of ${s.arcology.name} has come to watch an owner marry a slave.`,
+    seed: (s, p) => `The concourse is packed, and ${p.name} stands at the front in a wedding dress that cost more than she did, and half of ${s.arcology.name} has come to watch an owner marry a slave.`,
     apply: (s, p) => {
       const rom = romanceOf(p);
       applyTreatment(p, { kind: "promise_kept", size: 10, why: "married, witnessed, on the registry" }, s.arcology.week);
@@ -248,7 +248,7 @@ export const RITES: Record<string, Rite> = {
           moveEdge(s.edges, other.id, p.id, { warmth: -20 });
         }
       }
-      out.push(line(`All your slaves watched you marry one of them. They're more hopeful now, and a couple of them are jealous.`, "neutral", 8));
+      out.push(line(`All your slaves watched you marry one of them, and they're more hopeful now for having seen it, though a couple of them are jealous.`, "neutral", 8));
       return out;
     },
   },
@@ -268,7 +268,7 @@ export const RITES: Record<string, Rite> = {
       shove(p.psyche, 3, { hard: true });
       return [
         line(`${p.name} owns the arcology now, and you.`, "good", 10, p.id),
-        line(`The weekly report goes to her from now on. She'll tell you what she wants, and you decide whether to obey.`, "warning", 10, p.id),
+        line(`The weekly report goes to her from now on, so she'll be the one telling you what she wants, and it's for you to decide whether to obey.`, "warning", 10, p.id),
       ];
     },
   },
@@ -489,7 +489,7 @@ export function tickRomance(s: SaveState, p: Person): ReportLine[] {
     p.bond.hope = clamp(p.bond.hope - bite, 0, 100);
     shiftDominion(s, p, -1, "you haven't been near her in a month");
     if (p.bond.weeks_since_kindness === 8) {
-      lines.push(line(`${p.name} is your ${RUNG_BY_ID[rom.standing].name.toLowerCase()} and you haven't been near her in two months. She thinks you've lost interest.`, "warning", 7, p.id));
+      lines.push(line(`${p.name} is your ${RUNG_BY_ID[rom.standing].name.toLowerCase()} and you haven't been near her in two months, so she's begun to think you've lost interest in her.`, "warning", 7, p.id));
     }
   } else if (idx >= 3) {
     p.bond.hope = clamp(p.bond.hope + 1.5, 0, 100);
