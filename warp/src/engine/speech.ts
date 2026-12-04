@@ -229,7 +229,7 @@ export function driftLine(p: Person, quotes: string[]): string {
   if (m.lines >= 3 && d.fumble >= 0.3 && m.fumble === 0) miss.push(`none of her lines had a fumble; about ${Math.round(d.fumble * 10)} in 10 of hers do`);
   if (!miss.length) return "";
   const first = p.name.split(" ")[0];
-  return `${first.toUpperCase()} CAME OUT WRONG LAST TIME: ${miss.join("; ")}. Write her to her numbers this time.`;
+  return `${first.toUpperCase()} DIDN'T QUITE SOUND LIKE HERSELF LAST TIME: ${miss.join("; ")}. So this time, let her talk the way she actually talks, at her own length and in her own rhythm.`;
 }
 
 /* ── her rhythm, as prose, for whoever writes about her ───────────────────────────────────── */
