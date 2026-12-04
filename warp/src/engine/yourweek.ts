@@ -8,6 +8,7 @@
  * comes up like any other event.
  */
 import type { PendingEvent, SaveState } from "./types";
+import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { allSkills, practise, skillsBrief } from "./player";
 import { selfBrief } from "./self";
 import { call, parseJson } from "../llm";
@@ -131,16 +132,19 @@ export async function generatePlanEvent(s: SaveState, snapshot: string): Promise
   if (!p || p.week !== s.arcology.week - 1 || !modelsAvailable()) return null;
   const res = await call({ narration: true, tag: "your week",
     system: HAPPENED_SYSTEM,
-    user: [snapshot, selfBrief(s), `## THE OWNER'S WEEK\nWeek ${p.week}: ${p.text}.`, `## EFFECT IDS\n${effectList()}`, PLAIN_RULES, REGISTER_TAIL].filter(Boolean).join("\n\n"),
+    user: [snapshot, selfBrief(s), `## THE OWNER'S WEEK\nWeek ${p.week}: ${p.text}.`, directionBrief(s, "event", "plan"), `## EFFECT IDS\n${effectList()}`, leanAsk(s), PLAIN_RULES, REGISTER_TAIL].filter(Boolean).join("\n\n"),
     model: s.models.narrator_model, fallback: s.models.fallback_model, json: true, maxTokens: 1000, temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<{ title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number }[]; hook?: string }>(coarsen(res.text));
+  const out = parseJson<{ title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options)) return null;
-  const options = out.options.filter((o) => o?.label && o.effect && DYNAMIC_EFFECTS[String(o.effect)]).slice(0, 4)
+  const kept = out.options.filter((o) => o?.label && o.effect && DYNAMIC_EFFECTS[String(o.effect)]).slice(0, 4);
+  const options = kept
     .map((o, i) => ({ id: `d${i}:${o.effect}:${o.value ?? ""}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
   if (options.length < 2) return null;
+  noteSign(s, out.sign);
   return {
+    leans: leansFrom(kept, options.map((o) => o.id)),
     id: `plan-${s.arcology.week}`, kind: "dynamic", seed: String(out.situation).slice(0, 2400), options,
     week: s.arcology.week, severity: "notable",
     written: { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined },

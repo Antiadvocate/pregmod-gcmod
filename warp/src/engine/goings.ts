@@ -37,6 +37,7 @@ import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
 import { betweenEvents, forcedAllowed, rulesLine, sexBetween } from "./houserules";
+import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
 
@@ -233,11 +234,13 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       chronicleBrief(s, people.map((p) => p.id), 6),
       cityPicture(s),
       aroundBrief(s),
+      directionBrief(s, "event", `going:${g.key}`),
       recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nThis one is about something else.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",
       `## THE FACTS\n${g.facts.map((f) => `· ${f}`).join("\n")}`,
       rulesLine(s),
       g.other ? `## BETWEEN THEM\n${[betweenThem(s), pairFitLine(s, g.main, g.other), pairFitLine(s, g.other, g.main)].filter(Boolean).join("\n")}` : "",
       `## EFFECT IDS\n${effectList()}${g.other ? `\n${pair.join("\n")}` : ""}\nACT IDS (for "act"): ${Object.keys(ACT_BY_ID).join(", ")}`,
+      leanAsk(s),
       PLAIN_RULES,
       REGISTER_TAIL,
     ].filter(Boolean).join("\n\n"),
@@ -248,11 +251,12 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
     temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<{ title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[] }>(coarsen(res.text));
+  const out = parseJson<{ title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number; toward?: number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[]; sign?: string }>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options)) return null;
   const known = (id: string) => !!DYNAMIC_EFFECTS[id] || (!!g.other && !!PAIR_EFFECTS[id]);
   const on = (x?: string) => (g.other && (x === "other" || x === "both") ? x : "main");
-  const options = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4)
+  const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
+  const options = kept
     .map((o, i) => ({ id: `g${i}:${o.effect}@${on(o.on)}:${String(o.value ?? "").replace(/:/g, " ")}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
   if (options.length < 2) return null;
 
@@ -269,6 +273,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
     note(s, f, partIn(situation, name));
   }
   (s.event_log ??= {})[`going:${g.key}`] = week;
+  noteSign(s, out.sign);
   // What it was about and who was in it, so the next ones go somewhere else.
   const who = [...new Set([...(Array.isArray(out.cast) ? out.cast : []).map((c) => String(c?.name ?? "").trim()).filter(Boolean), ...facesIn(s, situation, 4).map((f) => f.name)])].slice(0, 4);
   s.goings_seen = [...(s.goings_seen ?? []), { week, person: g.main.id, key: g.key, title: out.title ? String(out.title).slice(0, 60) : undefined, who, topic: situation.slice(0, 80) }].slice(-30);
@@ -283,5 +288,6 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
     severity: "notable",
     written: { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined },
     hook: out.hook ? String(out.hook).slice(0, 200) : undefined,
+    leans: leansFrom(kept, options.map((o) => o.id)),
   };
 }

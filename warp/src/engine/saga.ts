@@ -49,6 +49,7 @@ import { isOwnerName } from "./you";
 import { ACTS, ACT_BY_ID, FETISHES, FLAW_BY_ID, fetishBand } from "../data/intimacy";
 import { household, societies } from "./compare";
 import { allSkills, PLAYER_SKILLS } from "./player";
+import { directionBrief } from "./direction";
 
 /* ── what a saga is ─────────────────────────────────────────────────────────────────────────── */
 
@@ -624,6 +625,7 @@ export function arcologyBrief(s: SaveState): string {
     household.length ? `THE PLAYER'S HOUSEHOLD: ${household.join(", ")}` : "",
     weightBrief(s),
     settledBrief(s, 10),
+    directionBrief(s, "story", `saga:${a.week}`),
   ].filter(Boolean).join("\n");
 }
 

@@ -909,9 +909,13 @@ export interface PendingEvent {
   cause?: string;
   /** A concrete request the engine found for her, which "grant"/"refuse" choices act on. See engine/wants. */
   ask?: import("./asks").Ask;
+  /** Which way each choice leans on where the world is going: 1 feeds it, −1 fights it. See engine/direction. */
+  leans?: Record<string, number>;
 }
 
 export interface SaveState {
+  /** The one direction the narrator steers the world toward, and how far it has got. See engine/direction. */
+  direction?: import("./direction").WorldDirection;
   /** What your slaves may do with each other and themselves. See engine/houserules. */
   slave_rules?: import("./houserules").SlaveRules;
   /** What has already happened, so the next thing can grow out of it. See engine/chronicle. */

@@ -37,6 +37,7 @@ import { shiftDominion, romanceOf } from "./romance";
 import { resolveAct } from "./intimacy";
 import { FETISH_BY_ID, ACT_BY_ID } from "../data/intimacy";
 import { condition } from "./prompts";
+import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { describeGenitals, describeFeet, anatomyLock } from "./genitals";
 import { worldBrief } from "./world";
 import { HOUSE_STYLE } from "./prompts";
@@ -99,7 +100,8 @@ interface GeneratedEvent {
   title?: string;
   hook?: string;
   situation?: string;
-  options?: { label?: string; note?: string; effect?: string; value?: string | number }[];
+  options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[];
+  sign?: string;
 }
 
 /** Who is worth building a situation around this week — the one with the most live material on
@@ -190,10 +192,10 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   if (!p) return null;
 
   const hooks = hotHooks(s, [p.id]).slice(0, 3);
-  const around = [cityPicture(s), aroundBrief(s)].filter(Boolean).join("\n\n");
+  const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
     system: SYSTEM,
-    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one up if it still makes sense after everything that's happened since, but don't just carry it on where it stopped. Mix it with what else is going on, or leave it and start something else. Never follow the same thread week after week.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK. Use it. ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}`,
+    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one up if it still makes sense after everything that's happened since, but don't just carry it on where it stopped. Mix it with what else is going on, or leave it and start something else. Never follow the same thread week after week.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK. Use it. ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}`,
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -206,15 +208,17 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   if (isBanned(s, `${out.title ?? ""} ${out.situation} ${out.hook ?? ""}`)) return null;
 
   // Everything unrecognised is dropped here rather than trusted anywhere downstream.
-  const options = out.options
+  const kept = out.options
     .filter((o) => o?.label && o.effect && DYNAMIC_EFFECTS[String(o.effect)])
-    .slice(0, 4)
+    .slice(0, 4);
+  const options = kept
     .map((o, i) => ({
       id: `d${i}:${o.effect}:${o.value ?? ""}`,
       label: String(o.label).slice(0, 60),
       note: o.note ? String(o.note).slice(0, 90) : undefined,
     }));
   if (options.length < 2) return null;
+  noteSign(s, out.sign);
 
   return {
     id: `dyn-${s.arcology.week}-${p.id}`,
@@ -226,6 +230,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
     severity: "notable",
     written: { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined },
     hook: out.hook ? String(out.hook).slice(0, 200) : undefined,
+    leans: leansFrom(kept, options.map((o) => o.id)),
   };
 }
 

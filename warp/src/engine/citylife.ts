@@ -27,6 +27,7 @@ import { globeOf } from "./globe";
 import { worldOf } from "./world";
 import { REGION_BY_ID } from "../data/districts";
 import { WEATHER } from "../data/world";
+import { directionBrief } from "./direction";
 
 export interface SceneOption { id: string; label: string; outcome: string; do: { cash?: number; standing?: number; rep?: number; crime?: number; population?: number; norm?: [string, number]; law?: [string, number] } }
 export interface Scene { key: string; where: string; text: string; options?: SceneOption[]; picked?: string; result?: string }
@@ -281,6 +282,7 @@ export function cityProseBrief(s: SaveState, week: number): { system: string; us
       `THIS WEEK, AS THE GAME SAW IT. Keep these facts, tell them better, and add the small ordinary moments around them:`,
       ...(rep.city ?? []).map((c) => `- ${c.where}: ${c.text}${c.result ? ` (What the owner decided: ${c.result})` : ""}`),
       `ALSO THIS WEEK: ${rep.lines.slice(0, 8).map((l) => l.text).join(" | ")}`,
+      directionBrief(s, "city", `column:${week}`),
       ``,
       `Write 450 to 650 words, with one short section for each place above, each headed with the place's name on its own line.`,
     ].filter(Boolean).join("\n"),

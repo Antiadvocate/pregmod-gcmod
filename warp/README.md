@@ -172,6 +172,17 @@ happened, so the next thing grows out of the last one.
   her past and the week's events.
 - **Your laws** get a fresh line each fortnight that follows on from the last.
 - **The ending** is written from the whole run.
+- **Where the world is going.** On the Story screen you can give the narrator one direction ("every
+  woman in the arcology belongs to a cult sworn to kill the men"). It isn't made true; it's
+  started. The scenes, moments, wants, goings-on, rewritten events, sagas, the feed and the city's
+  week all read it, and every few weeks it gets an event of its own. It begins as a coincidence
+  nobody names and builds stage by stage (seeds, undercurrent, spreading, in the open, nearly
+  everything) until it's simply true and goes into canon. Every scene is scored for what you did
+  about it, and every generated choice is tagged with which way it leans. Go along with it and it
+  speeds up and spreads into everything. Fight it and it goes under: it still grows, out of your
+  sight, and if it gets to the end like that it surfaces all at once. Putting it down takes will
+  (weeks of pushback) and power (reputation, security, standing, money, or a crackdown bought
+  outright); drive it back to nothing once it has taken hold and it's over. See engine/direction.
 - Every prompt carries a list of the tics that give a machine writer away, and every reply has its
   dashes and markdown stripped before the game keeps it.
 
