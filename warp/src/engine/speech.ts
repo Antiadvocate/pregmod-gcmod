@@ -14,7 +14,7 @@
  */
 import type { Person } from "./types";
 import { rng } from "./rng";
-import { silenced } from "./agreements";
+import { silenced, brief } from "./agreements";
 
 /** The five usual axes, 0–1. */
 export interface Temperament {
@@ -152,6 +152,13 @@ export function liveDials(p: Person): SpeechDials {
   } else if (rel >= 3) { d.words *= 1.15; d.fumble *= 0.7; d.humour = clamp01(d.humour + 0.1); d.feeling = clamp01(d.feeling + 0.15); }
   if (p.health.energy < 25) { d.words *= 0.7; d.fumble = clamp01(d.fumble + 0.15); }
   if (p.psyche.arousal >= 70) { d.sentence *= 0.75; d.fumble = clamp01(d.fumble + 0.15); }
+  // Nobody's ordinary answer runs past about forty-five words: the dial was rolled up to a hundred and ten,
+  // and the narrator, which already runs long, read that as leave to write speeches. Stumbling is
+  // halved for the same reason: every woman restarting "I mean—" in every line is the narrator's
+  // own nervous voice, not hers. And an owner who said he hates long talk gets short answers.
+  d.words = Math.min(d.words, 45);
+  d.fumble *= 0.5;
+  if (brief(p)) { d.words = Math.min(d.words, 22); d.tangents *= 0.3; d.asks *= 0.3; }
   d.words = Math.max(3, Math.round(d.words));
   d.sentence = Math.max(3, Math.round(d.sentence));
   return d;
@@ -164,7 +171,8 @@ export function speechLine(p: Person): string {
   const d = liveDials(p);
   const out: string[] = [];
   out.push(`An ordinary answer from her is about ${d.words} words of speech, in sentences of about ${d.sentence} words${d.spread > 0.6 ? ", though they swing wildly: a word or two, then a long run-on" : d.spread < 0.25 ? ", all much the same length" : ", some shorter, some longer"}.`);
-  out.push(`About ${Math.round(d.fumble * 10)} in 10 of her lines have a fumble in them (she restarts, loses a word, corrects herself, trails off), though she still gets out what she means to say.`);
+  out.push(d.fumble < 0.12 ? "She speaks cleanly, and doesn't stumble or restart." : `About ${Math.round(d.fumble * 10)} in 10 of her lines have a stumble in them, in her own way (${d.second && d.second.fluency < 0.8 ? `reaching for an English word and finding the ${d.second.language} one first` : d.stress === "babbles" ? "words tumbling over each other when she gets going" : "a word lost and the sentence left hanging"}), though she still gets out what she means to say.`);
+  if (brief(p)) out.push("The owner told her he hates long talk, so she gives him a line or two and stops.");
   if (p.psyche.relaxation <= -3) out.push(d.stress === "clams" ? "Scared, she clams up: less and less comes out." : "Scared, she babbles: more comes out, faster, and she can't stop.");
   out.push(`She ${d.swearing < 0.5 ? "almost never swears" : d.swearing < 2 ? "swears now and then" : d.swearing < 4.5 ? "swears a lot, a couple of times a reply" : "swears in nearly every sentence"} (about ${d.swearing} in every hundred words).`);
   out.push(`Her way of speaking is ${band(d.formality, ["slangy and loose, all contractions", "casual", "ordinary", "careful and correct", "formal, almost stiff"])}, with ${band(d.vocabulary, ["plain, small words", "everyday words", "a decent vocabulary", "a wide vocabulary", "big, precise words"])}.`);
@@ -173,7 +181,7 @@ export function speechLine(p: Person): string {
   if (d.fillers.length) out.push(`She leans on ${d.fillers.map((f) => `"${f}"`).join(" and ")}.`);
   if (d.opener) out.push(`She often starts with "${d.opener}"`);
   if (d.second) out.push(`English is her second language; ${d.second.language} is her first. Her English is ${band(d.second.fluency, ["broken: dropped words, wrong tenses, she reaches for words and doesn't find them", "rough: small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"])}${d.second.fluency < 0.8 ? `, and when she's upset or swearing a word of ${d.second.language} comes out` : ""}.`);
-  return `HOW SHE TALKS, IN NUMBERS (these are her: keep to them; they win over any description of her voice above unless the player wrote it): ${out.join(" ")}`;
+  return `HOW SHE TALKS, IN NUMBERS (these set how long and how loose her lines run, and the words in them, her accent, her habits and the things she says that nobody else in the house would, come from who she is above, so the two together are her voice): ${out.join(" ")}`;
 }
 
 /* ── measuring what was written ─────────────────────────────────────────────────────────── */
@@ -224,9 +232,8 @@ export function driftLine(p: Person, quotes: string[]): string {
   const pouring = p.psyche.relaxation <= -3 && d.stress !== "clams";
   if (m.sentence && ((!hushed && m.sentence < d.sentence * 0.6) || (!pouring && m.sentence > d.sentence * 1.7))) miss.push(`her sentences came out at ${m.sentence} words; hers run about ${d.sentence}`);
   if (!hushed && m.words < d.words * 0.4 && d.words >= 20) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
-  if (!pouring && m.words > d.words * 2.5 && d.words <= 30) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
+  if (!pouring && m.words > d.words * 1.8 && m.words > d.words + 12) miss.push(`she said ${m.words} words; she'd say about ${d.words}`);
   if (Math.abs(m.swearing - d.swearing) > 3 && m.words >= 25) miss.push(`she swore ${m.swearing} times in a hundred words; she swears about ${d.swearing}`);
-  if (m.lines >= 3 && d.fumble >= 0.3 && m.fumble === 0) miss.push(`none of her lines had a fumble; about ${Math.round(d.fumble * 10)} in 10 of hers do`);
   if (!miss.length) return "";
   const first = p.name.split(" ")[0];
   return `${first.toUpperCase()} DIDN'T QUITE SOUND LIKE HERSELF LAST TIME: ${miss.join("; ")}. So this time, let her talk the way she actually talks, at her own length and in her own rhythm.`;
@@ -286,6 +293,9 @@ export function voiceMiss(p: Person, quotes: string[], housemates: Person[] = []
   const miss: string[] = [];
   if (sents >= 3 && m.sentence && (m.sentence < d.sentence * 0.5 || m.sentence > d.sentence * 2)) miss.push(`her sentences came out at ${m.sentence} words, and hers run about ${d.sentence}`);
   if (d.words >= 40 && m.words < d.words * 0.3) miss.push(`she said ${m.words} words, and she'd say about ${d.words}`);
+  // Talking far past her length is the other half of the complaint: everyone talking for pages.
+  const pouring = p.psyche.relaxation <= -3 && d.stress !== "clams";
+  if (m.words > Math.max(d.words * (pouring ? 3 : 2.2), d.words + 35)) miss.push(`she said ${m.words} words, and she'd say about ${d.words}, so cut her down to that`);
   if (m.words >= 30 && housemates.length) {
     const own = dialGap(m, d);
     const near = housemates.map((h) => ({ h, gap: dialGap(m, liveDials(h)) })).sort((a, b) => a.gap - b.gap)[0];

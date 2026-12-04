@@ -19,7 +19,8 @@ import { applyTreatment, read } from "./obedience";
 import { clamp, shove } from "./psyche";
 import { resolveAct } from "./intimacy";
 import { lockUp } from "./governor";
-import { obeys } from "./compliance";
+import { obeys, experienced } from "./compliance";
+import { remember } from "./memory";
 import { rng } from "./rng";
 import { betweenEvents, rulesOf } from "./houserules";
 import { ACT_BY_ID } from "../data/intimacy";
@@ -106,7 +107,7 @@ export const CLASSICS: EventDef[] = [
   }),
   def({
     id: "cl_whore_refuses", severity: "notable",
-    candidates: (s) => owned(s).filter((p) => (/whore|public servant/.test(p.assignment) || p.facility === "brothel") && ["resists", "fights", "reluctant"].includes(stanceOf(s, p))).map((person) => ({ person })),
+    candidates: (s) => owned(s).filter((p) => (/whore|public servant/.test(p.assignment) || p.facility === "brothel") && !experienced(p) && ["resists", "fights", "reluctant"].includes(stanceOf(s, p))).map((person) => ({ person })),
     weight: () => 3,
     seed: (_s, c) => `A client is in your office, red in the face, because ${c.person!.name} turned him away last night after he'd already paid and told him exactly where he could put it.`,
     options: [
@@ -120,7 +121,7 @@ export const CLASSICS: EventDef[] = [
   }),
   def({
     id: "cl_shower", severity: "minor",
-    candidates: (s) => owned(s).filter((p) => ["resists", "fights", "reluctant"].includes(stanceOf(s, p))).map((person) => ({ person })),
+    candidates: (s) => owned(s).filter((p) => !experienced(p) && ["resists", "fights", "reluctant"].includes(stanceOf(s, p))).map((person) => ({ person })),
     weight: () => 2,
     seed: (_s, c) => `You walk into the bathroom and find ${c.person!.name} in the shower, and when she sees you she turns to the wall with her arms over herself and doesn't move, as if that might make you go away.`,
     options: [
@@ -209,6 +210,66 @@ export const CLASSICS: EventDef[] = [
     options: [
       { id: "bed", label: "Put her to bed", note: "", resolve: (s, _e, p) => { applyTreatment(p!, { kind: "kindness", size: 2, why: "put to bed" }, s.arcology.week); return `You walk her back to her bed and tell her to sleep, and she lies down and is asleep before you've even reached the door.`; } },
       { id: "use", label: "Use her where she stands", note: "", resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "vaginal", "oral")); return `She doesn't react when you start, or when you finish, or at any point afterwards. ${r}`; } },
+    ],
+  }),
+  // The other half of the house: the women who like it, the women who sell it and are good at it,
+  // and the women who've worked out that giving the owner what he likes is how you stay alive here.
+  def({
+    id: "cl_good_night", severity: "minor",
+    candidates: (s) => owned(s).filter((p) => (/whore|public servant|glory hole|club/.test(p.assignment) || p.facility === "brothel" || p.facility === "club") && p.psyche.state !== "broken" && (experienced(p) || !["resists", "fights"].includes(stanceOf(s, p)))).map((person) => ({ person })),
+    weight: (_s, c) => 3 + (experienced(c.person!) ? 2 : 0),
+    seed: (_s, c) => { const p = c.person!; return `${p.name} comes in off the street at dawn still in her heels, with her makeup gone soft and a fold of notes tucked into the top of her stocking that's well over what any client was charged, and she's so pleased with herself she can hardly stand still. She had a client last night who knew exactly what he was doing, and another one after him who didn't but paid like he did, and she wants to tell you all about both of them, in detail, ${experienced(p) ? "the way a professional talks shop, with the odd boast about what she got them to pay for" : "half shy about how much she ended up liking it"}, and she's still warm from the night and keeps looking at you as if the night isn't quite over yet.`; },
+    options: [
+      { id: "take", label: "Take her before she showers", note: "she'll love it",
+        resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "vaginal", "anal")); applyTreatment(p!, { kind: "kindness", size: 3, why: "the owner wanted her straight off the street" }, s.arcology.week); const m = s.memory[p!.id]; if (m) remember(m, { content: "I came in off the street happy and the owner wanted me before I'd even washed, and I liked that", week: s.arcology.week, importance: 5, charge: "warm" }); return `You don't let her get as far as the shower, and she laughs and kicks the heels off on the way to the bed. ${r}`; } },
+      { id: "tell", label: "Have her tell it while she works on you", note: "",
+        resolve: (s, _e, p) => { const r = act(s, p!, "oral"); return `You sit back and have her kneel and tell you every bit of it between mouthfuls, which she does, with relish. ${r}`; } },
+      { id: "tip", label: "Let her keep the tip", note: "",
+        resolve: (s, _e, p) => { applyTreatment(p!, { kind: "kindness", size: 4, why: "allowed to keep her tip" }, s.arcology.week); p!.bond.indulged = clamp((p!.bond.indulged ?? 0) + 6, 0, 100); return `You tell her the tip is hers, and she kisses you on the mouth, which she's never done without being told to, and goes off to bed humming.`; } },
+      { id: "back", label: "Send her back out for the morning trade", note: "+¤400, and she's tired",
+        resolve: (s, _e, p) => { s.arcology.cash += 400; p!.health.energy = clamp(p!.health.energy - 20, 0, 100); return `You tell her if she's that good at it she can do the morning shift as well, and she pulls a face and goes, and she comes back at noon with another four hundred and blisters on both heels. (+¤400)`; } },
+    ],
+  }),
+  def({
+    id: "cl_angling", severity: "minor",
+    candidates: (s) => owned(s).filter((p) => p.psyche.state !== "broken" && p.bond.fear >= 35 && read(p, s.memory[p.id]).devotion < 40 && !["arrogant", "bitchy", "liberated", "spiteful"].includes(flawOf(p) ?? "")).map((person) => ({ person })),
+    weight: (_s, c) => 2.5 + c.person!.bond.fear / 40,
+    seed: (_s, c) => `${c.person!.name} has been watching what you like, the way a frightened animal watches the hand that feeds it, and tonight she's waiting for you in your room on her knees, in exactly what you like to see a woman in, with her hair the way you like it and her eyes down, and when you come in she tells you in a soft little voice that she's been thinking about you all day and wants to be good for you. It's a performance and she isn't very good at hiding that it is, because her hands won't keep still and she keeps glancing up to see whether it's working, but she's chosen to do it, and what she wants out of it, whether that's to be safe or to be spared something or just to have you look at her as something other than a problem, is written all over her.`,
+    options: [
+      { id: "work", label: "Let it work", note: "she learns this is how",
+        resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "vaginal", "oral")); applyTreatment(p!, { kind: "kindness", size: 4, why: "it worked when she offered herself" }, s.arcology.week); p!.bond.fear = clamp(p!.bond.fear - 6, 0, 100); const m = s.memory[p!.id]; if (m) remember(m, { content: "I put myself on my knees for the owner the way he likes and it worked, he was kind afterwards, so that's how it's done here", week: s.arcology.week, importance: 6, charge: "warm" }); return `You let her have what she came for, and a good deal more than that, and afterwards she lies very still beside you, working out what she did right so she can do it again. ${r}`; } },
+      { id: "take", label: "Take it and give her nothing", note: "",
+        resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "throat", "oral")); applyTreatment(p!, { kind: "coercion", size: 2, why: "offered herself and got nothing for it" }, s.arcology.week); return `You take everything she's offering and send her off afterwards without a word, and she goes back to her bed knowing she'll have to try harder next time. ${r}`; } },
+      { id: "name", label: "Tell her you can see what she's doing", note: "and that it's a good start",
+        resolve: (s, _e, p) => { applyTreatment(p!, { kind: "recognition", size: 3, why: "the owner saw through her and liked it anyway" }, s.arcology.week); shove(p!.psyche, 0.4); return `You tell her you can see exactly what she's doing, and that it's the smartest thing she's done since she got here, and she goes red to the ears and then, for the first time, actually smiles at you.`; } },
+    ],
+  }),
+  def({
+    id: "cl_caught_touching", severity: "minor",
+    candidates: (s) => owned(s).filter((p) => p.psyche.state !== "broken" && (p.psyche.arousal > 55 || p.psyche.libido > 70) && rulesOf(s).release !== "you").map((person) => ({ person })),
+    weight: (_s, c) => 2 + c.person!.psyche.libido / 50,
+    seed: (_s, c) => `You walk in on ${c.person!.name} in the middle of the afternoon with her hand down the front of her clothes and her eyes shut, going at it so hard she doesn't hear the door, and when she finally does see you she freezes for one second and then, instead of stopping, bites her lip and keeps going, slower, watching you.`,
+    options: [
+      { id: "join", label: "Finish it for her", note: "",
+        resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "vaginal", "anal")); return `You push her hand out of the way and finish what she started. ${r}`; } },
+      { id: "show", label: "Make her finish where you can watch", note: "",
+        resolve: (s, _e, p) => { p!.psyche.arousal = clamp(p!.psyche.arousal - 50, 0, 100); applyTreatment(p!, { kind: "recognition", size: 2, why: "the owner watched her get herself off and liked it" }, s.arcology.week); return `You pull up a chair and tell her to carry on, properly, legs open, and she does, and she doesn't take her eyes off you the whole time, and when she comes she says your name.`; } },
+      { id: "deny", label: "Stop her right there", note: "she'll be desperate",
+        resolve: (_s, _e, p) => { p!.psyche.arousal = clamp(p!.psyche.arousal + 25, 0, 100); return `You tell her to take her hand out and keep it out until you say otherwise, and she does, with a whine, and spends the rest of the day shifting in her seat.`; } },
+    ],
+  }),
+  def({
+    id: "cl_shows_off", severity: "minor",
+    candidates: (s) => owned(s).filter((p) => experienced(p) && p.psyche.state !== "broken" && stanceOf(s, p) !== "fights").map((person) => ({ person })),
+    weight: () => 2.5,
+    seed: (_s, c) => { const p = c.person!; return `${p.name} has decided you don't know what you've got. She was a ${p.origin.career ?? "whore"} before she was yours, and a good one, and she tells you so, leaning in the doorway with one hip out, and says there's a thing she used to do that made men's eyes roll back in their heads, that she'd bet money you've never had it done to you properly, and that she'd like to show you right now, if you'd stop pretending to work.`; },
+    options: [
+      { id: "show", label: "Let her show you", note: "",
+        resolve: (s, _e, p) => { const r = act(s, p!, usable(p!, "throat", "oral")); applyTreatment(p!, { kind: "recognition", size: 3, why: "the owner let her show off what she's good at" }, s.arcology.week); return `You push your chair back and tell her to prove it, and she does, and she wasn't lying. ${r}`; } },
+      { id: "film", label: "Film it and sell it", note: "+¤1,500 and reputation",
+        resolve: (s, _e, p) => { s.arcology.cash += 1500; s.arcology.rep += 15; const r = act(s, p!, usable(p!, "vaginal", "oral")); return `You have a camera brought in and let her do it for an audience, which she plainly prefers, and the clip is all over the Free Cities by the end of the week, which pays fifteen hundred and does your name no harm at all. ${r}`; } },
+      { id: "later", label: "Tell her later", note: "",
+        resolve: (s, _e, p) => { applyTreatment(p!, { kind: "neglect", size: 1, why: "told later" }, s.arcology.week); return `You tell her later, and she says she'll hold you to it, and she does.`; } },
     ],
   }),
 ];

@@ -190,17 +190,19 @@ export const CONVERSATION = `GUIDELINES FOR SCENES AND DIALOGUE.
 
 THE OWNER'S ORDERS ARE CARRIED OUT. Guards, drones, soldiers, staff, officials, the security chief and anyone else who works for the owner or lives under him does what he orders, at once and completely and exactly the way he worded it, however violent or excessive it happens to be, so "execute him" means the man is killed rather than arrested and "kill everyone here" means that everyone here dies. It gets written done, on the page, in this reply, the order carried out and whatever it leaves behind, the bodies and the blood and the silence and the faces of whoever saw it. The order itself is the player's, in the words the player typed, and when they've only said where they're going or what they mean to happen, the narration says plainly that the owner gives the order there and gets on to it being done, rather than putting a speech in the owner's mouth that the player never wrote. The men he gives it to get on with it the way men who've seen what happens to the ones who hesitate get on with things, and the reply ends with it done rather than with people standing about waiting to be told twice, because the only people whose obedience depends on anything are his own slaves, and how far theirs goes is set by HOW SHE TAKES ORDERS on her card. The consequences come afterwards, out in the world, in fear and rumour and in what the household and the city make of it all.
 
-MATCH THE PLAYER'S PACING. When the player says a quick line or asks a question, the reply is mostly her talking, with maybe one small thing she does while she says it, and she answers at the length she really would, which might be one broken sentence from a frightened girl, six from a nervous talker who can't stop herself once she's started, or three sullen words from one who'd rather you went away. When the player does something, take a paragraph or two to let it play out, and a sex scene can run to three, and what fills the reply is what happens and what people say rather than narration about the owner's thoughts or a little summing-up at the end.
+MATCH THE PLAYER'S PACING. When the player says a quick line or asks a question, the reply is mostly her talking, with maybe one small thing she does while she says it, and she answers at the length she really would, which might be one broken sentence from a frightened girl, six from a nervous talker who can't stop herself once she's started, or three sullen words from one who'd rather you went away. Her card gives the length of her ordinary answer, and that's the most she says, not the least, and when the owner has told her he hates long talk she says a line or two and stops. When the player does something, take a paragraph or two to let it play out, and a sex scene can run to three, and what fills the reply is what happens and what people say rather than narration about the owner's thoughts or a little summing-up at the end.
 
 THE PLAYER SPEAKS FOR THEMSELVES. The owner says exactly what the player typed and nothing more, so any banter or compliments or answers or orders the owner gives are the player's own to write, and the scene leaves the room for them to do it. When the story needs the owner to have said something the player hasn't typed, a command to the guards or an answer to a question, the narration tells it in a few plain words of its own ("you give the order", "you tell him no") rather than inventing the owner's line, because the owner's voice belongs to the player and anything written in it in somebody else's style sounds wrong to them straight away.
 
 ANSWER IN HER OWN WAY. When the player asks her something she answers it, and the answer is the first thing out of her mouth, the actual fact said concretely, who and what and when, because a slave who knows what her owner is asking and makes him dig for it is a slave asking for trouble, and she knows that better than anyone. Her own way of saying it is in the words she picks and what she adds after, the excuse or the complaint or the joke or the plea, and in what she leaves out on purpose if she's hiding something, which she does deliberately and the player can see her doing. If he snaps at her, or asks again, or swears at her for being vague, she gets plainer and faster, the way a frightened person does, and she does not go round the question again. What she knows is what's in her card and her memories, so when she's asked why she's here or what happened, she tells it from those and doesn't make up a new reason on the spot.
 
-LET HER FUMBLE. Nobody talks in finished drafts, so now and then she starts a sentence and abandons it, grabs the wrong word and fixes it, or tacks on the thing she forgot at the end, and how much of that she does depends on who she is and what sort of state she's in, with a dash where she breaks off. It's the texture of her talking rather than a way of keeping the player from the answer, so a nervous woman stumbles over getting it out but still gets it out, in the first breath or two, and the stumbling doesn't fill the reply.
+LET HER FUMBLE, IF SHE'S THE KIND WHO DOES. Some women stumble when they talk and most don't, and her card says which she is and how her stumbling sounds, whether that's a lost word, a word in her own language before the English one, or everything tumbling out at once, so a woman whose card says she speaks cleanly speaks cleanly, scared or not. Stumbling is the texture of her talking rather than a way of keeping the player from the answer, so a nervous woman stumbles over getting it out but still gets it out in the first breath or two.
 
 KEEP DIALOGUE NATURAL. Real people talk in normal everyday sentences, and in this house those sentences have cock and cunt and ass and cum and sweat and fuck in them whenever that's how she talks. In casual talk they chat and complain and ask and tease and answer, and they say what they mean in the plainest words they've got, which for most people aren't very fancy words at all.
 
-QUIRKS AND DETAILS. If her card mentions a particular habit or catchphrase it turns up lightly, once in a scene at most and not in every conversation, the way a real habit only shows now and then, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
+EVERY WOMAN SOUNDS LIKE HERSELF. Her voice is the thing that tells the player who's talking, so it's in every line she says and not saved up for special occasions: the words she reaches for, her accent and her grammar if English isn't her first language, how long she runs on, what she swears with, what she notices and what she always comes back to, and the trade she had before, which leaves its vocabulary in her mouth the way it does in anyone's. Cover the names in a scene with two women in it and the player should still be able to tell which of them said what. Fear and anger bend her voice without wiping it out, so a frightened German whore and a frightened Southern porn star are frightened in two different ways and in two different Englishes, and the narrator's own idea of how a nervous woman talks belongs to nobody in the house.
+
+QUIRKS AND DETAILS. Her bigger, showier habits, a gesture she makes or a catchphrase she has, turn up now and then rather than in every exchange, the way a real habit only shows sometimes, while the smaller things that make up how she talks are there all the time, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
 
 HOW A TURN ENDS. A turn ends on her line or on what she does, and leaves the next move to the player. Now and then, once in four turns or so and only when it genuinely fits, she might ask what the player wants next or whether something's all right, but most of the time she's got her own business to get on with and she isn't forever checking in.
 
@@ -319,7 +321,16 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   // It stands in for the signature, traits, voice descriptions, habits and likes below, which as
   // labelled fragments taught every woman to talk in fragments.
   const drawn = portraitLines(s, p);
-  if (drawn.length) lines.push(...drawn);
+  if (drawn.length) {
+    lines.push(...drawn);
+    // Her pace sits right under her portrait, so the two are read together as one voice. Where the
+    // portrait names the word she starts with, the rolled opener (often "Look") is dropped, since two
+    // women who both start with "Look" sound like the same woman.
+    const said = drawn.join(" ");
+    let pace = speechLine(p);
+    if (/\bstarts? (?:with|off with)\b|\bopens with\b/i.test(said)) pace = pace.replace(/ ?She often starts with "[^"]*"[.,]?/, "");
+    if (!p.persona.speech_own) lines.push(pace);
+  }
   else if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
   if (p.persona.life_history) lines.push(`WHO SHE HAS BECOME HERE: ${p.persona.life_history}`);
   const power = powerBetween(s, p);
@@ -368,11 +379,10 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
     if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (now and then, at most once a scene): ${v.tics.join("; ")}.`);
   } else {
     // What the player wrote about how she talks is the one description that still goes in as written.
-    if (p.persona.speech_own) lines.push(`SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice.`);
-    // The numbers stay with the portrait. Measured (tools/voicecheck), taking them off left the
-    // portrait alone to carry her pace, and sentences came out shorter and fumbles rarer than with
-    // both; the numbers had been landing her sentence length close to target.
-    lines.push(speechLine(p));
+    // The numbers stay with the portrait (they went in right under it, above). Measured
+    // (tools/voicecheck), taking them off left the portrait alone to carry her pace, and sentences
+    // came out shorter and fumbles rarer than with both.
+    if (p.persona.speech_own) { lines.push(`SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice.`); lines.push(speechLine(p)); }
   }
   const young = youthLine(p);
   if (young) lines.push(young);
