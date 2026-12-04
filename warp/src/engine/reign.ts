@@ -31,6 +31,7 @@ import { LAWS, LAW_BY_ID, type LawDef } from "../data/laws";
 import { pushNorm, cultureOf, type Norm } from "./culture";
 import { hasWomb, tryConception } from "./pregnancy";
 import { rng } from "./rng";
+import { freshPick } from "./freshname";
 import { settleHand, tickHand } from "./share";
 import { tickKept, roomBrief, jobOf } from "./kept";
 import { pickWant, wantsOf } from "./herwants";
@@ -479,9 +480,11 @@ function pickLover(s: SaveState, h: Person): Cuck {
   const week = s.arcology.week;
   if (slave) return { id: slave.id, name: slave.name, who: `one of your own slaves`, sires: !!slave.body.dick && slave.body.dick > 0 && !!slave.body.balls && slave.body.balls > 0, stage: 0, since: week, last: week };
   const want = h.persona.attracted_to === "women" ? WOMEN : h.persona.attracted_to === "men" ? MEN : [...MEN, ...WOMEN];
-  const pick = rng(`lover:${h.id}:${week}`).pick(want);
+  const r = rng(`lover:${h.id}:${week}`);
+  const man = want === MEN || (want !== WOMEN && r.chance(MEN.length / want.length));
+  const pick = freshPick(s, r, man ? MEN : WOMEN, man ? "man" : "woman");
   const [name, who] = pick.split(", ");
-  return { name, who, sires: MEN.includes(pick), stage: 0, since: week, last: week };
+  return { name, who, sires: man, stage: 0, since: week, last: week };
 }
 
 /** You ask her to take a lover. */

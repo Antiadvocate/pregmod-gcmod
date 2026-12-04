@@ -28,6 +28,7 @@ import { registerEvents, fireEvent, type EventDef } from "./events";
 import { applyTreatment, read, refresh } from "./obedience";
 import { clamp, shove } from "./psyche";
 import { rng } from "./rng";
+import { freshPick } from "./freshname";
 import { startRumor } from "./social";
 import { unrest, control, heldDown } from "./security";
 import { poverty } from "./citizens";
@@ -718,7 +719,7 @@ function rollCase(s: SaveState): WatchCase {
   if (frontOf(s, "power")) pool.push({ kind: "spy", w: 1.5 });
   const kind = r.weighted(pool, (x) => x.w).kind;
   const sex: "woman" | "man" = kind === "debtor" || kind === "runaway" ? (r.chance(0.8) ? "woman" : "man") : kind === "grope" || kind === "spy" || kind === "insult" ? "man" : r.chance(0.5) ? "woman" : "man";
-  return { kind, sex, who: r.pick(sex === "woman" ? WOMEN : MEN), person: kind === "grope" ? r.pick(mine).id : undefined };
+  return { kind, sex, who: freshPick(s, r, sex === "woman" ? WOMEN : MEN, sex), person: kind === "grope" ? r.pick(mine).id : undefined };
 }
 
 function caseSeed(s: SaveState, c: WatchCase): string {
