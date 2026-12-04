@@ -77,10 +77,20 @@ export function readInstructions(text: string): { calls?: string; rules: string[
     const rule = `she knows that if she tries to run, she dies, because the owner said so: ${clean(threat[0])}`;
     if (!rules.includes(rule)) rules.unshift(clipRule(rule));
   }
+  // He hates long talk: "I hate talking endlessly", "talk less", "stop rambling", "keep it short".
+  if (BRIEF_ASK.test(t) && !strayed(t.match(BRIEF_ASK)![0])) {
+    const rule = "she keeps it short when she talks to the owner, a line or two and no more, because he told her he hates endless talking";
+    if (!rules.includes(rule)) rules.unshift(rule);
+  }
   return { calls, rules: rules.slice(0, 3), household: HOUSEHOLD.test(t) };
 }
 
 export function agreementsOf(p: Person): Agreement[] { return (p.agreements ??= []); }
+
+const BRIEF_ASK = /\b(?:i (?:hate|can'?t stand|don'?t like|despise) (?:(?:all )?(?:the |this |your )?(?:endless |constant |non-?stop )?(?:talking|chatter|rambling|babbling|yapping)|(?:people |you |women )?talking (?:endlessly|so much|too much|non-?stop))|(?:talk|speak) less|(?:stop|quit) (?:rambling|babbling|yapping|chattering|talking so much)|keep it short|less talking|fewer words|you talk too much|shut (?:the fuck )?up)\b/i;
+const BRIEF = /\bkeeps? it short\b|\bhates? endless talking\b/i;
+/** An order that she keep her talk short. */
+export function brief(p: Person): boolean { return (p.agreements ?? []).some((a) => a.by === "you" && BRIEF.test(a.rule)); }
 
 /** An order that she keep quiet: "says only yes and stays silent until spoken to", "no talking". */
 const SILENCE = /\b(silent|silence|quiet|mute|no talking|not (to )?(speak|talk)|never speaks?|only (says?|answers?)|until (she'?s |she is )?(spoken|talked) to|speaks? only when)\b/i;

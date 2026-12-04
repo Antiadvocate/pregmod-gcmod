@@ -47,3 +47,22 @@ import { SLAVE_SPEECH } from "../src/engine/self.ts";
 check("the narrator is told every woman sounds like herself, in every line", /EVERY WOMAN SOUNDS LIKE HERSELF/.test(CONVERSATION) && /in every line she says/.test(CONVERSATION));
 check("and her small habits of speech aren't rationed to once a scene", !/once in a scene at most/.test(CONVERSATION));
 check("the slave-speech block quotes no stock lines", !/"/.test(SLAVE_SPEECH), SLAVE_SPEECH);
+
+// NOBODY TALKS FOR PAGES: an ordinary answer is capped, stumbling is rarer and her own, a reply far
+// past her length is rewritten, and an owner who says he hates long talk gets short answers.
+import { readInstructions, captureInstructions, brief } from "../src/engine/agreements.ts";
+import { liveDials, speechLine, voiceMiss, driftLine } from "../src/engine/speech.ts";
+{
+  const s = newGame({ seed: "talky", starting_slaves: 1 } as never);
+  const p = Object.values(s.people).find((x) => x.status === "owned")!;
+  p.persona.speech = { ...p.persona.speech!, words: 89, sentence: 6, fumble: 0.32 };
+  p.psyche.relaxation = 0;
+  check("nobody's ordinary answer runs to ninety words", liveDials(p).words <= 45, liveDials(p).words);
+  const long = Array.from({ length: 8 }, () => "So I figured I'd ask first, seeing as how you're the one paying for all of this, Master.").map((x) => x);
+  check("a reply three times her length gets rewritten", /cut her down/.test(voiceMiss(p, long)), voiceMiss(p, long));
+  check("and named next time", /she said \d+ words/.test(driftLine(p, long)));
+  check("a reply with no stumbles isn't sent back for more", !/fumble/.test(driftLine(p, ["Yes, Master.", "I will.", "Right away."])));
+  check("'I hate talking endlessly' is heard as an order", readInstructions("I hate talking endlessly. I like having meaning and emotion when I speak.").rules.some((r) => /keeps it short/.test(r)));
+  captureInstructions(s, "I hate talking endlessly. Come closer.", [p]);
+  check("and she keeps to it", brief(p) && liveDials(p).words <= 22 && /a line or two and stops/.test(speechLine(p)), liveDials(p).words);
+}
