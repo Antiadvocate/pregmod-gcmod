@@ -116,3 +116,43 @@ function slave(s: SaveState, b: Partial<Person["bond"]>, extra: (p: Person) => v
   p.persona.voice = { diction: "plain" }; p.persona.exchanges = undefined; p.economics.weeks_owned = 3; p.age = 20;
   check("a woman with no ordinary exchanges is read early", dueToGrow(s).includes(p));
 }
+
+// A porn actress and a girl who'd done full service since sixteen were written as church girls.
+{
+  const { obeysLine, forced, experienced } = await import("../src/engine/compliance.ts");
+  const { characterLines } = await import("../src/engine/character.ts");
+  const s = newGame({ seed: "pros", starting_slaves: 2 } as never);
+  const [pro, plain] = Object.values(s.people).filter((p) => p.status === "owned");
+  pro.origin.career = "porn actress"; pro.persona.behavior = { flaw: "devout", worn: 0 };
+  plain.origin.career = "librarian"; plain.skills.oral = 5; plain.skills.vaginal = 5; plain.skills.anal = 0; plain.skills.whoring = 0;
+  for (const p of [pro, plain]) { p.bond.fear = 20; p.bond.bond = -40; p.bond.resentment = 40; refresh(p, s.memory[p.id]); }
+  const line = obeysLine(s, pro);
+  check("a sex worker who doesn't like you still does the sex like a professional", experienced(pro) && /like the professional she is/.test(line) && !/takes no pleasure/.test(line), line);
+  check("and her religion is all tangled up in her appetite, not a refusal", !/resists sexual orders/.test(line) && /HER FLAW, devout[^\n]*prays to be fucked/.test(characterLines(pro).join("\n")));
+  check("so resisting you isn't sex forced on her", !forced("resists", pro) && forced("fights", pro));
+  check("while a librarian who resents you still doesn't want it", !experienced(plain) && !/professional/.test(obeysLine(s, plain)));
+}
+{
+  const { readInstructions } = await import("../src/engine/agreements.ts");
+  const r = readInstructions(`"Every morning" i smile and contin, ue on with your day "oh but let her finish working on halyans feet"`);
+  check("the player's own narration isn't taken for a standing order", r.rules.length === 0, r.rules);
+  check("while a real one still is", readInstructions("Every morning you kneel at the door and wait for me.").rules.length === 1);
+}
+
+// A household that has watched the owner kill, and been told they'll die if they run, doesn't run.
+{
+  const { daunted, read } = await import("../src/engine/obedience.ts");
+  const { captureInstructions } = await import("../src/engine/agreements.ts");
+  const s = newGame({ seed: "dont-run", starting_slaves: 2 } as never);
+  const [a, b] = Object.values(s.people).filter((p) => p.status === "owned");
+  for (const p of [a, b]) { p.bond.resentment = 90; p.bond.bond = -50; p.bond.hope = 10; p.bond.fear = 10; }
+  const before = read(a, s.memory[a.id]).flight_risk;
+  a.bond.fear = 95;
+  captureInstructions(s, "If I catch any of you trying to escape, you'll die.", []);
+  check("a death threat over running is kept on each of them", (a.agreements ?? []).some((x) => /tries to run, she dies/.test(x.rule)), a.agreements);
+  s.memory[a.id].episodic.push({ content: "The owner shot the doctor in the head for refusing him.", week: 1, importance: 9 } as never);
+  const after = read(a, s.memory[a.id]).flight_risk;
+  check("so the frightened one who's seen him kill hardly thinks about the door", after < before * 0.25 && daunted(a, s.memory[a.id]) > 0.8, { before, after });
+  b.persona.behavior = { flaw: "liberated", worn: 0 };
+  check("while a fierce one who isn't afraid of him is barely held by it", daunted(b, s.memory[b.id]) < 0.3, daunted(b, s.memory[b.id]));
+}

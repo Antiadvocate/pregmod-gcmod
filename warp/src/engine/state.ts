@@ -11,6 +11,7 @@ import { seedOwnLife } from "./ownlife";
 import { seedCharacter } from "./character";
 import { repairCuckold } from "./cuckold";
 import { reviveNoOne } from "./freshname";
+import { strayed } from "./agreements";
 import { compactMemory, similar } from "./memory";
 import { hasWomb } from "./pregnancy";
 import { reconcileAnatomy } from "./genitals";
@@ -340,6 +341,9 @@ export function sanitize(raw: SaveState): SaveState {
   if (!s.run && s.arcology) newRun(s, s.id, []);
   // A story with another man from before every word of it was the model's.
   repairCuckold(s);
+  // A standing order that was really a scrap of the player's own narration is dropped (engine/agreements).
+  if (s.house_rules) s.house_rules = s.house_rules.filter((a) => a.calls || !strayed(a.rule));
+  for (const p of Object.values(s.people)) if (p.agreements) p.agreements = p.agreements.filter((a) => a.calls || !strayed(a.rule));
   // A dead man the watch had put back in the cells stays dead (engine/freshname).
   reviveNoOne(s, rng(`revive:${s.id}`));
 

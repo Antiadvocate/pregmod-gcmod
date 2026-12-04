@@ -73,6 +73,28 @@ function attachmentMods(style: string): { fear_buys: number; bond_buys: number; 
   }
 }
 
+/**
+ * WHAT KEEPS HER FROM RUNNING. Running was read from resentment alone, so a woman at fear 100 who'd
+ * been told she'd die if she was caught, and had watched the owner shoot a doctor and send two
+ * thousand people to their deaths that week, tried the service door every other week like it was
+ * nothing. Now what she's seen and been told is weighed against it: how frightened of him she is,
+ * whether she's been told she'll be killed for running, and how many killings she's seen or heard
+ * of. A fierce or defiant woman, one with a flaw that won't bend or who isn't afraid of him, is only
+ * half held by any of it, and she's the one who still tries. 0 is nothing holding her, 0.95 is
+ * nobody in her right mind would try.
+ */
+const RUN = /\b(run|runs|ran|running|escape|escaping|flee|fleeing|get out|leave|leaving|the door|the gate)\b/i;
+const DEATH = /\b(kill|killed|kills|shoot|shot|die|dies|dead|bullet|execute|executed|murder|murdered|hang|hanged)\b/i;
+const FIERCE = new Set(["arrogant", "bitchy", "liberated", "spiteful"]);
+export function daunted(p: Person, mem?: PersonMemory): number {
+  const told = [...(p.agreements ?? []).map((a) => a.rule), ...(mem?.episodic ?? []).map((e) => e.content), ...(mem?.facts ?? []).map((f) => f.text)]
+    .some((t) => RUN.test(t) && DEATH.test(t));
+  const killings = (mem?.episodic ?? []).filter((e) => DEATH.test(e.content) && /\bthe owner\b/i.test(e.content)).length;
+  const fierce = (FIERCE.has(p.persona.behavior?.flaw ?? "") ? 1 : 0) + (p.bond.fear < 30 ? 1 : 0);
+  const hold = clamp(p.bond.fear / 100 * 0.55 + (told ? 0.4 : 0) + Math.min(killings, 4) * 0.08, 0, 0.95);
+  return hold * (fierce >= 2 ? 0.35 : fierce === 1 ? 0.6 : 1);
+}
+
 /** THE READ. Pure; call it as often as you like. */
 export function read(p: Person, mem?: PersonMemory): Reading {
   const b = p.bond;
@@ -107,7 +129,7 @@ export function read(p: Person, mem?: PersonMemory): Reading {
 
   const flight_risk = clamp(
     ((b.resentment / 100) * 0.5 + (devotion < 0 ? 0.25 : 0) + (1 - fragility < 0.4 ? 0.1 : 0)) *
-    m.flight * (1 - clamp(b.hope / 200, 0, 0.4)) * (p.psyche.state === "broken" ? 0.2 : 1),
+    m.flight * (1 - clamp(b.hope / 200, 0, 0.4)) * (p.psyche.state === "broken" ? 0.2 : 1) * (1 - daunted(p, mem)),
     0, 1);
 
   const break_risk = clamp(
