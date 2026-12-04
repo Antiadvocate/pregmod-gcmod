@@ -37,6 +37,7 @@ import { RECORD_RULES, soundsLikeAnalysis } from "./style";
 import { hasHeat } from "./chronicle";
 import { isBanned } from "./bans";
 import { lockedUp } from "./whereabouts";
+import { deathsFrom } from "./deaths";
 
 export interface Deed {
   id: string;
@@ -272,6 +273,7 @@ export const CONSEQUENCE_SYSTEM = `You read a finished scene from Free Cities, a
  "her_memory":"one sentence in her own first person (I, me, my), with the player as 'the owner', saying what she'll remember, with who did what to whom exactly as the scene had it, so if the owner served her, the owner is the one serving",
  "lasting_fact":"one sentence that is now true of the world because of this, or empty",
  "sold":["names of the player's slaves that the player actually had sold or taken away to be sold in this scene, as an order carried out rather than a threat, or empty if none"],
+ "killed":["names of the player's own slaves who died in this scene, her included if it was her, killed by the player or on his order or any other way, or empty if none"],
  "threatened":["names of OTHER people in the scene (not her) whom the player threatened to sell, exile or punish, or empty if none"],
  "ways":["0 to 2 lines about a way the player and SHE do things together that this scene set up, confirmed or repeated, like a ritual, how they talk to each other, what she calls him or what always happens, written so a later scene can keep it, for example 'he talks to her soles, never her face, and she answers through them'. Only what the player wanted or went along with: if he complained about it, punished her for it or ordered the opposite, it is NOT a way. If he said how it should go instead, write that. Leave it empty if the scene didn't settle anything"],
  "ways_end":["lines copied from HOW YOU TWO DO THINGS on her card that the player rejected in this scene, by complaining about it, punishing her for it, or ordering or saying the opposite. Empty if none"],
@@ -301,7 +303,7 @@ const since = (m: Moment) => m.log.slice(m.from ?? 0);
 
 interface Read {
   summary?: string; tags?: string[]; public?: boolean; witnesses?: string[]; her_memory?: string; lasting_fact?: string;
-  sold?: string[]; threatened?: string[];
+  sold?: string[]; threatened?: string[]; killed?: string[];
   dealt_with?: { name?: string; fate?: string; how?: string }[];
   ways?: string[];
   ways_end?: string[];
@@ -426,9 +428,11 @@ function byName(s: SaveState, name: string): Person | undefined {
 
 /** What the player did in the scene to people other than her: a sale ordered in a scene is a sale,
  *  and a threat lands on the woman it was made to. */
-export function othersInScene(s: SaveState, deed: Deed, r: { sold?: string[]; threatened?: string[] }): string[] {
+export function othersInScene(s: SaveState, deed: Deed, r: { sold?: string[]; threatened?: string[]; killed?: string[] }): string[] {
   const out: string[] = [];
   const week = s.arcology.week;
+  const killed = (r.killed ?? []).map(String).map((n) => byName(s, n)).filter((x): x is Person => !!x);
+  out.push(...deathsFrom(s, killed.map((x) => ({ who: x.id, how: deed.summary })), { seen: deed.witnesses.length > 0 || deed.public }));
   for (const name of (r.sold ?? []).map(String).slice(0, 4)) {
     const x = byName(s, name);
     if (!x || s.player.owned_by === x.id) continue;

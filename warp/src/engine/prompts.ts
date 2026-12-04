@@ -260,6 +260,7 @@ Output JSON format:
  "manner": [{"id":"p1","toward":"the other person's name","how":"one plain sentence describing how she acts toward them now"}],
  "strain": [{"id":"p1","hole":"vagina|anus|throat","what":"sore|stretched|torn","by":"owner, or the ID of the character whose cock caused it"}],
  "spent": [{"id":"p1","amount":2500,"what":"what she bought"}],
+ "died": [{"who":"the ID of one of the household, or the full name of anybody else","how":"one plain sentence saying who killed them and how"}],
  "settled": false,
  ${MARKS_SCHEMA}
 }
@@ -267,6 +268,7 @@ agreements: Log any ongoing rule or standing order the owner established this tu
 strain: If the prose describes penetration that was a tight fit or too big for her (based on HOW YOU FIT HER or another character's anatomy), log the resulting wear and who caused it: "sore", "stretched" (if she took it and was stretched out), or "torn" (only if the prose explicitly mentions tearing or bleeding). Leave this blank if the fit was easy.
 manner: Log this whenever the turn establishes an ongoing dynamic between her and someone other than the owner (another slave, a guest, a citizen, etc.), for example, "subservient to him and nobody else; talks to him gently" or "cold to her in public, sweet when they're alone." Log it if the scene shows that dynamic settling into place or if the player explicitly declares it. Set "toward" to that person's name as written in the prose. Because this overwrites her previous manner entry for that person, write out her complete current attitude toward them, not just what changed. Do not use this for temporary moods.
 settled: Set this to true when this turn settled what the scene was about, such as a question answered, a decision made, a quarrel finished, sex over and done, or someone leaving, so that carrying on would only be talk that changes nothing. Otherwise leave it false.
+died: Log everybody the prose actually killed this turn, whether the owner did it himself or had it done or it happened some other way, a slave of his by her ID and anybody else by the full name the scene used, because whoever goes in here is dead for good and drops out of every scene after this one. Somebody who's only been hurt, threatened or carried off still alive stays out of it.
 spent: Log it when a slave pays for something out of her own money (HER MONEY on her card) during this turn, with the amount in ¤ and what she bought. Only her own spending, never the owner's.
 ${MARKS_RULES}
 Memories and facts come back in later scenes, so they record what happened and what is true, concretely, the way you'd tell someone who wasn't there. ${RECORD_RULES}

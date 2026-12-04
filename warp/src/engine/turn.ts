@@ -20,6 +20,7 @@ import { coarsen, REGISTER_TAIL } from "./register";
 import { inventsLaw } from "./lawguard";
 import { clipRule, captureInstructions, keep, houseRules, agreementsOf } from "./agreements";
 import { setManner } from "./manner";
+import { deathsFrom } from "./deaths";
 import type { ActionMode, Person, SaveState, TurnEntry } from "./types";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
@@ -69,6 +70,8 @@ export interface Diff {
   spent?: { id: string; amount?: number; what?: string }[];
   /** The exchange settled what the scene was about, so carrying on would change nothing. */
   settled?: boolean;
+  /** Whoever the prose killed, by id or name, and how. */
+  died?: { who: string; how?: string }[];
   /** What the owner did to where the world is going: −2 fought it hard … +2 embraced it (engine/direction). */
   direction?: number;
   /** What the prose showed of it, kept so the next thing builds on it. */
@@ -478,6 +481,13 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
   for (const a of d.agreements_drop ?? []) {
     const list = a.id === "household" ? houseRules(s) : s.people[a.id] ? agreementsOf(s.people[a.id]) : null;
     if (list) { const i = list.findIndex((x) => x.rule.toLowerCase().includes(String(a.rule).toLowerCase().slice(0, 20))); if (i >= 0) list.splice(i, 1); }
+  }
+
+  // Whoever died in it is dead, one of yours or anybody else (engine/execute).
+  if (Array.isArray(d.died) && d.died.length) {
+    const seen = s.scene.present.filter((id) => s.people[id]).length > 1;
+    for (const line of deathsFrom(s, d.died.map((x) => ({ who: String(x?.who ?? ""), how: x?.how ? String(x.how) : undefined })), { seen, why: d.summary })) s.canon.push(line.endsWith("dead") ? `${line}, killed in week ${s.arcology.week}${d.summary ? `: ${d.summary}` : ""}` : line);
+    s.scene.present = s.scene.present.filter((id) => s.people[id]?.status !== "dead");
   }
 
   // What she paid for herself, out of her own allowance.

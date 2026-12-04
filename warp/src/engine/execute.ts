@@ -21,14 +21,14 @@ export const KILL_HOW: Record<KillHow, { label: string; note: string }> = {
 };
 
 /** Kill her. Returns a line for the screen, or why not. */
-export function killHer(s: SaveState, id: string, how: KillHow): { ok: boolean; line: string } {
+export function killHer(s: SaveState, id: string, how: KillHow, why?: string): { ok: boolean; line: string } {
   const p = s.people[id];
   if (!p || (p.status !== "owned" && p.status !== "indentured")) return { ok: false, line: "She isn't yours to kill." };
   const week = s.arcology.week;
 
   p.status = "dead";
   p.exit_week = week;
-  p.exit_note = how === "public" ? "executed in front of the household" : "killed by the owner";
+  p.exit_note = why ? why.slice(0, 240) : how === "public" ? "executed in front of the household" : "killed by the owner";
   p.assignment = "rest";
   delete p.facility;
   for (const f of Object.values(s.arcology.facilities)) f.workers = f.workers.filter((w) => w !== id);
@@ -59,3 +59,4 @@ export function killHer(s: SaveState, id: string, how: KillHow): { ok: boolean; 
     ? `You have the household brought in and lined up, and you kill ${p.name} in front of them, and nobody says a word, not then and not after; somebody is sick once it's over, and the floor has been cleaned by dinner.`
     : `You call ${p.name} into your office and close the door behind her, and it's quick, and somebody else cleans up afterwards, and by evening the rest of them all know.` };
 }
+
