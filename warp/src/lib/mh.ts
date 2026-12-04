@@ -1,0 +1,285 @@
+/**
+ * A BODY FROM NUMBERS. MakeHuman's CC0 base mesh, shaped by its own targets, in the browser.
+ *
+ * public/mh/human.bin is packed by tools/makehuman/build.mjs. This file loads it once, turns a set
+ * of body numbers into target weights the way MakeHuman itself does (a macro target's weight is the
+ * product of the factors in its name), and gives back positions and normals for the body and eyes.
+ * It is pure arithmetic: no three.js here, so the same shape can be drawn live or rendered once.
+ *
+ * Adults only. The packed data holds no baby or child shapes, and age is clamped so 18 to 25 all
+ * read as MakeHuman's 25-year-old baseline.
+ */
+
+export interface HumanShape {
+  /** 0 a woman, 1 a man. */
+  gender: number;
+  /** Years, 18 and up. */
+  age: number;
+  /** 0 to 1, MakeHuman's own scale: 0.5 is average. */
+  weight: number;
+  muscle: number;
+  /** Centimetres; drawn as a scale of the whole figure. */
+  height: number;
+  /** 0 to 1: cup size and firmness. */
+  breastSize: number;
+  breastFirmness: number;
+  /** Shares of each, normalised. */
+  african: number;
+  asian: number;
+  caucasian: number;
+  /** 0 to 1. */
+  pregnant: number;
+  /** -1 to 1, 0 is as the body type has it. */
+  butt: number;
+  hips: number;
+  waist: number;
+  stomachTone: number;
+  chinWidth: number;
+  chinProminent: number;
+  noseWidth: number;
+  noseHump: number;
+  lips: number;
+  eyeSize: number;
+  cheekbones: number;
+  /** 0 to 1 each, a blend of head shapes. */
+  headRound: number;
+  headOval: number;
+  headSquare: number;
+  headHeart: number;
+  /** -1 to 1, only where there is one. */
+  penisLength: number;
+  penisGirth: number;
+  balls: number;
+}
+
+export const DEFAULT_SHAPE: HumanShape = {
+  gender: 0, age: 25, weight: 0.5, muscle: 0.5, height: 168, breastSize: 0.5, breastFirmness: 0.5,
+  african: 0, asian: 0, caucasian: 1, pregnant: 0, butt: 0, hips: 0, waist: 0, stomachTone: 0,
+  chinWidth: 0, chinProminent: 0, noseWidth: 0, noseHump: 0, lips: 0, eyeSize: 0, cheekbones: 0,
+  headRound: 0, headOval: 0, headSquare: 0, headHeart: 0, penisLength: 0, penisGirth: 0, balls: 0,
+};
+
+interface Manifest {
+  baseCount: number;
+  arrays: { label: string; offset: number; length: number; type: string }[];
+  targetsAt: number;
+  targets: { name: string; factors?: string[]; offset: number; count: number }[];
+}
+
+export interface HumanData {
+  baseCount: number;
+  base: Float32Array;
+  body: { renderToBase: Uint16Array; uv: Float32Array; index: Uint32Array };
+  eyes: { renderToBase: Uint16Array; uv: Float32Array; index: Uint16Array };
+  targets: { name: string; factors?: string[]; idx: Uint16Array; d: Int16Array }[];
+  byName: Map<string, number>;
+}
+
+let loading: Promise<HumanData> | null = null;
+
+export function loadHuman(base = `./mh/`): Promise<HumanData> {
+  loading ??= (async () => {
+    const [m, buf] = await Promise.all([
+      fetch(`${base}human.json`).then((r) => r.json() as Promise<Manifest>),
+      fetch(`${base}human.bin`).then((r) => r.arrayBuffer()),
+    ]);
+    const arr = (label: string): Float32Array | Uint16Array | Uint32Array => {
+      const a = m.arrays.find((x) => x.label === label)!;
+      return a.type === "Uint16Array" ? new Uint16Array(buf, a.offset, a.length) : a.type === "Uint32Array" ? new Uint32Array(buf, a.offset, a.length) : new Float32Array(buf, a.offset, a.length);
+    };
+    const targets = m.targets.map((t) => {
+      const at = m.targetsAt + t.offset;
+      return { name: t.name, factors: t.factors, idx: new Uint16Array(buf, at, t.count), d: new Int16Array(buf, at + t.count * 2, t.count * 3) };
+    });
+    return {
+      baseCount: m.baseCount,
+      base: arr("base") as Float32Array,
+      body: { renderToBase: arr("bodyRenderToBase") as Uint16Array, uv: arr("bodyUV") as Float32Array, index: arr("bodyIndex") as Uint32Array },
+      eyes: { renderToBase: arr("eyeRenderToBase") as Uint16Array, uv: arr("eyeUV") as Float32Array, index: arr("eyeIndex") as Uint16Array },
+      targets,
+      byName: new Map(targets.map((t, i) => [t.name, i])),
+    };
+  })();
+  return loading;
+}
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+/** MakeHuman's macro variables, as the factor values its target names multiply together. */
+function factorValues(s: HumanShape): Record<string, number> {
+  const tri = (x: number, lo: string, mid: string, hi: string) => {
+    const max = Math.max(0, x * 2 - 1), min = Math.max(0, 1 - x * 2);
+    return { [hi]: max, [lo]: min, [mid]: 1 - (max > min ? max : min) };
+  };
+  // MakeHuman's age is 0.5 at 25 and 1 at 90. Below 25 it would reach for the child shapes.
+  const age = s.age <= 25 ? 0.5 : clamp(0.5 + ((s.age - 25) / 65) * 0.5, 0.5, 1);
+  const old = age * 2 - 1;
+  const eth = Math.max(1e-6, s.african + s.asian + s.caucasian);
+  return {
+    female: 1 - clamp(s.gender), male: clamp(s.gender),
+    young: 1 - old, old,
+    ...tri(clamp(s.muscle), "minmuscle", "averagemuscle", "maxmuscle"),
+    ...tri(clamp(s.weight), "minweight", "averageweight", "maxweight"),
+    ...tri(clamp(s.breastSize), "mincup", "averagecup", "maxcup"),
+    ...tri(clamp(s.breastFirmness), "minfirmness", "averagefirmness", "maxfirmness"),
+    african: s.african / eth, asian: s.asian / eth, caucasian: s.caucasian / eth,
+  };
+}
+
+/** The plain sliders: -1..1 onto a decr/incr (or in/out, down/up) pair of targets. */
+function sliderWeights(s: HumanShape): [string, number][] {
+  const pair = (neg: string, pos: string, v: number): [string, number][] => [[neg, Math.max(0, -v)], [pos, Math.max(0, v)]];
+  const man = clamp(s.gender);
+  return [
+    ["stomach/stomach-pregnant-incr", clamp(s.pregnant)],
+    ...pair("stomach/stomach-tone-decr", "stomach/stomach-tone-incr", s.stomachTone),
+    ...pair("buttocks/buttocks-volume-decr", "buttocks/buttocks-volume-incr", s.butt),
+    ...pair("hip/hip-scale-horiz-decr", "hip/hip-scale-horiz-incr", s.hips),
+    ...pair("hip/hip-waist-down", "hip/hip-waist-up", s.waist),
+    ...pair("chin/chin-width-decr", "chin/chin-width-incr", s.chinWidth),
+    ...pair("chin/chin-prominent-decr", "chin/chin-prominent-incr", s.chinProminent),
+    ...pair("nose/nose-scale-horiz-decr", "nose/nose-scale-horiz-incr", s.noseWidth),
+    ...pair("nose/nose-hump-decr", "nose/nose-hump-incr", s.noseHump),
+    ...pair("mouth/mouth-lowerlip-volume-decr", "mouth/mouth-lowerlip-volume-incr", s.lips),
+    ...pair("mouth/mouth-upperlip-volume-decr", "mouth/mouth-upperlip-volume-incr", s.lips),
+    ...pair("eyes/l-eye-scale-decr", "eyes/l-eye-scale-incr", s.eyeSize),
+    ...pair("eyes/r-eye-scale-decr", "eyes/r-eye-scale-incr", s.eyeSize),
+    ...pair("cheek/l-cheek-bones-decr", "cheek/l-cheek-bones-incr", s.cheekbones),
+    ...pair("cheek/r-cheek-bones-decr", "cheek/r-cheek-bones-incr", s.cheekbones),
+    ["head/head-round", clamp(s.headRound)],
+    ["head/head-oval", clamp(s.headOval)],
+    ["head/head-square", clamp(s.headSquare)],
+    ["head/head-invertedtriangular", clamp(s.headHeart)],
+    ...pair("genitals/penis-length-decr", "genitals/penis-length-incr", s.penisLength * man),
+    ...pair("genitals/penis-circ-decr", "genitals/penis-circ-incr", s.penisGirth * man),
+    ...pair("genitals/penis-testicles-decr", "genitals/penis-testicles-incr", s.balls * man),
+  ];
+}
+
+export interface Shaped {
+  /** Every base vertex, shaped, in MakeHuman units (decimetres), feet on y = 0. */
+  pos: Float32Array;
+  /** Smooth normals on the base topology, so UV seams don't show as creases. */
+  nrm: Float32Array;
+  /** Height in units after scaling, for framing. */
+  top: number;
+}
+
+export function shapeHuman(h: HumanData, s: HumanShape): Shaped {
+  const pos = new Float32Array(h.base);
+  const f = factorValues(s);
+  const add = (ti: number, w: number) => {
+    if (w < 1e-4) return;
+    const t = h.targets[ti], k = w / 1000;
+    for (let i = 0; i < t.idx.length; i++) {
+      const v = t.idx[i] * 3;
+      pos[v] += t.d[i * 3] * k; pos[v + 1] += t.d[i * 3 + 1] * k; pos[v + 2] += t.d[i * 3 + 2] * k;
+    }
+  };
+  h.targets.forEach((t, i) => {
+    if (!t.factors) return;
+    let w = 1;
+    for (const x of t.factors) { w *= f[x] ?? 0; if (!w) break; }
+    add(i, w);
+  });
+  for (const [name, w] of sliderWeights(s)) {
+    const i = h.byName.get(name);
+    if (i !== undefined) add(i, w);
+  }
+
+  // Height as a scale, standing on the floor. MakeHuman's average woman is about 16.6 units.
+  let minY = Infinity, maxY = -Infinity;
+  const idx = h.body.index, r2b = h.body.renderToBase;
+  for (let i = 0; i < r2b.length; i++) { const y = pos[r2b[i] * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  const scale = (s.height / 10) / (maxY - minY);
+  for (let i = 0; i < pos.length; i += 3) { pos[i] *= scale; pos[i + 1] = (pos[i + 1] - minY) * scale; pos[i + 2] *= scale; }
+
+  const nrm = new Float32Array(pos.length);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = r2b[idx[i]] * 3, b = r2b[idx[i + 1]] * 3, c = r2b[idx[i + 2]] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const p of [a, b, c]) { nrm[p] += nx; nrm[p + 1] += ny; nrm[p + 2] += nz; }
+  }
+  for (let i = 0; i < nrm.length; i += 3) {
+    const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1;
+    nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
+  }
+  return { pos, nrm, top: (maxY - minY) * scale };
+}
+
+/** Scatter base-vertex data out to a mesh's render vertices. */
+export function scatter(src: Float32Array, renderToBase: Uint16Array, out?: Float32Array): Float32Array {
+  const o = out ?? new Float32Array(renderToBase.length * 3);
+  for (let i = 0; i < renderToBase.length; i++) {
+    const b = renderToBase[i] * 3;
+    o[i * 3] = src[b]; o[i * 3 + 1] = src[b + 1]; o[i * 3 + 2] = src[b + 2];
+  }
+  return o;
+}
+
+// ── proxies: hair, eyebrows, eyelashes, fitted to whatever shape the body took ───────────────────
+
+export interface ProxyData {
+  id: string;
+  kind: "hair" | "eyebrows" | "eyelashes";
+  scale: Partial<Record<"x" | "y" | "z", [number, number, number]>>;
+  refs: Uint16Array;
+  w: Float32Array;
+  off: Float32Array;
+  uv: Float32Array;
+  index: Uint16Array | Uint32Array;
+  texture: string | null;
+}
+
+export interface AssetList { skins: string[]; proxies: { id: string; kind: ProxyData["kind"]; name: string }[] }
+
+let assetList: Promise<AssetList> | null = null;
+export const loadAssetList = (base = `./mh/`) =>
+  (assetList ??= fetch(`${base}assets.json`).then((r) => r.json() as Promise<AssetList>));
+
+const proxyCache = new Map<string, Promise<ProxyData>>();
+export function loadProxy(id: string, base = `./mh/proxies/`): Promise<ProxyData> {
+  let p = proxyCache.get(id);
+  if (!p) {
+    p = (async () => {
+      const [m, buf] = await Promise.all([
+        fetch(`${base}${id}.json`).then((r) => r.json()),
+        fetch(`${base}${id}.bin`).then((r) => r.arrayBuffer()),
+      ]);
+      const C = { Float32Array, Uint16Array, Uint32Array } as const;
+      const [refs, w, off, uv, index] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
+        .map((a) => new C[a.type](buf, a.offset, a.length));
+      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
+    })();
+    proxyCache.set(id, p);
+  }
+  return p;
+}
+
+/** Each proxy vertex: three body vertices, weighted, plus an offset scaled by how far the body has
+ *  stretched on that axis since the proxy was made (MakeHuman's proxy.getCoords). */
+export function fitProxy(p: ProxyData, body: Shaped): Float32Array {
+  const pos = body.pos;
+  const ax = (k: "x" | "y" | "z", c: number) => {
+    const s = p.scale[k];
+    return s ? Math.abs(pos[s[0] * 3 + c] - pos[s[1] * 3 + c]) / s[2] : 1;
+  };
+  const sx = ax("x", 0), sy = ax("y", 1), sz = ax("z", 2);
+  const n = p.refs.length / 3, out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = p.refs[i * 3] * 3, b = p.refs[i * 3 + 1] * 3, c = p.refs[i * 3 + 2] * 3;
+    const wa = p.w[i * 3], wb = p.w[i * 3 + 1], wc = p.w[i * 3 + 2];
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = wa * pos[a + k] + wb * pos[b + k] + wc * pos[c + k];
+    out[i * 3] += p.off[i * 3] * sx; out[i * 3 + 1] += p.off[i * 3 + 1] * sy; out[i * 3 + 2] += p.off[i * 3 + 2] * sz;
+  }
+  return out;
+}
+
+/** The skin texture that suits her: her age band, her strongest ancestry, her sex. */
+export function skinFor(s: HumanShape): string {
+  const band = s.age < 35 ? "young" : s.age < 55 ? "middleage" : "old";
+  const eth = s.african >= s.asian && s.african >= s.caucasian ? "african" : s.asian >= s.caucasian ? "asian" : "caucasian";
+  return `${band}_${eth}_${s.gender < 0.5 ? "female" : "male"}`;
+}
