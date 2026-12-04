@@ -34,6 +34,7 @@ import { ownerSide, similar } from "./memory";
 import { genderWord } from "./you";
 import { HOUSE_STYLE } from "./prompts";
 import { rng } from "./rng";
+import { directionSource } from "./direction";
 
 export interface Post {
   id: string;
@@ -114,6 +115,9 @@ export function sources(s: SaveState): Source[] {
   }
   const world = worldBrief(s);
   if (world) out.push({ id: "world", label: "the world", text: `Outside, this week: ${world.replace(/\n/g, " ")}` });
+  // What's moving under the city, when it's this post batch's turn to carry it (engine/direction).
+  const under = directionSource(s);
+  if (under) out.push({ id: "undercurrent", label: "what's moving under the city", text: under });
   for (const d of (s.deeds ?? []).filter((x) => x.public).slice(-4)) {
     out.push({ id: `deed:${d.id}`, label: "what the owner did", text: `Everyone saw it, week ${d.week}: ${ownerSide(d.summary, s.player.pronouns)}` });
   }

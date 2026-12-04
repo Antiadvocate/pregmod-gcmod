@@ -11,6 +11,8 @@ import { ORIGIN_BY_ID } from "../data/story";
 import { SlaveHead } from "./SlaveArt";
 import Ambitions from "./Ambitions";
 import Sagas from "./Sagas";
+import DirectionPanel from "./Direction";
+import { directionOf, stageName } from "../engine/direction";
 import { deedsOf, DEED_TAGS } from "../engine/deeds";
 import { frontsView } from "../engine/fronts";
 
@@ -31,6 +33,10 @@ export default function Journal() {
         {origin ? <p className="font-prose text-[15px] mid mt-1.5">{origin.pitch}</p> : null}
         <p className="text-[12px] dim mt-2">{save.player.name !== "you" ? `${save.player.name}. ` : ""}The household calls you {save.player.address || "Master"}.</p>
       </Card>
+
+      <Fold id="journal-direction" title="Where the world is going" right={directionOf(save) ? <span className="text-[11px] dim">{stageName(directionOf(save)!)}</span> : undefined}>
+        <DirectionPanel />
+      </Fold>
 
       <Fold id="journal-fronts" title="Who's coming for you" count={frontsView(save).filter((f) => !f.ended).length}>
         {frontsView(save).length ? (

@@ -18,6 +18,7 @@ import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
 import { isAlone, withoutOthers } from "./alone";
 import { rulesLine } from "./houserules";
+import { directionBookLine, directionBrief } from "./direction";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
 import { desireLines, skillsLine } from "./sexlife";
@@ -469,6 +470,10 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   const heard = dedupeLines(s.rumors.filter((r) => r.salience > 3 && !r.where).map((r) => `${r.content} (${r.truth})`)).slice(0, 4);
   if (heard.length) out.push(`\n## CURRENT RUMORS\n${heard.map((r) => `· ${r}`).join("\n")}`);
 
+  // Where the world is going, and whether this turn carries any of it (engine/direction).
+  const going = directionBrief(s, "scene", `turn:${s.turn}`);
+  if (going) out.push(`\n${going}`);
+
 
   // This turn: where and when, who is coming and going, and the people in the room.
   out.push(`\n## SETTING THE SCENE`);
@@ -523,7 +528,8 @@ export function bookkeeperContext(s: SaveState): string {
       return `· ${p.id} = ${p.name}, ${p.assignment}, ${condition(p)}, devotion ${p.bond.read.devotion}, trust ${p.bond.read.trust}${power}`;
     }),
     `The player's ID is "owner", and they are referred to as "you" in the prose.${s.player.owned_by ? " Note: The owner is currently collared and owned by the slave indicated above." : ""}`,
-  ].join("\n");
+    directionBookLine(s),
+  ].filter(Boolean).join("\n");
 }
 
 /** Generates the opening summary paragraph at the top of the weekly report. */

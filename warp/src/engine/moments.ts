@@ -41,6 +41,7 @@ import { whereLine, type Whereabouts } from "./whereabouts";
 import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
 import { agendaBrief, planFilter, takePlan } from "./agenda";
+import { directionBrief } from "./direction";
 
 export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -397,6 +398,7 @@ export async function playMoment(
     lastMoved < s.arcology.week ? aroundBrief(s, { since: lastMoved, scene: m.title }) : elsewhere(s, m),
     changedLine(s, m),
     m.pictured ? "" : cityPicture(s),
+    directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
     speakers.length ? agendaBrief(s, m, speakers) : "",
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",

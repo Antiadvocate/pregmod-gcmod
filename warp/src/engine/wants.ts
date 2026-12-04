@@ -32,6 +32,7 @@ import { DYNAMIC_EFFECTS, effectList } from "./dynamic";
 import { ACT_BY_ID } from "../data/intimacy";
 import { EXTRA_BY_ID } from "../data/rooms";
 import { betweenEvents, rulesLine } from "./houserules";
+import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { aroundBrief, cityPicture } from "./snapshot";
 
 export interface Reason { tag: string; why: string; weight: number; /** Happened this week, as opposed to how things have been for a while. */ fresh?: boolean }
@@ -193,10 +194,12 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
       chronicleBrief(s, [p.id], 8),
       cityPicture(s),
       aroundBrief(s),
+      directionBrief(s, "event", `want:${p.id}`),
       `## HER REASONS THIS WEEK\n${reasons.slice(0, 6).map((r) => `· ${r.why}`).join("\n")}`,
       rulesLine(s),
       ask ? `## ENGINE REQUEST\n${ask.text}${ask.against ? ` (It goes against ${ask.against}, and she knows.)` : ""}` : "",
       `## EFFECT IDS\n${effects.join("\n")}\nACT IDS: ${Object.keys(ACT_BY_ID).join(", ")}\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}`,
+      leanAsk(s),
       PLAIN_RULES,
       REGISTER_TAIL,
     ].filter(Boolean).join("\n\n"),
@@ -207,16 +210,18 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
     temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<{ title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number }[]; hook?: string }>(coarsen(res.text));
+  const out = parseJson<{ title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options)) return null;
   const known = (id: string) => !!DYNAMIC_EFFECTS[id] || (!!ask && ["grant", "refuse", "refuse_harsh"].includes(id));
-  const options = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4)
+  const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
+  const options = kept
     .map((o, i) => ({ id: `d${i}:${o.effect}:${o.value ?? ""}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
   if (options.length < 2) return null;
   const week = s.arcology.week;
   (s.event_log ??= {})[`want:${p.id}`] = week;
   s.event_log["want:last"] = week;
   for (const r of reasons) s.event_log[`wanttag:${p.id}:${r.tag}`] = week;
+  noteSign(s, out.sign);
   return {
     id: `want-${week}-${p.id}`,
     kind: "dynamic",
@@ -228,5 +233,6 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
     written: { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined },
     hook: out.hook ? String(out.hook).slice(0, 200) : undefined,
     ask: ask ?? undefined,
+    leans: leansFrom(kept, options.map((o) => o.id)),
   };
 }

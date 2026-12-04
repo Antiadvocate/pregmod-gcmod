@@ -98,6 +98,7 @@ import { comfort, tickRoom } from "./rooms";
 import { tickGovernors } from "./governor";
 import { tickCitizens } from "./citizens";
 import { tickPlan } from "./yourweek";
+import { tickDirection } from "./direction";
 
 // The woman who holds your collar is free, but she still lives here: her body, her mind and her memory keep going.
 const alive = (s: SaveState): Person[] => Object.values(s.people).filter((p) => inHousehold(s, p));
@@ -443,6 +444,8 @@ export function endWeek(s: SaveState): WeekReport {
   // The threats your own state has grown, and the watch bringing you the city (engine/fronts). After
   // the powers and the wars, so a power that has just made peace isn't also still threatening you.
   for (const l of tickFronts(s)) push(l, "warning", 11);
+  // Where the world is going: what you did about it this week, and how far it got (engine/direction).
+  for (const l of tickDirection(s).lines) push(l.text, l.tone, l.weight);
   // Now and then one of them finds a taste she didn't have, fitted to her (engine/kinks).
   for (const a of tickAwakening(s)) push(a.text, "neutral", 4, a.person);
   const cut = syndicateCut(s);

@@ -39,6 +39,7 @@ import { generateLocalImage, DEFAULT_NEGATIVE } from "../lib/diffusion";
 import { controlPrompt, CONTROL_NEGATIVE } from "../lib/dollrender";
 import { scenePrompt, lockSignature, portraitPrompt, visualSignature, shownAnatomy } from "./portrait";
 import { captureAllowance, spendPurse } from "./allowance";
+import { noteSign, reactToDirection } from "./direction";
 
 export interface Diff {
   summary?: string;
@@ -68,6 +69,10 @@ export interface Diff {
   spent?: { id: string; amount?: number; what?: string }[];
   /** The exchange settled what the scene was about, so carrying on would change nothing. */
   settled?: boolean;
+  /** What the owner did to where the world is going: −2 fought it hard … +2 embraced it (engine/direction). */
+  direction?: number;
+  /** What the prose showed of it, kept so the next thing builds on it. */
+  direction_sign?: string;
 }
 
 export interface TurnResult {
@@ -337,6 +342,9 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
     facts_learned: d.facts_learned?.filter((f) => !inventsLaw(s, f.fact)),
   };
   const wasPresent = new Set(s.scene.present);
+  // Where the world is going: what the owner did to it this turn, and what the scene showed of it.
+  if (typeof d.direction === "number") reactToDirection(s, d.direction, d.summary ?? said ?? "");
+  if (d.direction_sign) noteSign(s, d.direction_sign);
   // What this turn left on people's bodies, and what one of them just did.
   applyMarks(s, d);
 

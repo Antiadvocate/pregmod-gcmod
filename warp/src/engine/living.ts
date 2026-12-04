@@ -65,6 +65,7 @@ import { clamp } from "./psyche";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief, handOf } from "./share";
 import { herDecides, readHer } from "./herwill";
+import { answeredLean, beatDue, directionBrief, leanAsk, leansFrom, noteSign, writeBeat } from "./direction";
 
 const ready = (s: SaveState) => modelsAvailable() && !s.models.lean_mode;
 
@@ -142,12 +143,14 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
       snap,
       ctx.text,
       aroundBrief(s),
+      directionBrief(s, "event", e.id),
       `## THE FACTS\nThis is the game's own version. Rewrite it.\n${e.seed}`,
       // Business and the outside world get a few lines; the people in your house get room.
       `## LENGTH\n${e.person ? "One or two short paragraphs." : "Two to four sentences. It's a decision, not a story."}`,
       stockLine(s),
       `## THE CHOICES (id: what the player does → what it does)\n${opts.map((o) => `· ${o.id}: ${o.label}${o.note ? ` → ${o.note}` : ""}`).join("\n")}`,
       `## EXTRA EFFECTS (only for extra choices)\n${effectList()}${e.person ? `\nACT IDS: ${Object.keys(ACT_BY_ID).join(", ")}\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}` : ""}`,
+      leanAsk(s),
       PLAIN_RULES,
       e.person ? REGISTER_TAIL : "",
     ].filter(Boolean).join("\n\n"),
@@ -158,7 +161,7 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
     temperature: 0.9,
   });
   if (!res.ok) return false;
-  const out = parseJson<{ title?: string; situation?: string; choices?: { id?: string; label?: string }[]; extra?: { label?: string; note?: string; effect?: string; value?: string | number }[] }>(coarsen(res.text));
+  const out = parseJson<{ title?: string; situation?: string; choices?: { id?: string; label?: string; toward?: number }[]; extra?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; sign?: string }>(coarsen(res.text));
   if (!out?.situation || String(out.situation).length < 40) return false;
   const live = s.events.find((x) => x.id === e.id) ?? e;
   live.seed = String(out.situation).slice(0, 2400);
@@ -169,6 +172,12 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
     .map((x, i) => ({ id: `x${i}:${x.effect}:${x.value ?? ""}`, label: String(x.label).slice(0, 80), note: x.note ? String(x.note).slice(0, 90) : undefined }));
   live.extra = extra.length ? extra : undefined;
   live.written = { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined };
+  // Which way each choice leans on where the world is going (engine/direction).
+  const chosen = (out.choices ?? []).filter((c) => c?.id && opts.some((o) => o.id === String(c.id)));
+  const keptExtra = (out.extra ?? []).filter((x) => x?.label && x.effect && DYNAMIC_EFFECTS[String(x.effect)]).slice(0, 2);
+  const leans = { ...leansFrom(chosen, chosen.map((c) => String(c.id))), ...leansFrom(keptExtra, extra.map((x) => x.id)) };
+  live.leans = Object.keys(leans).length ? leans : undefined;
+  noteSign(s, out.sign);
   return true;
 }
 
@@ -180,6 +189,8 @@ export function choicesOf(e: PendingEvent): { id: string; label: string; note?: 
 
 /** Resolve any event, any choice: the engine's own, a generated one, or an extra. */
 export function resolveAny(s: SaveState, e: PendingEvent, optionId: string): string {
+  // Whichever way the choice leaned on where the world is going, it moves it (engine/direction).
+  answeredLean(s, e, optionId);
   if (e.kind === "gov") return resolveGovEvent(s, e, optionId);
   if (e.kind === "dynamic" && e.ask) {
     const [, effect] = optionId.split(":");
@@ -503,6 +514,12 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
     if (hasPending(s, g.main.id) || (g.other && hasPending(s, g.other.id))) continue;
     step(g.other ? `${g.main.name} and ${g.other.name}` : g.main.name);
     const e = await generateGoing(s, g, snap);
+    if (e) s.events.push(e);
+  }
+  // Where the world is going takes a step of its own every few weeks (engine/direction).
+  if (beatDue(s)) {
+    step("where the world is going");
+    const e = await writeBeat(s, snap);
     if (e) s.events.push(e);
   }
   // Something that happened to you while you were doing what you said you'd spend the week on.
