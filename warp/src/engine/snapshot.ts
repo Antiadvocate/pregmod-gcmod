@@ -17,6 +17,8 @@ import { worldBrief } from "./world";
 import { cityOf } from "./city";
 import { cultureOf, NORMS, NORM_IDS, normLine } from "./culture";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
+import { forcesBrief } from "./arms";
+import { menialNature } from "./menials";
 
 /** The week that just ended is the arcology's week minus one: endWeek has already moved the clock. */
 export function weekSnapshot(s: SaveState, report?: WeekReport | null): string {
@@ -137,7 +139,7 @@ export function citySnap(s: SaveState): CitySnap {
 }
 
 /** The city in a few lines, for a scene's opening: where this is happening. */
-export function cityPicture(s: SaveState): string {
+export function cityPicture(s: SaveState, o: { forces?: boolean } = {}): string {
   const c = citySnap(s);
   const laws = c.laws.map((id) => LAW_BY_ID[id]?.name ?? id);
   const docs = c.doctrines.map((id) => DOCTRINE_BY_ID[id]?.noun ?? id);
@@ -148,6 +150,8 @@ export function cityPicture(s: SaveState): string {
     laws.length ? `Laws in force: ${laws.join(", ")}.` : "",
     docs.length ? `Doctrines: ${docs.join(", ")}.` : "",
     habits.length ? `How people behave here: ${habits.join(" ")}` : "",
+    o.forces === false ? "" : forcesBrief(s),
+    menialNature(s),
     "The scene is set in this city, so let it show in the people, the place and what's normal here.",
   ].filter(Boolean).join("\n");
 }

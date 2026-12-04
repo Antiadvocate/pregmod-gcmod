@@ -11,7 +11,7 @@
 import { freedWalkLine } from "./freed";
 import { HOUSE_STYLE } from "./prompts";
 import { genomeOf, citizenShare, slaveShare, traitsFor, genomeBrief } from "./genome";
-import { sentinelsLine } from "./battles";
+import { forcesBrief } from "./arms";
 import type { Person, SaveState } from "./types";
 import { cultureOf, cultureBrief, NORM_IDS, type Norm } from "./culture";
 import { lawsBrief, lawsOf } from "./court";
@@ -443,7 +443,7 @@ export function walkContext(s: SaveState, placeId?: string): string {
     ownLaws(s) ? `## THE OWNER'S OWN LAWS\nPeople here obey these. Show at least one of them happening in this scene, spelled out bluntly, saying exactly who does what to whom.\n${ownLaws(s)}` : "",
     lawsBrief(s) ? `## LAWS IN FORCE\n${lawsBrief(s)}` : "",
     docs ? `## DOCTRINES\n${docs}` : "",
-    sentinelsLine(s),
+    forcesBrief(s),
     `## THE PLAYER\nThe player owns the arcology. Their reputation is ${Math.round(s.arcology.rep)}, and the city's opinion of them is ${s.arcology.public_standing >= 3 ? "good" : s.arcology.public_standing <= -3 ? "poor" : "mixed"}.${s.player.owned_by ? ` They wear the collar of their slave ${s.people[s.player.owned_by]?.name ?? ""}, and people can see it.` : ""}`,
     deeds ? `## WHAT PEOPLE KNOW THE PLAYER DID\n${deeds}` : "",
     rumors ? `## WHAT PEOPLE ARE SAYING\n${rumors}` : "",

@@ -104,3 +104,29 @@ import { eraOf } from "../src/lib/iso.ts";
   check("and the wars were fought", empireOf(s).wars.length >= wars && wars > 0);
   check("billionaire events exist for a billionaire", EVENT_BY_ID.gx_crash.candidates(s).length > 0 && EVENT_BY_ID.gx_space.candidates(s).length >= 0);
 }
+
+// THE OWNER'S FORCES: what the owner really has reaches every writer, so an execution or a raid is
+// carried out with the owner's own drones and armour, and a menial in a corridor is written broken.
+import { forcesBrief } from "../src/engine/arms.ts";
+import { cityPicture } from "../src/engine/snapshot.ts";
+import { cultureBrief } from "../src/engine/culture.ts";
+import { menialsOf } from "../src/engine/menials.ts";
+import { defensesOf } from "../src/engine/battles.ts";
+{
+  const s = newGame({ seed: "arms-brief", starting_slaves: 1 } as never);
+  empireOf(s).arsenal = { armour: 6, drones: 8, special: 3, batteries: 4, intel: 1 };
+  defensesOf(s).walls = 3; defensesOf(s).sentinels = 3;
+  s.arcology.security = 100;
+  const f = forcesBrief(s);
+  check("the forces brief names the real arsenal, counted", /six armoured brigades/.test(f) && /eight attack drone squadrons/.test(f) && /three special forces teams/.test(f) && /four missile batteries/.test(f), f);
+  check("and the security force, the walls and the robot guards", /security force so thick/.test(f) && /blast gates/.test(f) && /ROBOT GUARDS/.test(f), f);
+  check("the event writers' picture of the city carries it", /THE OWNER'S FORCES/.test(cityPicture(s)));
+  check("unless the scene already has it", !/THE OWNER'S FORCES/.test(cityPicture(s, { forces: false })));
+  empireOf(s).arsenal = {};
+  check("with no arsenal, it's still the security force", /THE OWNER'S FORCES\. At home/.test(forcesBrief(s)) && !/arsenal is real/.test(forcesBrief(s)));
+
+  const m = menialsOf(s);
+  m.owned = 400; m.treatment = "harsh";
+  check("a menial is written broken wherever the city is described", /WHAT A MENIAL IS/.test(cultureBrief(s)) && /WHAT A MENIAL IS/.test(cityPicture(s)));
+  check("and how broken goes with how they're kept", /kept harshly/.test(cultureBrief(s)));
+}

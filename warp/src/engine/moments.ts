@@ -13,7 +13,7 @@
 import { continuitySlips } from "./continuity";
 import { practiseFrom } from "./player";
 import { coarsen, REGISTER_TAIL } from "./register";
-import { sentinelsLine } from "./battles";
+import { forcesBrief } from "./arms";
 import { cultureBrief } from "./culture";
 import { lawsLine } from "./lawlife";
 import type { Person, SaveState } from "./types";
@@ -387,7 +387,7 @@ export async function playMoment(
     walking ? "" : lawsLine(s),
     walking || city ? "" : rulesLine(s),
     walking || city ? "" : householdLine(s),
-    walking || city ? "" : sentinelsLine(s),
+    walking || city ? "" : forcesBrief(s),
     settledBrief(s, 8),
     weightBrief(s),
     ownedBrief(s),
@@ -401,7 +401,7 @@ export async function playMoment(
     `## THE SCENE SO FAR (${m.title})\n${coarsen(transcript(m))}`,
     lastMoved < s.arcology.week ? aroundBrief(s, { since: lastMoved, scene: m.title }) : elsewhere(s, m),
     changedLine(s, m),
-    m.pictured ? "" : cityPicture(s),
+    m.pictured ? "" : cityPicture(s, { forces: false }),
     directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
     fearLine(s, [p, ...others].filter((x): x is Person => !!x)),
     speakers.length ? agendaBrief(s, m, speakers) : "",
@@ -568,7 +568,7 @@ function cityContext(s: SaveState): string {
     `## THE ARCOLOGY\n${s.arcology.name}, week ${s.arcology.week}. The player's reputation is ${Math.round(s.arcology.rep)}, and the city's opinion of the player is ${s.arcology.public_standing >= 3 ? "good" : s.arcology.public_standing <= -3 ? "poor" : "mixed"}.${s.player.owned_by ? ` The player wears the collar of ${s.people[s.player.owned_by]?.name ?? "a slave"}, and people know it.` : ""}`,
     cultureBrief(s) ? `HOW CITIZENS BEHAVE:\n${cultureBrief(s)}` : "",
     lawsLine(s),
-    sentinelsLine(s),
+    forcesBrief(s),
     deeds ? `WHAT PEOPLE KNOW THE PLAYER DID:\n${deeds}` : "",
     rumors ? `WHAT PEOPLE ARE SAYING:\n${rumors}` : "",
   ].filter(Boolean).join("\n");

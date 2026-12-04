@@ -198,3 +198,15 @@ export function slavesBrief(s: SaveState): string {
   const busiest = JOB_IDS.filter((j) => m.jobs[j] > 0).sort((a, b) => m.jobs[b] - m.jobs[a]).slice(0, 2).map((j) => JOBS[j].name.toLowerCase());
   return `· Slaves everywhere: ${servingCitizens(s).toLocaleString()} slaves serve citizen households (${per.toFixed(1)} a household)${m.owned ? `; the owner keeps ${m.owned.toLocaleString()} numbered menials${busiest.length ? `, mostly on ${busiest.join(" and ")}` : ""}, kept ${m.treatment === "harsh" ? "harshly" : m.treatment === "decent" ? "decently" : "in the ordinary way"}` : ""}.`;
 }
+
+/** What a menial is like, for any writer who might put one in a scene. Empty when the owner has none and the city has none. */
+export function menialNature(s: SaveState): string {
+  const m = s.menials;
+  if (!m || (!m.owned && !m.city)) return "";
+  const how = m.treatment === "harsh"
+    ? "The owner's own menials are kept harshly, so they are thin and marked and filthy and they flinch from a raised hand that was only reaching for something, and every week some of them are worked until they drop and are carted off and replaced from the next container."
+    : m.treatment === "decent"
+      ? "The owner's own menials are kept decently, fed and cleaned and allowed to sleep, which leaves them calmer and softer and a little less hollow than the city's, though nobody would mistake one for a person who still has a life of her own."
+      : "The owner's own menials are kept the standard way, fed enough to work and no more, and they are worn down rather than torn up.";
+  return `WHAT A MENIAL IS. Menial slaves are the numbered bulk of the arcology's slaves, and they are not like the women of the household at all, because whatever they were before has been broken out of them by the pens and the trade and the work, so that what is left is a body that does what it's told. They have a number on the wrist rather than a name, and most of them have stopped answering to the name they had. They hardly speak, and when they have to they say yes, or a word or two in a flat small voice with their eyes on the floor, and they don't chat or joke or complain or ask for anything, and they don't have opinions they'd share with anyone. They stop where they're told to stop and stand there until told otherwise, they get out of a free person's way by flattening against the wall, they eat when the food comes and sleep where they're put, and when they're used they lie still and let it happen and then go back to work. A menial who suddenly talks like an ordinary woman, makes plans, flirts, argues or runs is so unusual that the people around her would stare, because it hardly ever happens. ${how}`;
+}
