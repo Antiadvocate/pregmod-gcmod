@@ -164,7 +164,7 @@ export function speechLine(p: Person): string {
   const d = liveDials(p);
   const out: string[] = [];
   out.push(`An ordinary answer from her is about ${d.words} words of speech, in sentences of about ${d.sentence} words${d.spread > 0.6 ? ", though they swing wildly: a word or two, then a long run-on" : d.spread < 0.25 ? ", all much the same length" : ", some shorter, some longer"}.`);
-  out.push(`About ${Math.round(d.fumble * 10)} in 10 of her lines have a fumble in them (she restarts, loses a word, corrects herself, trails off).`);
+  out.push(`About ${Math.round(d.fumble * 10)} in 10 of her lines have a fumble in them (she restarts, loses a word, corrects herself, trails off), though she still gets out what she means to say.`);
   if (p.psyche.relaxation <= -3) out.push(d.stress === "clams" ? "Scared, she clams up: less and less comes out." : "Scared, she babbles: more comes out, faster, and she can't stop.");
   out.push(`She ${d.swearing < 0.5 ? "almost never swears" : d.swearing < 2 ? "swears now and then" : d.swearing < 4.5 ? "swears a lot, a couple of times a reply" : "swears in nearly every sentence"} (about ${d.swearing} in every hundred words).`);
   out.push(`Her way of speaking is ${band(d.formality, ["slangy and loose, all contractions", "casual", "ordinary", "careful and correct", "formal, almost stiff"])}, with ${band(d.vocabulary, ["plain, small words", "everyday words", "a decent vocabulary", "a wide vocabulary", "big, precise words"])}.`);

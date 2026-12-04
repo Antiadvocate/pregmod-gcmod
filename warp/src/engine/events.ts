@@ -569,7 +569,7 @@ const CHECK_IN: EventDef = {
   id: "slave_checkin", severity: "minor", endogenous: true,
   // Never drawn by the dice: only put on the table by ensureSlaveEvent.
   candidates: () => [], weight: () => 0,
-  seed: (_s, c) => checkInSeed(c.person!),
+  seed: (s, c) => checkInSeed(c.person!, s),
   options: [
     { id: "bed", label: "Take her to bed", resolve: (s, _e, p) => { const o = resolveAct(s, p!, p!.body.vagina !== null ? "vaginal" : "anal"); applyTreatment(p!, { kind: "recognition", size: 2, why: "you took her to bed when she came to you" }, s.arcology.week); const m = s.memory[p!.id]; if (m) remember(m, { content: "I went to the owner's room and the owner took me to bed", week: s.arcology.week, importance: 5, charge: "warm" }); const n = p!.name.split(" ")[0]; return "error" in o ? `You take ${n} to your bed and keep her there until she stops asking for anything.` : `You take ${n} to your bed, which is exactly what she was hoping you would do, and she makes very sure you know it before she's done with you.`; } },
     { id: "listen", label: "Sit her down and hear what's on her mind", resolve: (s, _e, p) => { applyTreatment(p!, { kind: "recognition", size: 3, why: "you sat her down and listened" }, s.arcology.week); return `${p!.name.split(" ")[0]} sits on the floor by your chair and talks, and it takes her a good while of talking round it before she gets to the thing she actually came about.`; } },
@@ -578,14 +578,37 @@ const CHECK_IN: EventDef = {
   ],
 };
 
-function checkInSeed(p: Person): string {
+/** The thing she's sulking over: the worst of what the owner did to her lately, from her own memory, in her own words. */
+function grievance(s: SaveState | undefined, p: Person): string {
+  const mem = s?.memory[p.id];
+  if (!mem) return "";
+  const week = s!.arcology.week;
+  const hurt = mem.episodic
+    .filter((e) => (e.charge === "cold" || e.charge === "sharp") && week - e.week <= 4 && /\b(the owner|master|he|him)\b/i.test(e.content) && /^I\b|\b(me|my)\b/.test(e.content))
+    .sort((a, b) => b.importance - a.importance || b.week - a.week)[0];
+  if (!hurt) return "";
+  // Memories are stored clipped, so a sentence that was cut off mid-word ends at its last whole clause.
+  let text = hurt.content.trim();
+  if (!/[.!?"]$/.test(text)) {
+    const cut = Math.max(text.lastIndexOf(", "), text.lastIndexOf(" and "));
+    text = (cut > 40 ? text.slice(0, cut) : text).replace(/[,;\s]+$/, "") + ".";
+  }
+  return text;
+}
+
+function checkInSeed(p: Person, s?: SaveState): string {
   const n = p.name.split(" ")[0];
   const r = read(p);
   const doing = p.persona.interests?.[0];
   if (r.fragility > 0.65 && p.bond.fear > 45) return `${n} is outside your door when you come back, kneeling on the tiles where she's been for an hour, too scared to knock, and when you open it she flinches and says she just wanted to ask whether she's been doing well, and her hands are shaking the whole time she says it.`;
   if (p.psyche.arousal > 60) return `${n} lets herself into your office in nothing but a shirt that isn't hers, closes the door behind her with her ass, and tells you she's been wet since breakfast and can't think about anything else at all. "Please, Master, I'll be quick, or slow, or whatever you want me to be."`;
   if (r.devotion > 50) return `${n} brings you a drink you didn't ask for and doesn't leave. She hovers by your chair, then sits on the arm of it, then says she hasn't had you to herself all week and she misses it.${doing ? ` She's been ${doing.replace(/^(\w+)s\b/, "$1ing")} to keep her mind off it.` : ""}`;
-  if (r.devotion < -15) return `${n} has been sent up to you by the staff for a scowl that's lasted three days. She stands in front of your desk with her arms crossed, chin up, and says she hasn't done anything. She clearly has something to say and is waiting for you to make her say it.`;
+  if (r.devotion < -15) {
+    const why = grievance(s, p);
+    return why
+      ? `${n} has been sulking for three days, and the staff have sent her up to you to be dealt with. What she's sulking over is something you did, and she knows it exactly, because it's this, as she tells it to herself: "${why}" She stands in front of your desk with her arms crossed and her chin up, and if you ask her what's wrong she'll tell you that, straight out, because she's too angry to pretend it's nothing.`
+      : `${n} has been sulking for three days, and the staff have sent her up to you to be dealt with. It's the way she's been treated since she got here that she can't swallow, the collar and the orders and being owned at all, and she stands in front of your desk with her arms crossed and her chin up, and if you ask her what's wrong she'll tell you that, straight out, because she's too angry to pretend it's nothing.`;
+  }
   return `${n} knocks and comes in when you call, and says she was told to keep out of your way, but she hasn't seen you in days and she wanted to know whether you still want her, and she's dressed for it, just in case you do.${doing ? ` You happen to know she's been ${doing.replace(/^(\w+)s\b/, "$1ing")} in the meantime, to keep herself busy while she waited for you to notice her.` : ""}`;
 }
 
