@@ -43,22 +43,22 @@ function Setup({ onDone }: { onDone?: () => void }) {
       <div className="flex gap-3 items-center mb-3">
         <PAAvatar look={look} hue={hue} />
         <div>
-          <div className="text-[14px]">Your personal assistant</div>
-          <div className="text-[12px] dim">The arcology's AI. She reads everything that goes on and answers your questions.</div>
+          <div className="text-[15px]">Your personal assistant</div>
+          <div className="text-[13px] dim">The arcology's AI. She reads everything that goes on and answers your questions.</div>
         </div>
       </div>
-      <label className="text-[11px] uppercase tracking-wider dim">Name</label>
+      <label className="text-[12px] font-medium dim">Name</label>
       <input value={name} onChange={(e) => setName(e.target.value)} className="mb-3" />
-      <div className="text-[11px] uppercase tracking-wider dim mb-1">How she appears</div>
+      <div className="text-[12px] font-medium dim mb-1">How she appears</div>
       <div className="flex flex-wrap gap-1.5 mb-3">
-        {(Object.keys(PA_LOOKS) as PALook[]).map((k) => <button key={k} title={PA_LOOKS[k].note} onClick={() => setLook(k)} className={cx("chip !text-[12px]", look === k && "on")}>{PA_LOOKS[k].name}</button>)}
+        {(Object.keys(PA_LOOKS) as PALook[]).map((k) => <button key={k} title={PA_LOOKS[k].note} onClick={() => setLook(k)} className={cx("chip !text-[13px]", look === k && "on")}>{PA_LOOKS[k].name}</button>)}
       </div>
-      <div className="text-[11px] uppercase tracking-wider dim mb-1">How she talks</div>
+      <div className="text-[12px] font-medium dim mb-1">How she talks</div>
       <div className="flex flex-wrap gap-1.5 mb-1">
-        {(Object.keys(PA_MANNERS) as PAManner[]).map((k) => <button key={k} onClick={() => setManner(k)} className={cx("chip !text-[12px]", manner === k && "on")}>{PA_MANNERS[k].name}</button>)}
+        {(Object.keys(PA_MANNERS) as PAManner[]).map((k) => <button key={k} onClick={() => setManner(k)} className={cx("chip !text-[13px]", manner === k && "on")}>{PA_MANNERS[k].name}</button>)}
       </div>
-      <div className="text-[11.5px] dim mb-3">{PA_MANNERS[manner].note}</div>
-      <div className="text-[11px] uppercase tracking-wider dim mb-1">Colour</div>
+      <div className="text-[12px] dim mb-3">{PA_MANNERS[manner].note}</div>
+      <div className="text-[12px] font-medium dim mb-1">Colour</div>
       <input type="range" min={0} max={359} value={hue} onChange={(e) => setHue(Number(e.target.value))} className="w-full mb-3" />
       <Button kind="primary" onClick={() => { mutate((s) => { makeAssistant(s, { name, look, manner, hue }); }); onDone?.(); }}>Switch her on</Button>
     </div>
@@ -73,8 +73,8 @@ function SetupRow() {
       <button className="row-link mb-4" onClick={() => setOpen(true)}>
         <PAAvatar look="classic" hue={210} size={30} />
         <span className="flex-1 min-w-0">
-          <span className="block text-[13.5px]">Set up your assistant</span>
-          <span className="block text-[11.5px] dim">She reads the week and answers questions</span>
+          <span className="block text-[14px]">Set up your assistant</span>
+          <span className="block text-[12px] dim">She reads the week and answers questions</span>
         </span>
         <ChevronRight size={16} className="dim" />
       </button>
@@ -118,14 +118,14 @@ export default function AssistantCard() {
         <PAAvatar look={a.look} hue={a.hue} size={36} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[13.5px] font-medium">{a.name}</span>
+            <span className="text-[14px] font-medium">{a.name}</span>
             <button className={cx("ml-auto chip", asking && "on")} onClick={() => setAsking(!asking)}><MessageCircle size={11} /> ask</button>
           </div>
-          <div className="text-[13px] mid leading-relaxed mt-0.5">
+          <div className="text-[14px] mid leading-relaxed mt-0.5">
             {brief ? (
               <button className={cx("text-left", !full && "clamp-3")} onClick={() => setFull(!full)}>{brief}</button>
             ) : lastWeek === undefined ? <span className="dim">She'll brief you when the first week is done.</span>
-              : save.models.lean_mode ? <button className="chip !text-[12px]" disabled={busy} onClick={async () => { setBusy(true); await briefWeek(save); mutate(() => {}); setBusy(false); }}>{busy ? "…" : "Brief me on the week"}</button>
+              : save.models.lean_mode ? <button className="chip !text-[13px]" disabled={busy} onClick={async () => { setBusy(true); await briefWeek(save); mutate(() => {}); setBusy(false); }}>{busy ? "…" : "Brief me on the week"}</button>
               : <span className="dim"><Loader2 size={12} className="inline animate-spin" /> reading the week</span>}
           </div>
         </div>
@@ -133,10 +133,10 @@ export default function AssistantCard() {
       {asking ? (
         <div className="mt-3 fade-in">
           <div className="flex flex-wrap gap-1.5">
-            {PA_QUESTIONS.map((x) => <button key={x.id} disabled={busy} className="chip !text-[12px]" onClick={() => void ask(x.label, x.id)}>{x.label}</button>)}
+            {PA_QUESTIONS.map((x) => <button key={x.id} disabled={busy} className="chip !text-[13px]" onClick={() => void ask(x.label, x.id)}>{x.label}</button>)}
           </div>
           <Composer className="mt-2" value={q} onChange={setQ} onSend={() => void ask(q)} placeholder={`Ask ${a.name} anything`} disabled={busy} busy={busy} />
-          <div className="flex gap-3 mt-2 text-[11px] dim">
+          <div className="flex gap-3 mt-2 text-[12px] dim">
             {log.length ? <button className="underline" onClick={() => setOpen(!open)}>{open ? "hide what she said" : "show what she said"}</button> : null}
             <button className="underline ml-auto" onClick={() => mutate((s) => { s.assistant = undefined; })}>change her</button>
           </div>
@@ -146,7 +146,7 @@ export default function AssistantCard() {
         <div className="mt-3 space-y-2">
           {log.map((l, i) => l.role === "you"
             ? <div key={i} className="player-line !my-1">{l.text}</div>
-            : <p key={i} className="font-prose text-[14px] leading-relaxed" style={{ color: `hsl(${a.hue} 60% 82%)` }}>{l.text}</p>)}
+            : <p key={i} className="font-prose text-[15px] leading-relaxed" style={{ color: `hsl(${a.hue} 60% 82%)` }}>{l.text}</p>)}
         </div>
       ) : null}
     </Card>

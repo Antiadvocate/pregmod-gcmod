@@ -60,26 +60,26 @@ function NormCard({ n }: { n: Norm }) {
   return (
     <Card>
       <div className="flex items-baseline gap-2">
-        <span className="text-[13.5px] flex-1">{d.name}</span>
-        <span className="font-mono text-[12px]">{Math.round(v)}</span>
-        {Math.abs(trend) >= 2 ? <span className={cx("font-mono text-[11px]", trend > 0 ? "acc" : "dim")}>{trend > 0 ? "▲" : "▼"}{Math.abs(Math.round(trend))}</span> : null}
+        <span className="text-[14px] flex-1">{d.name}</span>
+        <span className="font-mono text-[13px]">{Math.round(v)}</span>
+        {Math.abs(trend) >= 2 ? <span className={cx("font-mono text-[12px]", trend > 0 ? "acc" : "dim")}>{trend > 0 ? "▲" : "▼"}{Math.abs(Math.round(trend))}</span> : null}
       </div>
-      <div className="flex justify-between text-[10.5px] uppercase tracking-wider dim mt-1.5 mb-1"><span>{d.low}</span><span>{d.high}</span></div>
+      <div className="flex justify-between text-[12px] font-medium dim mt-1.5 mb-1"><span>{d.low}</span><span>{d.high}</span></div>
       <Bar v={v} />
       <div className="flex gap-3 items-center mt-2">
-        <p className="font-prose text-[13.5px] leading-snug flex-1">{normLine(n, v)}</p>
+        <p className="font-prose text-[14px] leading-snug flex-1">{normLine(n, v)}</p>
         <Spark values={hist} />
       </div>
       {why.length ? (
         <ul className="mt-2 space-y-0.5">
           {why.map((w) => (
-            <li key={w.why} className="text-[11.5px] flex gap-2">
+            <li key={w.why} className="text-[12px] flex gap-2">
               <span className={cx("font-mono w-10 shrink-0 text-right", w.by > 0 ? "acc" : "dim")}>{w.by > 0 ? "+" : ""}{w.by}</span>
               <span className={w.why.startsWith("you: ") ? "" : "dim"}>{w.why.startsWith("you: ") ? `You: ${w.why.slice(5)}` : w.why}</span>
             </li>
           ))}
         </ul>
-      ) : <div className="text-[11.5px] dim mt-2">Nothing has moved it in the last twelve weeks.</div>}
+      ) : <div className="text-[12px] dim mt-2">Nothing has moved it in the last twelve weeks.</div>}
     </Card>
   );
 }
@@ -98,10 +98,10 @@ function Court() {
 
   return (
     <Section title="The court">
-      {said.map((t, i) => <Card key={i} className="mb-2"><p className="font-prose text-[14.5px] leading-relaxed whitespace-pre-line">{t}</p></Card>)}
+      {said.map((t, i) => <Card key={i} className="mb-2"><p className="font-prose text-[15px] leading-relaxed whitespace-pre-line">{t}</p></Card>)}
       {cases.map((e) => (
         <Card key={e.id} className="mb-3 border-l-2">
-          <div className="text-[11px] uppercase tracking-wider dim mb-1.5">Before the court · week {e.week}</div>
+          <div className="text-[12px] font-medium dim mb-1.5">Before the court · week {e.week}</div>
           <p className="font-prose text-[15px] leading-relaxed mb-3 whitespace-pre-line">{e.seed}</p>
           <div className="flex flex-wrap gap-2">
             {choicesOf(e).map((o) => (
@@ -112,41 +112,41 @@ function Court() {
       ))}
       <div className="grid gap-2.5 sm:grid-cols-2">
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-2">Laws in force</div>
+          <div className="text-[12px] font-medium dim mb-2">Laws in force</div>
           {laws.length ? laws.map((x) => {
             const l = LAW_BY_ID[x.id];
             if (!l) return null;
             return (
               <div key={x.id} className="mb-2.5">
-                <div className="text-[13px]">{l.name} <span className="text-[11px] dim">since week {x.week} · {x.id.startsWith("custom_") ? "you wrote it" : x.by === "you" ? "you signed it" : x.by === "keeper" ? "she signed it" : "passed by the court"}{x.exempt ? " · your household exempt" : ""}</span></div>
-                <div className="font-prose text-[13px] mid">{l.text}</div>
+                <div className="text-[14px]">{l.name} <span className="text-[12px] dim">since week {x.week} · {x.id.startsWith("custom_") ? "you wrote it" : x.by === "you" ? "you signed it" : x.by === "keeper" ? "she signed it" : "passed by the court"}{x.exempt ? " · your household exempt" : ""}</span></div>
+                <div className="font-prose text-[14px] mid">{l.text}</div>
               </div>
             );
-          }) : <div className="text-[12.5px] dim">None yet. The court writes laws once the city's habits go far enough one way.</div>}
+          }) : <div className="text-[13px] dim">None yet. The court writes laws once the city's habits go far enough one way.</div>}
           {laws.length ? (
-            <button className="text-[11.5px] acc underline mt-1" title="Removes every clause, exemption, amendment or technicality the game recorded about your laws (world facts, rumours, memories, recent turns), and tells the narrator that each law is only its text"
+            <button className="text-[12px] acc underline mt-1" title="Removes every clause, exemption, amendment or technicality the game recorded about your laws (world facts, rumours, memories, recent turns), and tells the narrator that each law is only its text"
               onClick={() => { let n = 0; mutate((s) => { n = stripLawInventions(s); }); setSaid((xs) => [...xs, n ? `Stripped ${n} thing${n > 1 ? "s" : ""} the game had added to your laws. From now on each law is only its text.` : "Nothing had been added to your laws. The narrator has been told again that each law is only its text."]); }}>
               Strip everything the game added to these laws
             </button>
           ) : null}
         </Card>
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-2">Being talked about</div>
+          <div className="text-[12px] font-medium dim mb-2">Being talked about</div>
           {talk.length ? talk.map(({ l, gap }) => (
             <div key={l.id} className="mb-2">
-              <div className="text-[13px]">{l.name}</div>
-              <div className="text-[11.5px] dim">{NORMS[l.norm].name} is {Math.round(gap)} short of it · {l.petitioners}</div>
+              <div className="text-[14px]">{l.name}</div>
+              <div className="text-[12px] dim">{NORMS[l.norm].name} is {Math.round(gap)} short of it · {l.petitioners}</div>
             </div>
-          )) : <div className="text-[12.5px] dim">Nobody is drafting anything yet.</div>}
+          )) : <div className="text-[13px] dim">Nobody is drafting anything yet.</div>}
           {court.record.length ? (
             <>
-              <div className="text-[11px] uppercase tracking-wider dim mt-3 mb-1.5">Rulings</div>
+              <div className="text-[12px] font-medium dim mt-3 mb-1.5">Rulings</div>
               {court.record.slice(-6).reverse().map((r, i) => (
-                <div key={i} className="text-[12px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {r.week}</span><span>{LAW_BY_ID[r.law]?.name}{r.kind === "repeal" ? " (repeal)" : ""}: {r.outcome}</span></div>
+                <div key={i} className="text-[13px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {r.week}</span><span>{LAW_BY_ID[r.law]?.name}{r.kind === "repeal" ? " (repeal)" : ""}: {r.outcome}</span></div>
               ))}
             </>
           ) : null}
-          <div className="text-[11px] dim mt-3">The court sits every four weeks{court.last ? `; last sat week ${court.last}` : ""}.</div>
+          <div className="text-[12px] dim mt-3">The court sits every four weeks{court.last ? `; last sat week ${court.last}` : ""}.</div>
         </Card>
       </div>
     </Section>
@@ -185,30 +185,30 @@ function OwnLaw() {
   );
   return (
     <Card className="mt-2.5">
-      <div className="text-[11px] uppercase tracking-wider dim mb-1">Your own law</div>
-      <div className="text-[11.5px] dim mb-2">
+      <div className="text-[12px] font-medium dim mb-1">Your own law</div>
+      <div className="text-[12px] dim mb-2">
         Write it in your words and choose what it does. Needs {need.toLocaleString()} reputation (you have {Math.round(save.arcology.rep).toLocaleString()}), and more for every law of yours in force. The city repeals it through the court if it turns hard enough against it.
       </div>
       <input className="mb-2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Its name, e.g. The Kneeling Act" maxLength={60} />
       <textarea className="mb-2" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="What it says, e.g. Every citizen kneels when a slave of the owner's household passes." maxLength={300} />
       <div className="flex gap-2 mb-1">{pushSelect(0)}{pushSelect(1)}</div>
       {text.trim() && !push.length && suggestPush(text).length ? (
-        <button className="text-[11.5px] acc underline mb-2" onClick={() => setPush(suggestPush(text))}>
+        <button className="text-[12px] acc underline mb-2" onClick={() => setPush(suggestPush(text))}>
           From the wording: {suggestPush(text).map((p) => `${NORMS[p.norm].name.toLowerCase()} → more ${p.dir > 0 ? NORMS[p.norm].high : NORMS[p.norm].low}`).join("; ")}
         </button>
       ) : null}
-      <div className="text-[11px] uppercase tracking-wider dim mt-2 mb-1">Every week it… (up to two)</div>
+      <div className="text-[12px] font-medium dim mt-2 mb-1">Every week it… (up to two)</div>
       <div className="flex flex-wrap gap-1.5 mb-2">
         {Object.entries(CUSTOM_EFFECTS).map(([id, e]) => (
-          <button key={id} title={e.note} className={cx("chip !text-[11.5px]", effects.includes(id) && "on")} onClick={() => toggle(id)}>{e.name}</button>
+          <button key={id} title={e.note} className={cx("chip !text-[12px]", effects.includes(id) && "on")} onClick={() => toggle(id)}>{e.name}</button>
         ))}
       </div>
-      {effects.length ? <div className="text-[11.5px] dim mb-2">{effects.map((e) => CUSTOM_EFFECTS[e].note).join("; ")}.</div> : null}
+      {effects.length ? <div className="text-[12px] dim mb-2">{effects.map((e) => CUSTOM_EFFECTS[e].note).join("; ")}.</div> : null}
       <div className="flex items-center gap-2">
         <Button size="sm" kind="primary" disabled={!enough || !name.trim() || !text.trim() || (!push.length && !effects.length)} onClick={enact}>Make it law · −{cost.rep} rep{cost.standing ? `, −${cost.standing} standing` : ""}</Button>
-        {cost.against.length ? <span className="text-[11.5px] warn">The city leans the other way on {cost.against.map((n) => NORMS[n as Norm].name.toLowerCase()).join(" and ")}.</span> : null}
+        {cost.against.length ? <span className="text-[12px] warn">The city leans the other way on {cost.against.map((n) => NORMS[n as Norm].name.toLowerCase()).join(" and ")}.</span> : null}
       </div>
-      {said ? <p className="font-prose text-[14px] mt-2">{said}</p> : null}
+      {said ? <p className="font-prose text-[15px] mt-2">{said}</p> : null}
     </Card>
   );
 }
@@ -220,27 +220,27 @@ function Propaganda({ say }: { say: (fn: (s: ReturnType<typeof useGame>["save"])
   const [amount, setAmount] = useState(50000);
   const x = laws.find((y) => y.id === lawId) ?? laws[0];
   const cash = Math.max(0, Math.floor(save.arcology.cash));
-  if (!x) return <Card><div className="text-[11px] uppercase tracking-wider dim mb-1">Propaganda for a law</div><div className="text-[12px] dim">No laws in force.</div></Card>;
+  if (!x) return <Card><div className="text-[12px] font-medium dim mb-1">Propaganda for a law</div><div className="text-[13px] dim">No laws in force.</div></Card>;
   const l = LAW_BY_ID[x.id];
   const c = compliance(save, l);
   const pv = propagandaPreview(save, x.id, amount);
   return (
     <Card>
-      <div className="text-[11px] uppercase tracking-wider dim mb-1">Propaganda for a law</div>
-      <div className="text-[11.5px] dim mb-2">Posters, broadcasts, parades. Each ¤5,000 moves the habits the law pushes by a point; ¤1,000,000 swings one end to end. It also buys goodwill toward the law that fades over a few months.</div>
+      <div className="text-[12px] font-medium dim mb-1">Propaganda for a law</div>
+      <div className="text-[12px] dim mb-2">Posters, broadcasts, parades. Each ¤5,000 moves the habits the law pushes by a point; ¤1,000,000 swings one end to end. It also buys goodwill toward the law that fades over a few months.</div>
       <select className="w-full mb-2" value={x.id} onChange={(e) => setLawId(e.target.value)}>
         {laws.map((y) => <option key={y.id} value={y.id}>{LAW_BY_ID[y.id].name}</option>)}
       </select>
-      <div className="text-[11.5px] dim mb-2">Kept {Math.round(c.total)}: habits {Math.round(c.norms)}, goodwill {Math.round(c.goodwill)}, patrols {Math.round(c.force)}, habit {Math.round(c.habit)}.</div>
+      <div className="text-[12px] dim mb-2">Kept {Math.round(c.total)}: habits {Math.round(c.norms)}, goodwill {Math.round(c.goodwill)}, patrols {Math.round(c.force)}, habit {Math.round(c.habit)}.</div>
       <div className="flex items-center gap-1.5 mb-1.5">
-        <span className="text-[12.5px]">¤</span>
+        <span className="text-[13px]">¤</span>
         <input type="number" min={1000} step={1000} max={cash} value={amount} onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="flex-1 min-w-0" />
       </div>
       <div className="flex flex-wrap gap-1.5 mb-2">
-        {[10000, 100000, 500000, 1000000].map((n) => <button key={n} className="chip !text-[11px]" onClick={() => setAmount(n)}>¤{n >= 1000000 ? `${n / 1000000}M` : `${n / 1000}k`}</button>)}
-        <button className="chip !text-[11px]" onClick={() => setAmount(cash)}>all of it</button>
+        {[10000, 100000, 500000, 1000000].map((n) => <button key={n} className="chip !text-[12px]" onClick={() => setAmount(n)}>¤{n >= 1000000 ? `${n / 1000000}M` : `${n / 1000}k`}</button>)}
+        <button className="chip !text-[12px]" onClick={() => setAmount(cash)}>all of it</button>
       </div>
-      <div className="text-[11.5px] dim mb-2">
+      <div className="text-[12px] dim mb-2">
         {pv.norms.length ? pv.norms.map((n) => `${NORMS[n.norm].name} ${Math.round(n.from)} → ${Math.round(n.to)}`).join("; ") : "This law pushes no habit, and the money buys only goodwill"}{`. Goodwill → +${Math.round(pv.goodwill)}.`}
       </div>
       <Button size="sm" kind="primary" disabled={amount < 1000 || amount > cash} onClick={() => say((s) => propaganda(s, x.id, amount))}>Run it · ¤{amount.toLocaleString()}</Button>
@@ -260,26 +260,26 @@ function Shape() {
   const say = (fn: (s: typeof save) => string) => { let t = ""; mutate((s) => { t = fn(s); }); if (t) setSaid(t); };
   return (
     <Section title="Shape the city">
-      {said ? <Card className="mb-3"><p className="font-prose text-[14.5px] leading-relaxed">{said}</p></Card> : null}
+      {said ? <Card className="mb-3"><p className="font-prose text-[15px] leading-relaxed">{said}</p></Card> : null}
       <div className="grid gap-2.5 sm:grid-cols-2">
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">Speak from the balcony</div>
-          <div className="text-[11.5px] dim mb-2">{canSpeak(save) ? "Free, once every two weeks. It moves one habit a little, and pushing hard against the city costs standing." : `You spoke in week ${save.last_speech}. Next speech in week ${(save.last_speech ?? 0) + 2}.`}</div>
+          <div className="text-[12px] font-medium dim mb-1">Speak from the balcony</div>
+          <div className="text-[12px] dim mb-2">{canSpeak(save) ? "Free, once every two weeks. It moves one habit a little, and pushing hard against the city costs standing." : `You spoke in week ${save.last_speech}. Next speech in week ${(save.last_speech ?? 0) + 2}.`}</div>
           <div className="space-y-1">
             {NORM_IDS.map((n) => (
-              <div key={n} className="flex items-center gap-1.5 text-[12.5px]">
+              <div key={n} className="flex items-center gap-1.5 text-[13px]">
                 <span className="flex-1">{NORMS[n].name}</span>
-                <button className="chip !text-[11px]" disabled={!canSpeak(save)} onClick={() => say((s) => speech(s, n, -1))}>more {NORMS[n].low}</button>
-                <button className="chip !text-[11px]" disabled={!canSpeak(save)} onClick={() => say((s) => speech(s, n, 1))}>more {NORMS[n].high}</button>
+                <button className="chip !text-[12px]" disabled={!canSpeak(save)} onClick={() => say((s) => speech(s, n, -1))}>more {NORMS[n].low}</button>
+                <button className="chip !text-[12px]" disabled={!canSpeak(save)} onClick={() => say((s) => speech(s, n, 1))}>more {NORMS[n].high}</button>
               </div>
             ))}
           </div>
         </Card>
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">Campaigns ({running.length} of {MAX_CAMPAIGNS})</div>
-          <div className="text-[11.5px] dim mb-2">Paid every week. Each one pushes one habit steadily until you stop it.</div>
+          <div className="text-[12px] font-medium dim mb-1">Campaigns ({running.length} of {MAX_CAMPAIGNS})</div>
+          <div className="text-[12px] dim mb-2">Paid every week. Each one pushes one habit steadily until you stop it.</div>
           {running.map((k) => { const c = CAMPAIGN_BY_ID[k.id]; return c ? (
-            <div key={k.id} className="flex items-center gap-2 mb-1.5 text-[12.5px]">
+            <div key={k.id} className="flex items-center gap-2 mb-1.5 text-[13px]">
               <span className="flex-1"><span className="acc">{c.name}</span> <span className="dim">· since week {k.since} · ¤{c.cost.toLocaleString()}/wk</span></span>
               <Button size="sm" kind="ghost" onClick={() => mutate((s) => stopCampaign(s, k.id))}>stop</Button>
             </div>
@@ -288,29 +288,29 @@ function Shape() {
             <option value="">{running.length >= MAX_CAMPAIGNS ? "stop one to start another" : "start a campaign…"}</option>
             {CAMPAIGNS.filter((c) => !running.some((k) => k.id === c.id)).map((c) => <option key={c.id} value={c.id}>{c.name} ({NORMS[c.norm].name}: more {c.dir > 0 ? NORMS[c.norm].high : NORMS[c.norm].low}) · ¤{c.cost.toLocaleString()}/wk</option>)}
           </select>
-          {running.length ? null : <div className="text-[11px] dim mt-1">{CAMPAIGNS.length} campaigns, two directions for each habit.</div>}
+          {running.length ? null : <div className="text-[12px] dim mt-1">{CAMPAIGNS.length} campaigns, two directions for each habit.</div>}
         </Card>
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">Write a law yourself</div>
+          <div className="text-[12px] font-medium dim mb-1">Write a law yourself</div>
           {law ? <>
             <select className="w-full mb-2" value={law.id} onChange={(e) => setLawId(e.target.value)}>
               {notIn.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
-            <div className="font-prose text-[13px] mb-1">{law.text}</div>
-            <div className="text-[11.5px] dim mb-2">{NORMS[law.norm].name}: the city is {Math.round(Math.abs(cityMargin(save, law)))} {cityMargin(save, law) >= 0 ? "past" : "short of"} it.</div>
+            <div className="font-prose text-[14px] mb-1">{law.text}</div>
+            <div className="text-[12px] dim mb-2">{NORMS[law.norm].name}: the city is {Math.round(Math.abs(cityMargin(save, law)))} {cityMargin(save, law) >= 0 ? "past" : "short of"} it.</div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" kind="primary" title="Your word is law, so it takes effect now. The further the city is from it, the more it costs your standing and reputation" onClick={() => say((s) => decreeLaw(s, law.id))}>Make it law{decreeCost(save, law).standing || decreeCost(save, law).rep ? ` · −${decreeCost(save, law).rep} rep${decreeCost(save, law).standing ? `, −${decreeCost(save, law).standing} standing` : ""}` : ""}</Button>
             </div>
-          </> : <div className="text-[12px] dim">Every law is already in force.</div>}
+          </> : <div className="text-[13px] dim">Every law is already in force.</div>}
         </Card>
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">Strike a law</div>
+          <div className="text-[12px] font-medium dim mb-1">Strike a law</div>
           {laws.length ? laws.map((x) => (
-            <div key={x.id} className="flex items-center gap-2 mb-1 text-[12.5px]">
+            <div key={x.id} className="flex items-center gap-2 mb-1 text-[13px]">
               <span className="flex-1">{LAW_BY_ID[x.id]?.name}</span>
               <Button size="sm" kind="ghost" onClick={() => say((s) => repealByDecree(s, x.id))}>strike it</Button>
             </div>
-          )) : <div className="text-[12px] dim">No laws in force.</div>}
+          )) : <div className="text-[13px] dim">No laws in force.</div>}
         </Card>
         <Propaganda say={say} />
       </div>
@@ -331,7 +331,7 @@ function Walk() {
   return (
     <Section title="Walk the city">
       <div className="flex flex-wrap items-center gap-2 mb-2.5">
-        <span className="text-[12px] dim">Take with you:</span>
+        <span className="text-[13px] dim">Take with you:</span>
         <select value={escort} onChange={(e) => setEscort(e.target.value)} className="!w-auto">
           <option value="">nobody</option>
           {house.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -340,25 +340,25 @@ function Walk() {
       <div className="grid gap-2 sm:grid-cols-3 mb-3">
         {places(save).map((pl) => (
           <button key={pl.id} className="actbtn text-left" onClick={() => { if (!allowed(save, "city")) { setBarred(NOT_ALLOWED.city(her?.name ?? "She")); return; } let id = ""; mutate((s) => { id = startWalk(s, pl.id, escort || undefined); }); setOn(id); }}>
-            <span className="flex items-center gap-1.5 text-[13px]"><Footprints size={13} /> {pl.name}</span>
-            <span className="block text-[11px] dim">{pl.blurb}</span>
+            <span className="flex items-center gap-1.5 text-[14px]"><Footprints size={13} /> {pl.name}</span>
+            <span className="block text-[12px] dim">{pl.blurb}</span>
           </button>
         ))}
       </div>
-      {barred ? <p className="text-[12.5px] acc mb-2">{barred}</p> : null}
+      {barred ? <p className="text-[13px] acc mb-2">{barred}</p> : null}
       {on ? <MomentCard id={on} onClose={() => setOn(null)} /> : null}
       {open.length ? (
         <div className="mt-3 space-y-1.5">
-          <div className="text-[11px] uppercase tracking-wider dim">Walks you left halfway</div>
+          <div className="text-[12px] font-medium dim">Walks you left halfway</div>
           {open.slice(-4).reverse().map((m) => (
             <button key={m.id} className="actbtn w-full text-left" onClick={() => setOn(m.id)}>
-              <span className="block text-[13px]">{m.title} · week {m.week}</span>
-              <span className="block text-[11px] dim truncate">{m.log[m.log.length - 1]?.text.slice(0, 120)}</span>
+              <span className="block text-[14px]">{m.title} · week {m.week}</span>
+              <span className="block text-[12px] dim truncate">{m.log[m.log.length - 1]?.text.slice(0, 120)}</span>
             </button>
           ))}
         </div>
       ) : null}
-      <div className="text-[11.5px] dim mt-2">Whatever you do down there, people see. When you end the walk, it counts as something you did in public.</div>
+      <div className="text-[12px] dim mt-2">Whatever you do down there, people see. When you end the walk, it counts as something you did in public.</div>
     </Section>
   );
 }
@@ -393,17 +393,17 @@ export default function Society() {
       <Section title="What people think of you">
         <div className="grid gap-2.5 sm:grid-cols-2">
           <Card>
-            <div className="text-[11px] uppercase tracking-wider dim mb-2">What everyone knows you did</div>
-            {publicDeeds.length ? publicDeeds.map((d) => <p key={d.id} className="font-prose text-[13.5px] leading-snug mb-1.5"><span className="font-mono text-[11px] dim">wk {d.week} </span>{d.summary}</p>)
-              : <div className="text-[12.5px] dim">Nothing you've done has happened in front of the city yet.</div>}
+            <div className="text-[12px] font-medium dim mb-2">What everyone knows you did</div>
+            {publicDeeds.length ? publicDeeds.map((d) => <p key={d.id} className="font-prose text-[14px] leading-snug mb-1.5"><span className="font-mono text-[12px] dim">wk {d.week} </span>{d.summary}</p>)
+              : <div className="text-[13px] dim">Nothing you've done has happened in front of the city yet.</div>}
           </Card>
           <Card>
-            <div className="text-[11px] uppercase tracking-wider dim mb-2">What they're saying</div>
-            {rumors.length ? rumors.map((r) => <p key={r.id} className="font-prose text-[13.5px] leading-snug mb-1.5">"{r.content.replace(/^"|"$/g, "")}"</p>)
-              : <div className="text-[12.5px] dim">No rumours worth repeating.</div>}
+            <div className="text-[12px] font-medium dim mb-2">What they're saying</div>
+            {rumors.length ? rumors.map((r) => <p key={r.id} className="font-prose text-[14px] leading-snug mb-1.5">"{r.content.replace(/^"|"$/g, "")}"</p>)
+              : <div className="text-[13px] dim">No rumours worth repeating.</div>}
             {Object.keys(arc.doctrines).length ? (
               <>
-                <div className="text-[11px] uppercase tracking-wider dim mt-3 mb-1.5">Doctrines</div>
+                <div className="text-[12px] font-medium dim mt-3 mb-1.5">Doctrines</div>
                 {Object.entries(arc.doctrines).map(([id, st]) => <div key={id} className="mb-1.5"><Meter value={st.adoption} label={DOCTRINE_BY_ID[id]?.noun ?? id} /></div>)}
               </>
             ) : null}

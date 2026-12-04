@@ -19,7 +19,7 @@ export function ProsePara({ text, onRewrite, className, style }: { text: string;
         <div className="flex gap-2 mt-1.5 items-center">
           <Button size="sm" kind="primary" disabled={!draft.trim() || draft.trim() === text.trim()} onClick={() => { onRewrite(draft.trim()); setEditing(false); }}>Keep my version</Button>
           <Button size="sm" kind="ghost" onClick={() => { setEditing(false); setDraft(text); }}>Cancel</Button>
-          <span className="text-[11px] dim ml-auto">Yours replaces it, and the narration learns from it.</span>
+          <span className="text-[12px] dim ml-auto">Yours replaces it, and the narration learns from it.</span>
         </div>
       </div>
     );
@@ -40,7 +40,7 @@ export function ProsePara({ text, onRewrite, className, style }: { text: string;
 export function VoiceSwitch({ className }: { className?: string }) {
   const [on, setOn] = useState(getYourVoice());
   return (
-    <button type="button" className={cx("chip !text-[11px]", on && "on", className)} title="Whether the narration is shown the way you write. Flip it and press Retry to get the same turn the other way."
+    <button type="button" className={cx("chip !text-[12px]", on && "on", className)} title="Whether the narration is shown the way you write. Flip it and press Retry to get the same turn the other way."
       onClick={() => { setYourVoice(!on); setOn(!on); }}>
       your writing: {on ? "on" : "off"}
     </button>

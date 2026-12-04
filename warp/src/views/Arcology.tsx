@@ -42,19 +42,19 @@ export default function ArcologyView() {
             <div>
               <div className="mb-2"><Meter value={arc.security} label="security: against the outside" /></div>
               <Meter value={unrest(save)} range={[0, 100]} invert label="unrest: inside your own household" />
-              <div className="text-[11px] dim mt-2">Security does not touch unrest.</div>
+              <div className="text-[12px] dim mt-2">Security does not touch unrest.</div>
             </div>
             <div>
-              <div className="text-[13px] mb-1.5">{arc.mercenaries.hired ? "A mercenary company, on retainer" : "No mercenaries"}</div>
+              <div className="text-[14px] mb-1.5">{arc.mercenaries.hired ? "A mercenary company, on retainer" : "No mercenaries"}</div>
               {arc.mercenaries.hired ? (
                 <>
                   <Meter value={arc.mercenaries.loyalty} label="their loyalty" />
-                  <div className="text-[11.5px] dim mt-1.5">Strength {arc.mercenaries.strength} · <Money n={-arc.mercenaries.upkeep} />/wk. Miss a payment and they'll complain openly.</div>
+                  <div className="text-[12px] dim mt-1.5">Strength {arc.mercenaries.strength} · <Money n={-arc.mercenaries.upkeep} />/wk. Miss a payment and they'll complain openly.</div>
                   <Button size="sm" kind="ghost" className="mt-2" onClick={() => mutate((s) => dismissMercenaries(s))}>dismiss them</Button>
                 </>
               ) : (
                 <>
-                  <div className="text-[11.5px] dim mb-2">¤30,000 up front, then ¤3,500 a week. They make raids much less damaging.</div>
+                  <div className="text-[12px] dim mb-2">¤30,000 up front, then ¤3,500 a week. They make raids much less damaging.</div>
                   <Button size="sm" disabled={arc.cash < 30000} onClick={() => mutate((s) => { hireMercenaries(s); })}>hire a company</Button>
                 </>
               )}
@@ -63,20 +63,20 @@ export default function ArcologyView() {
         </Card>
       </Section>
 
-      <Section title="Defenses" right={<span className="text-[11px] dim">garrison {garrison(save).total.toFixed(1)}</span>}>
-        <div className="text-[11.5px] dim mb-2">What stands between the arcology and whoever comes for it: {garrison(save).parts.join(", ") || "almost nothing"}.</div>
+      <Section title="Defenses" right={<span className="text-[12px] dim">garrison {garrison(save).total.toFixed(1)}</span>}>
+        <div className="text-[12px] dim mb-2">What stands between the arcology and whoever comes for it: {garrison(save).parts.join(", ") || "almost nothing"}.</div>
         <div className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(DEFENSES) as Defense[]).map((d) => { const lv = defensesOf(save)[d]; const cost = DEFENSES[d].cost * (lv + 1); return (
             <Card key={d} className="py-3">
-              <div className="text-[13px]">{DEFENSES[d].name} <span className="text-[11px] dim">{lv}/3</span></div>
-              <div className="text-[11.5px] dim">{DEFENSES[d].note}</div>
+              <div className="text-[14px]">{DEFENSES[d].name} <span className="text-[12px] dim">{lv}/3</span></div>
+              <div className="text-[12px] dim">{DEFENSES[d].note}</div>
               {lv < 3 ? <Button size="sm" className="mt-2" disabled={arc.cash < cost} onClick={() => mutate((s) => { buildDefense(s, d); })}>{lv ? "improve" : "build"} · ¤{cost.toLocaleString()}</Button> : null}
             </Card>
           ); })}
         </div>
         {lastBattles(save).length ? (
           <div className="mt-2 space-y-1">
-            {lastBattles(save).map((b, i) => <div key={i} className="text-[12px] mid">Week {b.week}: {ATTACKERS[b.attacker].name}, strength {b.size.toFixed(1)}, {b.result === "won" ? "beaten off" : b.result === "lost" ? "they broke in" : b.result === "paid" ? "paid off" : b.result === "held" ? "held at the spire" : "on the way"}</div>)}
+            {lastBattles(save).map((b, i) => <div key={i} className="text-[13px] mid">Week {b.week}: {ATTACKERS[b.attacker].name}, strength {b.size.toFixed(1)}, {b.result === "won" ? "beaten off" : b.result === "lost" ? "they broke in" : b.result === "paid" ? "paid off" : b.result === "held" ? "held at the spire" : "on the way"}</div>)}
           </div>
         ) : null}
       </Section>
@@ -92,13 +92,13 @@ export default function ArcologyView() {
               <Card key={pol.id} className="py-3">
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13.5px]">{pol.name} <span className="chip">{pol.group}</span></div>
-                    <div className="font-prose text-[12.5px] dim mt-0.5">{pol.blurb}</div>
-                    <div className="text-[11px] dim mt-1 font-mono">
+                    <div className="text-[14px]">{pol.name} <span className="chip">{pol.group}</span></div>
+                    <div className="font-prose text-[13px] dim mt-0.5">{pol.blurb}</div>
+                    <div className="text-[12px] dim mt-1 font-mono">
                       {pol.cost ? `¤${pol.cost.toLocaleString()} to enact · ` : ""}
                       {pol.weekly ? `${pol.weekly > 0 ? "+" : "−"}¤${Math.abs(pol.weekly).toLocaleString()}/wk` : "no running cost"}
                     </div>
-                    {refuser ? <div className="text-[11px] bad mt-1">your citizens will not have it while {refuser} is what they believe</div> : null}
+                    {refuser ? <div className="text-[12px] bad mt-1">your citizens will not have it while {refuser} is what they believe</div> : null}
                   </div>
                   {on
                     ? <Button size="sm" kind="ghost" onClick={() => mutate((s) => repeal(s, pol.id))}>repeal</Button>
@@ -122,8 +122,8 @@ export default function ArcologyView() {
               <Card key={def.id}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="text-[14px]">{def.name} {built ? <span className="dim font-mono text-[11px]">lvl {f.level}</span> : null}</div>
-                    <div className="text-[11.5px] dim">{def.blurb}</div>
+                    <div className="text-[15px]">{def.name} {built ? <span className="dim font-mono text-[12px]">lvl {f.level}</span> : null}</div>
+                    <div className="text-[12px] dim">{def.blurb}</div>
                   </div>
                   {built ? <Chip>{f.workers.length}/{f.capacity}</Chip> : null}
                 </div>
@@ -131,7 +131,7 @@ export default function ArcologyView() {
                 {built ? (
                   <>
                     {def.manager ? (
-                      <div className="text-[11.5px] mid mt-2">
+                      <div className="text-[12px] mid mt-2">
                         {def.manager.title}: {manager ? <span className="hi">{manager.name}</span> : <span className="dim">nobody: {def.manager.effect}</span>}
                       </div>
                     ) : null}
@@ -152,7 +152,7 @@ export default function ArcologyView() {
                         );
                       })}
                     </div>
-                    <div className="text-[11px] dim mt-2">
+                    <div className="text-[12px] dim mt-2">
                       {def.psyche.relaxation < -1 ? "This facility is hard on the slaves in it." : def.psyche.relaxation > 0.5 ? "This facility is good for the slaves in it." : ""}
                     </div>
                   </>
@@ -199,7 +199,7 @@ export default function ArcologyView() {
                 }} />
             ))}
           </div>
-          <div className="text-[11.5px] dim">Click a sector you don't own to buy it. The cost depends on its condition, and owning more raises your income and control.</div>
+          <div className="text-[12px] dim">Click a sector you don't own to buy it. The cost depends on its condition, and owning more raises your income and control.</div>
         </Card>
       </Section>
 
@@ -208,8 +208,8 @@ export default function ArcologyView() {
           {arc.neighbours.map((n) => (
             <Card key={n.id} className="flex items-center gap-4">
               <div className="flex-1">
-                <div className="text-[13.5px]">{n.name} <span className="dim text-[11px]">· {n.direction}</span></div>
-                <div className="text-[11.5px] dim">
+                <div className="text-[14px]">{n.name} <span className="dim text-[12px]">· {n.direction}</span></div>
+                <div className="text-[12px] dim">
                   prosperity {Math.round(n.prosperity)}
                   {n.scheme
                     ? skill.hacking(save)
@@ -229,7 +229,7 @@ export default function ArcologyView() {
           <div className="space-y-2">
             {arc.projects.map((p) => (
               <Card key={p.id} className="flex items-center gap-4">
-                <div className="flex-1"><div className="text-[13px]">{p.title}</div><div className="text-[11px] dim">{p.weeks_left} weeks · <Money n={-p.weekly_cost} />/wk</div></div>
+                <div className="flex-1"><div className="text-[14px]">{p.title}</div><div className="text-[12px] dim">{p.weeks_left} weeks · <Money n={-p.weekly_cost} />/wk</div></div>
               </Card>
             ))}
           </div>
@@ -242,8 +242,8 @@ export default function ArcologyView() {
             {arc.loans.map((l, i) => (
               <Card key={i} className="flex items-center gap-4">
                 <div className="flex-1">
-                  <div className="text-[13px]">{l.lender === "shark" ? "The shark" : "The bank"}: <Money n={l.principal} /></div>
-                  <div className="text-[11px] dim">{Math.round(l.apr * 100)}% APR · due week {l.due_week}</div>
+                  <div className="text-[14px]">{l.lender === "shark" ? "The shark" : "The bank"}: <Money n={l.principal} /></div>
+                  <div className="text-[12px] dim">{Math.round(l.apr * 100)}% APR · due week {l.due_week}</div>
                 </div>
                 <Button size="sm" disabled={arc.cash < l.principal}
                   onClick={() => mutate((s) => { s.arcology.cash -= l.principal; s.arcology.loans.splice(i, 1); })}>pay it off</Button>

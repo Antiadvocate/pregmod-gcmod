@@ -147,15 +147,15 @@ export default function PersonEditor({ target }: { target: Person }) {
       </div>
       {card ? (
         <div className="mb-4">
-          <div className="text-[12px] dim mb-1">Her card, exactly as a scene with her gets it, updated while you edit.</div>
-          <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-snug p-2 rounded-lg max-h-[60vh] overflow-y-auto" style={{ background: "var(--ink-2)" }}>{personCard(save, target, "")}</pre>
+          <div className="text-[13px] dim mb-1">Her card, exactly as a scene with her gets it, updated while you edit.</div>
+          <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-snug p-2 rounded-lg max-h-[60vh] overflow-y-auto" style={{ background: "var(--ink-2)" }}>{personCard(save, target, "")}</pre>
         </div>
       ) : null}
-      {err ? <div className="text-[12px] bad mb-2">{err}</div> : null}
+      {err ? <div className="text-[13px] bad mb-2">{err}</div> : null}
 
       {raw !== null ? (
         <div className="mb-4">
-          <textarea className="w-full font-mono text-[11px]" rows={18} value={raw} onChange={(e) => setRaw(e.target.value)} />
+          <textarea className="w-full font-mono text-[12px]" rows={18} value={raw} onChange={(e) => setRaw(e.target.value)} />
           <Button size="sm" className="mt-1" onClick={() => {
             try {
               const next = JSON.parse(raw) as Person;
@@ -167,7 +167,7 @@ export default function PersonEditor({ target }: { target: Person }) {
       ) : null}
       {rawMem !== null ? (
         <div className="mb-4">
-          <textarea className="w-full font-mono text-[11px]" rows={12} value={rawMem} onChange={(e) => setRawMem(e.target.value)} />
+          <textarea className="w-full font-mono text-[12px]" rows={12} value={rawMem} onChange={(e) => setRawMem(e.target.value)} />
           <Button size="sm" className="mt-1" onClick={() => {
             try { const next = JSON.parse(rawMem); mutate((s) => { s.memory[id] = next; }); setErr(""); setRawMem(null); }
             catch (e) { setErr(`Not valid JSON: ${(e as Error).message}`); }
@@ -210,7 +210,7 @@ function Node({ value, path, write, matches, open }: {
     if (!path.length) return body;
     return (
       <details open={open || path.length === 1 && ["body", "persona"].includes(name)} className="my-1">
-        <summary className="cursor-pointer text-[12px] uppercase tracking-wider dim">
+        <summary className="cursor-pointer text-[13px] font-medium dim">
           {name}
           {OPTIONAL[key] ? <button className="chip bad ml-2" onClick={(e) => { e.preventDefault(); write(path, undefined); }}>remove</button> : null}
         </summary>
@@ -223,8 +223,8 @@ function Node({ value, path, write, matches, open }: {
   if (value === null || value === undefined) {
     return (
       <div className="flex items-center gap-2 py-0.5">
-        <span className="text-[12px] w-40 shrink-0 dim">{name}</span>
-        <span className="text-[12px] dim">none</span>
+        <span className="text-[13px] w-40 shrink-0 dim">{name}</span>
+        <span className="text-[13px] dim">none</span>
         {NULLABLE[key] !== undefined || ENUMS[key] || OPTIONAL[key] ? (
           <button className="chip" onClick={() => write(path, OPTIONAL[key] ? OPTIONAL[key]() : NULLABLE[key] ?? ENUMS[key][0])}>add</button>
         ) : null}
@@ -262,7 +262,7 @@ function Leaf({ label, path, value, kind, write }: {
   if ((kind === "text" || kind === "list") && !options) {
     return (
       <div className="py-1">
-        <div className="text-[12px] dim break-all" title={key}>{label}{kind === "list" ? " · one per line" : ""}</div>
+        <div className="text-[13px] dim break-all" title={key}>{label}{kind === "list" ? " · one per line" : ""}</div>
         <AutoText value={shown} onChange={setDraft} onBlur={() => { if (draft !== null) { save(draft); setDraft(null); } }} />
       </div>
     );
@@ -293,7 +293,7 @@ function Leaf({ label, path, value, kind, write }: {
   }
   return (
     <div className="flex items-center gap-2 py-0.5">
-      <span className="text-[12px] w-28 sm:w-40 shrink-0 truncate" title={key}>{label}</span>
+      <span className="text-[13px] w-28 sm:w-40 shrink-0 truncate" title={key}>{label}</span>
       <div className="flex-1 min-w-0">{input}</div>
       {nullable ? <button className="chip" onClick={() => write(path, null)}>none</button> : null}
     </div>

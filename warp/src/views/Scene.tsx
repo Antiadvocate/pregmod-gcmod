@@ -108,7 +108,7 @@ export default function Scene() {
   return (
     <div className="flex flex-col h-full">
       <div className="px-4 py-2 hairline flex items-center gap-2 overflow-x-auto shrink-0">
-        <button className="text-[11px] acc shrink-0 font-mono" onClick={() => setPlacesOpen((v) => !v)}>{save.scene.location} ▾</button>
+        <button className="text-[12px] acc shrink-0 font-mono" onClick={() => setPlacesOpen((v) => !v)}>{save.scene.location} ▾</button>
         {present.map((p) => (
           <span key={p.id} className="chip on flex items-center gap-1.5 shrink-0" title={`${band(p.psyche)} · ${p.bond.read.label}`}>
             <SlaveHead person={p} size={20} />{p.name}
@@ -133,7 +133,7 @@ export default function Scene() {
             ))}
           </div>
 
-          {arrivalNotes.map((n, i) => <div key={i} className="text-[11.5px] mid mt-1">· {n}</div>)}
+          {arrivalNotes.map((n, i) => <div key={i} className="text-[12px] mid mt-1">· {n}</div>)}
         </div>
       ) : null}
 
@@ -148,7 +148,7 @@ export default function Scene() {
               {p.name}
             </Chip>
           ))}
-          <span className="w-full text-[11px] dim mt-1">
+          <span className="w-full text-[12px] dim mt-1">
             Adding someone makes the narrator write them arriving.
           </span>
         </div>
@@ -156,7 +156,7 @@ export default function Scene() {
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
         {!turns.length ? (
-          <p className="dim text-[13px] font-prose">
+          <p className="dim text-[14px] font-prose">
             Nothing has happened yet. Type what you do. {modelsAvailable() ? "" : "No model is configured, so turns get recorded as plain summaries. Everything else still works."}
           </p>
         ) : null}
@@ -175,10 +175,10 @@ export default function Scene() {
               })} />)}
             </div>
             <div className="flex items-center gap-2 mt-1.5 opacity-0 hover:opacity-100 transition-opacity">
-              <span className="text-[10.5px] dim font-mono">
+              <span className="text-[12px] dim font-mono">
                 turn {t.turn} · {t.bookkeeping}{t.cost ? ` · ¤${t.cost.toFixed(3)}` : ""}
               </span>
-              <button className="text-[10.5px] dim hover:bad flex items-center gap-1"
+              <button className="text-[12px] dim hover:bad flex items-center gap-1"
                 onClick={() => {
                   const why = prompt("Retcon this turn. What didn't happen?", t.summary);
                   if (!why) return;
@@ -193,12 +193,12 @@ export default function Scene() {
             </div>
           </div>
         ))}
-        {painting ? <div className="text-[11.5px] dim mb-3">painting…</div> : null}
+        {painting ? <div className="text-[12px] dim mb-3">painting…</div> : null}
         {streaming ? (
           <div className="prose-stream opacity-80">{streaming.split(/\n\n+/).map((para, i) => <p key={i}>{para}</p>)}</div>
         ) : null}
         {notes.length ? (
-          <div className="card-2 p-3 text-[11.5px] mid space-y-1">
+          <div className="card-2 p-3 text-[12px] mid space-y-1">
             {notes.map((n, i) => <div key={i}>· {n}</div>)}
           </div>
         ) : null}

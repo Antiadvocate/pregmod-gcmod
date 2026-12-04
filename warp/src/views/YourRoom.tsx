@@ -130,13 +130,13 @@ export default function YourRoomView() {
   const { save } = useGame();
   const her = save.player.owned_by ? save.people[save.player.owned_by] : undefined;
   const room = save.reign && !save.reign.ended ? (save.reign.room ?? undefined) : undefined;
-  if (!her || !save.reign || save.reign.ended) return <div className="text-[13px] dim">You own this place. Nobody keeps you anywhere.</div>;
+  if (!her || !save.reign || save.reign.ended) return <div className="text-[14px] dim">You own this place. Nobody keeps you anywhere.</div>;
   return (
     <div className="pb-24">
-      {room ? <RoomCard room={room} her={her.name} /> : <p className="text-[13px] dim mb-4">{her.name} hasn't decided where you sleep yet. She will by the end of the week.</p>}
+      {room ? <RoomCard room={room} her={her.name} /> : <p className="text-[14px] dim mb-4">{her.name} hasn't decided where you sleep yet. She will by the end of the week.</p>}
       <div className="card p-3 mb-4 flex gap-3 items-end">
         <SlaveArt person={playerAsPerson(save)} height={240} face={false} />
-        <div className="text-[12.5px] mid pb-2">{save.player.stains?.length ? <>On you right now: {marksLine(save, save.player.stains)}.</> : "Nothing on you right now."}</div>
+        <div className="text-[13px] mid pb-2">{save.player.stains?.length ? <>On you right now: {marksLine(save, save.player.stains)}.</> : "Nothing on you right now."}</div>
       </div>
       <YourWeek />
       <TalkToHer />
@@ -151,14 +151,14 @@ function RoomCard({ room, her }: { room: Room; her: string }) {
   return (
     <div className="card p-3 mb-4">
       <RoomDrawing room={room} her={her} />
-      <div className="mt-3 text-[13px] font-prose leading-relaxed">{axes.map((a) => roomLevelName(a, room.levels[a])).join(", ")}.</div>
-      <div className="text-[12px] dim mt-1">{c >= 8 ? "It's more than most free people have." : c >= 3 ? "It's comfortable." : c >= 0 ? "It's bare." : c >= -4 ? "It's hard." : "It's meant to hurt."}</div>
+      <div className="mt-3 text-[14px] font-prose leading-relaxed">{axes.map((a) => roomLevelName(a, room.levels[a])).join(", ")}.</div>
+      <div className="text-[13px] dim mt-1">{c >= 8 ? "It's more than most free people have." : c >= 3 ? "It's comfortable." : c >= 0 ? "It's bare." : c >= -4 ? "It's hard." : "It's meant to hurt."}</div>
       {room.items.length ? (
         <div className="flex flex-wrap gap-1.5 mt-2">{room.items.map((id) => <span key={id} className={cx("chip", (YOUR_ITEM[id]?.comfort ?? 0) < 0 ? "bad" : "good")} title={YOUR_ITEM[id]?.note}>{YOUR_ITEM[id]?.name}</span>)}</div>
       ) : null}
-      {missing.length ? <div className="text-[12px] dim mt-2">You don't have {missing.map((x) => x.name).join(" or ")}: {missing.map((x) => x.note.replace(/^you can /, "you can't ")).join("; ")}.</div> : null}
+      {missing.length ? <div className="text-[13px] dim mt-2">You don't have {missing.map((x) => x.name).join(" or ")}: {missing.map((x) => x.note.replace(/^you can /, "you can't ")).join("; ")}.</div> : null}
       {room.log.length ? (
-        <ul className="mt-3 space-y-0.5 text-[12px] mid">{[...room.log].reverse().slice(0, 6).map((l, i) => <li key={i}>· week {l.week}: she {l.gave ? "gave you" : "took"} {l.text}</li>)}</ul>
+        <ul className="mt-3 space-y-0.5 text-[13px] mid">{[...room.log].reverse().slice(0, 6).map((l, i) => <li key={i}>· week {l.week}: she {l.gave ? "gave you" : "took"} {l.text}</li>)}</ul>
       ) : null}
     </div>
   );
@@ -180,13 +180,13 @@ export function YourWeek() {
   };
   return (
     <div className="card p-3 mb-4">
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Your week</div>
-      {job ? <p className="text-[13px] mb-2">{her.name} has you {job.name}.</p> : null}
-      {!tasks.length ? <p className="text-[12.5px] dim">Nothing on her list yet. It starts at the end of the week.</p> : (
+      <div className="text-[12px] font-medium dim mb-1">Your week</div>
+      {job ? <p className="text-[14px] mb-2">{her.name} has you {job.name}.</p> : null}
+      {!tasks.length ? <p className="text-[13px] dim">Nothing on her list yet. It starts at the end of the week.</p> : (
         <ul className="space-y-2">
           {tasks.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-2">
-              <span className={cx("flex-1 min-w-[180px] text-[13px]", t.state !== "open" && "dim")}>{t.text}</span>
+              <span className={cx("flex-1 min-w-[180px] text-[14px]", t.state !== "open" && "dim")}>{t.text}</span>
               {t.state === "open" ? (
                 <>
                   <Button size="sm" kind="primary" onClick={() => act(t.id, true, t.text, t.from === "her")}>{t.from === "her" ? "Go to her" : "Do it"}</Button>
@@ -199,7 +199,7 @@ export function YourWeek() {
       )}
       {said ? (
         <div className="mt-2">
-          <p className="text-[13px] acc">{said.text}</p>
+          <p className="text-[14px] acc">{said.text}</p>
           <Reaction key={said.text} auto={said.auto} seed={{ person: her.id, title: said.auto ? "What she wanted" : "What she wanted done", source: "kept", you: said.what, happened: said.text }} />
         </div>
       ) : null}
@@ -225,18 +225,18 @@ export function TalkToHer() {
   };
   return (
     <div className="card p-3 mb-4">
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Go to {her.name}</div>
-      <p className="text-[12px] dim mb-2">Ask her for something, or tell her what you think she ought to do with the arcology. {modelsAvailable() ? "She decides, and might act on it." : "She'll say yes or no."}</p>
+      <div className="text-[12px] font-medium dim mb-1">Go to {her.name}</div>
+      <p className="text-[13px] dim mb-2">Ask her for something, or tell her what you think she ought to do with the arcology. {modelsAvailable() ? "She decides, and might act on it." : "She'll say yes or no."}</p>
       <textarea className="w-full" rows={2} placeholder={`"Let me see the others again." "Sign the paternalist laws." "Have the dock boss dealt with."`} value={text} onChange={(e) => setText(e.target.value)} />
       <Button size="sm" kind="primary" className="mt-2" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? "She's thinking…" : "Say it"}</Button>
       {got ? (
-        <div className="mt-2 text-[13px]">
+        <div className="mt-2 text-[14px]">
           {got.said ? <p className="font-prose">{got.said}</p> : null}
-          {got.did.length ? <ul className="mt-1 space-y-0.5 text-[12.5px] acc">{got.did.map((d, i) => <li key={i}>· {d}</li>)}</ul> : null}
+          {got.did.length ? <ul className="mt-1 space-y-0.5 text-[13px] acc">{got.did.map((d, i) => <li key={i}>· {d}</li>)}</ul> : null}
         </div>
       ) : null}
       {!got && recent.length ? (
-        <ul className="mt-2 space-y-1 text-[12px] mid">{recent.map((a, i) => <li key={i}>· week {a.week}: "{a.text}"{a.answer ? ` (${a.took ? "she listened" : "she did it her way"})` : " (she hasn't answered)"}</li>)}</ul>
+        <ul className="mt-2 space-y-1 text-[13px] mid">{recent.map((a, i) => <li key={i}>· week {a.week}: "{a.text}"{a.answer ? ` (${a.took ? "she listened" : "she did it her way"})` : " (she hasn't answered)"}</li>)}</ul>
       ) : null}
     </div>
   );

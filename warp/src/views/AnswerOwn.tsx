@@ -29,7 +29,7 @@ export function AnswerOwn({ onSay, placeholder = "or answer in your own words" }
   return (
     <div className="mt-2">
       <Composer value={text} onChange={setText} onSend={() => void go()} placeholder={placeholder} disabled={busy} busy={busy} onStop={() => stop.current?.abort()} />
-      {err ? <div className="text-[12px] bad mt-1">{err}</div> : null}
+      {err ? <div className="text-[13px] bad mt-1">{err}</div> : null}
     </div>
   );
 }

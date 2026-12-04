@@ -179,7 +179,7 @@ function RateNotice() {
   useEffect(() => { if (!wait) return; const id = setInterval(() => { if (Date.now() > wait.until) setWait(null); tick((n) => n + 1); }, 500); return () => clearInterval(id); }, [wait]);
   if (!wait) return null;
   return (
-    <div className="px-4 py-1.5 text-[12px]" style={{ background: "var(--accent-soft)", color: "var(--warn)" }}>
+    <div className="px-4 py-1.5 text-[13px]" style={{ background: "var(--accent-soft)", color: "var(--warn)" }}>
       {wait.status === 429 ? `${wait.model} is rate-limiting requests` : `${wait.model} is overloaded`}; trying again in {Math.max(0, Math.ceil((wait.until - Date.now()) / 1000))}s.
     </div>
   );
@@ -206,7 +206,7 @@ function Shell({ onSwitch }: { onSwitch: () => void }) {
         <div className="px-4 pt-2.5 pb-2 flex items-center gap-3">
           <div className="min-w-0 shrink-0">
             <div className="font-display text-[15px] leading-tight truncate">{save.arcology.name}</div>
-            <div className="text-[11px] dim font-mono">week {save.arcology.week} · {save.scene.time.replace(/^Week \d+, /, "")}</div>
+            <div className="text-[12px] dim font-mono">week {save.arcology.week} · {save.scene.time.replace(/^Week \d+, /, "")}</div>
           </div>
           {/* The families, across the top on a desk: the rail's job, without the rail's width. */}
           {nav === "top" ? (
@@ -221,7 +221,7 @@ function Shell({ onSwitch }: { onSwitch: () => void }) {
               <button className="topnav-btn" onClick={onSwitch} title="new game, or load another save">saves</button>
             </nav>
           ) : null}
-          <div className="ml-auto flex items-center gap-3 font-mono text-[13px] min-w-0">
+          <div className="ml-auto flex items-center gap-3 font-mono text-[14px] min-w-0">
             <span className="truncate" title={`¤${Math.round(save.arcology.cash).toLocaleString()}`} style={{ color: save.arcology.cash < 0 ? "var(--danger)" : "var(--text-hi)" }}>
               ¤{shortMoney(save.arcology.cash)}
             </span>
@@ -248,7 +248,7 @@ function Shell({ onSwitch }: { onSwitch: () => void }) {
         <nav className={cx("rail hidden flex-col gap-0.5 p-2 w-[172px] shrink-0 overflow-y-auto", nav === "rail" && "md:flex")}>
           {[...GROUPS, SYSTEM].map((g) => (
             <div key={g.id} className="mb-2">
-              <div className="text-[10px] uppercase tracking-[.12em] dim px-3 pt-1 pb-1">{g.label}</div>
+              <div className="text-[12px] font-medium dim px-3 pt-1 pb-1">{g.label}</div>
               {g.routes.filter((r) => shown(save, r)).map((r) => {
                 const n = NAV.find((x) => x.id === r)!;
                 return (
@@ -300,7 +300,7 @@ function Shell({ onSwitch }: { onSwitch: () => void }) {
               <g.icon size={20} strokeWidth={group.id === g.id ? 2.1 : 1.7} />
               {g.id === "home" && unseen ? <span className="badge">{unseen > 9 ? "9+" : unseen}</span> : null}
             </span>
-            <span className="text-[10px] font-medium">{g.label}</span>
+            <span className="text-[12px] font-medium">{g.label}</span>
           </button>
         ))}
       </nav>

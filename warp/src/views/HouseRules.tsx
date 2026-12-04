@@ -26,14 +26,14 @@ export function HouseRulesPanel() {
           const dim = g.key === "consent" && r.release !== "slaves";
           return (
             <Card key={g.key} className={dim ? "opacity-60" : undefined}>
-              <div className="text-[13.5px] font-medium mb-1">{g.title}</div>
-              <p className="text-[12px] dim mb-2.5">{g.note}</p>
+              <div className="text-[14px] font-medium mb-1">{g.title}</div>
+              <p className="text-[13px] dim mb-2.5">{g.note}</p>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(labels).map(([v, label]) => (
                   <Chip key={v} on={r[g.key] === v} tone={g.key === "consent" && v === "not_required" ? "bad" : undefined} onClick={() => set(g.key, v as SlaveRules[typeof g.key])}>{label}</Chip>
                 ))}
               </div>
-              {g.key === "between" && sexOff ? <p className="text-[12px] mt-2 warn">Release is set so they can't fuck each other, so nothing sexual between them comes up until release allows it.</p> : null}
+              {g.key === "between" && sexOff ? <p className="text-[13px] mt-2 warn">Release is set so they can't fuck each other, so nothing sexual between them comes up until release allows it.</p> : null}
             </Card>
           );
         })}

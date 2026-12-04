@@ -82,7 +82,7 @@ export default function Feed() {
   return (
     <>
       <div className="flex items-center gap-2 mb-3">
-        <div className="text-[12px] dim flex-1 min-w-0">
+        <div className="text-[13px] dim flex-1 min-w-0">
           {!modelsAvailable() ? "The feed needs a model (Settings)."
             : save.models.lean_mode ? "Lean mode is on, so there are new posts only when you ask."
             : pace ? `New posts every ${pace} min while the game is open.` : "Background posts are off (Settings)."}
@@ -91,7 +91,7 @@ export default function Feed() {
           {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} new posts
         </Button>
       </div>
-      {err ? <div className="text-[12px] bad mb-2">{err}</div> : null}
+      {err ? <div className="text-[13px] bad mb-2">{err}</div> : null}
 
       {boards.length > 1 ? (
         <div className="segmented no-scrollbar mb-3">
@@ -121,20 +121,20 @@ function PostCard({ p, onOpen, onLike }: { p: Post; onOpen: () => void; onLike: 
   const labels = sourceLabels(save, p);
   return (
     <article className="card p-3.5 press cursor-pointer" onClick={onOpen}>
-      <div className="flex items-center gap-1.5 text-[11.5px] mb-1">
+      <div className="flex items-center gap-1.5 text-[12px] mb-1">
         <span className="font-medium">{p.board}</span>
         <span className="dim">·</span>
         <span style={{ color: KIND_TONE[p.kind] }}>u/{p.author}</span>
         <span className="dim ml-auto">{ago(p.at)}</span>
       </div>
       <h3 className="text-[15px] font-semibold leading-snug mb-1">{p.title}</h3>
-      <p className="text-[13.5px] mid leading-relaxed clamp-3">{p.body}</p>
+      <p className="text-[14px] mid leading-relaxed clamp-3">{p.body}</p>
       {p.replies?.[0] ? (
-        <div className="mt-2 pl-2.5 text-[12.5px] leading-snug truncate" style={{ borderLeft: "2px solid var(--line-strong)" }}>
+        <div className="mt-2 pl-2.5 text-[13px] leading-snug truncate" style={{ borderLeft: "2px solid var(--line-strong)" }}>
           <span className="dim">{p.replies[0].author}</span> <span className="mid">{p.replies[0].text}</span>
         </div>
       ) : null}
-      <div className="flex items-center gap-3 mt-2.5 text-[12px] dim">
+      <div className="flex items-center gap-3 mt-2.5 text-[13px] dim">
         <button className={cx("flex items-center gap-1", p.liked && "acc")} onClick={(e) => { e.stopPropagation(); onLike(); }} aria-label="upvote">
           <ArrowBigUp size={16} fill={p.liked ? "currentColor" : "none"} /> {p.score}
         </button>
@@ -172,17 +172,17 @@ function PostOpen({ p }: { p: Post }) {
   const text = busy.trim() ? busy : p.story?.text;
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-[11.5px] mb-1.5">
+      <div className="flex items-center gap-1.5 text-[12px] mb-1.5">
         <span style={{ color: KIND_TONE[p.kind] }}>u/{p.author}</span>
         <span className="dim">· {p.kind} · week {p.week}</span>
       </div>
       <h2 className="text-[18px] font-semibold leading-snug mb-2">{p.title}</h2>
-      <p className="text-[14px] mid leading-relaxed">{p.body}</p>
+      <p className="text-[15px] mid leading-relaxed">{p.body}</p>
       {p.replies?.length ? (
         <div className="mt-3 space-y-2">
           {p.replies.map((q, i) => (
-            <div key={i} className="pl-3 text-[13px] leading-snug" style={{ borderLeft: "2px solid var(--line-strong)" }}>
-              <div className="text-[11.5px] dim mb-0.5">u/{q.author}</div>
+            <div key={i} className="pl-3 text-[14px] leading-snug" style={{ borderLeft: "2px solid var(--line-strong)" }}>
+              <div className="text-[12px] dim mb-0.5">u/{q.author}</div>
               <div className="mid">{q.text}</div>
             </div>
           ))}
@@ -195,10 +195,10 @@ function PostOpen({ p }: { p: Post }) {
       <div className="hairline-top mt-4 pt-4">
         {text ? (
           <div className="space-y-3">
-            {text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15.5px] leading-relaxed" style={{ color: "#e6dfd1" }}>{para}</p>)}
+            {text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[16px] leading-relaxed" style={{ color: "#e6dfd1" }}>{para}</p>)}
           </div>
         ) : null}
-        {err ? <div className="text-[12px] bad mt-2">{err}</div> : null}
+        {err ? <div className="text-[13px] bad mt-2">{err}</div> : null}
         <div className="flex gap-2 mt-3">
           {busy ? (
             <button className="btn btn-sm btn-danger" onClick={() => stop.current?.abort()}>stop</button>

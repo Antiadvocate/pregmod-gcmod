@@ -37,12 +37,12 @@ export default function WarRoom() {
           <Crown size={15} className="acc" />
           <span className="text-[15px] font-semibold">{d.title}</span>
         </div>
-        <div className="text-[12px] dim mb-2">{Math.round(d.share * 100)}% of the world answers to you</div>
+        <div className="text-[13px] dim mb-2">{Math.round(d.share * 100)}% of the world answers to you</div>
         <Meter value={d.share * 100} label="" showValue={false} />
         <div className="grid grid-cols-3 gap-2 mt-3 text-center">
-          <div><div className="text-[18px] font-semibold">{f.total}</div><div className="text-[10.5px] uppercase tracking-wider dim">your strength</div></div>
-          <div><div className="text-[18px] font-semibold">{Math.round(e.readiness)}%</div><div className="text-[10.5px] uppercase tracking-wider dim">readiness</div></div>
-          <div><div className="text-[18px] font-semibold">{money(f.upkeep)}</div><div className="text-[10.5px] uppercase tracking-wider dim">upkeep a week</div></div>
+          <div><div className="text-[18px] font-semibold">{f.total}</div><div className="text-[12px] font-medium dim">your strength</div></div>
+          <div><div className="text-[18px] font-semibold">{Math.round(e.readiness)}%</div><div className="text-[12px] font-medium dim">readiness</div></div>
+          <div><div className="text-[18px] font-semibold">{money(f.upkeep)}</div><div className="text-[12px] font-medium dim">upkeep a week</div></div>
         </div>
       </Card>
       <SubTabs id="warroom" tabs={[
@@ -66,24 +66,24 @@ function Arsenal() {
   const max = Math.max(1, ...Object.values(f.by));
   return (
     <>
-      {said ? <Card className="mb-3 text-[13px] acc">{said}</Card> : null}
+      {said ? <Card className="mb-3 text-[14px] acc">{said}</Card> : null}
       <Card className="mb-4">
-        <div className="text-[11px] uppercase tracking-wider dim mb-2">Your forces, by branch</div>
+        <div className="text-[12px] font-medium dim mb-2">Your forces, by branch</div>
         <div className="space-y-1.5">
           {(Object.keys(BRANCHES) as Branch[]).filter((b) => b !== "grand").map((b) => (
-            <div key={b} className="flex items-center gap-2 text-[12.5px]">
+            <div key={b} className="flex items-center gap-2 text-[13px]">
               <span className="w-16 dim">{BRANCHES[b].name}</span>
               <div className="flex-1 h-2 rounded-full" style={{ background: "var(--line)" }}><div className="h-2 rounded-full" style={{ width: `${(f.by[b] / max) * 100}%`, background: "var(--accent)" }} /></div>
               <span className="w-10 text-right font-mono">{Math.round(f.by[b])}</span>
             </div>
           ))}
         </div>
-        {e.building.length ? <div className="text-[12px] mid mt-3">Being built: {e.building.map((b) => `${PROGRAM_BY_ID[b.id]?.name} (${b.left}w)`).join(", ")}.</div> : null}
-        <div className="text-[11px] dim mt-2">Garrison and security count too: {f.total} in all. Against raids on the arcology, the arsenal adds {f.defence} to its defence.</div>
+        {e.building.length ? <div className="text-[13px] mid mt-3">Being built: {e.building.map((b) => `${PROGRAM_BY_ID[b.id]?.name} (${b.left}w)`).join(", ")}.</div> : null}
+        <div className="text-[12px] dim mt-2">Garrison and security count too: {f.total} in all. Against raids on the arcology, the arsenal adds {f.defence} to its defence.</div>
       </Card>
       {(Object.keys(BRANCHES) as Branch[]).map((b) => (
         <Section key={b} title={BRANCHES[b].name}>
-          <div className="text-[12px] dim -mt-1 mb-2">{BRANCHES[b].note}</div>
+          <div className="text-[13px] dim -mt-1 mb-2">{BRANCHES[b].note}</div>
           <div className="grid gap-2 sm:grid-cols-2">
             {PROGRAMS.filter((p) => p.branch === b).map((p) => {
               const why = canBuild(save, p.id);
@@ -92,12 +92,12 @@ function Arsenal() {
               return (
                 <Card key={p.id} className={cx("py-3", n > 0 && "border-l-2")}>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-[13.5px] font-medium flex-1">{p.name}</span>
-                    <span className="text-[11px] dim font-mono">{n}{p.max > 1 ? `/${p.max}` : ""}{going ? ` +${going}` : ""}</span>
+                    <span className="text-[14px] font-medium flex-1">{p.name}</span>
+                    <span className="text-[12px] dim font-mono">{n}{p.max > 1 ? `/${p.max}` : ""}{going ? ` +${going}` : ""}</span>
                   </div>
-                  <div className="text-[12px] mid mt-0.5">{p.note}</div>
-                  {p.does ? <div className="text-[11.5px] acc mt-1">{p.does}</div> : null}
-                  <div className="text-[11px] dim mt-1">{p.power ? `+${p.power} strength · ` : ""}{p.defence ? `+${p.defence} home defence · ` : ""}{money(p.upkeep)}/wk · {p.weeks} weeks</div>
+                  <div className="text-[13px] mid mt-0.5">{p.note}</div>
+                  {p.does ? <div className="text-[12px] acc mt-1">{p.does}</div> : null}
+                  <div className="text-[12px] dim mt-1">{p.power ? `+${p.power} strength · ` : ""}{p.defence ? `+${p.defence} home defence · ` : ""}{money(p.upkeep)}/wk · {p.weeks} weeks</div>
                   <Button size="sm" kind={why ? "ghost" : "primary"} className="mt-2" disabled={!!why} onClick={() => { let r = { ok: false, line: "" }; mutate((s) => { r = build(s, p.id); }); setSaid(r.line); }}>
                     {why ?? `Build · ${money(p.cost)}`}
                   </Button>
@@ -120,22 +120,22 @@ function Powers() {
   const list = useMemo(() => powers(save).sort((a, b) => (a.rec.status === "conquered" ? 1 : 0) - (b.rec.status === "conquered" ? 1 : 0) || a.km - b.km), [save]);
   return (
     <div className="space-y-2">
-      <div className="text-[12px] dim">Every power on the map, nearest first. Their strength against your {mine}, and what they think of you. Tap one to deal with it.</div>
+      <div className="text-[13px] dim">Every power on the map, nearest first. Their strength against your {mine}, and what they think of you. Tap one to deal with it.</div>
       {list.map((p) => (
         <Card key={p.id} className="py-3">
           <button className="w-full text-left" onClick={() => setOpen(open === p.id ? null : p.id)}>
             <div className="flex items-center gap-2">
-              <span className="text-[14px] font-medium flex-1 truncate">{p.name}</span>
+              <span className="text-[15px] font-medium flex-1 truncate">{p.name}</span>
               {p.atWar ? <span className="chip bad"><Swords size={11} /> at war</span>
                 : p.rec.status !== "free" ? <span className={cx("chip", p.rec.status === "allied" ? "good" : "")}>{p.rec.status === "allied" ? "ally" : p.rec.status === "vassal" ? "your vassal" : "yours"}</span>
                 : p.rec.pact ? <span className="chip">pact</span> : null}
             </div>
-            <div className="text-[11.5px] dim">{KIND[p.kind]} · {p.km.toLocaleString()} km · strength {p.strength} · {knownWord(p.rec.known)}{p.rec.need ? ` · needs ${p.rec.need.what}` : ""}{p.rec.pays ? ` · pays you ${money(p.rec.pays)}/wk` : ""}</div>
+            <div className="text-[12px] dim">{KIND[p.kind]} · {p.km.toLocaleString()} km · strength {p.strength} · {knownWord(p.rec.known)}{p.rec.need ? ` · needs ${p.rec.need.what}` : ""}{p.rec.pays ? ` · pays you ${money(p.rec.pays)}/wk` : ""}</div>
             <div className="flex items-center gap-2 mt-1.5">
               <div className="flex-1 h-1.5 rounded-full relative" style={{ background: "var(--line)" }}>
                 <div className="absolute top-0 h-1.5 rounded-full" style={{ left: "50%", width: `${Math.abs(p.attitude) / 2}%`, transform: p.attitude < 0 ? "translateX(-100%)" : undefined, background: tone(p.attitude) }} />
               </div>
-              <span className="text-[11.5px] w-24 text-right" style={{ color: tone(p.attitude) }}>{attitudeWord(p.attitude)} ({p.attitude})</span>
+              <span className="text-[12px] w-24 text-right" style={{ color: tone(p.attitude) }}>{attitudeWord(p.attitude)} ({p.attitude})</span>
             </div>
           </button>
           {open === p.id ? <Dealings p={p} /> : null}
@@ -150,20 +150,20 @@ function Dealings({ p }: { p: PowerView }) {
   const mutate = useHand("war");
   const [said, setSaid] = useState("");
   const [sure, setSure] = useState(false);
-  if (p.rec.status === "conquered") return <div className="mt-2"><div className="text-[12.5px] mid">It's yours. It pays you {money(p.rec.pays ?? 0)} a week.</div><Install p={p} /></div>;
+  if (p.rec.status === "conquered") return <div className="mt-2"><div className="text-[13px] mid">It's yours. It pays you {money(p.rec.pays ?? 0)} a week.</div><Install p={p} /></div>;
   const ruler = rulerOf(save, p);
   return (
     <div className="mt-3 fade-in">
-      <div className="text-[12.5px] mb-2"><span className="font-medium">{ruler.name}</span><span className="dim">, {ruler.title}. {ruler.manner}. Wants {ruler.wants}.</span></div>
+      <div className="text-[13px] mb-2"><span className="font-medium">{ruler.name}</span><span className="dim">, {ruler.title}. {ruler.manner}. Wants {ruler.wants}.</span></div>
       {p.rec.governor ? null : (
         <div className="card-2 p-3 mb-3">
-          <div className="text-[11px] uppercase tracking-wider dim mb-1.5">Talk to {ruler.name}</div>
+          <div className="text-[12px] font-medium dim mb-1.5">Talk to {ruler.name}</div>
           <Talk who={ruler.name} log={talkOf(save, p.id).log} left={talkLeft(save, p.id)} send={(t) => speakToPower(save, p.id, t)}
             ideas={["What would it take for you to adopt my laws?", "Send me your best girls and I'll forget the insult.", "Pay me, or I come for you.", "Let's talk about a pact."]} />
         </div>
       )}
       <Install p={p} />
-      <div className="text-[12px] mid mb-2">{p.lines.filter(Boolean).slice(0, 2).join(" ")}</div>
+      <div className="text-[13px] mid mb-2">{p.lines.filter(Boolean).slice(0, 2).join(" ")}</div>
       <div className="flex flex-wrap gap-1.5">
         {(Object.keys(MOVES) as Move[]).map((m) => {
           const why = canMove(save, p, m);
@@ -181,14 +181,14 @@ function Dealings({ p }: { p: PowerView }) {
         <div className="mt-2">
           {sure ? (
             <div className="flex items-center gap-2">
-              <span className="text-[12.5px] bad flex-1">War with {p.name}? Everyone watching will think less of you.</span>
+              <span className="text-[13px] bad flex-1">War with {p.name}? Everyone watching will think less of you.</span>
               <Button size="sm" kind="danger" onClick={() => { let t = ""; mutate((s) => { t = declareWar(s, p.id); }); setSaid(t); setSure(false); }}>Declare war</Button>
               <Button size="sm" kind="ghost" onClick={() => setSure(false)}>No</Button>
             </div>
           ) : <Button size="sm" kind="danger" onClick={() => setSure(true)}><Swords size={12} /> Declare war</Button>}
         </div>
       ) : null}
-      {said ? <p className="font-prose text-[13.5px] mt-2">{said}</p> : null}
+      {said ? <p className="font-prose text-[14px] mt-2">{said}</p> : null}
     </div>
   );
 }
@@ -200,24 +200,24 @@ function Install({ p }: { p: PowerView }) {
   const [pick, setPick] = useState(false);
   const [said, setSaid] = useState("");
   const why = canGovern(save, p.id);
-  if (p.rec.governor) return <div className="text-[12.5px] acc mt-2">Governed for you by {save.people[p.rec.governor]?.name}. Talk to her under Governors.</div>;
+  if (p.rec.governor) return <div className="text-[13px] acc mt-2">Governed for you by {save.people[p.rec.governor]?.name}. Talk to her under Governors.</div>;
   if (why) return null;
   const who = governorCandidates(save).sort((a, b) => competence(save, b) - competence(save, a));
   return (
     <div className="mt-2">
-      {said ? <p className="font-prose text-[13.5px] mb-2">{said}</p> : null}
+      {said ? <p className="font-prose text-[14px] mb-2">{said}</p> : null}
       {!pick ? <Button size="sm" kind="primary" onClick={() => setPick(true)}><Crown size={12} /> Put one of your women in charge</Button> : (
         <div className="list">
           {who.length ? who.slice(0, 10).map((w) => (
             <button key={w.id} className="list-row" onClick={() => { let r = { ok: false, line: "" }; mutate((s) => { r = installGovernor(s, p.id, w.id); }); setSaid(r.line); setPick(false); }}>
               <SlaveHead person={w} size={32} />
               <div className="flex-1 min-w-0 text-left">
-                <div className="text-[13px]">{w.name} <span className="dim">· {w.persona.intelligence}</span></div>
-                <div className="text-[11px] dim truncate">{w.persona.core_traits.slice(0, 2).join("; ")}</div>
+                <div className="text-[14px]">{w.name} <span className="dim">· {w.persona.intelligence}</span></div>
+                <div className="text-[12px] dim truncate">{w.persona.core_traits.slice(0, 2).join("; ")}</div>
               </div>
-              <span className="text-[11px] dim">fit {Math.round(competence(save, w) * 100)}</span>
+              <span className="text-[12px] dim">fit {Math.round(competence(save, w) * 100)}</span>
             </button>
-          )) : <div className="text-[12.5px] dim">Nobody of yours can go. She needs to be an adult who can speak and think, and not broken.</div>}
+          )) : <div className="text-[13px] dim">Nobody of yours can go. She needs to be an adult who can speak and think, and not broken.</div>}
         </div>
       )}
     </div>
@@ -237,13 +237,13 @@ function Help({ g }: { g: Governorship }) {
       {(g.problems ?? []).length ? (
         <ul className="space-y-1.5 mb-2">
           {g.problems!.map((x) => (
-            <li key={x.id} className="text-[12.5px] flex gap-2">
+            <li key={x.id} className="text-[13px] flex gap-2">
               <span className={x.severity >= 7 ? "bad" : "warn"}>·</span>
               <span className="flex-1"><span className="font-prose">{x.text}</span> <span className="dim">She needs {NEED_WORDS[x.need]}.{x.severity >= 7 ? " It's bad." : ""}</span></span>
             </li>
           ))}
         </ul>
-      ) : <div className="text-[12px] dim mb-2">Nothing badly wrong there right now.</div>}
+      ) : <div className="text-[13px] dim mb-2">Nothing badly wrong there right now.</div>}
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" kind="ghost" disabled={!!why("cash")} title={why("cash") ?? ""} onClick={() => send("cash")}>Send ¤10,000</Button>
         <Button size="sm" kind="ghost" disabled={!!why("troops")} title={why("troops") ?? "¤3,500 a week while they're there"} onClick={() => send("troops")}>Send soldiers{why("troops") ? ` · ${why("troops")}` : ` (${["none", "a company", "a battalion", "a garrison"][g.garrison ?? 0]} now)`}</Button>
@@ -258,12 +258,12 @@ function Help({ g }: { g: Governorship }) {
         <div className="list mt-2">
           {governorCandidates(save).sort((a, b) => competence(save, b) - competence(save, a)).slice(0, 8).map((w) => (
             <button key={w.id} className="list-row" onClick={() => { let t = ""; mutate((s) => { t = sendDeputy(s, g.place, w.id); }); setSaid(t); setPicking(false); }}>
-              <SlaveHead person={w} size={28} /><span className="text-[13px] flex-1 text-left">{w.name} <span className="dim">· {w.persona.intelligence}</span></span>
+              <SlaveHead person={w} size={28} /><span className="text-[14px] flex-1 text-left">{w.name} <span className="dim">· {w.persona.intelligence}</span></span>
             </button>
           ))}
         </div>
       ) : null}
-      {said ? <p className="text-[12.5px] acc mt-2">{said}</p> : null}
+      {said ? <p className="text-[13px] acc mt-2">{said}</p> : null}
     </div>
   );
 }
@@ -273,7 +273,7 @@ function Governors() {
   const mutate = useHand("war");
   const [open, setOpen] = useState<string | null>(null);
   const list = governedPlaces(save);
-  if (!list.length) return <Card className="text-[13px] mid">None of your women run a city yet. Win a war (and keep the city), make a power your vassal, or buy 55% of a neighbour, then put her in charge from the Powers tab. She runs it as herself, and stays yours.</Card>;
+  if (!list.length) return <Card className="text-[14px] mid">None of your women run a city yet. Win a war (and keep the city), make a power your vassal, or buy 55% of a neighbour, then put her in charge from the Powers tab. She runs it as herself, and stays yours.</Card>;
   return (
     <div className="space-y-3">
       {list.map(({ g, p, place }) => {
@@ -283,25 +283,25 @@ function Governors() {
             <div className="flex items-center gap-2.5">
               {p ? <SlaveHead person={p} size={40} /> : null}
               <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-medium">{p?.name} <span className="dim font-normal">governs</span> {g.name}</div>
-                <div className="text-[11.5px] dim">since week {g.since} · {g.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(", ")} · sends {money(place?.rec.pays ?? 0)}/wk</div>
+                <div className="text-[15px] font-medium">{p?.name} <span className="dim font-normal">governs</span> {g.name}</div>
+                <div className="text-[12px] dim">since week {g.since} · {g.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(", ")} · sends {money(place?.rec.pays ?? 0)}/wk</div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 mt-2.5">
               <Meter value={g.prosperity} label="how it's doing" showValue={false} />
               <Meter value={g.order} label="how calm it is" showValue={false} />
             </div>
-            {p ? <p className="text-[12.5px] mid mt-2.5">{styleOf(p).map((x) => x.line).join(" ")}</p> : null}
+            {p ? <p className="text-[13px] mid mt-2.5">{styleOf(p).map((x) => x.line).join(" ")}</p> : null}
             <div className="mt-2 space-y-1">
-              {g.decrees.slice(-3).map((d, i) => <div key={i} className="text-[12.5px] mid font-prose">“{d.text}”</div>)}
+              {g.decrees.slice(-3).map((d, i) => <div key={i} className="text-[13px] mid font-prose">“{d.text}”</div>)}
             </div>
-            {g.faces?.length ? <div className="text-[11.5px] dim mt-2">{g.faces.map((f) => `${f.name}, ${f.role}${f.leaning < -0.3 ? " (against her)" : f.leaning > 0.3 ? " (with her)" : ""}`).join(" · ")}</div> : null}
+            {g.faces?.length ? <div className="text-[12px] dim mt-2">{g.faces.map((f) => `${f.name}, ${f.role}${f.leaning < -0.3 ? " (against her)" : f.leaning > 0.3 ? " (with her)" : ""}`).join(" · ")}</div> : null}
             <Help g={g} />
             {g.letters.length ? (
               <div className="mt-3 card-2 p-3">
-                <div className="text-[11px] uppercase tracking-wider dim mb-1">{unread.length ? "new letter" : "her last letter"} · week {g.letters.at(-1)!.week}</div>
-                {g.letters.at(-1)!.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[14px] leading-relaxed">{para}</p>)}
-                {unread.length ? <button className="text-[11.5px] underline dim mt-1" onClick={() => mutate(() => { for (const l of g.letters) l.read = true; })}>mark read</button> : null}
+                <div className="text-[12px] font-medium dim mb-1">{unread.length ? "new letter" : "her last letter"} · week {g.letters.at(-1)!.week}</div>
+                {g.letters.at(-1)!.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed">{para}</p>)}
+                {unread.length ? <button className="text-[12px] underline dim mt-1" onClick={() => mutate(() => { for (const l of g.letters) l.read = true; })}>mark read</button> : null}
               </div>
             ) : null}
             <div className="mt-3">
@@ -326,19 +326,19 @@ function Wars() {
   return (
     <>
       {wars.length ? wars.map((w) => <WarCard key={w.id} w={w} />) : (
-        <Card className="mb-4 text-[13px] mid">No wars. Declare one from the Powers tab, and build what you'll need under Arsenal first. Who you can beat depends on what you field against them. Free Cities over the water need ships and aircraft, and Old World states need ground forces to hold what the air takes.</Card>
+        <Card className="mb-4 text-[14px] mid">No wars. Declare one from the Powers tab, and build what you'll need under Arsenal first. Who you can beat depends on what you field against them. Free Cities over the water need ships and aircraft, and Old World states need ground forces to hold what the air takes.</Card>
       )}
       {past.length ? (
         <Section title="Wars you've fought">
           <div className="space-y-1">
-            {past.map((w) => <div key={w.id} className="text-[12.5px] flex gap-2"><span className="font-mono dim w-16">wk {w.started}–{w.ended!.week}</span><span className="flex-1">{w.name}</span><span className={w.ended!.result === "won" ? "good" : w.ended!.result === "lost" ? "bad" : "dim"}>{w.ended!.result}</span></div>)}
+            {past.map((w) => <div key={w.id} className="text-[13px] flex gap-2"><span className="font-mono dim w-16">wk {w.started}–{w.ended!.week}</span><span className="flex-1">{w.name}</span><span className={w.ended!.result === "won" ? "good" : w.ended!.result === "lost" ? "bad" : "dim"}>{w.ended!.result}</span></div>)}
           </div>
         </Section>
       ) : null}
       {e.log.length ? (
         <Section title="Dispatches">
           <ul className="space-y-1">
-            {e.log.slice(-12).reverse().map((l, i) => <li key={i} className="text-[12.5px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {l.week}</span><span>{l.text}</span></li>)}
+            {e.log.slice(-12).reverse().map((l, i) => <li key={i} className="text-[13px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {l.week}</span><span>{l.text}</span></li>)}
           </ul>
         </Section>
       ) : null}
@@ -356,10 +356,10 @@ function WarCard({ w }: { w: War }) {
       <div className="flex items-center gap-2 mb-1">
         <Swords size={14} className="bad" />
         <span className="text-[15px] font-semibold flex-1">War with {w.name}</span>
-        <span className="text-[11.5px] dim">week {w.weeks} · {w.by === "you" ? "you declared it" : "they declared it"}</span>
+        <span className="text-[12px] dim">week {w.weeks} · {w.by === "you" ? "you declared it" : "they declared it"}</span>
       </div>
       <Theatre w={w} enemy={p} />
-      <div className="flex items-center gap-2 text-[11.5px] mt-1">
+      <div className="flex items-center gap-2 text-[12px] mt-1">
         <span className="dim">they're at your gates</span>
         <div className="flex-1 h-2 rounded-full relative" style={{ background: "var(--line)" }}>
           <div className="absolute -top-0.5 w-1 h-3 rounded" style={{ left: `${(w.front + 100) / 2}%`, background: w.front >= 0 ? "var(--good)" : "var(--danger)" }} />
@@ -368,18 +368,18 @@ function WarCard({ w }: { w: War }) {
       </div>
       <div className="flex flex-wrap gap-1.5 mt-3">
         {(Object.keys(STRATEGY) as Strategy[]).map((st) => (
-          <button key={st} className={cx("chip !text-[12px] !py-1 !px-2.5", w.strategy === st && "on")} title={STRATEGY[st].note} onClick={() => mutate((s) => setStrategy(s, w.id, st))}>{STRATEGY[st].name}</button>
+          <button key={st} className={cx("chip !text-[13px] !py-1 !px-2.5", w.strategy === st && "on")} title={STRATEGY[st].note} onClick={() => mutate((s) => setStrategy(s, w.id, st))}>{STRATEGY[st].name}</button>
         ))}
       </div>
-      <div className="text-[11.5px] dim mt-1">{STRATEGY[w.strategy].note}.</div>
+      <div className="text-[12px] dim mt-1">{STRATEGY[w.strategy].note}.</div>
       <div className="flex flex-wrap gap-2 mt-3">
         <Button size="sm" kind="primary" onClick={() => { let t = ""; mutate((s) => { t = strike(s, w.id); }); setSaid(t); }}><Rocket size={12} /> Strike now</Button>
         <Button size="sm" kind="ghost" onClick={() => { let t = ""; mutate((s) => { t = suePeace(s, w.id); }); setSaid(t); }}>Sue for peace</Button>
       </div>
-      {said ? <p className="font-prose text-[13.5px] mt-2">{said}</p> : null}
+      {said ? <p className="font-prose text-[14px] mt-2">{said}</p> : null}
       {w.log.length ? (
         <ul className="mt-3 space-y-0.5">
-          {w.log.slice(-6).reverse().map((l, i) => <li key={i} className="text-[12px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {l.week}</span><span className={l.delta >= 8 ? "good" : l.delta <= -8 ? "bad" : "mid"}>{l.text}</span></li>)}
+          {w.log.slice(-6).reverse().map((l, i) => <li key={i} className="text-[13px] flex gap-2"><span className="font-mono dim w-12 shrink-0">wk {l.week}</span><span className={l.delta >= 8 ? "good" : l.delta <= -8 ? "bad" : "mid"}>{l.text}</span></li>)}
         </ul>
       ) : null}
     </Card>

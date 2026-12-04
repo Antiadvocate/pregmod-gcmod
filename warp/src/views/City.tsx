@@ -77,7 +77,7 @@ export default function City() {
 
       {problems.length ? (
         <Card className="mb-4">
-          <ul className="space-y-1.5 text-[13px]">
+          <ul className="space-y-1.5 text-[14px]">
             {problems.map((p, i) => <li key={i} className="flex gap-2"><span className="warn">·</span>{p}</li>)}
           </ul>
         </Card>
@@ -113,19 +113,19 @@ function Architecture() {
   const { save } = useGame();
   const fromDoctrine = styleOf(save.arcology.doctrines);
   const chosen = lookOf(cityOf(save)).style;
-  if (chosen && chosen !== "auto") return <div className="text-[12.5px] mb-2"><span className="font-medium">{STYLES[chosen].name}</span><span className="mid"> · {STYLES[chosen].note} Your choice, over what the culture would build.</span></div>;
+  if (chosen && chosen !== "auto") return <div className="text-[13px] mb-2"><span className="font-medium">{STYLES[chosen].name}</span><span className="mid"> · {STYLES[chosen].note} Your choice, over what the culture would build.</span></div>;
   const { style, strength } = fromDoctrine;
   const def = STYLES[style];
   const adoption = style === "modern" ? 0 : Math.round(save.arcology.doctrines[style]?.adoption ?? 0);
   return (
-    <div className="flex items-start gap-2.5 mb-4 text-[12.5px]">
+    <div className="flex items-start gap-2.5 mb-4 text-[13px]">
       <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style={{ background: def.stone, boxShadow: `0 0 0 2px ${def.trim}55` }} />
       <div className="min-w-0">
         <span className="font-medium">{def.name}</span>
         <span className="mid"> · {def.note}</span>
         {style !== "modern"
-          ? <div className="text-[11.5px] dim mt-0.5">{DOCTRINE_BY_ID[style]?.noun ?? style} at {adoption}% · {strength >= 0.99 ? "the whole city wears it" : "more of the city takes it up as adoption rises"}</div>
-          : <div className="text-[11.5px] dim mt-0.5">Past 25% adoption, a revivalist doctrine gives the city its architecture.</div>}
+          ? <div className="text-[12px] dim mt-0.5">{DOCTRINE_BY_ID[style]?.noun ?? style} at {adoption}% · {strength >= 0.99 ? "the whole city wears it" : "more of the city takes it up as adoption rises"}</div>
+          : <div className="text-[12px] dim mt-0.5">Past 25% adoption, a revivalist doctrine gives the city its architecture.</div>}
       </div>
     </div>
   );
@@ -139,15 +139,15 @@ function LookPicker() {
   return (
     <div className="mb-4 space-y-2">
       <div className="flex flex-wrap gap-1.5 items-center">
-        <span className="text-[11px] uppercase tracking-wider dim mr-1">Style</span>
-        <button className={`chip !text-[12px] !py-1 !px-2.5 ${!look.style || look.style === "auto" ? "on" : ""}`} onClick={() => set({ style: "auto" })}>As the culture has it</button>
-        {(Object.keys(STYLES) as Style[]).map((st) => <button key={st} className={`chip !text-[12px] !py-1 !px-2.5 ${look.style === st ? "on" : ""}`} onClick={() => set({ style: st })}>{STYLES[st].name}</button>)}
+        <span className="text-[12px] font-medium dim mr-1">Style</span>
+        <button className={`chip !text-[13px] !py-1 !px-2.5 ${!look.style || look.style === "auto" ? "on" : ""}`} onClick={() => set({ style: "auto" })}>As the culture has it</button>
+        {(Object.keys(STYLES) as Style[]).map((st) => <button key={st} className={`chip !text-[13px] !py-1 !px-2.5 ${look.style === st ? "on" : ""}`} onClick={() => set({ style: st })}>{STYLES[st].name}</button>)}
       </div>
       <div className="flex flex-wrap gap-1.5 items-center">
-        <span className="text-[11px] uppercase tracking-wider dim mr-1">Finish</span>
-        {(Object.keys(FINISHES) as Finish[]).map((f) => <button key={f} title={FINISHES[f].note} className={`chip !text-[12px] !py-1 !px-2.5 ${(look.finish ?? "rebuilt") === f ? "on" : ""}`} onClick={() => set({ finish: f })}>{FINISHES[f].name}</button>)}
+        <span className="text-[12px] font-medium dim mr-1">Finish</span>
+        {(Object.keys(FINISHES) as Finish[]).map((f) => <button key={f} title={FINISHES[f].note} className={`chip !text-[13px] !py-1 !px-2.5 ${(look.finish ?? "rebuilt") === f ? "on" : ""}`} onClick={() => set({ finish: f })}>{FINISHES[f].name}</button>)}
       </div>
-      <div className="text-[11.5px] dim">{FINISHES[look.finish ?? "rebuilt"].note} Blocks age from Old World ruin through salvage to Free City, then ascendant glass, as you raise them, keep them up and advance your tech.</div>
+      <div className="text-[12px] dim">{FINISHES[look.finish ?? "rebuilt"].note} Blocks age from Old World ruin through salvage to Free City, then ascendant glass, as you raise them, keep them up and advance your tech.</div>
     </div>
   );
 }
@@ -155,9 +155,9 @@ function LookPicker() {
 function Fig({ label, value, sub, bad }: { label: string; value: React.ReactNode; sub?: string; bad?: boolean }) {
   return (
     <div className="card-2 px-2.5 py-2">
-      <div className="text-[10px] uppercase tracking-wider dim">{label}</div>
+      <div className="text-[12px] font-medium dim">{label}</div>
       <div className="font-mono text-[15px] leading-tight" style={{ color: bad ? "var(--danger)" : undefined }}>{value}</div>
-      {sub ? <div className="text-[10.5px] dim truncate">{sub}</div> : null}
+      {sub ? <div className="text-[12px] dim truncate">{sub}</div> : null}
     </div>
   );
 }
@@ -170,7 +170,7 @@ function BuildList({ city, onPick }: { city: ReturnType<typeof cityOf>; onPick: 
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-[11px] uppercase tracking-wider dim mb-2">Standing: {held.length}</div>
+        <div className="text-[12px] font-medium dim mb-2">Standing: {held.length}</div>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {held.map((d) => {
             const def = DISTRICT_BY_KIND[d.kind as DistrictKind];
@@ -178,10 +178,10 @@ function BuildList({ city, onPick }: { city: ReturnType<typeof cityOf>; onPick: 
               <button key={d.id} className="card-2 px-3 py-2.5 text-left flex items-center gap-3" onClick={() => onPick(d.id)}>
                 <span className="w-1.5 self-stretch rounded-full shrink-0" style={{ background: def.hue }} />
                 <span className="flex-1 min-w-0">
-                  <span className="text-[13px] block truncate">{def.name} <span className="dim font-mono">L{d.level}</span></span>
-                  <span className="text-[11px] dim">{RINGS[d.ring].name}{d.owner === "citizen" ? " · tenanted" : ""}</span>
+                  <span className="text-[14px] block truncate">{def.name} <span className="dim font-mono">L{d.level}</span></span>
+                  <span className="text-[12px] dim">{RINGS[d.ring].name}{d.owner === "citizen" ? " · tenanted" : ""}</span>
                 </span>
-                <span className="font-mono text-[11px] shrink-0"
+                <span className="font-mono text-[12px] shrink-0"
                   style={{ color: d.condition < 30 ? "var(--danger)" : d.condition < 55 ? "var(--warn)" : "var(--dim)" }}>
                   {Math.round(d.condition)}%
                 </span>
@@ -192,7 +192,7 @@ function BuildList({ city, onPick }: { city: ReturnType<typeof cityOf>; onPick: 
       </div>
       {open.length ? (
         <div>
-          <div className="text-[11px] uppercase tracking-wider dim mb-2">Empty ground: {open.length}</div>
+          <div className="text-[12px] font-medium dim mb-2">Empty ground: {open.length}</div>
           <div className="flex flex-wrap gap-1.5">
             {open.map((d) => (
               <Chip key={d.id} onClick={() => onPick(d.id)}>{RINGS[d.ring].name} · plot {d.slot + 1}</Chip>
@@ -217,21 +217,21 @@ function PlotSheet({ plot, note, onDone }: {
   return (
     <div className="space-y-3">
       {note ? (
-        <div className="card-2 px-3 py-2 text-[12.5px]" style={{ color: note.bad ? "var(--danger)" : "var(--good)" }}>{note.text}</div>
+        <div className="card-2 px-3 py-2 text-[13px]" style={{ color: note.bad ? "var(--danger)" : "var(--good)" }}>{note.text}</div>
       ) : null}
 
       {def ? (
         <>
-          <p className="font-prose text-[14.5px] leading-relaxed">{def.blurb}</p>
+          <p className="font-prose text-[15px] leading-relaxed">{def.blurb}</p>
           <div className="flex flex-wrap gap-1.5">
             <Chip on>level {plot.level} of {def.cap}</Chip>
             <Chip>condition {Math.round(plot.condition)}%</Chip>
             {plot.owner === "citizen" ? <Chip tone="bad">tenanted, you take a third</Chip> : null}
           </div>
-          <div className="text-[12px] dim">
+          <div className="text-[13px] dim">
             Each level: {Object.entries(def.yields).map(([k, v]) => `${v > 0 ? "+" : ""}${v} ${k}`).join(" · ")}
           </div>
-          {def.household ? <p className="text-[12.5px]" style={{ color: "var(--acc)" }}>{def.household}</p> : null}
+          {def.household ? <p className="text-[13px]" style={{ color: "var(--acc)" }}>{def.household}</p> : null}
 
           <div className="flex flex-wrap gap-2 pt-1">
             <Button size="sm" kind="primary"
@@ -246,11 +246,11 @@ function PlotSheet({ plot, note, onDone }: {
               Refurbish
             </Button>
           </div>
-          {canRaise(save, plot) ? <div className="text-[11.5px] dim">{canRaise(save, plot)}</div> : null}
+          {canRaise(save, plot) ? <div className="text-[12px] dim">{canRaise(save, plot)}</div> : null}
         </>
       ) : (
         <>
-          <p className="font-prose text-[14.5px] leading-relaxed">
+          <p className="font-prose text-[15px] leading-relaxed">
             Empty ground on {RINGS[plot.ring].name}. The further out it is, the cheaper to build on, and the less it's worth when it's done.
           </p>
           <div className="grid gap-1.5">
@@ -262,10 +262,10 @@ function PlotSheet({ plot, note, onDone }: {
                   onClick={() => mutate((s) => onDone(raise(s, plot.id, d.kind)))}>
                   <span className="w-1.5 self-stretch rounded-full shrink-0" style={{ background: d.hue }} />
                   <span className="flex-1 min-w-0">
-                    <span className="text-[13px] block">{d.name}</span>
-                    <span className="text-[11.5px] dim block">{d.blurb}</span>
+                    <span className="text-[14px] block">{d.name}</span>
+                    <span className="text-[12px] dim block">{d.blurb}</span>
                   </span>
-                  <span className="font-mono text-[11.5px] shrink-0"
+                  <span className="font-mono text-[12px] shrink-0"
                     style={{ color: why ? "var(--danger)" : "var(--good)" }}>
                     ¤{costToRaise(save, plot, d.kind).toLocaleString()}
                   </span>
@@ -287,7 +287,7 @@ function Trade({ reach, say }: { reach: number; say: (r: { ok: boolean; why?: st
   return (
     <div className="space-y-1.5">
       {!reach ? (
-        <Card className="text-[13px] dim mb-2">
+        <Card className="text-[14px] dim mb-2">
           You need docks to trade. Put them on the outer ring to open the map.
         </Card>
       ) : null}
@@ -297,12 +297,12 @@ function Trade({ reach, say }: { reach: number; say: (r: { ok: boolean; why?: st
         return (
           <div key={r.id} className="card-2 px-3 py-2.5 flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <div className="text-[13px]">
+              <div className="text-[14px]">
                 {r.name}
                 {route ? <span className="ml-2 chip on">{route.disrupted ? "disrupted" : "open"}</span> : null}
               </div>
-              <div className="text-[11.5px] dim">{r.note}</div>
-              <div className="text-[11px] dim font-mono mt-1">
+              <div className="text-[12px] dim">{r.note}</div>
+              <div className="text-[12px] dim font-mono mt-1">
                 ¤{r.cash.toLocaleString()}/wk · risk {Math.round(r.risk * 100)}%
                 {r.supply ? ` · bodies` : ""} · needs reach {r.reach}
               </div>
@@ -326,7 +326,7 @@ function Neighbours({ say }: { say: (r: { ok: boolean; why?: string; line?: stri
   const { save, mutate } = useGame();
   const mine = militaryStrength(save);
   if (!save.arcology.neighbours.length) {
-    return <Card className="text-[13px]">You've taken every neighboring arcology.</Card>;
+    return <Card className="text-[14px]">You've taken every neighboring arcology.</Card>;
   }
   return (
     <div className="space-y-2">
@@ -336,18 +336,18 @@ function Neighbours({ say }: { say: (r: { ok: boolean; why?: string; line?: stri
         return (
           <Card key={n.id}>
             <div className="flex items-baseline gap-2 mb-1.5">
-              <span className="text-[14px]">{n.name}</span>
-              <span className="text-[11px] dim">{n.direction}</span>
-              <span className="ml-auto font-mono text-[11.5px]"
+              <span className="text-[15px]">{n.name}</span>
+              <span className="text-[12px] dim">{n.direction}</span>
+              <span className="ml-auto font-mono text-[12px]"
                 style={{ color: n.attitude < -40 ? "var(--danger)" : n.attitude > 20 ? "var(--good)" : "var(--dim)" }}>
                 {n.attitude > 0 ? "+" : ""}{Math.round(n.attitude)}
               </span>
             </div>
-            <div className="text-[12px] dim font-mono mb-2">
+            <div className="text-[13px] dim font-mono mb-2">
               prosperity {Math.round(n.prosperity)} · you hold {Math.round(n.ownership)}% · they can field ~{theirs} against your {Math.round(mine)}
             </div>
             {n.scheme ? (
-              <div className="text-[12.5px] warn mb-2">
+              <div className="text-[13px] warn mb-2">
                 They are running {n.scheme.kind === "raid" ? "people, not paperwork" : `a ${n.scheme.kind}`}, {Math.round(n.scheme.progress)}% along.
               </div>
             ) : null}

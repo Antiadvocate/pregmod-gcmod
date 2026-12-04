@@ -42,7 +42,7 @@ export default function ArtLab() {
     <div style={{ background: "#141210", minHeight: "100vh", padding: 16, color: "#ddd" }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
         <button className="btn btn-sm" onClick={() => setBase((b) => b + 1)}>next six</button>
-        <span className="dim text-[12px]">set {base}</span>
+        <span className="dim text-[13px]">set {base}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
         {people.map((p) => (

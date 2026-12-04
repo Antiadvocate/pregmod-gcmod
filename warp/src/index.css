@@ -57,7 +57,7 @@ body {
   background: var(--ink-0);
   color: var(--text-hi);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -76,7 +76,7 @@ body {
 .railbtn {
   display: flex; align-items: center; gap: 10px;
   width: 100%; padding: 9px 12px; border-radius: 10px;
-  color: var(--text-lo); font-size: 13px; font-weight: 500;
+  color: var(--text-lo); font-size: 14px; font-weight: 500;
   transition: background .15s, color .15s;
 }
 .railbtn:hover { color: var(--text-hi); background: var(--ink-2); }
@@ -96,7 +96,7 @@ body {
 /* A family's screens, as tabs across the top: the label and an underline, nothing boxed. */
 .segtab {
   position: relative; flex-shrink: 0;
-  padding: 7px 0 9px; font-size: 13px; font-weight: 500; color: var(--text-lo);
+  padding: 7px 0 9px; font-size: 14px; font-weight: 500; color: var(--text-lo);
   transition: color .15s;
 }
 .segtab.on { color: var(--text-hi); }
@@ -113,7 +113,7 @@ body {
 .badge {
   position: absolute; top: -5px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: 99px; background: var(--accent); color: var(--ink-0);
-  font: 600 9.5px/16px var(--font-sans); text-align: center;
+  font: 600 11px/16px var(--font-sans); text-align: center;
 }
 main { overscroll-behavior-y: contain; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { main { scroll-behavior: auto } .segtab::after { transition: none } }
@@ -129,7 +129,7 @@ main { overscroll-behavior-y: contain; scroll-behavior: smooth; }
   display: inline-flex; align-items: center; gap: 5px;
   padding: 2px 8px; border-radius: 999px;
   border: 1px solid var(--line-strong);
-  font-size: 11px; color: var(--text-mid);
+  font-size: 12px; color: var(--text-mid);
   white-space: nowrap;
 }
 .chip.on { color: var(--accent); border-color: var(--accent-glow); background: var(--accent-soft); }
@@ -141,7 +141,7 @@ main { overscroll-behavior-y: contain; scroll-behavior: smooth; }
   padding: 8px 14px; border-radius: 10px;
   border: 1px solid var(--line-strong);
   background: var(--ink-2); color: var(--text-hi);
-  font-size: 13px; font-weight: 500;
+  font-size: 14px; font-weight: 500;
   transition: background .15s, border-color .15s, transform .12s;
 }
 .btn:hover { background: var(--ink-3); border-color: var(--accent-glow); }
@@ -151,7 +151,7 @@ main { overscroll-behavior-y: contain; scroll-behavior: smooth; }
 .btn-danger { background: var(--danger-soft); border-color: rgba(207,90,78,.4); color: var(--danger); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--text-mid); }
 .btn-ghost:hover { background: var(--ink-2); color: var(--text-hi); }
-.btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+.btn-sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
 
 input, select, textarea {
   background: var(--ink-2);
@@ -160,12 +160,12 @@ input, select, textarea {
   padding: 8px 10px;
   color: var(--text-hi);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
   width: 100%;
 }
 input:focus, select, textarea:focus { outline: none; border-color: var(--accent-glow); }
 select { appearance: none; background-image: none; }
-label { color: var(--text-mid); font-size: 12px; }
+label { color: var(--text-mid); font-size: 13px; }
 
 /* The message box (lib/Composer): one rounded field with the send button inside it, growing with
    what you write up to about six lines. The textarea inside carries none of the field styling. */
@@ -273,9 +273,9 @@ input[type="range"]:focus { outline: none; }
 .foldhead {
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 10px 2px; text-align: left;
-  font-size: 14.5px; font-weight: 600; letter-spacing: -.005em; color: var(--text-hi);
+  font-size: 16px; font-weight: 600; letter-spacing: -.005em; color: var(--text-hi);
 }
-.foldhead .fold-count { font: 600 11px/18px var(--font-sans); min-width: 20px; height: 18px; padding: 0 6px; border-radius: 99px; background: var(--ink-2); color: var(--text-mid); text-align: center; }
+.foldhead .fold-count { font: 600 12px/20px var(--font-sans); min-width: 22px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--ink-2); color: var(--text-mid); text-align: center; }
 .foldhead:hover { color: var(--text); }
 .foldhead .chev { transition: transform .16s ease; margin-left: auto; color: var(--text-lo); }
 .foldhead[aria-expanded="false"] .chev { transform: rotate(-90deg); }
@@ -420,7 +420,7 @@ button.list-row:active { background: var(--ink-1); }
 .row-link:active { background: var(--ink-2); }
 .row-note { font-size: 12.5px; color: var(--text-mid); padding-left: 10px; border-left: 2px solid var(--accent-glow); }
 .count {
-  font: 600 11px/18px var(--font-sans); min-width: 20px; height: 18px; padding: 0 6px; border-radius: 99px;
+  font: 600 12px/20px var(--font-sans); min-width: 22px; height: 20px; padding: 0 6px; border-radius: 99px;
   background: var(--accent-soft); color: var(--accent); text-align: center;
 }
 .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -453,10 +453,10 @@ button.list-row:active { background: var(--ink-1); }
 }
 .seg {
   flex-shrink: 0; padding: 6px 12px; border-radius: 8px; white-space: nowrap;
-  font-size: 12.5px; font-weight: 500; color: var(--text-lo); transition: background .15s, color .15s;
+  font-size: 13px; font-weight: 500; color: var(--text-lo); transition: background .15s, color .15s;
 }
 .seg.on { background: var(--ink-3); color: var(--text-hi); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-.seg-badge { margin-left: 6px; font-size: 11px; color: var(--accent); }
+.seg-badge { margin-left: 6px; font-size: 12px; color: var(--accent); }
 
 /* ── beats: what a body just did, played once on the figure (engine/marks) ───────────────── */
 .beat > svg { transform-origin: 50% 100%; }

@@ -22,7 +22,7 @@ const KIND_WORD: Record<Place["kind"], string> = { yours: "yours", neighbour: "n
 function Legend() {
   const dot = (c: string) => <span className="inline-block w-2.5 h-2.5 rounded-full mr-1 align-middle" style={{ background: c }} />;
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] dim mt-2 justify-center">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] dim mt-2 justify-center">
       <span>{dot("var(--accent)")}your reach</span><span>{dot("#8fb2de")}neighbours</span><span>{dot("#b8bec6")}Free Cities</span>
       <span>{dot("#cf5a4e")}war</span><span>{dot("#d59a4e")}unrest</span><span>{dot("#9a7fc4")}plague</span><span>{dot("#7fa87f")}calm</span><span>{dot("#c9a227")}boom</span>
       <span>— trade route · - - disrupted</span>
@@ -42,7 +42,7 @@ function Involve({ regionId }: { regionId: string }) {
           return <Button key={k} size="sm" kind="ghost" disabled={!!why} title={`${INVOLVE[k].note}${why ? ` (${why})` : ""}`} onClick={() => { let t = ""; mutate((s) => { t = involve(s, regionId, k); }); setSaid(t); }}>{INVOLVE[k].label}{why ? <span className="dim"> · {why}</span> : null}</Button>;
         })}
       </div>
-      {said ? <p className="font-prose text-[13.5px] mt-2">{said}</p> : null}
+      {said ? <p className="font-prose text-[14px] mt-2">{said}</p> : null}
     </div>
   );
 }
@@ -67,17 +67,17 @@ function Selected({ p }: { p: Place }) {
     <Card>
       <div className="flex items-baseline justify-between">
         <div className={cx("text-[15px]", p.kind === "yours" && "acc")}>{p.name}</div>
-        <div className="text-[11px] dim">{KIND_WORD[p.kind]}{p.km ? ` · ${p.km.toLocaleString()} km away` : ""}</div>
+        <div className="text-[12px] dim">{KIND_WORD[p.kind]}{p.km ? ` · ${p.km.toLocaleString()} km away` : ""}</div>
       </div>
-      <div className="text-[11.5px] dim mb-1.5">Covers {areaLabel(p.radiusKm)}</div>
-      {p.lines.filter(Boolean).map((l, i) => <p key={i} className="text-[12.5px] leading-snug mb-1">{l}</p>)}
+      <div className="text-[12px] dim mb-1.5">Covers {areaLabel(p.radiusKm)}</div>
+      {p.lines.filter(Boolean).map((l, i) => <p key={i} className="text-[13px] leading-snug mb-1">{l}</p>)}
       {p.kind === "neighbour" ? <div className="mt-1.5 mb-2"><Meter value={p.owned ?? 0} label="your share of it" /></div> : null}
-      {hot ? <div className="mt-2"><div className="text-[10.5px] uppercase tracking-wider dim mb-1">Get involved</div><Involve regionId={p.id.replace("region:", "")} /></div> : null}
+      {hot ? <div className="mt-2"><div className="text-[12px] font-medium dim mb-1">Get involved</div><Involve regionId={p.id.replace("region:", "")} /></div> : null}
       {p.kind !== "yours" ? (
         <div className="mt-2 flex items-center gap-2 flex-wrap">
           <Button size="sm" kind="primary" disabled={!!why || busy} onClick={() => void go()} title={modelsAvailable() ? "The narrator writes what happens there" : "Something happens there"}>{busy ? "travelling…" : `Visit · ¤${visitCost(save, p).toLocaleString()}`}</Button>
-          {why && !busy ? <span className="text-[11px] dim">{why}</span> : null}
-          {err ? <span className="text-[11px] warn">{err}</span> : null}
+          {why && !busy ? <span className="text-[12px] dim">{why}</span> : null}
+          {err ? <span className="text-[12px] warn">{err}</span> : null}
         </div>
       ) : null}
     </Card>
@@ -92,11 +92,11 @@ function VisitCard() {
   const p = places(save).find((x) => x.id === v.place);
   return (
     <Card className="ring-1 ring-[var(--accent)]">
-      <div className="text-[10.5px] uppercase tracking-wider acc mb-1">In {p?.name ?? "transit"} · week {v.week}{v.by === "narrator" ? " · written by the narrator" : ""}</div>
-      <p className="font-prose text-[14.5px] leading-relaxed mb-2.5">{v.scene}</p>
-      {v.result ? <p className="font-prose text-[14px] leading-relaxed whitespace-pre-line">{v.result}</p> : (
+      <div className="text-[12px] font-medium acc mb-1">In {p?.name ?? "transit"} · week {v.week}{v.by === "narrator" ? " · written by the narrator" : ""}</div>
+      <p className="font-prose text-[15px] leading-relaxed mb-2.5">{v.scene}</p>
+      {v.result ? <p className="font-prose text-[15px] leading-relaxed whitespace-pre-line">{v.result}</p> : (
         <div className="flex flex-col gap-1.5">
-          {v.options.map((o) => <button key={o.id} className="actbtn text-left" onClick={() => mutate((s) => { resolveVisit(s, o.id); })}><span className="text-[13px]">{o.label}</span></button>)}
+          {v.options.map((o) => <button key={o.id} className="actbtn text-left" onClick={() => mutate((s) => { resolveVisit(s, o.id); })}><span className="text-[14px]">{o.label}</span></button>)}
         </div>
       )}
     </Card>
@@ -111,26 +111,26 @@ function OldWorld() {
     <Card>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <div className="text-[10.5px] uppercase tracking-wider dim mb-1">The economy</div>
-          <div className="text-[14px]">{w.economy.phase} <span className="dim text-[12px]">· index {Math.round(w.economy.index)}</span></div>
-          <div className="text-[11.5px] dim mt-1">{WEATHER[w.weather.kind]?.line} It's {seasonOf(save.arcology.week)}.</div>
+          <div className="text-[12px] font-medium dim mb-1">The economy</div>
+          <div className="text-[15px]">{w.economy.phase} <span className="dim text-[13px]">· index {Math.round(w.economy.index)}</span></div>
+          <div className="text-[12px] dim mt-1">{WEATHER[w.weather.kind]?.line} It's {seasonOf(save.arcology.week)}.</div>
         </div>
         <div className="space-y-2">
           <Meter value={w.strain} invert label="climate strain" />
           <Meter value={w.pollution} invert label="your pollution" />
         </div>
         <div>
-          <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Your energy</div>
+          <div className="text-[12px] font-medium dim mb-1">Your energy</div>
           <div className="flex h-2.5 rounded-full overflow-hidden" style={{ background: "var(--line-strong)" }}>
             <div style={{ width: `${mix.fossil}%`, background: "#6b5a48" }} title={`fossil ${mix.fossil}%`} />
             <div style={{ width: `${mix.solar}%`, background: "var(--accent)" }} title={`solar ${mix.solar}%`} />
             <div style={{ width: `${mix.fusion}%`, background: "#6aa8a0" }} title={`fusion ${mix.fusion}%`} />
           </div>
-          <div className="text-[11px] dim mt-1">fossil {mix.fossil}% · solar {mix.solar}% · fusion {mix.fusion}%</div>
+          <div className="text-[12px] dim mt-1">fossil {mix.fossil}% · solar {mix.solar}% · fusion {mix.fusion}%</div>
         </div>
       </div>
-      {w.headlines.length ? <div className="text-[10.5px] uppercase tracking-wider dim mt-3 mb-1">On the wire</div> : null}
-      <ul className="text-[12px] leading-snug list-disc pl-4">{w.headlines.slice(-6).reverse().map((h, i) => <li key={i} className={h.tone === "bad" ? "warn" : undefined}>{h.text} <span className="dim">· week {h.week}</span></li>)}</ul>
+      {w.headlines.length ? <div className="text-[12px] font-medium dim mt-3 mb-1">On the wire</div> : null}
+      <ul className="text-[13px] leading-snug list-disc pl-4">{w.headlines.slice(-6).reverse().map((h, i) => <li key={i} className={h.tone === "bad" ? "warn" : undefined}>{h.text} <span className="dim">· week {h.week}</span></li>)}</ul>
     </Card>
   );
 }
@@ -143,19 +143,19 @@ function ResearchGrid() {
   const KINDS: [string, string][] = [["energy", "Energy"], ["climate", "The climate"], ["world", "The world"], ["arcology", "The arcology"]];
   return (
     <>
-      {said ? <Card className="mb-2.5"><p className="font-prose text-[14px]">{said}</p></Card> : null}
+      {said ? <Card className="mb-2.5"><p className="font-prose text-[15px]">{said}</p></Card> : null}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {KINDS.map(([k, label]) => (
           <div key={k}>
-            <div className="text-[10.5px] uppercase tracking-wider dim mb-1">{label}</div>
+            <div className="text-[12px] font-medium dim mb-1">{label}</div>
             <div className="space-y-2">
               {RESEARCH.filter((r) => r.kind === k).map((r) => {
                 const st = t[r.id];
                 const why = canResearch(save, r.id);
                 return (
                   <Card key={r.id} className={cx(!!st?.done && "ring-1 ring-[var(--good)]")}>
-                    <div className="flex items-baseline justify-between gap-2"><span className="text-[13px]">{r.name}</span><span className="text-[11px] dim shrink-0">{st?.done ? `done wk ${st.done}` : st?.left ? `${st.left} wk left` : `${r.weeks} wk`}</span></div>
-                    <p className="text-[11.5px] dim leading-snug my-1">{r.note}</p>
+                    <div className="flex items-baseline justify-between gap-2"><span className="text-[14px]">{r.name}</span><span className="text-[12px] dim shrink-0">{st?.done ? `done wk ${st.done}` : st?.left ? `${st.left} wk left` : `${r.weeks} wk`}</span></div>
+                    <p className="text-[12px] dim leading-snug my-1">{r.note}</p>
                     {st?.left ? <Meter value={r.weeks - st.left} range={[0, r.weeks]} showValue={false} /> : !st?.done ? (
                       <Button size="sm" kind="ghost" disabled={!!why} onClick={() => { let x = ""; mutate((s) => { x = startResearch(s, r.id); }); setSaid(x); }}>¤{r.cost.toLocaleString()}{why && why !== `needs ¤${r.cost.toLocaleString()}` ? <span className="dim"> · {why}</span> : null}</Button>
                     ) : null}
@@ -193,9 +193,9 @@ export default function World() {
             <VisitCard />
             <Selected key={p.id} p={p} />
             <Card>
-              <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Places</div>
+              <div className="text-[12px] font-medium dim mb-1">Places</div>
               <div className="flex flex-wrap gap-1.5">
-                {ps.map((x) => <button key={x.id} className={cx("chip !text-[11px]", x.id === sel && "on")} onClick={() => setSel(x.id)}>{x.name}{x.kind === "region" && x.state && x.state !== "calm" ? ` · ${x.state}` : ""}</button>)}
+                {ps.map((x) => <button key={x.id} className={cx("chip !text-[12px]", x.id === sel && "on")} onClick={() => setSel(x.id)}>{x.name}{x.kind === "region" && x.state && x.state !== "calm" ? ` · ${x.state}` : ""}</button>)}
               </div>
             </Card>
           </div>
@@ -210,14 +210,14 @@ export default function World() {
             {wars.map((c) => (
               <Card key={c.id}>
                 <div className="flex items-baseline justify-between mb-1">
-                  <button className="text-[14px] underline decoration-dotted" onClick={() => setSel(`region:${c.id}`)}>{c.name}</button>
-                  <span className={cx("text-[11.5px]", c.state === "war" || c.state === "collapse" ? "warn" : "dim")}>{REGION_STATE_WORD[c.state]} since week {c.since} · stability {Math.round(c.stability)}</span>
+                  <button className="text-[15px] underline decoration-dotted" onClick={() => setSel(`region:${c.id}`)}>{c.name}</button>
+                  <span className={cx("text-[12px]", c.state === "war" || c.state === "collapse" ? "warn" : "dim")}>{REGION_STATE_WORD[c.state]} since week {c.since} · stability {Math.round(c.stability)}</span>
                 </div>
                 <Involve regionId={c.id} />
               </Card>
             ))}
           </div>
-        ) : <Card><p className="text-[12.5px] dim">Nowhere is at war this week. The regions are calm, for now.</p></Card>}
+        ) : <Card><p className="text-[13px] dim">Nowhere is at war this week. The regions are calm, for now.</p></Card>}
       </Section>
 
         </>) },
@@ -229,7 +229,7 @@ export default function World() {
         </>) },
         { id: "research", label: "Research", render: () => (<>
       <Section title="Research">
-        <p className="text-[12.5px] dim mb-2.5">Paid up front. Each runs for some weeks, then works every week after. Some fix what the world is doing to itself. {home.name} reaches {areaLabel(home.radiusKm)}.</p>
+        <p className="text-[13px] dim mb-2.5">Paid up front. Each runs for some weeks, then works every week after. Some fix what the world is doing to itself. {home.name} reaches {areaLabel(home.radiusKm)}.</p>
         <ResearchGrid />
       </Section>
         </>) },

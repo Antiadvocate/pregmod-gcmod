@@ -17,7 +17,7 @@ export default function DirectionPanel() {
   if (!d || editing) {
     return (
       <Card>
-        <p className="text-[12.5px] mid mb-2">
+        <p className="text-[13px] mid mb-2">
           One direction for the story. The narrator doesn't make it so; it starts it, and builds it slowly out of what's already
           happening: in scenes, in what your women do, in the week's events, in the long stories, on the feed. Go along with it and
           it spreads into everything until it's simply true. Fight it and it goes under, and keeps growing where you can't see it.
@@ -31,7 +31,7 @@ export default function DirectionPanel() {
           </Button>
           {editing ? <Button kind="ghost" onClick={() => setEditing(false)}>Keep the old one</Button> : null}
         </div>
-        {d && editing ? <p className="text-[11px] dim mt-2">Replacing it starts the new one from nothing.</p> : null}
+        {d && editing ? <p className="text-[12px] dim mt-2">Replacing it starts the new one from nothing.</p> : null}
       </Card>
     );
   }
@@ -45,13 +45,13 @@ export default function DirectionPanel() {
   return (
     <Card>
       <div className="flex items-baseline gap-2 mb-1">
-        <span className="text-[11px] uppercase tracking-wider dim">since week {d.set}</span>
-        <span className={cx("ml-auto text-[12px]", d.put_down ? "good" : st >= 3 ? "bad" : "acc")}>{stageName(d)}{hidden ? " · hidden from you" : ""}</span>
+        <span className="text-[12px] font-medium dim">since week {d.set}</span>
+        <span className={cx("ml-auto text-[13px]", d.put_down ? "good" : st >= 3 ? "bad" : "acc")}>{stageName(d)}{hidden ? " · hidden from you" : ""}</span>
       </div>
       <div className="font-prose text-[15px] leading-snug mb-3">{d.text}</div>
 
       {d.put_down ? (
-        <p className="text-[12.5px] mid mb-2">You put it down in week {d.put_down}. It's over, and the narrator knows it.</p>
+        <p className="text-[13px] mid mb-2">You put it down in week {d.put_down}. It's over, and the narrator knows it.</p>
       ) : (
         <>
           <div className="grid gap-2.5 sm:grid-cols-3 mb-2">
@@ -59,7 +59,7 @@ export default function DirectionPanel() {
             <Meter label="How hidden from you" value={d.cover} invert />
             <Meter label={`You: ${leanWord}`} value={d.lean} range={[-1, 1]} showValue={false} />
           </div>
-          <p className="text-[12px] dim mb-3">{d.came_true ? "It has come true, and it's in the world's canon." : STAGES[Math.min(st, STAGES.length - 1)].note}{d.resolve >= 2 ? ` You've pushed back ${d.resolve} weeks running, and it counts.` : ""} Your power over it: {powerOf(save).toFixed(2)}.</p>
+          <p className="text-[13px] dim mb-3">{d.came_true ? "It has come true, and it's in the world's canon." : STAGES[Math.min(st, STAGES.length - 1)].note}{d.resolve >= 2 ? ` You've pushed back ${d.resolve} weeks running, and it counts.` : ""} Your power over it: {powerOf(save).toFixed(2)}.</p>
           <div className="flex flex-wrap gap-1.5 mb-1">
             <Button size="sm" disabled={cooling || save.arcology.cash < crackdownCost(d)} onClick={() => act(crackDown)} title="Raids, informants and the watch. Knocks it back by how much power you have, and drives what's left under.">
               Crack down (¤{crackdownCost(d).toLocaleString()})
@@ -73,25 +73,25 @@ export default function DirectionPanel() {
               </Button>
             ) : null}
           </div>
-          {said ? <p className="text-[12px] acc mt-1">{said}</p> : null}
-          {cooling ? <p className="text-[11px] dim mt-1">You can move on it again in week {(d.acted ?? 0) + ACT_COOLDOWN}.</p> : null}
+          {said ? <p className="text-[13px] acc mt-1">{said}</p> : null}
+          {cooling ? <p className="text-[12px] dim mt-1">You can move on it again in week {(d.acted ?? 0) + ACT_COOLDOWN}.</p> : null}
         </>
       )}
 
       {d.signs.length ? (
         <div className="mt-3">
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">what has shown of it</div>
-          <div className="text-[12px] mid space-y-0.5">{[...d.signs].reverse().slice(0, 6).map((x, i) => <div key={i}>week {x.week}: {x.text}</div>)}</div>
+          <div className="text-[12px] font-medium dim mb-1">what has shown of it</div>
+          <div className="text-[13px] mid space-y-0.5">{[...d.signs].reverse().slice(0, 6).map((x, i) => <div key={i}>week {x.week}: {x.text}</div>)}</div>
         </div>
       ) : null}
       {d.log.length ? (
         <div className="mt-3">
-          <div className="text-[11px] uppercase tracking-wider dim mb-1">what you did about it</div>
-          <div className="text-[12px] mid space-y-0.5">{[...d.log].reverse().slice(0, 6).map((x, i) => <div key={i}><span className={x.n < 0 ? "good" : "bad"}>{x.n > 0 ? "+" : ""}{x.n}</span> week {x.week}: {x.why || (x.n < 0 ? "you pushed back" : "you went along with it")}</div>)}</div>
+          <div className="text-[12px] font-medium dim mb-1">what you did about it</div>
+          <div className="text-[13px] mid space-y-0.5">{[...d.log].reverse().slice(0, 6).map((x, i) => <div key={i}><span className={x.n < 0 ? "good" : "bad"}>{x.n > 0 ? "+" : ""}{x.n}</span> week {x.week}: {x.why || (x.n < 0 ? "you pushed back" : "you went along with it")}</div>)}</div>
         </div>
       ) : null}
 
-      <div className="flex gap-3 mt-3 text-[11.5px]">
+      <div className="flex gap-3 mt-3 text-[12px]">
         <button className="underline dim" onClick={() => { setDraft(d.text); setEditing(true); }}>change it</button>
         <button className="underline dim" onClick={() => { mutate((s) => clearDirection(s)); setSaid(""); }}>remove it</button>
       </div>

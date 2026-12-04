@@ -24,7 +24,7 @@ export default function Talk({ log, who, send, left, ideas, className }: {
   const [err, setErr] = useState("");
   const [deals, setDeals] = useState<string[]>([]);
 
-  if (!modelsAvailable()) return <div className={cx("text-[12.5px] dim", className)}>Talking to {who} needs a model. Set one in Settings.</div>;
+  if (!modelsAvailable()) return <div className={cx("text-[13px] dim", className)}>Talking to {who} needs a model. Set one in Settings.</div>;
 
   const go = async (said: string) => {
     const t = said.trim();
@@ -42,18 +42,18 @@ export default function Talk({ log, who, send, left, ideas, className }: {
       <div className="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
         {log.slice(-16).map((l, i) => l.role === "you"
           ? <div key={i} className="player-line !my-1">{l.text}</div>
-          : <div key={i}>{l.text.split(/\n\n+/).map((para, j) => <p key={j} className="font-prose text-[14.5px] leading-relaxed" style={{ color: "#e6dfd1" }}>{para}</p>)}</div>)}
-        {busy ? <div className="flex items-center gap-2 dim text-[12px]"><Loader2 size={13} className="animate-spin" /> {who} is answering</div> : null}
+          : <div key={i}>{l.text.split(/\n\n+/).map((para, j) => <p key={j} className="font-prose text-[15px] leading-relaxed" style={{ color: "#e6dfd1" }}>{para}</p>)}</div>)}
+        {busy ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> {who} is answering</div> : null}
       </div>
-      {deals.length ? <ul className="mt-2 space-y-1">{deals.map((d, i) => <li key={i} className="text-[12.5px] good">· {d}</li>)}</ul> : null}
-      {err ? <div className="text-[12px] bad mt-2">{err}</div> : null}
+      {deals.length ? <ul className="mt-2 space-y-1">{deals.map((d, i) => <li key={i} className="text-[13px] good">· {d}</li>)}</ul> : null}
+      {err ? <div className="text-[13px] bad mt-2">{err}</div> : null}
       {ideas?.length && !log.length ? (
         <div className="flex flex-wrap gap-1.5 mt-2">
           {ideas.map((x) => <button key={x} className="chip" onClick={() => setText(x)}>{x}</button>)}
         </div>
       ) : null}
       <Composer className="mt-2.5" value={text} onChange={setText} onSend={() => void go(text)} placeholder={`Say something to ${who}`} disabled={busy} busy={busy} />
-      {left !== undefined ? <div className="text-[11px] dim mt-1">{left} more this week</div> : null}
+      {left !== undefined ? <div className="text-[12px] dim mt-1">{left} more this week</div> : null}
     </div>
   );
 }

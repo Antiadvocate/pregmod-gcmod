@@ -54,7 +54,7 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
     <div className="min-h-dvh grid place-items-center p-4 sm:p-6">
       <div className="w-full max-w-xl">
         <h1 className="font-display text-[34px] leading-none tracking-tight mb-1">Warp</h1>
-        <p className="mid text-[13px] mb-6">Free Cities, rebuilt. Every run starts somewhere different.</p>
+        <p className="mid text-[14px] mb-6">Free Cities, rebuilt. Every run starts somewhere different.</p>
 
         <Section title="Who were you?" right={
           <Button size="sm" kind="ghost" onClick={() => setOrigin(ORIGINS[Math.floor(Math.random() * ORIGINS.length)].id)}><Dice5 size={14} /> roll</Button>
@@ -63,11 +63,11 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
             {ORIGINS.map((o) => (
               <button key={o.id} onClick={() => setOrigin(o.id)} className={cx("choice", origin === o.id && "on")}>
                 <span className="block font-display text-[16px]">{o.name}</span>
-                <span className="block text-[12.5px] mid mt-0.5 leading-snug">{o.pitch}</span>
+                <span className="block text-[13px] mid mt-0.5 leading-snug">{o.pitch}</span>
               </button>
             ))}
           </div>
-          <p className="text-[12px] dim mt-2.5">{picked.start}</p>
+          <p className="text-[13px] dim mt-2.5">{picked.start}</p>
         </Section>
 
         <Card className="mb-5">
@@ -75,7 +75,7 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
           <Field label="What they call you">
             <div className="flex flex-wrap gap-1.5">
               {[...ADDRESSES, "custom"].map((a) => (
-                <button key={a} className={cx("chip !text-[12px] !py-1 !px-3", address === a && "on")} onClick={() => setAddress(a)}>{a === "custom" ? "something else" : a}</button>
+                <button key={a} className={cx("chip !text-[13px] !py-1 !px-3", address === a && "on")} onClick={() => setAddress(a)}>{a === "custom" ? "something else" : a}</button>
               ))}
             </div>
             {address === "custom" ? <input className="mt-2" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="e.g. Madam, Boss, your name" /> : null}
@@ -83,14 +83,14 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
           <Field label="Between your legs" hint={kit ? "Height, build, chest and the rest are yours to shape on the You screen." : "The scenes follow this. Pick one to begin."}>
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(KITS) as Kit[]).map((k) => (
-                <button key={k} className={cx("chip !text-[12px] !py-1 !px-3", kit === k && "on")} onClick={() => setKit(k)}>{KITS[k].label}</button>
+                <button key={k} className={cx("chip !text-[13px] !py-1 !px-3", kit === k && "on")} onClick={() => setKit(k)}>{KITS[k].label}</button>
               ))}
             </div>
           </Field>
           <Field label="You are" hint={chosenPronouns ? "Every scene, and everyone in them, calls you this." : "Picked from what they call you and what you have. Tap to change."}>
             <div className="flex flex-wrap gap-1.5">
               {([["he/him", "a man · he"], ["she/her", "a woman · she"], ["they/them", "neither · they"]] as [Pronouns, string][]).map(([k, label]) => (
-                <button key={k} className={cx("chip !text-[12px] !py-1 !px-3", pronouns === k && "on")} onClick={() => setPronouns(k)}>{label}</button>
+                <button key={k} className={cx("chip !text-[13px] !py-1 !px-3", pronouns === k && "on")} onClick={() => setPronouns(k)}>{label}</button>
               ))}
             </div>
           </Field>
@@ -105,10 +105,10 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
           <Field label="Twists" hint={twists.length ? twists.map((t) => TWIST_BY_ID[t].what).join(" ") : "Pick up to two."}>
             <div className="flex flex-wrap gap-1.5">
               {TWISTS.map((t) => (
-                <button key={t.id} className={cx("chip !text-[12px] !py-1 !px-3", twists.includes(t.id) && "on")}
+                <button key={t.id} className={cx("chip !text-[13px] !py-1 !px-3", twists.includes(t.id) && "on")}
                   onClick={() => setTwists((xs) => (xs.includes(t.id) ? xs.filter((x) => x !== t.id) : [...xs, t.id].slice(-2)))}>{t.name}</button>
               ))}
-              <button className="chip !text-[12px] !py-1 !px-3" onClick={() => {
+              <button className="chip !text-[13px] !py-1 !px-3" onClick={() => {
                 const pool = [...TWISTS].sort(() => Math.random() - 0.5);
                 setTwists(pool.slice(0, 1 + Math.floor(Math.random() * 2)).map((t) => t.id));
               }}><Dice5 size={12} /> roll</button>
@@ -116,23 +116,23 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
           </Field>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={noSlaves} onChange={(e) => setNoSlaves(e.target.checked)} />
-            <span className="text-[12.5px] mid"><span className="hi">Start with no slaves.</span> Nobody comes with the building, your origin's household included. Anyone you own, you'll have bought or found. A house with nobody in it doesn't lose you the run.</span>
+            <span className="text-[13px] mid"><span className="hi">Start with no slaves.</span> Nobody comes with the building, your origin's household included. Anyone you own, you'll have bought or found. A house with nobody in it doesn't lose you the run.</span>
           </label>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={emptyCity} onChange={(e) => setEmptyCity(e.target.checked)} />
-            <span className="text-[12.5px] mid"><span className="hi">Start with an empty city.</span> No tenants and no citizens: just your spire and bare ground. People move in for what you build, the poor for work, the middle for flats and shops, the rich for money and safe streets. You set what they're taxed.</span>
+            <span className="text-[13px] mid"><span className="hi">Start with an empty city.</span> No tenants and no citizens: just your spire and bare ground. People move in for what you build, the poor for work, the middle for flats and shops, the rich for money and safe streets. You set what they're taxed.</span>
           </label>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={plot} onChange={(e) => setPlot(e.target.checked)} />
-            <span className="text-[12.5px] mid">Run the <span className="hi">written storylines</span>: your origin's chain, the deck of hand-written arcs and the original game's main plot. Off, the story is what your city, your women and your neighbours make of each other, and nothing is scripted.</span>
+            <span className="text-[13px] mid">Run the <span className="hi">written storylines</span>: your origin's chain, the deck of hand-written arcs and the original game's main plot. Off, the story is what your city, your women and your neighbours make of each other, and nothing is scripted.</span>
           </label>
           <label className="flex items-start gap-2.5 mt-1 cursor-pointer">
             <input type="checkbox" className="!w-auto mt-0.5" checked={supplication} onChange={(e) => setSupplication(e.target.checked)} />
-            <span className="text-[12.5px] mid">Also run <span className="hi">Supplicationism</span>: a long storyline where one of your slaves gradually comes to own you.</span>
+            <span className="text-[13px] mid">Also run <span className="hi">Supplicationism</span>: a long storyline where one of your slaves gradually comes to own you.</span>
           </label>
           <Button kind="primary" onClick={begin} disabled={busy || !kit} className="w-full mt-4">Begin</Button>
           {!modelsAvailable() ? (
-            <p className="text-[11.5px] dim mt-3">
+            <p className="text-[12px] dim mt-3">
               No AI model set up. Everything works without one, including every story, scene and conversation. A model
               in Settings adds free-form scenes and rewrites dialogue on top.
             </p>
@@ -148,8 +148,8 @@ export default function Start({ onStart }: { onStart: (s: SaveState) => void }) 
                     const loaded = await getSave(s.id);
                     if (loaded) { localStorage.setItem("warp-last", s.id); onStart(loaded); }
                   }}>
-                    <div className="text-[13px]">{s.arcology}</div>
-                    <div className="text-[11px] dim font-mono">week {s.week} · {s.people} people · {new Date(s.updated_at).toLocaleDateString()}</div>
+                    <div className="text-[14px]">{s.arcology}</div>
+                    <div className="text-[12px] dim font-mono">week {s.week} · {s.people} people · {new Date(s.updated_at).toLocaleDateString()}</div>
                   </button>
                   <Button size="sm" kind="ghost" onClick={async () => { await deleteSave(s.id); setSaves(await listSaves()); }}>delete</Button>
                 </div>

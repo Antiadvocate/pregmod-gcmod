@@ -53,12 +53,12 @@ export default function PublicWorks() {
   const say = (fn: (s: typeof save) => string) => { let t = ""; mutate((s) => { t = fn(s); }); if (t) setSaid(t); };
 
   return (
-    <Section title="Public works" right={<span className="text-[11px] dim">every problem has a price</span>}>
-      {said ? <Card className="mb-2.5"><p className="font-prose text-[14px]">{said}</p></Card> : null}
+    <Section title="Public works" right={<span className="text-[12px] dim">every problem has a price</span>}>
+      {said ? <Card className="mb-2.5"><p className="font-prose text-[15px]">{said}</p></Card> : null}
       <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-2.5">
-        {GROUPS.map(([id, label]) => <button key={id} className={cx("chip shrink-0 !text-[11.5px]", group === id && "on")} onClick={() => setGroup(id)}>{label}</button>)}
+        {GROUPS.map(([id, label]) => <button key={id} className={cx("chip shrink-0 !text-[12px]", group === id && "on")} onClick={() => setGroup(id)}>{label}</button>)}
       </div>
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1.5">Build: works every week, a level at a time</div>
+      <div className="text-[12px] font-medium dim mb-1.5">Build: works every week, a level at a time</div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-4">
         {WORKS.filter((w) => group === "all" || GROUP_OF[w.id] === group).map((w) => {
           const l = levelOf(save, w.id);
@@ -66,18 +66,18 @@ export default function PublicWorks() {
           return (
             <Card key={w.id} className={cx(l > 0 && "ring-1 ring-[var(--accent-soft)]")}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13.5px]">{w.name}</span>
-                <span className={cx("text-[11px] shrink-0", l ? "acc" : "dim")}>{l ? `level ${l}` : "not built"}</span>
+                <span className="text-[14px]">{w.name}</span>
+                <span className={cx("text-[12px] shrink-0", l ? "acc" : "dim")}>{l ? `level ${l}` : "not built"}</span>
               </div>
-              <div className="text-[11.5px] dim mt-0.5">Fixes {w.fixes}{r[w.fixes] ? ` · ${r[w.fixes]}` : ""}</div>
-              <div className="text-[12px] mt-1 mb-2">Each level: {w.each}. Upkeep ¤{w.upkeep}/wk a level{l ? ` (¤${(w.upkeep * l).toLocaleString()}/wk now)` : ""}.</div>
+              <div className="text-[12px] dim mt-0.5">Fixes {w.fixes}{r[w.fixes] ? ` · ${r[w.fixes]}` : ""}</div>
+              <div className="text-[13px] mt-1 mb-2">Each level: {w.each}. Upkeep ¤{w.upkeep}/wk a level{l ? ` (¤${(w.upkeep * l).toLocaleString()}/wk now)` : ""}.</div>
               <Button size="sm" kind={l ? "ghost" : "primary"} disabled={save.arcology.cash < cost} onClick={() => say((s) => build(s, w.id))}>Build level {l + 1} · ¤{cost.toLocaleString()}</Button>
             </Card>
           );
         })}
       </div>
 
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1.5">Emergency: spend any amount on it now</div>
+      <div className="text-[12px] font-medium dim mb-1.5">Emergency: spend any amount on it now</div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {EMERGENCIES.filter((e) => group === "all" || GROUP_OF[`e:${e.id}`] === group).map((e) => {
           const room = e.room(save);
@@ -87,14 +87,14 @@ export default function PublicWorks() {
           return (
             <Card key={e.id}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13.5px]">{e.name}</span>
-                <span className="text-[11px] dim shrink-0">¤{e.per.toLocaleString()} per {e.unit === "food" ? "unit" : "point"}</span>
+                <span className="text-[14px]">{e.name}</span>
+                <span className="text-[12px] dim shrink-0">¤{e.per.toLocaleString()} per {e.unit === "food" ? "unit" : "point"}</span>
               </div>
-              <div className="text-[11.5px] dim mt-0.5 mb-1.5">Fixes {e.fixes}{r[e.fixes] ? ` · ${r[e.fixes]}` : ""}{room ? ` · room for ${room.toLocaleString()}` : " · nothing to fix"}</div>
+              <div className="text-[12px] dim mt-0.5 mb-1.5">Fixes {e.fixes}{r[e.fixes] ? ` · ${r[e.fixes]}` : ""}{room ? ` · room for ${room.toLocaleString()}` : " · nothing to fix"}</div>
               <div className="flex items-center gap-1.5 mb-1.5">
-                <span className="text-[12px]">¤</span>
+                <span className="text-[13px]">¤</span>
                 <input type="number" min={0} step={e.per} value={amount} onChange={(ev) => set(Number(ev.target.value) || 0)} className="flex-1 min-w-0" />
-                <button className="chip !text-[11px]" onClick={() => set(Math.min(cash, room * e.per))}>fix it all</button>
+                <button className="chip !text-[12px]" onClick={() => set(Math.min(cash, room * e.per))}>fix it all</button>
               </div>
               <div className="flex items-center gap-2">
                 <Button size="sm" kind="ghost" disabled={!pv.units || pv.cost > cash} onClick={() => say((s) => emergency(s, e.id, amount))}>{pv.units ? `${e.unit === "food" ? "+" : e.id === "handouts" || e.id === "stimulus" ? "+" : "−"}${pv.units.toLocaleString()} ${e.unit} · ¤${pv.cost.toLocaleString()}` : "nothing to buy"}</Button>

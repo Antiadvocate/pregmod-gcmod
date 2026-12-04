@@ -229,10 +229,10 @@ export function Skyline({ onPick, selected, maxHeight = 280 }:
       </svg>
 
       {tip ? (
-        <div className="absolute left-2 bottom-2 px-2 py-1 rounded text-[11px] pointer-events-none"
+        <div className="absolute left-2 bottom-2 px-2 py-1 rounded text-[12px] pointer-events-none"
           style={{ background: "var(--card)", border: "1px solid var(--rule)" }}>{tip}</div>
       ) : null}
-      <div className="absolute right-2 top-2 text-[10px] uppercase tracking-wider dim pointer-events-none">
+      <div className="absolute right-2 top-2 text-[12px] font-medium dim pointer-events-none">
         {hour}
       </div>
     </div>

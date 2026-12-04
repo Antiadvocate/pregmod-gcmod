@@ -41,20 +41,20 @@ function Prose({ text }: { text: string }) {
   return (
     <div className="space-y-3">
       {text.split(/\n\n+/).map((para, i) => (
-        <p key={i} className="font-prose text-[15.5px] leading-relaxed fade-in" style={{ color: "#e6dfd1" }}>{para}</p>
+        <p key={i} className="font-prose text-[16px] leading-relaxed fade-in" style={{ color: "#e6dfd1" }}>{para}</p>
       ))}
     </div>
   );
 }
 
 function Writing() {
-  return <div className="flex items-center gap-2 dim text-[12.5px] py-2"><Loader2 size={13} className="animate-spin" /> writing it…</div>;
+  return <div className="flex items-center gap-2 dim text-[13px] py-2"><Loader2 size={13} className="animate-spin" /> writing it…</div>;
 }
 
 function Bar({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[10px] dim mb-0.5 truncate">{label}</div>
+      <div className="text-[12px] dim mb-0.5 truncate">{label}</div>
       <div className="meter"><div style={{ width: `${Math.round(value)}%`, background: tone }} /></div>
     </div>
   );
@@ -63,7 +63,7 @@ function Bar({ label, value, tone }: { label: string; value: number; tone: strin
 function Past({ l }: { l: CuckLog }) {
   return (
     <div className="card-2 p-3 space-y-2">
-      <div className="text-[11px] uppercase tracking-wider dim">week {l.week} · {l.title}</div>
+      <div className="text-[12px] font-medium dim">week {l.week} · {l.title}</div>
       <Prose text={l.scene} />
       <div className="player-line !my-2">{l.chose}</div>
       {l.text ? <Prose text={l.text} /> : null}
@@ -81,7 +81,7 @@ export function CuckoldNotice({ onOpen }: { onOpen: () => void }) {
   return (
     <button className="card p-3 mb-4 w-full text-left press flex items-center gap-2.5" onClick={onOpen}>
       <HeartCrack size={15} className="acc shrink-0" />
-      <span className="min-w-0 flex-1 text-[13.5px]">{her.name}{c.bull ? ` and ${c.bull.short}` : ""}: {c.chapter?.title ?? "the next chapter"}</span>
+      <span className="min-w-0 flex-1 text-[14px]">{her.name}{c.bull ? ` and ${c.bull.short}` : ""}: {c.chapter?.title ?? "the next chapter"}</span>
       <ChevronRight size={15} className="dim shrink-0" />
     </button>
   );
@@ -154,7 +154,7 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
         <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="back"><ChevronLeft size={18} /></button>
         <div className="min-w-0 flex-1">
           <div className="text-[15px] leading-tight truncate">{p.name}{c?.bull ? ` and ${c.bull.name}` : ""}</div>
-          <div className="text-[11px] dim truncate">
+          <div className="text-[12px] dim truncate">
             {c?.ended ? ENDING_NAME[c.ended.ending] : c ? `${c.nights} night${c.nights === 1 ? "" : "s"} with him · since week ${c.started}` : "the other man"}
           </div>
         </div>
@@ -174,11 +174,11 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
         {!c ? (
-          <div className="text-[13.5px] space-y-2">
+          <div className="text-[14px] space-y-2">
             <p>Give {p.name} to another man, one you pick, a little more every week, and watch what she becomes.</p>
-            <p className="dim text-[12.5px]">The model writes all of it, from her side and yours. You can answer each chapter in your own words.</p>
-            {why ? <p className="bad text-[12.5px]">{why}.</p> : null}
-            {!model ? <p className="bad text-[12.5px]">Needs a model set up in Settings.</p> : null}
+            <p className="dim text-[13px]">The model writes all of it, from her side and yours. You can answer each chapter in your own words.</p>
+            {why ? <p className="bad text-[13px]">{why}.</p> : null}
+            {!model ? <p className="bad text-[13px]">Needs a model set up in Settings.</p> : null}
           </div>
         ) : null}
 
@@ -193,7 +193,7 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
 
         {showLast && last ? (
           <div className="space-y-3">
-            <div className="text-[11px] uppercase tracking-wider dim">week {last.week} · {last.title}</div>
+            <div className="text-[12px] font-medium dim">week {last.week} · {last.title}</div>
             <div className="player-line !my-1">{last.chose}</div>
             {last.text ? <Prose text={last.text} /> : writing === "outcome" ? <Writing /> : null}
           </div>
@@ -201,23 +201,23 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
 
         {c?.chapter ? (
           <div className="space-y-3">
-            <div className="text-[11px] uppercase tracking-wider dim">week {c.chapter.week} · {c.chapter.title}</div>
+            <div className="text-[12px] font-medium dim">week {c.chapter.week} · {c.chapter.title}</div>
             <Prose text={c.chapter.scene} />
           </div>
         ) : null}
 
         {writing === "chapter" || writing === "reading" ? <Writing /> : null}
         {err && !writing ? (
-          <div className="text-[12.5px]"><span className="bad">{err}.</span> <button className="acc underline" onClick={() => setErr("")}>try again</button></div>
+          <div className="text-[13px]"><span className="bad">{err}.</span> <button className="acc underline" onClick={() => setErr("")}>try again</button></div>
         ) : null}
 
         {c && !c.ended && !c.chapter && !due && last?.text ? (
-          <div className="card-2 p-3 text-[13px] dim">
+          <div className="card-2 p-3 text-[14px] dim">
             The next chapter comes in {c.due - week} week{c.due - week === 1 ? "" : "s"}.{c.seeing ? ` Until then she goes to ${c.bull?.short} on her own nights.` : ""}
           </div>
         ) : null}
         {c?.ended && last?.text ? (
-          <div className="text-[12px] dim">
+          <div className="text-[13px] dim">
             {c.ended.ending === "shared" || c.ended.ending === "his" ? `She still goes to ${c.bull?.short ?? "him"}, and the week report counts the nights.` : "It's over. You can start again with another woman, from her page."}
           </div>
         ) : null}
@@ -232,8 +232,8 @@ export default function Cuckold({ id, onClose }: { id: string; onClose: () => vo
           <>
             {c.chapter.choices.map((o, i) => (
               <button key={i} className="choice !py-2 w-full text-left" onClick={() => pick(i)}>
-                <span className="block text-[13.5px] leading-snug">{o.label}</span>
-                {o.man ? <span className="block text-[11px] dim mt-0.5">{o.man.name}, {o.man.age}. {o.man.who}</span> : null}
+                <span className="block text-[14px] leading-snug">{o.label}</span>
+                {o.man ? <span className="block text-[12px] dim mt-0.5">{o.man.name}, {o.man.age}. {o.man.who}</span> : null}
               </button>
             ))}
             <Composer className="mt-1.5" value={own} onChange={setOwn} onSend={sayOwn} placeholder="or say or do something yourself" />
