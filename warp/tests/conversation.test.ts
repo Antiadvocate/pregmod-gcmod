@@ -230,3 +230,8 @@ if (!hadLoc) delete g.location; else g.location = oldLoc;
   const said = personCard(s, girl, "");
   check("the player's word on how she talks wins on her card", /SPEECH STYLE: Valley girl[^\n]*The player set this/.test(said) && !/Plain, careful English/.test(said) && !/Uses slang like/.test(said), said.match(/SPEECH STYLE[^\n]*/)?.[0]);
 }
+{
+  const { HOUSE_STYLE, CONVERSATION } = await import("../src/engine/prompts.ts");
+  check("the narrator knows the arcology's soldiers carry rifles and drones, not swords", /security drones, automatic rifles/.test(HOUSE_STYLE));
+  check("and never writes the owner's orders for him", /rather than inventing the owner's line/.test(CONVERSATION) && /rather than putting a speech in the owner's mouth/.test(CONVERSATION));
+}
