@@ -40,3 +40,10 @@ import { reasonsOf, WANT_SYSTEM } from "../src/engine/wants.ts";
   check("and the pro's trade is one too", reasonsOf(s, pro).some((r) => r.tag === "pleasure"));
   check("the want writer knows frightened slaves curry favour and wants can be filthy", /curries favour/.test(WANT_SYSTEM) && /filthy as sad/.test(WANT_SYSTEM));
 }
+
+// EVERY WOMAN SOUNDS LIKE HERSELF: her voice is in every line, and the shared slave-speech block
+// hands nobody stock lines to repeat.
+import { SLAVE_SPEECH } from "../src/engine/self.ts";
+check("the narrator is told every woman sounds like herself, in every line", /EVERY WOMAN SOUNDS LIKE HERSELF/.test(CONVERSATION) && /in every line she says/.test(CONVERSATION));
+check("and her small habits of speech aren't rationed to once a scene", !/once in a scene at most/.test(CONVERSATION));
+check("the slave-speech block quotes no stock lines", !/"/.test(SLAVE_SPEECH), SLAVE_SPEECH);

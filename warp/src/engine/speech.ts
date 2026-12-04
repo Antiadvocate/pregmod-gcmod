@@ -173,7 +173,7 @@ export function speechLine(p: Person): string {
   if (d.fillers.length) out.push(`She leans on ${d.fillers.map((f) => `"${f}"`).join(" and ")}.`);
   if (d.opener) out.push(`She often starts with "${d.opener}"`);
   if (d.second) out.push(`English is her second language; ${d.second.language} is her first. Her English is ${band(d.second.fluency, ["broken: dropped words, wrong tenses, she reaches for words and doesn't find them", "rough: small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"])}${d.second.fluency < 0.8 ? `, and when she's upset or swearing a word of ${d.second.language} comes out` : ""}.`);
-  return `HOW SHE TALKS, IN NUMBERS (these are her: keep to them; they win over any description of her voice above unless the player wrote it): ${out.join(" ")}`;
+  return `HOW SHE TALKS, IN NUMBERS (these set how long and how loose her lines run, and the words in them, her accent, her habits and the things she says that nobody else in the house would, come from who she is above, so the two together are her voice): ${out.join(" ")}`;
 }
 
 /* ── measuring what was written ─────────────────────────────────────────────────────────── */

@@ -200,7 +200,9 @@ LET HER FUMBLE. Nobody talks in finished drafts, so now and then she starts a se
 
 KEEP DIALOGUE NATURAL. Real people talk in normal everyday sentences, and in this house those sentences have cock and cunt and ass and cum and sweat and fuck in them whenever that's how she talks. In casual talk they chat and complain and ask and tease and answer, and they say what they mean in the plainest words they've got, which for most people aren't very fancy words at all.
 
-QUIRKS AND DETAILS. If her card mentions a particular habit or catchphrase it turns up lightly, once in a scene at most and not in every conversation, the way a real habit only shows now and then, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
+EVERY WOMAN SOUNDS LIKE HERSELF. Her voice is the thing that tells the player who's talking, so it's in every line she says and not saved up for special occasions: the words she reaches for, her accent and her grammar if English isn't her first language, how long she runs on, what she swears with, what she notices and what she always comes back to, and the trade she had before, which leaves its vocabulary in her mouth the way it does in anyone's. Cover the names in a scene with two women in it and the player should still be able to tell which of them said what. Fear and anger bend her voice without wiping it out, so a frightened German whore and a frightened Southern porn star are frightened in two different ways and in two different Englishes, and the narrator's own idea of how a nervous woman talks belongs to nobody in the house.
+
+QUIRKS AND DETAILS. Her bigger, showier habits, a gesture she makes or a catchphrase she has, turn up now and then rather than in every exchange, the way a real habit only shows sometimes, while the smaller things that make up how she talks are there all the time, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
 
 HOW A TURN ENDS. A turn ends on her line or on what she does, and leaves the next move to the player. Now and then, once in four turns or so and only when it genuinely fits, she might ask what the player wants next or whether something's all right, but most of the time she's got her own business to get on with and she isn't forever checking in.
 
@@ -319,7 +321,16 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   // It stands in for the signature, traits, voice descriptions, habits and likes below, which as
   // labelled fragments taught every woman to talk in fragments.
   const drawn = portraitLines(s, p);
-  if (drawn.length) lines.push(...drawn);
+  if (drawn.length) {
+    lines.push(...drawn);
+    // Her pace sits right under her portrait, so the two are read together as one voice. Where the
+    // portrait names the word she starts with, the rolled opener (often "Look") is dropped, since two
+    // women who both start with "Look" sound like the same woman.
+    const said = drawn.join(" ");
+    let pace = speechLine(p);
+    if (/\bstarts? (?:with|off with)\b|\bopens with\b/i.test(said)) pace = pace.replace(/ ?She often starts with "[^"]*"[.,]?/, "");
+    if (!p.persona.speech_own) lines.push(pace);
+  }
   else if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
   if (p.persona.life_history) lines.push(`WHO SHE HAS BECOME HERE: ${p.persona.life_history}`);
   const power = powerBetween(s, p);
@@ -368,11 +379,10 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
     if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (now and then, at most once a scene): ${v.tics.join("; ")}.`);
   } else {
     // What the player wrote about how she talks is the one description that still goes in as written.
-    if (p.persona.speech_own) lines.push(`SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice.`);
-    // The numbers stay with the portrait. Measured (tools/voicecheck), taking them off left the
-    // portrait alone to carry her pace, and sentences came out shorter and fumbles rarer than with
-    // both; the numbers had been landing her sentence length close to target.
-    lines.push(speechLine(p));
+    // The numbers stay with the portrait (they went in right under it, above). Measured
+    // (tools/voicecheck), taking them off left the portrait alone to carry her pace, and sentences
+    // came out shorter and fumbles rarer than with both.
+    if (p.persona.speech_own) { lines.push(`SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice.`); lines.push(speechLine(p)); }
   }
   const young = youthLine(p);
   if (young) lines.push(young);

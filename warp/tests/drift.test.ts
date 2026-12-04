@@ -62,5 +62,6 @@ import { hasHeat, hotHooks } from "../src/engine/chronicle.ts";
   const her = Object.values(s.people).find((p) => p.status === "owned")!;
   s.player.address = "Sir";
   const power = powerBetween(s, her);
-  check("a Sir slave's speech examples say Sir", !/HOW SHE SPEAKS/.test(power) || (/May I say something, Sir\?/.test(power) && !/\bMaster\b/.test(power)), power.slice(0, 300));
+  check("a Sir slave is told to call you Sir", !/HOW SHE SPEAKS/.test(power) || (/calls you Sir/.test(power) && !/\bMaster\b/.test(power)), power.slice(0, 300));
+  check("and is given no stock lines to repeat, so every woman's plea is her own", !/"[^"]*\bSir\b[^"]*"/.test(power), power);
 }
