@@ -71,6 +71,12 @@ export function readInstructions(text: string): { calls?: string; rules: string[
       if (rule.length >= 6 && !/call(?:s)? you\b/i.test(rule) && !strayed(rule) && !rules.includes(rule)) rules.push(clipRule(rule));
     }
   }
+  // A threat over running away: "if I catch you trying to escape you'll die", "run and I'll shoot you".
+  const threat = t.match(/\b(?:if (?:i (?:ever )?catch )?(?:you|any of you|anyone|one of you)[^.!?\n]{0,40}\b(?:run|escape|flee|try(?:ing)? to (?:run|escape|leave)|leave)\b[^.!?\n]{0,80}\b(?:die|dead|kill|shoot|bullet|hang)\w*[^.!?\n]{0,40}|\b(?:run|try to escape)[^.!?\n]{0,20}\b(?:and|,) (?:i'?ll|you'?ll|you will|i will)\b[^.!?\n]{0,60}\b(?:die|dead|kill|shoot|bullet|hang)\w*[^.!?\n]{0,30})/i);
+  if (threat && !strayed(threat[0])) {
+    const rule = `she knows that if she tries to run, she dies, because the owner said so: ${clean(threat[0])}`;
+    if (!rules.includes(rule)) rules.unshift(clipRule(rule));
+  }
   return { calls, rules: rules.slice(0, 3), household: HOUSEHOLD.test(t) };
 }
 
@@ -111,7 +117,12 @@ export function captureInstructions(s: SaveState, text: string, to: Person[]): s
     } else for (const p of to) keep(agreementsOf(p), a);
   };
   if (found.calls) { add({ rule: `calls you "${found.calls}"`, week, by: "you", calls: found.calls }); notes.push(`${everyone ? "The household" : to.map((p) => p.name).join(" and ")} will call you ${found.calls}.`); }
-  for (const r of found.rules) { add({ rule: r, week, by: "you" }); notes.push(`Standing order for ${everyone ? "the household" : to.map((p) => p.name).join(" and ")}: ${r}.`); }
+  for (const r of found.rules) {
+    // A death threat over running is carried by each of them, so it holds her even when it was said
+    // to the whole house (engine/obedience, daunted).
+    if (r.startsWith("she knows that if she tries to run") && everyone)
+      for (const p of Object.values(s.people)) { if (p.status === "owned" || p.status === "indentured") keep(agreementsOf(p), { rule: r, week, by: "you" }); }
+    else add({ rule: r, week, by: "you" }); notes.push(`Standing order for ${everyone ? "the household" : to.map((p) => p.name).join(" and ")}: ${r}.`); }
   return notes;
 }
 

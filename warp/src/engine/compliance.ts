@@ -20,7 +20,7 @@
 import type { Person, SaveState } from "./types";
 import { experienced, SEX_TRADES } from "./character";
 export { experienced };
-import { read } from "./obedience";
+import { daunted, read } from "./obedience";
 import { latitudeOf } from "./voice";
 import { clamp } from "./psyche";
 import { rng } from "./rng";
@@ -157,7 +157,7 @@ function temptations(s: SaveState, p: Person, sells: boolean): { d: Misdeed; w: 
   if (fav && r.devotion >= 30 && (!p.romance || p.romance.standing === "property")) out.push({ d: { what: `cut up the dress ${firstName(fav)} was going to wear up to your suite, and put it back on the hanger`, kind: "jealous", cut: 1 }, w: 1.5 + r.devotion / 50, add: 0.05 });
   const horny = Math.max(strength(p, "cumslut", "buttslut", "freeuse", "gangbang", "exhibitionism"), quirk === "perverted" ? 60 : 0, p.persona.paraphilia ? 70 : 0);
   if (horny >= 45 && !/please you|Concubine/.test(p.assignment)) out.push({ d: { what: "was caught in a supply closet with one of the guards on his shift, and wasn't sorry", kind: "fucked", cut: 0.9 }, w: horny / 30, add: horny / 1000 });
-  if (r.flight_risk > 0.15 || p.bond.hope > 60) out.push({ d: { what: "slipped out past the service desk, spent the night down in the city and came back at dawn smelling of someone's bar", kind: "snuck out", cut: 0.8 }, w: 1 + r.flight_risk * 4, add: r.flight_risk * 0.12 });
+  if (r.flight_risk > 0.15 || (p.bond.hope > 60 && daunted(p, s.memory[p.id]) < 0.4)) out.push({ d: { what: "slipped out past the service desk, spent the night down in the city and came back at dawn smelling of someone's bar", kind: "snuck out", cut: 0.8 }, w: 1 + r.flight_risk * 4, add: r.flight_risk * 0.12 });
   if (strength(p, "voyeur") >= 40 || p.persona.gregariousness > 0.75) out.push({ d: { what: "was found going through the papers on your desk", kind: "snooped", cut: 1 }, w: 1, add: 0.02 });
   if (sells || strength(p, "findom") >= 40) out.push({ d: { what: "skimmed her clients' tips and hid the money in her mattress", kind: "stole", cut: 0.9 }, w: 1.2, add: 0.03 });
   if (p.persona.conscience < 0.4 || sflaw === "crude") out.push({ d: { what: "stole a bottle from your bar and got drunk in the laundry with two of the kitchen staff", kind: "drank", cut: 0.7 }, w: 1, add: 0.03 });

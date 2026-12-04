@@ -138,3 +138,21 @@ function slave(s: SaveState, b: Partial<Person["bond"]>, extra: (p: Person) => v
   check("the player's own narration isn't taken for a standing order", r.rules.length === 0, r.rules);
   check("while a real one still is", readInstructions("Every morning you kneel at the door and wait for me.").rules.length === 1);
 }
+
+// A household that has watched the owner kill, and been told they'll die if they run, doesn't run.
+{
+  const { daunted, read } = await import("../src/engine/obedience.ts");
+  const { captureInstructions } = await import("../src/engine/agreements.ts");
+  const s = newGame({ seed: "dont-run", starting_slaves: 2 } as never);
+  const [a, b] = Object.values(s.people).filter((p) => p.status === "owned");
+  for (const p of [a, b]) { p.bond.resentment = 90; p.bond.bond = -50; p.bond.hope = 10; p.bond.fear = 10; }
+  const before = read(a, s.memory[a.id]).flight_risk;
+  a.bond.fear = 95;
+  captureInstructions(s, "If I catch any of you trying to escape, you'll die.", []);
+  check("a death threat over running is kept on each of them", (a.agreements ?? []).some((x) => /tries to run, she dies/.test(x.rule)), a.agreements);
+  s.memory[a.id].episodic.push({ content: "The owner shot the doctor in the head for refusing him.", week: 1, importance: 9 } as never);
+  const after = read(a, s.memory[a.id]).flight_risk;
+  check("so the frightened one who's seen him kill hardly thinks about the door", after < before * 0.25 && daunted(a, s.memory[a.id]) > 0.8, { before, after });
+  b.persona.behavior = { flaw: "liberated", worn: 0 };
+  check("while a fierce one who isn't afraid of him is barely held by it", daunted(b, s.memory[b.id]) < 0.3, daunted(b, s.memory[b.id]));
+}
