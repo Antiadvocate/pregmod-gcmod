@@ -188,17 +188,17 @@ export interface Research { id: string; name: string; note: string; cost: number
   /** Every week after. */ weekly?: (s: SaveState) => void }
 
 export const RESEARCH: Research[] = [
-  { id: "solar_skin", kind: "energy", name: "Solar skin", note: "Photovoltaic cladding over the whole spire. It supplies a third of your power cleanly, sells ¤400 a week, and makes pollution fall.", cost: 30000, weeks: 4,
+  { id: "solar_skin", kind: "energy", name: "Solar skin", note: "Photovoltaic cladding over the whole spire, which supplies a third of your power cleanly, sells ¤400 a week of what's left over, and brings pollution down as it goes.", cost: 30000, weeks: 4,
     weekly: (s) => { const w = worldOf(s); w.pollution = clamp(w.pollution - 1.2, 0, 100); s.arcology.cash += 400; } },
-  { id: "fusion", kind: "energy", name: "Compact fusion", note: "A reactor under the foundations. It supplies most of your power, with power left over to sell to the neighbours for ¤1,500 a week. The climate stops getting worse because of you.", cost: 140000, weeks: 10, needs: ["solar_skin"],
+  { id: "fusion", kind: "energy", name: "Compact fusion", note: "A reactor under the foundations that supplies most of your power, with enough left over to sell to the neighbours for ¤1,500 a week, and the climate stops getting any worse on your account.", cost: 140000, weeks: 10, needs: ["solar_skin"],
     weekly: (s) => { const w = worldOf(s); w.pollution = clamp(w.pollution - 2.5, 0, 100); w.strain = clamp(w.strain - 0.3, 0, 100); s.arcology.cash += 1500; } },
-  { id: "carbon_capture", kind: "climate", name: "Carbon capture", note: "Towers that pull carbon out of the sea air. The world's climate strain starts falling instead of rising.", cost: 60000, weeks: 6,
+  { id: "carbon_capture", kind: "climate", name: "Carbon capture", note: "Towers that pull carbon out of the sea air, so that the world's climate strain starts falling instead of rising.", cost: 60000, weeks: 6,
     weekly: (s) => { const w = worldOf(s); w.strain = clamp(w.strain - 0.6, 0, 100); } },
-  { id: "reforestation", kind: "climate", name: "Reforestation compacts", note: "Pay Old World governments to replant. Strain falls fast, it costs ¤800 a week for as long as it runs, and the regions you plant in steady.", cost: 90000, weeks: 8, needs: ["carbon_capture"],
+  { id: "reforestation", kind: "climate", name: "Reforestation compacts", note: "You pay Old World governments to replant, and strain falls fast, though it costs ¤800 a week for as long as it runs, and the regions you plant in steady as well.", cost: 90000, weeks: 8, needs: ["carbon_capture"],
     weekly: (s) => { const w = worldOf(s); w.strain = clamp(w.strain - 1.2, 0, 100); s.arcology.cash -= 800; for (const r of Object.values(w.regions)) r.stability = clamp(r.stability + 0.3, 0, 100); } },
-  { id: "desalination", kind: "world", name: "Desalination fleet", note: "Floating plants that sell fresh water to the Old World at cost. Every region's stability rises a little each week, and the world thanks you.", cost: 75000, weeks: 7,
+  { id: "desalination", kind: "world", name: "Desalination fleet", note: "Floating plants that sell fresh water to the Old World at cost, so every region's stability rises a little each week and the world thinks rather better of you.", cost: 75000, weeks: 7,
     weekly: (s) => { for (const r of Object.values(worldOf(s).regions)) r.stability = clamp(r.stability + 0.8, 0, 100); s.arcology.rep += 25; } },
-  { id: "vaccines", kind: "world", name: "Fever vaccines", note: "A vaccine line for the fevers that come in on the ships. Plagues end within a week, anywhere your routes reach.", cost: 45000, weeks: 5,
+  { id: "vaccines", kind: "world", name: "Fever vaccines", note: "A vaccine line for the fevers that come in on the ships, so that plagues end within a week anywhere your routes reach.", cost: 45000, weeks: 5,
     weekly: (s) => { const w = worldOf(s); for (const [id, r] of Object.entries(w.regions)) if (r.plague_until && r.plague_until > s.arcology.week + 1 && s.city?.routes.some((x) => x.region === id)) r.plague_until = s.arcology.week + 1; } },
   { id: "vertical_farms", kind: "arcology", name: "Vertical farms", note: "Twelve floors of hydroponics. +60 food a week, for good.", cost: 35000, weeks: 4,
     weekly: (s) => { s.arcology.food.production += 60; } },
@@ -252,7 +252,7 @@ export type Involvement = "fund_peace" | "sell_arms" | "send_mercs" | "refugees"
 export const INVOLVE: Record<Involvement, { label: string; note: string; when: RegionState[] }> = {
   fund_peace: { label: "Fund a peace", note: "Costs ¤15,000. Stability +15, and your reputation and standing rise.", when: ["war", "collapse", "unrest"] },
   sell_arms: { label: "Sell arms to both sides", note: "Brings in ¤6,000–14,000. Stability −12, and your reputation abroad suffers.", when: ["war", "unrest"] },
-  send_mercs: { label: "Send your mercenaries", note: "Needs hired mercenaries. It's a fight. If you win, the region steadies and pays you, and if you lose, fewer of them come home.", when: ["war", "collapse"] },
+  send_mercs: { label: "Send your mercenaries", note: "Needs hired mercenaries, and it's a real fight, so if you win the region steadies and pays you, and if you lose, fewer of them come home.", when: ["war", "collapse"] },
   refugees: { label: "Take in refugees", note: "+180 citizens. Crime rises a little, and so does your reputation.", when: ["war", "collapse", "plague"] },
   captives: { label: "Buy war captives", note: "Costs ¤5,000 for a captive, who becomes your slave.", when: ["war", "collapse"] },
 };
@@ -285,27 +285,27 @@ export function involve(s: SaveState, regionId: string, how: Involvement): strin
   let line = "";
   if (how === "fund_peace") {
     a.cash -= 15000; run.stability = clamp(run.stability + 15, 0, 100); a.rep += 400; std(0.5);
-    line = `Your money buys a ceasefire in ${reg.name}: the fighters are paid to go home, and a road reopens. Old World papers print your name next to the word "peace" for once.`;
+    line = `Your money buys a ceasefire in ${reg.name}, where the fighters are paid to go home and a road reopens, and the Old World papers print your name next to the word "peace" for once, which makes a change.`;
   } else if (how === "sell_arms") {
     const take = r.int(6, 14) * 1000; a.cash += take; run.stability = clamp(run.stability - 12, 0, 100); a.rep = Math.max(0, a.rep - 250);
-    line = `Two ships of rifles leave your docks for ${reg.name}, one for each side. ¤${take.toLocaleString()} comes back. So, within a month, do the photographs.`;
+    line = `Two ships of rifles leave your docks for ${reg.name}, one for each side, and ¤${take.toLocaleString()} comes back, and so, within the month, do the photographs of what the rifles were used for.`;
   } else if (how === "send_mercs") {
     const m = a.mercenaries;
     const roll = militaryStrength(s) * (0.6 + r() * 0.8) - (100 - run.stability) * 0.6;
     if (roll >= 0) {
       const loot = r.int(8, 20) * 1000; a.cash += loot; run.stability = clamp(run.stability + 12, 0, 100); a.rep += 300; m.loyalty = clamp(m.loyalty + 5, 0, 100);
       const n = r.int(0, 2); const names = prisoners(s, n, `taken in ${reg.name} by your mercenaries`);
-      line = `Your mercenaries take the port in ${reg.name} and hold it until the fighting burns out. They bring home ¤${loot.toLocaleString()}${names.length ? ` and ${names.join(" and ")}, taken prisoner` : ""}.`;
+      line = `Your mercenaries take the port in ${reg.name} and hold it until the fighting burns itself out, and they bring home ¤${loot.toLocaleString()}${names.length ? ` and ${names.join(" and ")}, taken prisoner along the way` : ""}.`;
     } else {
       m.strength = clamp(m.strength - r.int(10, 25), 0, 100); m.loyalty = clamp(m.loyalty - 8, 0, 100);
-      line = `The fighting in ${reg.name} is worse than the briefing said. Your mercenaries come home late, fewer, and angry about it.`;
+      line = `The fighting in ${reg.name} is a good deal worse than the briefing said, and your mercenaries come home late, and fewer than they went, and very angry about the whole business.`;
     }
   } else if (how === "refugees") {
     a.population += 180; a.crime = clamp(a.crime + 2, 0, 100); a.rep += 200; std(0.3);
-    line = `Three boats from ${reg.name} dock at dawn. You let them all in. The residential floors are crowded for a month, and a lot of people in the Old World remember who opened the door.`;
+    line = `Three boats from ${reg.name} dock at dawn and you let them all in, and the residential floors are crowded for a month, and a lot of people in the Old World remember who it was that opened the door.`;
   } else {
     a.cash -= 5000; const names = prisoners(s, 1, `bought as a war captive in ${reg.name}`);
-    line = `A broker in ${reg.name} sells you ${names[0]}, taken in the fighting. She arrives in the hold of a cargo ship with a number on her wrist.`;
+    line = `A broker in ${reg.name} sells you ${names[0]}, who was taken in the fighting, and she arrives in the hold of a cargo ship with a number written on her wrist.`;
   }
   note(s, line);
   return line;
@@ -329,13 +329,13 @@ function prisoners(s: SaveState, n: number, how: string): string[] {
 
 /** THE CLOSED TABLE. A visit's options can do these and nothing else, whoever wrote them. */
 export const VISIT_EFFECTS: Record<string, { note: string; run: (s: SaveState, place: Place, v: number) => string }> = {
-  cash: { note: "Money changes hands. The value is in ¤, from −20000 to 20000.", run: (s, _p, v) => { const n = Math.round(clamp(v, -20000, 20000)); s.arcology.cash += n; return n ? `${n > 0 ? "+" : "−"}¤${Math.abs(n).toLocaleString()}` : ""; } },
-  rep: { note: "Your name abroad changes. The value is from −600 to 600.", run: (s, _p, v) => { const n = Math.round(clamp(v, -600, 600)); s.arcology.rep = Math.max(0, s.arcology.rep + n); return n ? `${n > 0 ? "+" : "−"}${Math.abs(n)} reputation` : ""; } },
-  standing: { note: "What your own citizens think of it. The value is from −2 to 2.", run: (s, _p, v) => { const n = clamp(v, -2, 2); s.arcology.public_standing = clamp(s.arcology.public_standing + n, -10, 10); return n ? `standing ${n > 0 ? "+" : ""}${n}` : ""; } },
-  attitude: { note: "A neighbour's feeling toward you changes. The value is from −25 to 25, for neighbours only.", run: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const d = Math.round(clamp(v, -25, 25)); n.attitude = clamp(n.attitude + d, -100, 100); return `${n.name} ${d >= 0 ? "warms to you" : "cools on you"} (${d > 0 ? "+" : ""}${d})`; } },
-  ownership: { note: "You buy into a neighbour. The value is a percentage from 1 to 10, it costs ¤4,000 a point, and it's for neighbours only.", run: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const pts = Math.round(clamp(v, 1, 10)); s.arcology.cash -= pts * 4000; n.ownership = clamp(n.ownership + pts, 0, 100); return `you own ${Math.round(n.ownership)}% of ${n.name} (−¤${(pts * 4000).toLocaleString()})`; } },
-  stability: { note: "The region steadies or slips. The value is from −15 to 15, for regions only.", run: (s, p, v) => { const run = worldOf(s).regions[p.id.replace("region:", "")]; if (!run) return ""; const d = Math.round(clamp(v, -15, 15)); run.stability = clamp(run.stability + d, 0, 100); return `${p.name} ${d >= 0 ? "steadies" : "slips"} (${d > 0 ? "+" : ""}${d})`; } },
-  slave: { note: "Someone comes home with you as your slave. The value is the ¤ paid, from 0 to 12000.", run: (s, p, v) => { const paid = Math.round(clamp(v, 0, 12000)); s.arcology.cash -= paid; const [name] = prisoners(s, 1, `brought back from ${p.name}`); return `${name} comes home with you${paid ? ` (−¤${paid.toLocaleString()})` : ""}`; } },
+  cash: { note: "Money changes hands, and the value is in ¤, anywhere from −20000 to 20000.", run: (s, _p, v) => { const n = Math.round(clamp(v, -20000, 20000)); s.arcology.cash += n; return n ? `${n > 0 ? "+" : "−"}¤${Math.abs(n).toLocaleString()}` : ""; } },
+  rep: { note: "Your name abroad goes up or down, and the value runs from −600 to 600.", run: (s, _p, v) => { const n = Math.round(clamp(v, -600, 600)); s.arcology.rep = Math.max(0, s.arcology.rep + n); return n ? `${n > 0 ? "+" : "−"}${Math.abs(n)} reputation` : ""; } },
+  standing: { note: "What your own citizens think of it, and the value runs from −2 to 2.", run: (s, _p, v) => { const n = clamp(v, -2, 2); s.arcology.public_standing = clamp(s.arcology.public_standing + n, -10, 10); return n ? `standing ${n > 0 ? "+" : ""}${n}` : ""; } },
+  attitude: { note: "A neighbour's feeling toward you changes, by a value from −25 to 25, and this one is for neighbours only.", run: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const d = Math.round(clamp(v, -25, 25)); n.attitude = clamp(n.attitude + d, -100, 100); return `${n.name} ${d >= 0 ? "warms to you" : "cools on you"} (${d > 0 ? "+" : ""}${d})`; } },
+  ownership: { note: "You buy into a neighbour, by a percentage from 1 to 10 that costs ¤4,000 a point, and this one is for neighbours only.", run: (s, p, v) => { const n = s.arcology.neighbours.find((x) => x.id === p.id); if (!n) return ""; const pts = Math.round(clamp(v, 1, 10)); s.arcology.cash -= pts * 4000; n.ownership = clamp(n.ownership + pts, 0, 100); return `you own ${Math.round(n.ownership)}% of ${n.name} (−¤${(pts * 4000).toLocaleString()})`; } },
+  stability: { note: "The region steadies or slips, by a value from −15 to 15, and this one is for regions only.", run: (s, p, v) => { const run = worldOf(s).regions[p.id.replace("region:", "")]; if (!run) return ""; const d = Math.round(clamp(v, -15, 15)); run.stability = clamp(run.stability + d, 0, 100); return `${p.name} ${d >= 0 ? "steadies" : "slips"} (${d > 0 ? "+" : ""}${d})`; } },
+  slave: { note: "Someone comes home with you as your slave, and the value is the ¤ you paid for them, from 0 to 12000.", run: (s, p, v) => { const paid = Math.round(clamp(v, 0, 12000)); s.arcology.cash -= paid; const [name] = prisoners(s, 1, `brought back from ${p.name}`); return `${name} comes home with you${paid ? ` (−¤${paid.toLocaleString()})` : ""}`; } },
   nothing: { note: "Nothing changes.", run: () => "" },
 };
 
@@ -368,29 +368,29 @@ function gameVisit(s: SaveState, p: Place): Omit<Visit, "place" | "week" | "by">
   if (p.kind === "region") {
     const bad = p.state === "war" || p.state === "collapse";
     return r.pick([
-      { scene: bad ? `The port in ${p.name} is half burned. A militia captain meets your boat and says he can guarantee your safety for a fee, and that he has a girl for sale who used to be a schoolteacher.` : `The market in ${p.name} is loud and cheap. A local official invites you to dinner and asks, carefully, whether a Free City would be interested in the water contract.`,
+      { scene: bad ? `The port in ${p.name} is half burned, and a militia captain meets your boat and tells you he can guarantee your safety for a fee, and mentions while he's at it that he has a girl for sale who used to be a schoolteacher.` : `The market in ${p.name} is loud and cheap and full of people, and a local official invites you to dinner and asks you, very carefully, whether a Free City might be interested in the water contract.`,
         options: bad ? [
-          { id: "pay", label: "Pay the captain, and buy the girl", outcome: "You pay him twice. She sits in the boat home without saying anything.", effects: [{ effect: "cash", value: -2000 }, { effect: "slave", value: 4000 }] },
-          { id: "relief", label: "Hand out food from your boat instead", outcome: "You empty the hold on the quay. A photographer is there.", effects: [{ effect: "cash", value: -3000 }, { effect: "rep", value: 300 }, { effect: "stability", value: 4 }] },
+          { id: "pay", label: "Pay the captain, and buy the girl", outcome: "You pay him twice over, once for the safety and once for her, and she sits in the boat all the way home without saying anything.", effects: [{ effect: "cash", value: -2000 }, { effect: "slave", value: 4000 }] },
+          { id: "relief", label: "Hand out food from your boat instead", outcome: "You empty the hold out on the quay for whoever needs it, and as it happens there's a photographer there to see you do it.", effects: [{ effect: "cash", value: -3000 }, { effect: "rep", value: 300 }, { effect: "stability", value: 4 }] },
           { id: "leave", label: "Leave before dark", outcome: "You're back on the water before the shooting starts again.", effects: [{ effect: "nothing", value: 0 }] },
         ] : [
-          { id: "contract", label: "Take the contract", outcome: "You shake on it over the fish course. The money arrives, and so does gratitude.", effects: [{ effect: "cash", value: 6000 }, { effect: "stability", value: 5 }] },
-          { id: "bribe", label: "Offer him a bribe for a better one", outcome: "He takes it, and the contract, and tells a journalist.", effects: [{ effect: "cash", value: 9000 }, { effect: "rep", value: -200 }] },
+          { id: "contract", label: "Take the contract", outcome: "You shake on it over the fish course, and the money arrives, and so, rather to everyone's surprise, does some gratitude.", effects: [{ effect: "cash", value: 6000 }, { effect: "stability", value: 5 }] },
+          { id: "bribe", label: "Offer him a bribe for a better one", outcome: "He takes the bribe and the better contract both, and then tells a journalist all about it.", effects: [{ effect: "cash", value: 9000 }, { effect: "rep", value: -200 }] },
           { id: "decline", label: "Decline politely", outcome: "He's disappointed, and courteous about it.", effects: [{ effect: "nothing", value: 0 }] },
         ] },
     ]);
   }
   return r.pick([
-    { scene: `${p.name}'s owner meets you on the landing pad and shows you round. At the end of the tour, over drinks, they mention that a block of shares in the arcology has come up for sale, and that they'd rather it went to a friend.`,
+    { scene: `${p.name}'s owner meets you on the landing pad and shows you round, and at the end of the tour, over drinks, they mention that a block of shares in the arcology has come up for sale, and that they'd much rather it went to a friend.`,
       options: [
-        ...(p.kind === "neighbour" ? [{ id: "buy", label: "Buy in", outcome: "You sign before the ice melts.", effects: [{ effect: "ownership", value: 5 }, { effect: "attitude", value: 8 }] }] : [{ id: "invest", label: "Invest", outcome: "You put money in. It pays, a little, and they remember.", effects: [{ effect: "cash", value: -8000 }, { effect: "rep", value: 250 }] }]),
+        ...(p.kind === "neighbour" ? [{ id: "buy", label: "Buy in", outcome: "You sign before the ice melts.", effects: [{ effect: "ownership", value: 5 }, { effect: "attitude", value: 8 }] }] : [{ id: "invest", label: "Invest", outcome: "You put money in, and it pays a little, and they remember that you did.", effects: [{ effect: "cash", value: -8000 }, { effect: "rep", value: 250 }] }]),
         { id: "flatter", label: "Flatter them and buy nothing", outcome: "They enjoy it. So do you.", effects: [{ effect: "attitude", value: 5 }] },
-        { id: "insult", label: "Tell them their arcology is a slum", outcome: "It is, a little. They don't forget it.", effects: [{ effect: "attitude", value: -15 }, { effect: "standing", value: 0.5 }] },
+        { id: "insult", label: "Tell them their arcology is a slum", outcome: "It is, a little, which is why it stings, and they won't forget you said it.", effects: [{ effect: "attitude", value: -15 }, { effect: "standing", value: 0.5 }] },
       ] },
-    { scene: `An auction house in ${p.name} is selling off an estate. The owner died in debt, and his household goes under the hammer this afternoon. The star lot is a woman who was his personal secretary for eleven years.`,
+    { scene: `An auction house in ${p.name} is selling off an estate, because the owner died in debt and his whole household goes under the hammer this afternoon, and the star lot is a woman who was his personal secretary for eleven years.`,
       options: [
-        { id: "bid", label: "Bid on her", outcome: "You win at eight thousand. She's efficient about the paperwork of her own sale.", effects: [{ effect: "slave", value: 8000 }, { effect: "rep", value: 100 }] },
-        { id: "watch", label: "Watch, and learn how they do it here", outcome: "Their auctions are better run than yours. You take notes.", effects: [{ effect: "nothing", value: 0 }] },
+        { id: "bid", label: "Bid on her", outcome: "You win her at eight thousand, and she's very efficient about the paperwork of her own sale, as you'd expect after eleven years of it.", effects: [{ effect: "slave", value: 8000 }, { effect: "rep", value: 100 }] },
+        { id: "watch", label: "Watch, and learn how they do it here", outcome: "Their auctions are rather better run than yours, so you take notes.", effects: [{ effect: "nothing", value: 0 }] },
       ] },
   ]);
 }
@@ -404,7 +404,7 @@ export async function startVisit(s: SaveState, p: Place, model?: string, fallbac
   let v: Visit | null = null;
   if (model) {
     const res = await call({
-      system: "You write events for a dark management game about a slave-owning arcology city-state. Answer only with JSON. Every person is an adult. Write plain and blunt, like a porn game and not literature. When sex comes into it, use crude explicit words (cock, pussy, ass, tits, cum, fuck), never euphemism or flowery prose. Don't write consequences as numbers in the prose, because the game applies them.",
+      system: "You write events for a dark management game about a slave-owning arcology city-state, and you answer only with JSON. Every person in it is an adult. Write it plainly and bluntly, the way the original game does, telling what happens the way a person would tell it, in sentences joined up with and and but and so, rather than reaching for literature, and when sex comes into it, use the crude explicit words (cock, pussy, ass, tits, cum, fuck) instead of euphemism or anything flowery. Leave the consequences out of the prose as numbers, because the game applies those itself.",
       user: [
         `THE PLAYER, owner of ${s.arcology.name} (reputation ${Math.round(s.arcology.rep)}, cash ¤${Math.round(s.arcology.cash).toLocaleString()}), is visiting:`,
         placeBrief(s, p),

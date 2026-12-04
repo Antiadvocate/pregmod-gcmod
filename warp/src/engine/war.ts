@@ -91,8 +91,8 @@ export function declareWar(s: SaveState, id: string, by: "you" | "them" = "you")
   }
   startRumor(s, by === "you" ? `the owner has declared war on ${p.name}` : `${p.name} has declared war on us`, { salience: 10 });
   const line = by === "you"
-    ? `You declare war on ${p.name}. ${hatred > 80 ? "They hated you before this, so expect them to hit back inside your walls." : "The world holds its breath."}`
-    : `${p.name} declares war on you. ${hatred > 80 ? "Their hatred is personal, and they'll bring it to your streets." : "Their forces are moving."}`;
+    ? `You declare war on ${p.name}, ${hatred > 80 ? "and since they hated you well before this, you can expect them to try to hit back inside your own walls." : "and the rest of the world holds its breath to see how it goes."}`
+    : `${p.name} declares war on you, ${hatred > 80 ? "and their hatred of you is a personal thing by now, so they'll be trying to bring it right into your streets." : "and their forces are already moving towards you."}`;
   note(s, line);
   return line;
 }
@@ -119,10 +119,10 @@ export function suePeace(s: SaveState, warId: string): string {
     s.arcology.cash -= n;
     s.arcology.rep = Math.max(0, s.arcology.rep - 800);
     end(s, w, "peace");
-    return `${w.name} names its price: ¤${n.toLocaleString()} in reparations, and a public apology. You pay it.`;
+    return `${w.name} names its price, which is ¤${n.toLocaleString()} in reparations and a public apology, and you pay it, because the alternative is worse.`;
   }
   end(s, w, "peace");
-  return `Peace with ${w.name}, on the lines as they stand. Nobody won. Everybody paid.`;
+  return `You make peace with ${w.name} on the lines as they stand, and nobody can really say they won, though everybody involved has certainly paid for it.`;
 }
 
 /** A strike from the air, sea or orbit, outside the weekly fighting. */
@@ -199,10 +199,10 @@ export function tickWars(s: SaveState): { lines: string[]; cash: number } {
     if (r.chance(hit)) {
       const kind = has(s, "shield") && r.chance(0.6) ? "" : r.pick(w.hatred > 80 ? ["war_bombing", "assassins", "terror", "war_hostage"] : ["war_bombing", "sabotage"]);
       if (kind) { e.about[kind] = p.id; fireEvent(s, kind); }
-      else out.push(`${p.name} fired missiles at the spire. Your shield took every one of them down.`);
+      else out.push(`${p.name} fired missiles at the spire, and your shield took every last one of them down before they got anywhere near it.`);
     }
 
-    if (w.front >= 100) { win(s, w); out.push(`${p.name} has fallen. Its government is asking for terms.`); }
+    if (w.front >= 100) { win(s, w); out.push(`${p.name} has fallen, and what's left of its government is asking for terms.`); }
     else if (w.front <= -100) { end(s, w, "lost"); e.about.defeat = p.id; fireEvent(s, "defeat"); out.push(`Your forces have broken. ${p.name} is at your gates.`); }
   }
   // Anyone you've conquered may not stay quiet.
@@ -215,7 +215,7 @@ export function tickWars(s: SaveState): { lines: string[]; cash: number } {
   if (d.share >= 1 && !e.dictator) {
     e.dictator = s.arcology.week;
     s.player.title = "Master of the World";
-    s.canon.push(`${s.player.name || "The owner"} of ${s.arcology.name} rules the whole world. Every power on the map is theirs or answers to them.`);
+    s.canon.push(`${s.player.name || "The owner"} of ${s.arcology.name} rules the whole world now, and every power on the map either belongs to them outright or answers to them for everything that matters.`);
     s.arcology.rep += 10_000;
     fireEvent(s, "world_dictator");
     out.push(`There is nobody left who doesn't answer to you. You rule the world.`);
@@ -238,12 +238,12 @@ function take(s: SaveState, how: "annex" | "vassal" | "loot" | "release"): strin
     rec.status = "conquered"; rec.pays = income; rec.since = s.arcology.week; rec.grudge = clamp(rec.grudge + 20, 0, 100);
     if (p.kind === "neighbour") absorbNeighbour(s, p.id, "force");
     s.canon.push(`${p.name} was conquered by ${s.arcology.name} in week ${s.arcology.week}.`);
-    return `${p.name} is yours. Your flag goes up over its government buildings, and its revenues, ¤${income.toLocaleString()} a week, come to you now.`;
+    return `${p.name} is yours, and your flag goes up over its government buildings, and its revenues, which come to ¤${income.toLocaleString()} a week, are paid to you now.`;
   }
   if (how === "vassal") { rec.status = "vassal"; rec.pays = income; rec.since = s.arcology.week; rec.attitude = Math.max(rec.attitude, -10); return `${p.name} keeps its government and its flag, and pays you ¤${income.toLocaleString()} a week, and does what it's told.`; }
-  if (how === "loot") { const n = Math.round(p.strength * 2500); s.arcology.cash += n; rec.grudge = 100; rec.hurt += p.strength; for (const o of powers(s)) if (o.id !== p.id) shift(s, o.id, -8); return `Your forces strip ${p.name} of everything that can be carried: ¤${n.toLocaleString()} of it. They leave behind a country that will hate you for a century.`; }
+  if (how === "loot") { const n = Math.round(p.strength * 2500); s.arcology.cash += n; rec.grudge = 100; rec.hurt += p.strength; for (const o of powers(s)) if (o.id !== p.id) shift(s, o.id, -8); return `Your forces strip ${p.name} of everything that can be carried off, which comes to ¤${n.toLocaleString()} once it's all counted, and they leave behind them a country that will hate you for a century.`; }
   rec.status = "free"; rec.attitude = 20; rec.grudge = Math.max(0, rec.grudge - 30); s.arcology.rep += 500;
-  return `You withdraw from ${p.name} and ask nothing. The world doesn't know what to make of it, and ${p.name} doesn't either.`;
+  return `You withdraw from ${p.name} and ask nothing of it at all, and the world doesn't know what to make of that, and ${p.name} doesn't either.`;
 }
 
 export const WAR_EVENTS: EventDef[] = [
@@ -260,44 +260,44 @@ export const WAR_EVENTS: EventDef[] = [
   },
   {
     id: "defeat", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `Your lines have broken. ${nameOf(s, "defeat")}'s forces are in sight of the outer ring, and their terms came in an hour ago. They want money, an apology on every feed, and a share of your arcology.`,
+    seed: (s) => `Your lines have broken, and ${nameOf(s, "defeat")}'s forces are in sight of the outer ring, and their terms came in an hour ago, which are money and an apology on every feed and a share of your arcology into the bargain.`,
     options: [
-      { id: "pay", label: "Accept their terms", resolve: (s) => { const p = about(s, "defeat"); const n = Math.round((p?.strength ?? 60) * 1500); s.arcology.cash -= n; s.arcology.ownership = clamp(s.arcology.ownership - 8, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 1500); return `You sign. ¤${n.toLocaleString()}, eight percent of the arcology, and you read their apology yourself on camera. They go home. Everyone saw it.`; } },
+      { id: "pay", label: "Accept their terms", resolve: (s) => { const p = about(s, "defeat"); const n = Math.round((p?.strength ?? 60) * 1500); s.arcology.cash -= n; s.arcology.ownership = clamp(s.arcology.ownership - 8, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 1500); return `You sign, and it costs you ¤${n.toLocaleString()} and eight percent of the arcology, and you read their apology out yourself on camera before they go home, and everyone in the Free Cities watches you do it.`; } },
       { id: "fight", label: "Fight for every floor", resolve: (s) => { const p = about(s, "defeat"); s.arcology.prosperity = clamp(s.arcology.prosperity - 20, 0, 200); s.arcology.population = Math.max(200, Math.round(s.arcology.population * 0.9)); s.arcology.security = clamp(s.arcology.security - 15, 0, 100); if (p) p.rec.hurt += Math.round(p.strength * 0.5); return `They come into the outer ring and you fight them floor by floor for nine days. They take the verge and lose half their army doing it, and in the end they go home with nothing but their dead. Your city will take years to rebuild.`; } },
     ],
   },
   {
     id: "war_bombing", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `Air raid sirens at two in the morning. ${nameOf(s, "war_bombing")} got bombers through. The outer ring is burning, the docks are hit, and the hospital is full. Your citizens are in the shelters asking each other what the war is for.`,
+    seed: (s) => `The air raid sirens go at two in the morning, because ${nameOf(s, "war_bombing")} got bombers through, and now the outer ring is burning and the docks are hit and the hospital is full, and your citizens are down in the shelters asking each other what the war is for.`,
     options: [
-      { id: "rebuild", label: "Rebuild at once, at any cost", note: "¤50,000", resolve: (s) => { s.arcology.cash -= 50_000; s.arcology.public_standing = clamp(s.arcology.public_standing + 1, -10, 10); return `Crews are on the rubble before the fires are out. By the end of the week the docks are working and the city sees that you meant it.`; } },
-      { id: "revenge", label: "Answer it, twice as hard", resolve: (s) => { const p = about(s, "war_bombing"); const w = p && warWith(s, p.id); if (w) w.front = clamp(w.front + 8, -100, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 300); s.arcology.prosperity = clamp(s.arcology.prosperity - 5, 0, 200); return `Your answer goes out the same night. Their capital burns brighter than your outer ring did. The front moves your way, and the world counts the dead.`; } },
-      { id: "shelter", label: "Keep people underground and wait", resolve: (s) => { s.arcology.prosperity = clamp(s.arcology.prosperity - 8, 0, 200); return `You keep the city in the shelters for a week. Nobody else dies, but nothing gets made or sold, and the outer ring is left to burn itself out.`; } },
+      { id: "rebuild", label: "Rebuild at once, at any cost", note: "¤50,000", resolve: (s) => { s.arcology.cash -= 50_000; s.arcology.public_standing = clamp(s.arcology.public_standing + 1, -10, 10); return `Your crews are on the rubble before the fires are even out, and by the end of the week the docks are working again and the city can see that you meant it.`; } },
+      { id: "revenge", label: "Answer it, twice as hard", resolve: (s) => { const p = about(s, "war_bombing"); const w = p && warWith(s, p.id); if (w) w.front = clamp(w.front + 8, -100, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 300); s.arcology.prosperity = clamp(s.arcology.prosperity - 5, 0, 200); return `Your answer goes out the same night, and their capital burns a good deal brighter than your outer ring did, and the front moves your way while the rest of the world sits and counts the dead.`; } },
+      { id: "shelter", label: "Keep people underground and wait", resolve: (s) => { s.arcology.prosperity = clamp(s.arcology.prosperity - 8, 0, 200); return `You keep the city down in the shelters for a week, and nobody else dies, but nothing gets made or sold in all that time, and the outer ring is left to burn itself out.`; } },
     ],
   },
   {
     id: "war_hostage", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => { const who = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18); return `${nameOf(s, "war_hostage")}'s agents took ${who ? who.name : "one of your slaves"} off the concourse in broad daylight. Their state television is showing her now, unharmed so far, and the price for her return is a ceasefire.`; },
+    seed: (s) => { const who = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18); return `${nameOf(s, "war_hostage")}'s agents took ${who ? who.name : "one of your slaves"} off the concourse in broad daylight, and their state television is showing her now, unharmed so far, with the price for her return set at a ceasefire.`; },
     options: [
-      { id: "ceasefire", label: "Agree to the ceasefire", resolve: (s) => { const p = about(s, "war_hostage"); const w = p && warWith(s, p.id); if (w) w.front = clamp(w.front - 15, -100, 100); return `You agree, and she's back at the border in two days, shaking. The ceasefire lasts a week, and gives them the time they needed. Your household saw what you'd pay for one of them.`; } },
-      { id: "rescue", label: "Send special forces after her", resolve: (s) => { const ok = has(s, "special"); if (ok) { s.arcology.rep += 600; return `Your special forces go in at night. They bring her out alive, and bring back the man who took her in a bag. Every slave in the arcology knows the story by morning.`; } const who = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18); if (who) { who.status = "sold"; who.exit_week = s.arcology.week; who.exit_note = "taken as a hostage in the war and never returned"; } return `You don't have the people for it. The mercenaries you hire instead get there two days too late, and she isn't there.`; } },
-      { id: "refuse", label: "Refuse. No deals.", resolve: (s) => { for (const p of Object.values(s.people).filter((x) => x.status === "owned")) p.bond.hope = clamp(p.bond.hope - 5, 0, 100); s.arcology.rep += 200; return `You refuse on camera. The world calls it strength. Your household calls it something else, quietly, among themselves.`; } },
+      { id: "ceasefire", label: "Agree to the ceasefire", resolve: (s) => { const p = about(s, "war_hostage"); const w = p && warWith(s, p.id); if (w) w.front = clamp(w.front - 15, -100, 100); return `You agree, and she's back at the border in two days, shaking, and the ceasefire lasts a week and gives them the time they needed, and your household has seen what you'll pay to get one of them back.`; } },
+      { id: "rescue", label: "Send special forces after her", resolve: (s) => { const ok = has(s, "special"); if (ok) { s.arcology.rep += 600; return `Your special forces go in at night and bring her out alive, and bring back the man who took her in a bag, and every slave in the arcology knows the whole story by morning.`; } const who = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18); if (who) { who.status = "sold"; who.exit_week = s.arcology.week; who.exit_note = "taken as a hostage in the war and never returned"; } return `You don't have the people for it, so you hire mercenaries instead, and they get there two days too late, and she isn't there any more.`; } },
+      { id: "refuse", label: "Refuse. No deals.", resolve: (s) => { for (const p of Object.values(s.people).filter((x) => x.status === "owned")) p.bond.hope = clamp(p.bond.hope - 5, 0, 100); s.arcology.rep += 200; return `You refuse on camera, and the world calls it strength, and your household takes it as a plain statement of what any one of them is worth to you once there's a war on, and they're very quiet about it.`; } },
     ],
   },
   {
     id: "insurgency", severity: "notable", endogenous: false, candidates: () => [], weight: () => 0,
-    seed: (s) => `${nameOf(s, "insurgency")} isn't quiet. A convoy of yours was ambushed on its main road, your governor's car was bombed, and the walls of its capital are covered in the same three words.`,
+    seed: (s) => `${nameOf(s, "insurgency")} isn't quiet, because a convoy of yours was ambushed on its main road, your governor's car was bombed, and the walls of its capital are covered in the same three words.`,
     options: [
-      { id: "crush", label: "Crush it", resolve: (s) => { const p = about(s, "insurgency"); if (p) p.rec.grudge = clamp(p.rec.grudge + 15, 0, 100); empireOf(s).readiness = clamp(empireOf(s).readiness - 10, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 200); return `Curfews, raids, and public hangings in the square. It stops. It will start again, and everyone there will remember who did this.`; } },
-      { id: "concede", label: "Give them some of what they want", resolve: (s) => { const p = about(s, "insurgency"); if (p) { p.rec.grudge = Math.max(0, p.rec.grudge - 25); p.rec.pays = Math.round((p.rec.pays ?? 0) * 0.8); } return `Local councils, their own language in the schools, and a lighter levy. The attacks die down. Your take from it is smaller, and steadier.`; } },
+      { id: "crush", label: "Crush it", resolve: (s) => { const p = about(s, "insurgency"); if (p) p.rec.grudge = clamp(p.rec.grudge + 15, 0, 100); empireOf(s).readiness = clamp(empireOf(s).readiness - 10, 0, 100); s.arcology.rep = Math.max(0, s.arcology.rep - 200); return `There are curfews and raids and public hangings in the square, and it stops, for now, though it'll start again sooner or later, and everyone there will remember exactly who did this to them.`; } },
+      { id: "concede", label: "Give them some of what they want", resolve: (s) => { const p = about(s, "insurgency"); if (p) { p.rec.grudge = Math.max(0, p.rec.grudge - 25); p.rec.pays = Math.round((p.rec.pays ?? 0) * 0.8); } return `You give them local councils and their own language in the schools and a lighter levy, and the attacks die down, and your take from the place is smaller than it was but a good deal steadier.`; } },
     ],
   },
   {
     id: "world_dictator", severity: "major", endogenous: false, candidates: () => [], weight: () => 0,
     seed: (s) => `It's done. Every Free City, every arcology on your horizon and every Old World state either flies your flag or pays you not to have to. ${s.arcology.name} is the capital of the world. The last holdout's envoy signed this morning, and the representatives of every power on earth are in your atrium, waiting for you to tell them what happens now.`,
     options: [
-      { id: "crown", label: "Have yourself crowned, in front of all of them", resolve: (s) => { s.player.title = "Emperor of the World"; s.arcology.public_standing = clamp(s.arcology.public_standing + 5, -10, 10); startRumor(s, `the owner was crowned ruler of the world in the atrium`, { salience: 10, charge: 1 }); return `They kneel, one by one, in the order you choose. The crown is new and heavier than it looks. Every screen on earth carries it.`; } },
-      { id: "quiet", label: "Send them home. Nothing changes but who they answer to.", resolve: (s) => { s.arcology.rep += 2000; return `You thank them and send them home. The world goes on the way it was, except that every decision that matters is now made in your office, and everyone knows it.`; } },
+      { id: "crown", label: "Have yourself crowned, in front of all of them", resolve: (s) => { s.player.title = "Emperor of the World"; s.arcology.public_standing = clamp(s.arcology.public_standing + 5, -10, 10); startRumor(s, `the owner was crowned ruler of the world in the atrium`, { salience: 10, charge: 1 }); return `They kneel one by one in the order you choose, and the crown is new and a good deal heavier than it looks, and every screen on earth carries the whole thing live.`; } },
+      { id: "quiet", label: "Send them home. Nothing changes but who they answer to.", resolve: (s) => { s.arcology.rep += 2000; return `You thank them and send them home, and the world goes on the way it was, except that every decision that matters is made in your office now, and everyone knows it.`; } },
     ],
   },
 ];

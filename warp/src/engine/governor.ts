@@ -135,12 +135,12 @@ export function doctrinesFor(p: Person): string[] {
 export interface Style { id: string; line: string; order: number; prosperity: number; sickness: number; unrest: number }
 
 const STYLES: Record<string, Style> = {
-  iron: { id: "iron", line: "She runs it by fear: public punishments, informers on every floor, a curfew she enforces herself.", order: 1.4, prosperity: -0.4, sickness: 0, unrest: 0.1 },
-  soft: { id: "soft", line: "She runs it gently, with amnesties, open kitchens, and slaves allowed to bring her their complaints. People take advantage of her.", order: -1, prosperity: 0.4, sickness: 0, unrest: 0 },
-  vice: { id: "vice", line: "Her city runs on pleasure. The brothels and clubs never close, she sets the fashion, and the money follows the fucking.", order: -0.8, prosperity: 0.9, sickness: 0.1, unrest: 0 },
-  queen: { id: "queen", line: "She rules it like a queen, with ceremony and her picture everywhere, and citizens kneel when she passes. The old families hate it.", order: 0.5, prosperity: -0.3, sickness: 0, unrest: 0.05 },
-  lost: { id: "lost", line: "She doesn't really know how to run a city. Contracts sit unsigned, the books go unread, and whoever talks to her last gets their way.", order: -0.6, prosperity: -1, sickness: 0.03, unrest: 0.03 },
-  sharp: { id: "sharp", line: "She runs it like a business. She reads every ledger, cuts what doesn't pay, and nobody fools her twice.", order: 0.4, prosperity: 0.8, sickness: 0, unrest: 0 },
+  iron: { id: "iron", line: "She runs it by fear, with public punishments and informers on every floor and a curfew she goes out and enforces herself, and the city has learned to keep its head down when she passes.", order: 1.4, prosperity: -0.4, sickness: 0, unrest: 0.1 },
+  soft: { id: "soft", line: "She runs it gently, with amnesties and open kitchens and slaves allowed to come and bring her their complaints, and the people there have worked out that they can take advantage of her and mostly do.", order: -1, prosperity: 0.4, sickness: 0, unrest: 0 },
+  vice: { id: "vice", line: "Her city runs on pleasure, with brothels and clubs that never close and her setting the fashion for all of it, and the money follows the fucking wherever it goes.", order: -0.8, prosperity: 0.9, sickness: 0.1, unrest: 0 },
+  queen: { id: "queen", line: "She rules it like a queen, with ceremony and her picture up everywhere and citizens kneeling when she passes, and the old families hate every minute of it.", order: 0.5, prosperity: -0.3, sickness: 0, unrest: 0.05 },
+  lost: { id: "lost", line: "She doesn't really know how to run a city, so contracts sit unsigned and the books go unread, and whoever happens to talk to her last usually gets their way.", order: -0.6, prosperity: -1, sickness: 0.03, unrest: 0.03 },
+  sharp: { id: "sharp", line: "She runs it like a business, reading every ledger and cutting whatever doesn't pay, and nobody there has managed to fool her twice.", order: 0.4, prosperity: 0.8, sickness: 0, unrest: 0 },
 };
 
 /** How she governs: one or two styles, from her conscience, her appetites, her pride and her brains. */
@@ -183,10 +183,10 @@ interface ProblemDef { need: Need; chance: (s: SaveState, g: Governorship, p: Pe
 const PROBLEMS: Record<string, ProblemDef> = {
   unrest: { need: "troops", hits: "order",
     chance: (_s, g, p) => (g.order < 40 ? 0.3 : 0.03) + styleOf(p).reduce((n, x) => n + x.unrest, 0),
-    text: (g, p, f) => `There were fights on ${g.name}'s lower levels after one of ${p.name}'s decrees was read out${f ? `, and ${f.name}, ${f.role}, is telling anyone who'll listen that a slave has no business giving orders` : ""}. Her guards are outnumbered.` },
+    text: (g, p, f) => `There were fights on ${g.name}'s lower levels after one of ${p.name}'s decrees was read out${f ? `, and ${f.name}, ${f.role}, is telling anyone who'll listen that a slave has no business giving orders` : ""}, and her guards there are badly outnumbered.` },
   raiders: { need: "troops", hits: "prosperity",
     chance: (s, g) => ((g.garrison ?? 0) > 0 ? 0.01 : 0.05 + (powers(s).some((x) => x.attitude < -25 && x.id !== g.place) ? 0.06 : 0)),
-    text: (g, _p, f) => `Raiders came in by the freight lifts at night and cleaned out two of ${g.name}'s warehouses${f ? `. ${f.name}, ${f.role}, lost the most and wants to know where the owner's soldiers are` : ""}. There's nobody there to stop them coming back.` },
+    text: (g, _p, f) => `Raiders came in by the freight lifts at night and cleaned out two of ${g.name}'s warehouses${f ? `, and ${f.name}, ${f.role}, lost the most and wants to know where the owner's soldiers are` : ""}, and as things stand there's nobody there to stop them coming back.` },
   shortage: { need: "cash", hits: "prosperity",
     chance: (_s, g, p, c) => (g.prosperity < 40 ? 0.15 : 0.02) + (c < 0.85 ? 0.08 : 0) + (styleOf(p).some((x) => x.id === "lost") ? 0.05 : 0),
     text: (g, p, f) => `${g.name} is running short, because the food stores were never restocked after ${p.name} moved the money somewhere else${f ? `, and ${f.name}, ${f.role}, has started selling what's left at three times the price` : ""}.` },
@@ -204,7 +204,7 @@ const PROBLEMS: Record<string, ProblemDef> = {
     text: (g, p, f) => `${f ? `${f.name}, ${f.role},` : "Someone in the city"} is holding meetings about ${p.name}, about who she was before you collared her and whether ${g.name} has to put up with her.` },
   her: { need: "you", hits: "her",
     chance: (s, g, p) => s.player.owned_by === p.id || (s.player.owned_by && s.reign?.hand !== "shared") ? 0 : (p.psyche.relaxation < -2 ? 0.3 : 0) + (s.arcology.week - (g.last_heard ?? g.since) > 5 ? 0.25 : 0) + (p.bond.hope < 25 ? 0.1 : 0),
-    text: (g, p) => `${p.name} isn't coping. Her staff in ${g.name} say she's stopped sleeping, snaps at everyone, and spends the evenings alone asking whether you've called.` },
+    text: (g, p) => `${p.name} isn't coping, and her staff in ${g.name} say she's stopped sleeping and snaps at everyone, and spends her evenings alone asking whether you've called.` },
 };
 
 /** The people in her city who are still around. */
@@ -218,9 +218,9 @@ const pickFace = (g: Governorship, r: ReturnType<typeof rng>, against = false): 
 /** Her first decrees, written by the game; a model rewrites them in her voice (engine/living). */
 function firstDecrees(p: Person, doctrines: string[]): string[] {
   const line: Record<string, string> = {
-    paternalist: "Slaves in this city are to be fed, housed and spoken to properly. Anyone who breaks one answers to me.",
+    paternalist: "Slaves in this city are to be fed and housed and spoken to properly, and anyone who breaks one will answer to me for it.",
     degradationist: "Slaves kneel when a citizen passes, and are used where they kneel if the citizen wants.",
-    repopulation: "Every fertile slave in the city is to be kept pregnant. Contraceptives are confiscated.",
+    repopulation: "Every fertile slave in the city is to be kept pregnant, and contraceptives are to be confiscated wherever they're found.",
     expansionist: "The clinics are to make every slave's tits and ass bigger, at the city's expense.",
     hedonist: "Nobody in this city goes hungry or goes without. Eat, drink, fuck.",
     cummunism: "Cum is to be shared. No slave in the city refuses a cock.",
@@ -272,7 +272,7 @@ export function installGovernor(s: SaveState, placeId: string, personId: string)
   startRumor(s, `the owner has put ${p.name} in charge of ${place.name}`, { salience: 9, about: p.id });
   chronicle(s, { keys: [p.id, `gov:${placeId}`, `place:${placeId}`], title: "a governor", text: `You put ${p.name} in charge of ${place.name}. She brought ${doc} with her.`, hook: `how ${p.name} rules ${place.name}` });
   note(s, `${p.name} now governs ${place.name} for you.`);
-  return { ok: true, line: `${p.name} leaves for ${place.name} with your seal. The city is hers to run, and hers is yours. She'll take ${doc} with her.` };
+  return { ok: true, line: `${p.name} leaves for ${place.name} with your seal, and the city is hers to run now, and she is yours, and she'll be taking ${doc} with her.` };
 }
 
 /** Bring her home. */
@@ -340,7 +340,7 @@ export function governorLine(s: SaveState, p: Person): string {
   if (g.person !== p.id) return `SHE IS AWAY IN ${g.name.toUpperCase()}. You sent her to help ${s.people[g.person]?.name ?? "its governor"} run it.`;
   const style = styleOf(p).map((x) => x.line).join(" ");
   const trouble = (g.problems ?? []).map((x) => x.text).join(" ");
-  return `SHE GOVERNS ${g.name.toUpperCase()} FOR YOU, and has since week ${g.since}. She lives there and runs it in your name, completely loyal to you and entirely in her own way. ${style} Her latest decrees are ${g.decrees.slice(-3).map((d) => `"${d.text}"`).join(", ")}.${trouble ? ` This is what's going wrong there: ${trouble}` : ""}`;
+  return `SHE GOVERNS ${g.name.toUpperCase()} FOR YOU. She's done it since week ${g.since}, living there and running the place in your name, completely loyal to you and doing it entirely in her own way. ${style} The latest of her decrees, the ones the people there are living under now, are ${g.decrees.slice(-3).map((d) => `"${d.text}"`).join(", ")}.${trouble ? ` This is what's going wrong there at the moment, as far as anyone has told you: ${trouble}` : ""}`;
 }
 
 /** Everything about her city, for a prompt. */
@@ -356,7 +356,7 @@ export function governorBrief(s: SaveState, g: Governorship): string {
     `HOW IT'S GOING: it's ${g.prosperity > 65 ? "rich and getting richer" : g.prosperity > 45 ? "getting by" : g.prosperity > 25 ? "going downhill" : "in a bad way"}, and ${g.order > 65 ? "it's under control" : g.order > 40 ? "it's restless" : "it's close to boiling over"}. You have ${["no soldiers", "a company of soldiers", "a battalion", "a whole garrison"][g.garrison ?? 0]} there.${g.deputy && s.people[g.deputy] ? ` Her deputy, whom you sent, is ${s.people[g.deputy].name}.` : ""}`,
     live(g).length ? `PEOPLE SHE DEALS WITH THERE: ${live(g).map((f) => `${f.name}, ${f.role} (${f.leaning > 0.3 ? "on her side" : f.leaning < -0.3 ? "against her" : "out for themselves"})${f.after ? `, who took the job after ${f.after} was dealt with` : ""}`).join(". ")}.` : "",
     (g.faces ?? []).some((f) => f.gone) ? `GONE, AND STAYING GONE: ${(g.faces ?? []).filter((f) => f.gone).map((f) => `${f.name}, who was ${f.role}, was ${FATE_WORDS[f.gone!.fate]} in week ${f.gone!.week}`).join(". ")}.` : "",
-    (g.problems ?? []).length ? `WHAT'S GOING WRONG, AND WHAT SHE NEEDS:\n${(g.problems ?? []).map((x) => `· ${x.text} She needs ${NEED_WORDS[x.need]}. It ${x.severity >= 7 ? "is bad now" : x.severity >= 4 ? "is getting worse" : "is new"}, and it started in week ${x.since}.`).join("\n")}` : "Nothing is badly wrong there right now.",
+    (g.problems ?? []).length ? `WHAT'S GOING WRONG, AND WHAT SHE NEEDS:\n${(g.problems ?? []).map((x) => `· ${x.text} What she needs for it is ${NEED_WORDS[x.need]}, and it ${x.severity >= 7 ? "is bad now" : x.severity >= 4 ? "is getting worse" : "is new"}, having started in week ${x.since}.`).join("\n")}` : "Nothing is badly wrong there right now.",
     (g.news ?? []).length ? `RECENTLY THERE: ${(g.news ?? []).slice(-5).map((n) => `In week ${n.week}, ${n.text.charAt(0).toLowerCase()}${n.text.slice(1)}`).join(" ")}` : "",
     g.letters.length ? `This is her last letter, from week ${g.letters.at(-1)!.week}, and you mustn't repeat it: ${g.letters.at(-1)!.text.slice(0, 500)}` : "",
   ].filter(Boolean).join("\n");
@@ -371,8 +371,8 @@ export const GOV_ORDERS: Record<string, GovOrder> = {
   send_cash: { note: "she sends extra money now, and the value is the amount, at most what the city can spare", run: (s, g, _p, v) => { const place = powerById(s, g.place); const cap = Math.round((place?.strength ?? 50) * 800 * (g.prosperity / 60)); const n = clamp(Math.round(Number(v) || cap / 2), 1000, Math.max(1000, cap)); s.arcology.cash += n; g.prosperity = clamp(g.prosperity - n / Math.max(4000, (place?.strength ?? 50) * 150), 0, 100); return `${g.name} sends ¤${n.toLocaleString()}.`; } },
   send_girls: { note: "she sends you women from her city, and the value is how many, from 1 to 3", run: (s, g, p, v) => { const k = clamp(Math.round(Number(v) || 1), 1, 3); const names: string[] = []; for (let i = 0; i < k; i++) { const w = generatePerson({ seed: `gov:${g.place}:${s.arcology.week}:${i}:${g.talk.length}`, week: s.arcology.week, quality: clamp(0.3 + g.prosperity / 200, 0, 0.9) }); w.origin.acquired_how = `sent from ${g.name} by ${p.name}`; w.origin.acquired_week = s.arcology.week; w.economics.price_paid = 0; s.people[w.id] = w; s.memory[w.id] = newMemory(); refresh(w, s.memory[w.id]); names.push(w.name); } g.prosperity = clamp(g.prosperity - 2 * k, 0, 100); return `${names.join(" and ")} arrive from ${g.name}, sent by ${p.name}.`; } },
   deal_with: { note: "she has one person in her city dealt with, the way the owner said, and the value is \"Full Name: kill|ruin|exile|jail|buy\"", run: (s, g, p, v) => dealWith(s, g, p, String(v ?? "")) },
-  crackdown: { note: "she clamps down on her city, which brings more order and less prosperity", run: (_s, g) => { g.order = clamp(g.order + 15, 0, 100); g.prosperity = clamp(g.prosperity - 4, 0, 100); return `${g.name} is locked down. It's quiet.`; } },
-  festival: { note: "she throws the city a festival, which brings prosperity and goodwill at a cost", run: (s, g) => { s.arcology.cash -= 6000; g.prosperity = clamp(g.prosperity + 5, 0, 100); g.order = clamp(g.order - 3, 0, 100); return `${g.name} has a festival in your name. ¤6,000.`; } },
+  crackdown: { note: "she clamps down on her city, which brings more order and less prosperity", run: (_s, g) => { g.order = clamp(g.order + 15, 0, 100); g.prosperity = clamp(g.prosperity - 4, 0, 100); return `${g.name} is locked down, and it's quiet now.`; } },
+  festival: { note: "she throws the city a festival, which brings prosperity and goodwill at a cost", run: (s, g) => { s.arcology.cash -= 6000; g.prosperity = clamp(g.prosperity + 5, 0, 100); g.order = clamp(g.order - 3, 0, 100); return `${g.name} has a festival in your name, which costs ¤6,000.`; } },
   recall: { note: "she comes home and stops governing", run: (s, g) => recallGovernor(s, g.place) },
   imprison: { note: "the owner has her stripped of the city, brought home under guard and locked in a cell", run: (s, g, p) => { recallGovernor(s, g.place, "dragged home and locked up"); return lockUp(s, p, `taken out of ${g.name} and locked up`); } },
   support_cash: { note: "YOU send her money for her city, and the value is the amount", run: (s, g, _p, v) => supportGovernor(s, g.place, "cash", Number(v) || 10000) },
@@ -441,7 +441,7 @@ export function supportGovernor(s: SaveState, placeId: string, kind: Need, value
     empireOf(s).readiness = clamp(empireOf(s).readiness - 10, 0, 100);
     fix(["troops"], 5);
     g.order = clamp(g.order + 8, 0, 100);
-    line = `A company of your soldiers goes to ${g.name}. They'll cost ¤3,500 a week to keep there.`;
+    line = `A company of your soldiers goes to ${g.name}, and they'll cost you ¤3,500 a week to keep there.`;
   } else if (kind === "labour") {
     if ((s.menials?.owned ?? 0) >= 20) s.menials!.owned -= 20; else s.arcology.cash -= 9000;
     fix(["labour"], 10);
@@ -504,7 +504,7 @@ export function tickGovernors(s: SaveState): { cash: number; lines: GovLine[] } 
       const next: Face = { name, role: f.role, after: f.name,
         leaning: f.gone.fate === "dead" || f.gone.fate === "jailed" ? 0.2 : f.gone.fate === "ruined" ? -0.2 : 0 };
       g.faces.push(next);
-      const text = `${next.name} is ${f.role} in ${g.name} now, since ${f.name} was ${FATE_WORDS[f.gone.fate]}. ${next.leaning > 0 ? "They're being very careful around her." : "They remember what happened to the last one, and they're quieter about it."}`;
+      const text = `${next.name} is ${f.role} in ${g.name} now, since ${f.name} was ${FATE_WORDS[f.gone.fate]}, ${next.leaning > 0 ? "and they're being very careful indeed around her." : "and they remember what happened to the last one, so whatever they think of her, they're a good deal quieter about it."}`;
       g.news.push({ week, text });
       lines.push({ text, tone: "neutral", person: p.id });
       chronicle(s, { keys: [`gov:${g.place}`, p.id], title: "a new face", text });
@@ -526,9 +526,9 @@ export function tickGovernors(s: SaveState): { cash: number; lines: GovLine[] } 
       if (def?.hits === "her") { shove(p.psyche, -0.15 * x.severity); p.bond.hope = clamp(p.bond.hope - 0.5, 0, 100); }
       if (x.severity >= 8 && !x.crisis) {
         x.crisis = true;
-        const text = x.kind === "unrest" || x.kind === "rival" ? `${g.name} rioted. ${p.name} had to lock herself in the governor's palace while the lower levels burned.`
-          : x.kind === "raiders" ? `Raiders sacked ${g.name}'s docks. This week's tribute went with them.`
-          : x.kind === "her" ? `${p.name} broke down in front of her staff in ${g.name}. She hasn't left her rooms since.`
+        const text = x.kind === "unrest" || x.kind === "rival" ? `${g.name} rioted, and ${p.name} had to lock herself in the governor's palace while the lower levels burned around her.`
+          : x.kind === "raiders" ? `Raiders sacked ${g.name}'s docks, and this week's tribute went off with them.`
+          : x.kind === "her" ? `${p.name} broke down in front of her staff in ${g.name}, and she hasn't left her rooms since.`
           : `What was going wrong in ${g.name} has become a disaster: ${x.text}`;
         if (x.kind === "unrest" || x.kind === "rival") { g.prosperity = clamp(g.prosperity - 8, 5, 100); g.order = clamp(g.order - 10, 5, 100); }
         if (x.kind === "raiders") place.rec.pays = 0;
