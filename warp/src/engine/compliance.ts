@@ -108,7 +108,7 @@ function professional(p: Person, stance: Stance, flaw?: { id: string }): string 
     ? `Sex is the one thing her fear doesn't make clumsy, though, because ${trade}, so when it comes to it she falls back on what her body already knows how to do, and does it well, shaking or not.`
     : `Sex itself isn't the thing she holds back, though, because ${trade}, so whatever she thinks of the owner, when it comes to it she gets on with it like the professional she is, gets herself wet or gets him hard, knows exactly what to do with her mouth and her hips and her hands, and puts on the show she was trained to put on, moaning in the right places and looking up at the right moments.`;
   const body = " Her body's done this so often that it often enjoys it whether her head wants it to or not, and she can come and hate him in the same breath, so the sulking and the slowness and the resentment show around the sex, in her face and her silences and how she talks about him to the other girls, rather than turning her into a girl who's never been touched.";
-  const pious = flaw?.id === "devout" ? " Her religion is a guilt she carries rather than a door she shuts, so she may pray afterwards and call it a sin, but she does it first, and well, because it was her trade long before it was a sin." : "";
+  const pious = flaw?.id === "devout" ? " Her religion doesn't hold her back from any of it, because in her the faith and the appetite long since became the same thing, so she's as likely to thank God for the cock as to pray for more of it." : "";
   return lead + body + pious;
 }
 

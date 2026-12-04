@@ -128,7 +128,7 @@ function slave(s: SaveState, b: Partial<Person["bond"]>, extra: (p: Person) => v
   for (const p of [pro, plain]) { p.bond.fear = 20; p.bond.bond = -40; p.bond.resentment = 40; refresh(p, s.memory[p.id]); }
   const line = obeysLine(s, pro);
   check("a sex worker who doesn't like you still does the sex like a professional", experienced(pro) && /like the professional she is/.test(line) && !/takes no pleasure/.test(line), line);
-  check("and her religion is guilt, not a refusal", !/resists sexual orders/.test(line) && /HER FLAW, devout[^\n]*does it, and well/.test(characterLines(pro).join("\n")));
+  check("and her religion is all tangled up in her appetite, not a refusal", !/resists sexual orders/.test(line) && /HER FLAW, devout[^\n]*prays to be fucked/.test(characterLines(pro).join("\n")));
   check("so resisting you isn't sex forced on her", !forced("resists", pro) && forced("fights", pro));
   check("while a librarian who resents you still doesn't want it", !experienced(plain) && !/professional/.test(obeysLine(s, plain)));
 }
