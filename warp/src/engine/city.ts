@@ -281,8 +281,8 @@ export function annex(s: SaveState, neighbourId: string, how: "buy" | "force"): 
   return {
     ok: true,
     line: how === "buy"
-      ? `${n.name} is yours. Three of its blocks are on your books by Friday.`
-      : `${n.name} is yours. It took a night of fighting, it cost you a lot of reputation, and the blocks you took are badly damaged.`,
+      ? `${n.name} is yours now, and three of its blocks are on your books by Friday.`
+      : `${n.name} is yours, though it took a night of fighting to get it, and it cost you a lot of reputation, and the blocks you took are badly damaged from the fighting.`,
   };
 }
 
@@ -395,13 +395,13 @@ export function cityProblems(s: SaveState): string[] {
   const city = cityOf(s);
   const out: string[] = [];
   const ceiling = 400 + y.housing;
-  if (s.arcology.population > ceiling * 0.92) out.push(`Housing is nearly full, at ${Math.round(s.arcology.population).toLocaleString()} of ${Math.round(ceiling).toLocaleString()}. Build residential, or put up prefab housing blocks (Arcology → Public works), or the city stops growing.`);
-  if (y.security < 6 && s.arcology.crime > 40) out.push("Crime is rising in the outer blocks and there's no police presence. Police stations or a police surge (Arcology → Public works) will answer it.");
+  if (s.arcology.population > ceiling * 0.92) out.push(`Housing is nearly full, at ${Math.round(s.arcology.population).toLocaleString()} of ${Math.round(ceiling).toLocaleString()}, so unless you build residential or put up prefab housing blocks (Arcology → Public works), the city is going to stop growing.`);
+  if (y.security < 6 && s.arcology.crime > 40) out.push("Crime is rising in the outer blocks because there's no police presence out there to speak of, and police stations or a police surge (Arcology → Public works) will answer it.");
   if (!y.reach) out.push("Without docks you can't open trade routes.");
   if (y.arms < 15 && s.arcology.neighbours.some((n) => n.attitude < -40)) out.push("A hostile neighbor is out there, and your military is too weak to deter them.");
   const air = s.world?.pollution ?? 0;
-  if (air > 40) out.push(`Pollution is at ${Math.round(air)} and costing you prosperity. Scrubber towers, clean-industry retrofits or cleanup crews (Arcology → Public works) bring it down.`);
+  if (air > 40) out.push(`Pollution is at ${Math.round(air)} and it's costing you prosperity, but scrubber towers, clean-industry retrofits or cleanup crews (Arcology → Public works) will bring it down.`);
   const rotting = city.districts.filter((d) => d.level && d.condition < 35).length;
-  if (rotting) out.push(`${rotting} block${rotting === 1 ? " is" : "s are"} falling apart. Repairs are cheaper than rebuilding.`);
+  if (rotting) out.push(`${rotting} block${rotting === 1 ? " is" : "s are"} falling apart, and repairing them now is cheaper than rebuilding them later.`);
   return out;
 }

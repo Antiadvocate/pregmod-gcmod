@@ -40,7 +40,7 @@ export const POLICIES: Policy[] = [
     blurb: "Nobody moves between floors after midnight without a permit.",
     effect: { kind: "crime", amount: -8 } },
   { id: "manumission", name: "Manumission scheme", group: "law", cost: 15000, weekly: -600,
-    blurb: "Slaves can buy their freedom at a published price. Few ever manage it, but it gives them hope.",
+    blurb: "Slaves can buy their freedom at a published price, and though few of them ever manage it, knowing the price is there gives them hope.",
     effect: { kind: "household_hope", amount: 9 }, wants: ["paternalist"], refused_by: ["eugenics"] },
 
   { id: "sanitation", name: "Public sanitation", group: "civic", cost: 9000, weekly: -500,

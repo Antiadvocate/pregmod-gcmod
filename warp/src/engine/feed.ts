@@ -97,13 +97,13 @@ export function sources(s: SaveState): Source[] {
   if (s.genome) {
     for (const e of genomeOf(s).edits) {
       const traits = (e.spec.traits ?? []).map((t) => `${t.name}: ${t.what}`).join(" ");
-      out.push({ id: `gene:${e.id}`, label: `the ${e.name} program`, text: `The owner ran the ${e.name} gene program: ${e.spec.summary}.${traits ? ` ${traits}` : ""}${e.spec.society ? ` ${e.spec.society}` : ""} The people it was run on carry it in their bodies.` });
+      out.push({ id: `gene:${e.id}`, label: `the ${e.name} program`, text: `The owner ran the ${e.name} gene program, and this is what it did: ${e.spec.summary}.${traits ? ` ${traits}` : ""}${e.spec.society ? ` ${e.spec.society}` : ""} The people it was run on carry all of it in their bodies now, and they live with it every day whether anybody's looking or not.` });
     }
   }
   const yours = societies(s).find((x) => x.kind === "yours");
   if (yours) {
     const h = household(yours);
-    out.push({ id: "dress", label: "the dress code", text: `On the street, citizen women wear ${h.citizen.clothes} and ${h.citizen.shoes}, and their husbands wear ${h.husband}.${h.slave ? ` Household slaves wear ${h.slave.clothes} and ${h.slave.collar}, with ${h.slave.shoes}.` : ""}` });
+    out.push({ id: "dress", label: "the dress code", text: `On the street, citizen women wear ${h.citizen.clothes} and ${h.citizen.shoes}, and their husbands wear ${h.husband}${h.slave ? `, while the household slaves go about in ${h.slave.clothes} and ${h.slave.collar}, with ${h.slave.shoes}` : ""}.` });
   }
   const menials = slavesBrief(s);
   if (menials) out.push({ id: "menials", label: "the city's slaves", text: menials.replace(/^·\s*/, "") });
@@ -124,7 +124,7 @@ export function sources(s: SaveState): Source[] {
   // The owner's own people, as the city sees them: the ones who go out, and what they look like.
   for (const p of Object.values(s.people).filter((x) => (x.status === "owned" || x.status === "indentured") && x.age >= 18).slice(0, 6)) {
     const look = [p.body.boobs > 900 ? "huge tits" : p.body.boobs > 500 ? "big tits" : "", `${p.body.hair_color} hair`, p.clothes && p.clothes !== "no clothing" ? `usually in ${p.clothes}` : "usually naked"].filter(Boolean).join(", ");
-    out.push({ id: `slave:${p.id}`, label: p.name, text: `${p.name}, ${p.age}, is one of the owner's slaves (${p.assignment || "in the penthouse"}, with ${look}). People in the city have seen her.${mannerLines(p).length ? ` When people are around, this is how she is with them: ${mannerLines(p).join(", and ")}.` : ""}` });
+    out.push({ id: `slave:${p.id}`, label: p.name, text: `${p.name}, ${p.age}, is one of the owner's slaves (${p.assignment || "in the penthouse"}, with ${look}), and people in the city have seen her about${mannerLines(p).length ? `, and when there are people around, this is how she is with them: ${mannerLines(p).join(", and ")}` : ""}.` });
   }
   // Women the owner freed, who live in the city now and are known for it.
   for (const p of freedInCity(s).slice(-3)) out.push({ id: `freed:${p.id}`, label: p.name, text: `${freeLine(s, p)} People in her district know she used to belong to the owner.` });
@@ -142,7 +142,7 @@ function ownerAsTheCitySeesThem(s: SaveState): string {
   const pr = s.player.pronouns ?? "he/him";
   const named = s.player.name && s.player.name !== "you" ? s.player.name : "";
   const title = s.player.address || (pr === "she/her" ? "Mistress" : "Master");
-  return `THE OWNER. This is the player, who is reading this feed. The owner is ${named ? `${named}, ` : ""}${genderWord(s)}, and goes by ${pr}. The posts are written by other people, so they refer to the owner in the third person, as "the owner"${named ? `, "${named}"` : ""} or "${title}", with ${pr} pronouns. The owner is never the author of a post.`;
+  return `THE OWNER. The owner is the player, the one reading this feed, and is ${named ? `${named}, ` : ""}${genderWord(s)}, going by ${pr}. Every post is written by somebody else in the city, so they talk about the owner in the third person, as "the owner"${named ? `, "${named}"` : ""} or "${title}", with ${pr} pronouns, and the owner is never the one who wrote a post.`;
 }
 
 /* ── writing posts ─────────────────────────────────────────────────────────────────────────── */
@@ -153,23 +153,23 @@ function ownerAsTheCitySeesThem(s: SaveState): string {
  * board is people with an angle, taking their world for granted; the facts are the water they
  * swim in, not the subject.
  */
-const FEED_VOICE = `HOW THE POSTS SOUND. They read like a real city's boards: people typing fast on their phones in the middle of a grievance or a brag, horny, petty, funny or scared. They use slang and swearing, and lowercase when they can't be bothered. Nobody writes like a press release, a narrator or a guidebook. There's no moral, no summing-up last line, and no "it's a reminder that".
+const FEED_VOICE = `HOW THE POSTS SOUND. They read like a real city's boards, people typing fast on their phones in the middle of a grievance or a brag, horny or petty or funny or scared, with slang and swearing and lowercase whenever they can't be bothered with capitals. They sound like people talking to people, the way somebody vents to strangers at midnight, rather than like a press release, a narrator or a guidebook, and a post stops when the poster has said their piece, without a moral or a tidy last line to sum it all up.
 
-EVERY POSTER HAS AN ANGLE. They want something. They're showing off, pissed at someone, hiding something, or trying to get laid, and it leaks into how they write. They're unreliable and biased, and sometimes wrong about things. The replies disagree with them.
+EVERY POSTER HAS AN ANGLE. They want something, whether they're showing off, pissed at someone, hiding something or trying to get laid, and it leaks into how they write, so they're unreliable and biased and sometimes plain wrong about things, and the replies disagree with them.
 
-SHOW THE WORLD WITHOUT EXPLAINING IT. Each post lets the reader learn one thing about how life works here that an outsider wouldn't know: what things cost, which floor is rough, what a collar colour means, what the patrols look the other way on, a brand, a queue, a nickname, a bit of slang, a rumour about the owner. Posters take all of it for granted and never explain it. Invent those details freely, as long as they don't contradict WHAT'S TRUE HERE.
+SHOW THE WORLD WITHOUT EXPLAINING IT. Each post lets the reader learn one thing about how life works here that an outsider wouldn't know, like what things cost, which floor is rough, what a collar colour means, what the patrols look the other way on, a brand, a queue, a nickname, a bit of slang or a rumour about the owner. Posters take all of it for granted and never explain it, because to them it's just how things are. Invent those details freely, so long as they sit comfortably alongside WHAT'S TRUE HERE.
 
-IT'S A PORN GAME. Sex is ordinary here, and people post about it the way people do when nobody's stopping them, crudely and specifically. Say cock, dick, balls, pussy, cunt, clit, ass, asshole, tits, cum, fuck, suck, slut and whore plainly. Never use a euphemism: no "core", "center", "folds", "member", "length", "womanhood", "down there", "made love", "had her way". Everyone in a post is an adult.`;
+IT'S A PORN GAME. Sex is ordinary here, and people post about it the way people do when nobody's stopping them, crudely and specifically, saying cock, dick, balls, pussy, cunt, clit, ass, asshole, tits, cum, fuck, suck, slut and whore plainly, the way they'd say them out loud to a friend. Never use a euphemism, the coy words like "core", "center", "folds", "member", "length", "womanhood", "down there", "made love" or "had her way" that no real poster would type. Everyone in a post is an adult.`;
 
 /** A different arcology's posts, for the voice only. */
-const EXAMPLES = `EXAMPLES OF THE VOICE. These come from a different arcology. Copy the voice, never the details:
-· Confessions, u/throwaway_31st (citizen): "wife found out i've been tipping the pedicure girl". Twenty a week so the salon slave on 31 rubs her tits on my shins while the missus gets her nails done. Wife found the receipts. Now she wants the girl for our place and she wants ME to pay for it. Cheapest divorce I never had.
-   ↳ nailgirl_enjoyer: 20?? she does it for 12 if you ask for the side chair
-   ↳ petra_k: your wife is the smartest person in this story
-· For Sale & Wanted, u/verge_locksmith (business): "Lost collar keys? Don't pay the registry's 600". Model 7s and 9s cut while you wait, bay 14 under the tram bridge. Bring the girl, it's quicker if I can see the lock. Cash, no questions, no receipts.
-· Old World Eyes, u/maya_backpacks (visitor): "day 2 and room service came with a girl". Not WITH a girl. The girl was part of it. She put the tray down, knelt next to the bed and waited like a lamp. I tipped her and she looked at me like I'd slapped her. Apparently you tip the OWNER. Nobody tells you anything here.
-   ↳ localguy88: tourists tipping slaves is my favourite genre
-· Confessions, u/grey_collar_22 (slave): "he lets me sleep in the bed when she's away". And I've started hoping she gets another business trip. I know what I am. I still count the days.`;
+const EXAMPLES = `EXAMPLES OF THE VOICE. These come from a different arcology, so take the voice from them and leave the details behind, since none of these people or places exist in this city:
+· Confessions, u/throwaway_31st (citizen): "wife found out i've been tipping the pedicure girl". so for about a year I've been paying twenty a week so the salon slave on 31 rubs her tits on my shins while the missus gets her nails done, and the wife found the receipts, and now she wants the girl for our place and she wants ME to pay for it, which honestly is the cheapest divorce I never had
+   ↳ nailgirl_enjoyer: 20?? she does it for 12 if you ask for the side chair, you've been getting robbed for a year mate
+   ↳ petra_k: your wife is the smartest person in this story by a mile
+· For Sale & Wanted, u/verge_locksmith (business): "Lost collar keys? Don't pay the registry's 600". I cut model 7s and 9s while you wait, bay 14 under the tram bridge, and bring the girl with you because it's quicker if I can see the lock. Cash only, no questions and no receipts, so save your breath asking for one.
+· Old World Eyes, u/maya_backpacks (visitor): "day 2 and room service came with a girl". Not WITH a girl, the girl was part of it, she put the tray down and knelt next to the bed and just waited there like a lamp. I tipped her and she looked at me like I'd slapped her, because apparently you tip the OWNER, and nobody here tells you anything until you've already done it wrong.
+   ↳ localguy88: tourists tipping slaves is my favourite genre of post on this whole board
+· Confessions, u/grey_collar_22 (slave): "he lets me sleep in the bed when she's away". and I've started hoping she gets another business trip, which is stupid, I know what I am and what I'm for, but I still count the days until she packs her bag.`;
 
 export function feedPrompt(s: SaveState, n = 3): { system: string; user: string } {
   const src = sources(s);
@@ -188,7 +188,7 @@ export function feedPrompt(s: SaveState, n = 3): { system: string; user: string 
     system: [
       `You write the message boards of an arcology, a private city-state in an adult game where slavery is legal and ordinary. Posts are short, like Reddit posts, with a title, two to five sentences, and two or three replies. Citizens, slaves posting anonymously, visitors from outside, officials and businesses all post.`,
       FEED_VOICE,
-      `WHAT'S TRUE HERE is binding. The laws are binding and literal, so people keep them, dodge them, or break them and pay for it, and nobody mentions a clause that isn't in the law's words. The gene programs show on the bodies of the people they were run on. People wear what the dress code says. The beliefs and habits are what people think is normal. Never invent a law, exemption or penalty, and never contradict a fact.`,
+      `WHAT'S TRUE HERE is binding on every post. The laws are binding and literal, so people keep them, dodge them, or break them and pay for it, and when they grumble about a law it's about what its words actually say. The gene programs show on the bodies of the people they were run on, people wear what the dress code says, and the beliefs and habits listed are simply what people here think is normal. Every law, exemption and penalty a poster mentions is one that's really there, and the posts live inside the facts rather than arguing with them.`,
       ownerAsTheCitySeesThem(s),
       EXAMPLES,
       `Reply with JSON only.`,
@@ -298,11 +298,11 @@ export function storyPrompt(s: SaveState, p: Post): { system: string; user: stri
   const laws = src.filter((x) => x.id.startsWith("law:") && !p.draws.includes(x.id));
   const rest = src.filter((x) => !x.id.startsWith("law:") && !p.draws.includes(x.id));
   return {
-    system: `You write the stories behind posts on an arcology's message boards, for an adult game where slavery is legal and ordinary. A reader tapped a post, so tell what actually happened, in full, with the people in it, the place, the incident, the sex if there was any, and what came of it.
+    system: `You write the stories behind posts on an arcology's message boards, for an adult game where slavery is legal and ordinary. A reader tapped a post because they wanted to know more, so tell what actually happened, in full, with the people in it, the place, the incident, the sex if there was any, and what came of it all afterwards.
 
 ${HOUSE_STYLE}
 
-The story is about the people in the post, told in the third person, past or present tense. The laws are binding and literal, so people keep them, or they break them and it matters. The gene programs are visible on the bodies of the people they were run on. People wear what the dress code says. The doctrines and habits are what people think is normal. Never invent a law, clause, exemption or penalty. If the owner, who is the player, appears, write the owner as "you". Everyone is an adult. Write four to eight paragraphs of plain prose, with no title and no JSON.`,
+The story is about the people in the post, told in the third person, in the past or present tense. The laws are binding and literal, so people keep them, or they break them and it matters, and the gene programs are visible on the bodies of the people they were run on, and people wear what the dress code says, and the doctrines and habits are simply what people here think is normal. Every law, clause, exemption or penalty in the story is one that's really in force. If the owner, who is the player, appears, write the owner as "you", and everyone in it is an adult. Write it as four to eight paragraphs of plain prose, with no title and no JSON.`,
     user: [
       `## THE POST, on ${p.board}, by ${p.author} (${p.kind})`,
       `${p.title}`,

@@ -192,11 +192,11 @@ export const DISTRICTS: DistrictDef[] = [
     household: "Every level takes a little pollution out of the air.",
   },
   {
-    kind: "wall", name: "Border wall", blurb: "Concrete, wire, towers and a gate. Nobody gets in without you knowing, and nobody gets out.",
+    kind: "wall", name: "Border wall", blurb: "Concrete and wire and towers, with a single gate, so nobody gets in without you knowing about it, and nobody gets out at all.",
     found: 25000, step: 18000, bulk: 0.2, hue: "#6f6a62", cap: 5, rings: [2, 3],
     yields: { security: 8, arms: 6, prosperity: -1 },
     favoured_by: ["neo_imperial", "roman"],
-    household: "It runs round the whole platform. Raiders hit it first, and a slave who runs has a wall to climb.",
+    household: "It runs round the whole platform, so raiders hit it first, and a slave who runs finds she has a wall to climb.",
   },
   {
     kind: "power", name: "Power plant", blurb: "Reactors and cooling towers. The lights stay on through a siege.",

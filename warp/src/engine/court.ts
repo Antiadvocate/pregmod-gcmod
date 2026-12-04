@@ -78,10 +78,10 @@ function enactEvent(l: LawDef): EventDef {
   return {
     id: `court_enact_${l.id}`, severity: "notable", endogenous: true,
     candidates: () => [], weight: () => 0,
-    seed: (s) => `The court has a case before it. ${cap(l.petitioners)} have drafted the ${l.name}: "${l.text}"\n\nThey say the city already lives this way. ${normLine(l.norm, cultureOf(s).norms[l.norm])}${citation(s, l)}\n\nNothing happens without your word. The court only advises, and the decision is yours.`,
+    seed: (s) => `${cap(l.petitioners)} have drafted the ${l.name} and brought it before the court, and they want it made law exactly as they've written it: "${l.text}"\n\nThey say the city already lives this way, and they may well be right. ${normLine(l.norm, cultureOf(s).norms[l.norm])}${citation(s, l)}\n\nThe court only advises, though, and however the judges lean, nothing becomes law in this arcology until you've given your word on it.`,
     options: [
       { id: "sign", label: "Sign it into law",
-        resolve: (s) => { const extra = enact(s, l, "you"); std(s, 1); s.arcology.rep += 120; record(s, l, "enact", "you signed it"); return `You sign the ${l.name}. It is read out in the civic hall the same afternoon and posted at every lift.${extra}\n\nThe petitioners are in the plaza by evening, drinking to you.`; } },
+        resolve: (s) => { const extra = enact(s, l, "you"); std(s, 1); s.arcology.rep += 120; record(s, l, "enact", "you signed it"); return `You sign the ${l.name}. It is read out in the civic hall the same afternoon and posted at every lift by the evening.${extra}\n\nThe petitioners are out in the plaza by nightfall, drinking to you and telling anyone who'll listen that they always knew you'd sign.`; } },
       { id: "exempt", label: "Sign it, but exempt your household", note: "citizens will talk",
         resolve: (s) => { const extra = enact(s, l, "you", true); std(s, -1); s.arcology.rep -= 60; record(s, l, "enact", "you signed it with your household exempt"); return `You sign the ${l.name} with a clause that puts the penthouse outside it. It binds every citizen in the arcology except you.${extra}\n\nThe clause is the first thing anyone reads, and it's what they talk about in the concourses.`; } },
       { id: "veto", label: "Veto it", note: "standing falls",
@@ -107,24 +107,24 @@ function decide(s: SaveState, l: LawDef): string {
   }
   courtOf(s).vetoed[l.id] = s.arcology.week - 8;
   record(s, l, "enact", "the court threw it out");
-  return `The court throws out the ${l.name}, narrowly. Half the hall says the city isn't ready for it.\n\n${cap(l.petitioners)} say they'll bring it back.`;
+  return `The court throws out the ${l.name}, narrowly, and half the hall says on the way out that the city just isn't ready for it yet.\n\n${cap(l.petitioners)} say they'll bring it back, and from the look of them they mean it.`;
 }
 
 function repealEvent(l: LawDef): EventDef {
   return {
     id: `court_repeal_${l.id}`, severity: "notable", endogenous: true,
     candidates: () => [], weight: () => 0,
-    seed: (s) => `A petition to repeal the ${l.name} is before the court. The city doesn't live by it any more. ${normLine(l.norm, cultureOf(s).norms[l.norm]).replace(/^./, (x) => x.toLowerCase())}\n\nThe law stands unless you strike it.`,
+    seed: (s) => `A petition to repeal the ${l.name} is before the court, because the city doesn't really live by it any more, and the petitioners say as much: ${normLine(l.norm, cultureOf(s).norms[l.norm]).replace(/^./, (x) => x.toLowerCase())}\n\nWhatever the court thinks, the law stands until you decide to strike it.`,
     options: [
       { id: "repeal", label: "Strike it from the books",
-        resolve: (s) => { s.laws = lawsOf(s).filter((x) => x.id !== l.id); std(s, 0.5); record(s, l, "repeal", "you struck it"); return `You strike the ${l.name}. The notices come down from the lifts the same night, and by the end of the week people have stopped mentioning it.`; } },
+        resolve: (s) => { s.laws = lawsOf(s).filter((x) => x.id !== l.id); std(s, 0.5); record(s, l, "repeal", "you struck it"); return `You strike the ${l.name}, and the notices come down from the lifts the same night, and by the end of the week people have more or less stopped mentioning it.`; } },
       { id: "keep", label: "Keep it by decree", note: "standing falls",
-        resolve: (s) => { courtOf(s).vetoed[`repeal:${l.id}`] = s.arcology.week; std(s, -1); record(s, l, "repeal", "you kept it by decree"); return `You keep the ${l.name} by decree. It stays posted at every lift, and the city goes on ignoring it where the patrols can't see.\n\nThe petitioners will be back.`; } },
+        resolve: (s) => { courtOf(s).vetoed[`repeal:${l.id}`] = s.arcology.week; std(s, -1); record(s, l, "repeal", "you kept it by decree"); return `You keep the ${l.name} by decree. It stays posted at every lift, and the city goes on ignoring it wherever the patrols can't see.\n\nThe petitioners go home angry, and they'll be back before long with more names on the list.`; } },
       { id: "court", label: "Let the court decide",
         resolve: (s) => {
-          if (repealMargin(s, l) >= 5) { s.laws = lawsOf(s).filter((x) => x.id !== l.id); record(s, l, "repeal", "the court repealed it"); return `The court repeals the ${l.name}. The notices come down from the lifts, and a few of the people who wrote it stand in the plaza to watch.`; }
+          if (repealMargin(s, l) >= 5) { s.laws = lawsOf(s).filter((x) => x.id !== l.id); record(s, l, "repeal", "the court repealed it"); return `The court repeals the ${l.name}, and the notices come down from the lifts while a few of the people who wrote it stand in the plaza and watch them go.`; }
           courtOf(s).vetoed[`repeal:${l.id}`] = s.arcology.week - 6; record(s, l, "repeal", "the court kept it");
-          return `The court keeps the ${l.name}, by a handful of votes. The people who wanted it gone say the city has already moved on without the law.`;
+          return `The court keeps the ${l.name} by a handful of votes, though the people who wanted it gone say the city has already moved on without the law and the court just hasn't noticed.`;
         } },
     ],
   };
@@ -186,7 +186,7 @@ export function backLaw(s: SaveState, id: string): string {
   const c = courtOf(s);
   (c.backed ??= {})[id] = s.arcology.week;
   c.last = Math.min(c.last, s.arcology.week - 4);
-  return `You put the ${l.name} before the court. It will be heard at the next sitting, with your name on the petition.`;
+  return `You put the ${l.name} before the court, and it will be heard at the next sitting with your name at the top of the petition.`;
 }
 
 /** What decreeing a law over the court's head costs: more, the further the city is from it. */
@@ -205,7 +205,7 @@ export function decreeLaw(s: SaveState, id: string): string {
   s.arcology.rep -= cost.rep;
   pushNorm(s, l.norm, l.dir * 6, `you decreed the ${l.name}`);
   record(s, l, "enact", "you decreed it");
-  return `You decree the ${l.name}. It's law from this moment, posted at every lift by the evening.${extra}${cost.standing ? " The people who didn't want it grumble where your patrols can't hear." : ""}`;
+  return `You decree the ${l.name}, and it's law from this moment, posted at every lift by the evening.${extra}${cost.standing ? " The people who didn't want it grumble about it wherever they're sure your patrols can't hear." : ""}`;
 }
 
 /** Strike it yourself. */
@@ -255,5 +255,5 @@ export function writeLaw(s: SaveState, draft: { name: string; text: string; push
   for (const p of c.push) pushNorm(s, p.norm, p.dir * 6, `you wrote the ${name}`);
   record(s, def, "enact", "you wrote it");
   lawPassed(s, def);
-  return { ok: true, line: `The ${name} is law from Monday. It says "${text}" It's posted at every lift by the evening.${cost.standing ? " The city didn't ask for it, and it lets you know." : ""}` };
+  return { ok: true, line: `The ${name} is law from Monday, and it says, word for word, "${text}" It's posted at every lift by the evening.${cost.standing ? " The city didn't ask for it, and over the next few days it makes very sure you know that." : ""}` };
 }
