@@ -92,11 +92,11 @@ export const THREADS: ThreadDef[] = [
         at: 68,
         line: (c) => `You caught ${c.who.a} and ${c.who.b} whispering in the corridor. They both stared at you.`,
         title: "Whispering in the kitchen",
-        text: (c) => `You come down to the kitchens for coffee at six and ${c.who.a} and ${c.who.b} are already there, heads together over one cup. ${c.who.b} is talking. ${c.who.a} is nodding.
+        text: (c) => `You come down to the kitchens for coffee at six and ${c.who.a} and ${c.who.b} are already there with their heads together over one cup, ${c.who.b} doing the talking and ${c.who.a} nodding along to every word of it.
 
-They stop when they see you. ${c.who.a} gets up to make your coffee. ${c.who.b} stays in her seat. Six weeks ago she'd have jumped up.
+They stop the moment they see you, and ${c.who.a} gets up to make your coffee, but ${c.who.b} stays where she is in her seat, which six weeks ago she'd never have dared, because six weeks ago she'd have been on her feet before you were through the door.
 
-They've been on the same shift since week ${Math.max(1, c.s.arcology.week - c.weeks)}, and they're clearly up to something.`,
+They've been on the same shift since week ${Math.max(1, c.s.arcology.week - c.weeks)}, and whatever it is they're up to, it's plainly something.`,
         options: [
           { id: "split", label: "Put them on different rotas", note: "they'll both know why" },
           { id: "sit", label: "Pull out a chair and sit down with them", note: "ask what's going on" },
@@ -119,16 +119,16 @@ They've been on the same shift since week ${Math.max(1, c.s.arcology.week - c.we
     build: 12, cool: 18, roles: ["risen", "passed"],
     beats: [
       { at: 22, line: (c) => `${c.who.passed} is sucking up to ${c.who.risen}, and it's obviously fake.` },
-      { at: 48, line: (c) => `Some of ${c.who.risen}'s things went missing this week and turned up later, damaged. ${c.who.passed} is the obvious suspect.` },
+      { at: 48, line: (c) => `Some of ${c.who.risen}'s things went missing this week and turned up later in a sorry state, and everyone in the house has quietly decided it was ${c.who.passed}, because who else would it be.` },
       {
         at: 70,
         line: (c) => `${c.who.passed} can't hide her jealousy any more.`,
         title: "The one you passed over",
-        text: (c) => `${c.who.passed} brings the weekly figures up to your office and puts them on the desk upside down.
+        text: (c) => `${c.who.passed} brings the weekly figures up to your office and puts them down on the desk upside down.
 
-"${c.who.risen} usually does this now," she says. "I thought I'd see what it's like."
+"${c.who.risen} usually does this now," she says, "so I thought I'd come and see what it's like."
 
-She's been here longer than ${c.who.risen}. She was better at the work, and she knows you know it. The figures are right, to the last digit. She's angry about being passed over and she wants you to know it.`,
+She's been here longer than ${c.who.risen}, and she was better at the work, and she knows that you know it, and the figures are right to the very last digit, as if to prove it. She's angry about being passed over, and she's making very sure you can see how angry she is.`,
         options: [
           { id: "raise", label: "Give her a step up too", note: "expensive, but it'll satisfy her" },
           { id: "explain", label: "Tell her why it went the other way", note: "she might take it" },
@@ -147,15 +147,15 @@ She's been here longer than ${c.who.risen}. She was better at the work, and she 
     blurb: "Two of your slaves have fallen for each other.",
     build: 11, cool: 9, roles: ["a", "b"],
     beats: [
-      { at: 25, line: (c) => `${c.who.a} and ${c.who.b} are trying to hide that they have feelings for each other. They aren't very good at it.` },
+      { at: 25, line: (c) => `${c.who.a} and ${c.who.b} are trying to hide that they have feelings for each other, and they're making such a poor job of it that half the household is enjoying the show.` },
       { at: 52, line: (c) => `All your slaves know that ${c.who.a} and ${c.who.b} are sleeping together.` },
       {
         at: 74,
         line: (c) => `${c.who.a} asked you for a favor for ${c.who.b}'s sake.`,
         title: "Lovers",
-        text: (c) => `${c.who.a} asks to be put on the same rota as ${c.who.b}. She's clearly practiced her excuse. The laundry runs faster with two girls who know the machines, and ${c.who.b} knows the machines.
+        text: (c) => `${c.who.a} asks to be put on the same rota as ${c.who.b}, and she's clearly practised her excuse, which is that the laundry runs faster with two girls who know the machines, and ${c.who.b} does happen to know the machines.
 
-She's nervous. Yesterday you caught the two of them holding each other on the service stairs.
+She's nervous, and well she might be, since only yesterday you caught the two of them holding each other on the service stairs.
 
 "It's just for the work," ${c.who.a} says.`,
         options: [
@@ -185,9 +185,9 @@ She's nervous. Yesterday you caught the two of them holding each other on the se
         title: "The rumor",
         text: (c) => `${c.facts[0] ?? "A rumor about you is going around."}
 
-You overhear the newest girl, on her fourth day, telling another new girl about it on the stairs as if it's common knowledge. She doesn't know you're on the landing above.
+You overhear the newest girl, on her fourth day here, telling another new girl all about it on the stairs as if it were common knowledge, without the faintest idea that you're standing on the landing just above them.
 
-When you come down, she goes white with fear.`,
+When you come down the stairs and she sees who it was listening, she goes white as a sheet.`,
         options: [
           { id: "deny", label: "Call them all in and say it isn't true", note: "denying it will spread it further" },
           { id: "prove", label: "Spend a month doing the opposite where they can see", note: "slow and expensive" },
@@ -212,9 +212,9 @@ When you come down, she goes white with fear.`,
         at: 76,
         line: () => `Your slaves have split into two factions.`,
         title: "Two factions",
-        text: (c) => `At dinner in the servants' hall, your slaves sit at two separate tables: ${c.who.one}'s girls at one and ${c.who.other}'s at the other. The newest girl stands between them with her tray, not sure where she's allowed to sit.
+        text: (c) => `At dinner in the servants' hall, your slaves sit at two separate tables: ${c.who.one}'s girls at one and ${c.who.other}'s at the other. The newest girl stands between them with her tray, not at all sure where she's allowed to sit.
 
-Someone's bunk got flooded on Tuesday and someone else's uniform got bleached on Wednesday. Nobody will say who did it. The work is still getting done, so none of it shows up in the reports.`,
+Somebody's bunk got flooded on Tuesday and somebody else's uniform got bleached on Wednesday, and nobody will say who did either, and since the work is still getting done none of it shows up in the reports, which is exactly how they mean it to be.`,
         options: [
           { id: "pick", label: "Sit down at one of the tables", note: "ends it fast, but the other side will resent it" },
           { id: "mix", label: "Break up every rota and every room", note: "slow, and they'll hate it" },
@@ -240,11 +240,11 @@ Someone's bunk got flooded on Tuesday and someone else's uniform got bleached on
         at: 70,
         line: (c) => `${c.who.her} is completely withdrawn.`,
         title: "Withdrawn",
-        text: (c) => `You have to say ${c.who.her}'s name twice before she answers. She's folding towels, and she finishes the one she's holding before she looks up.
+        text: (c) => `You have to say ${c.who.her}'s name twice before she answers, and she's folding towels, and she finishes the one she's holding before she looks up.
 
 "Yes?"
 
-She does everything she's told, on time and correctly, but she's numb. She hasn't cried or complained in a month. When you ask what she had for lunch, she can't remember.`,
+She does everything she's told, on time and correctly, but there's nobody much at home behind it, and she hasn't cried or complained about anything in a month, and when you ask her what she had for lunch she can't remember, and doesn't seem to think it matters.`,
         options: [
           { id: "pull", label: "Take her off everything for a while", note: "a few weeks of rest" },
           { id: "reach", label: "Shock her out of it", note: "she'll hate it, but it might work" },
@@ -262,14 +262,14 @@ She does everything she's told, on time and correctly, but she's numb. She hasn'
     blurb: "She has changed a lot since she arrived, and she hasn't noticed.",
     build: 9, cool: 6, roles: ["her"],
     beats: [
-      { at: 30, line: (c) => `A door slammed near ${c.who.her} this week and she barely looked up. When she first arrived she'd have hidden.` },
+      { at: 30, line: (c) => `A door slammed near ${c.who.her} this week and she barely looked up from what she was doing, when the girl who first arrived here would have been under the nearest table.` },
       {
         at: 62,
         line: (c) => `${c.who.her} isn't jumpy any more.`,
         title: "How far she's come",
-        text: (c) => `A tray goes over in the corridor, loud, right behind ${c.who.her}. In her first month she'd have been flat against the wall. Today she looks round, sees what it is, and goes back to what she was doing.
+        text: (c) => `A tray goes over in the corridor, loud, right behind ${c.who.her}, and in her first month she'd have been flat against the wall, but today she just looks round, sees what it is and goes back to what she was doing.
 
-You look up her intake sheet. When she arrived she jumped at every noise, slept with the light on, and wouldn't eat in front of anyone. Now she's eating an apple while she works.`,
+You look up her intake sheet out of curiosity, and it says that when she arrived she jumped at every noise and slept with the light on and wouldn't eat in front of anyone, and here she is now eating an apple while she works as if she'd never been any other way.`,
         options: [
           { id: "tell", label: "Show her the intake sheet", note: "she'll be shocked" },
           { id: "write", label: "Put the sheet back and say nothing" },
@@ -319,11 +319,11 @@ She hasn't done anything wrong. When you ask what she thinks she did, she lists 
         at: 72,
         line: (c) => `${c.who.her} thinks she's earned something big, and she's going to ask for it.`,
         title: "Asking for more",
-        text: (c) => `${c.who.her} closes your office door behind her, which nobody does without being told to.
+        text: (c) => `${c.who.her} closes your office door behind her, which nobody in this house does without being told to.
 
-"You let me sleep in when I was ill. You brought me the good soap. You asked about my mother." She says it like a list she's practised. "I've never asked you for anything big."
+"You let me sleep in when I was ill, and you brought me the good soap, and you asked about my mother," she says, like a list she's been practising in the mirror, "and I've never once asked you for anything big."
 
-She wants a room with a window and one day off a week. She's sure she's earned it, and she has a point.`,
+What she wants is a room with a window and one day off a week, and she's quite sure she's earned them, and to be fair to her she does have something of a point.`,
         options: [
           { id: "pay", label: "Give her the room and the day", note: "she'll be devoted to you" },
           { id: "part", label: "The room, not the day", note: "she'll take it, but she'll be disappointed" },
@@ -342,7 +342,7 @@ She wants a room with a window and one day off a week. She's sure she's earned i
     build: 11, cool: 12, roles: ["a", "b"],
     beats: [
       { at: 20, line: (c) => `${c.who.a} and ${c.who.b} have started sabotaging each other's work in small ways, with a ruined dress and a message that never got passed on.` },
-      { at: 45, line: (c) => `${c.who.a} and ${c.who.b} had a screaming fight in the kitchen this week. ${c.who.b} has a scratch down her cheek.` },
+      { at: 45, line: (c) => `${c.who.a} and ${c.who.b} had a screaming fight in the kitchen this week, and ${c.who.b} came out of it with a scratch down her cheek that she's been showing everyone.` },
       {
         at: 70,
         line: (c) => `${c.who.a} and ${c.who.b} can't be in the same room any more.`,
@@ -358,23 +358,23 @@ They both stop the moment they see you. They both start talking at once, and eac
               applyTreatmentLite(s, w, "recognition", 5, "won the fight in front of the household", week); applyTreatmentLite(s, l, "cruelty", 6, "beaten in front of the household", week);
               w.skills.combat = Math.min(100, w.skills.combat + 4); l.health.health = Math.max(-100, l.health.health - 12);
               roles(s, w.id, l.id, "rival she beat", "rival who beat her");
-              return { line: `You have the lounge cleared and tell them to finish it. They do. It lasts four minutes and it's ugly. ${w.name} ends up kneeling on ${l.name}'s back with her arm twisted up behind her, and ${l.name} says "enough" into the carpet.\n\n${w.name} walks around like she owns the penthouse for a week. ${l.name} doesn't look at either of you.`, closes: true, cool: 70 }; } },
+              return { line: `You have the lounge cleared and tell them to finish it, and they do, and it lasts four minutes and it's ugly, and it ends with ${w.name} kneeling on ${l.name}'s back with her arm twisted up behind her until ${l.name} says "enough" into the carpet.\n\n${w.name} walks around for a week as if she owns the penthouse, and ${l.name} can't bring herself to look at either of you.`, closes: true, cool: 70 }; } },
           { id: "bed", label: "Make them share your bed tonight", note: "either they make peace or it gets worse",
             run: ({ s, P, week }) => { const a = P("a"), b = P("b"); if (!a || !b) return { line: "" };
               const soft = (a.bond.bond + b.bond.bond) / 2 > 20;
               for (const p of [a, b]) applyTreatmentLite(s, p, soft ? "recognition" : "coercion", soft ? 4 : 5, "made to share the owner's bed with her rival", week);
               warm(s, a.id, b.id, soft ? 30 : -10);
               if (soft) roles(s, a.id, b.id, "rival, and more", "rival, and more");
-              return { line: soft ? `It starts with the two of them on opposite edges of the mattress, rigid, not touching. By the end of the night ${a.name} has her face buried in ${b.name}'s neck and neither of them is thinking about the fight.\n\nThey still snipe at each other at breakfast. It sounds different now.` : `They lie on either side of you all night, awake, and each of them makes sure you notice she's better at it than the other. In the morning they're worse than before.`, closes: soft, cool: soft ? 80 : 10 }; } },
+              return { line: soft ? `It starts with the two of them lying rigid on opposite edges of the mattress, careful not to touch, but by the end of the night ${a.name} has her face buried in ${b.name}'s neck and neither of them is thinking about the fight any more.\n\nThey still snipe at each other at breakfast, but it sounds different now, more like teasing than anything else.` : `They lie on either side of you all night, awake, and each of them makes sure you notice she's better at it than the other. In the morning they're worse than before.`, closes: soft, cool: soft ? 80 : 10 }; } },
           { id: "pick", label: "Take one side, publicly", note: "the other one will remember",
             run: ({ s, P, week }) => { const a = P("a"), b = P("b"); if (!a || !b) return { line: "" };
               const [w, l] = a.bond.bond >= b.bond.bond ? [a, b] : [b, a];
               applyTreatmentLite(s, w, "recognition", 7, "you took her side against her rival", week); applyTreatmentLite(s, l, "cruelty", 7, "you took her rival's side against her", week);
               roles(s, w.id, l.id, "rival", "rival");
-              return { line: `You tell ${l.name} to clean up the glass, and take ${w.name} back to your room with you. Everyone in the lounge sees it.\n\n${l.name} cleans it up on her knees. She takes a very long time about it.`, closes: true, cool: 60 }; } },
+              return { line: `You tell ${l.name} to clean up the glass, and take ${w.name} back to your room with you, and everyone in the lounge sees you do it.\n\n${l.name} cleans it up on her knees, and she takes a very long time about it, picking out every last splinter while the others watch her.`, closes: true, cool: 60 }; } },
           { id: "both", label: "Punish them both, the same", note: "fair, and neither of them will thank you",
             run: ({ s, P, week }) => { for (const r of ["a", "b"]) { const p = P(r); if (p) applyTreatmentLite(s, p, "coercion", 5, "punished for fighting", week); }
-              return { line: `You have them both put in the stocks in the service corridor overnight, side by side, close enough to hear each other breathe. It stops the fighting. It doesn't stop anything else.`, cool: 45 }; } },
+              return { line: `You have them both put in the stocks in the service corridor overnight, side by side and close enough to hear each other breathe, and that puts an end to the fighting, though whatever's underneath it carries on much as it was.`, cool: 45 }; } },
         ],
       },
       { at: 92, line: (c) => `The rest of the household has taken sides between ${c.who.a} and ${c.who.b}.` },
@@ -393,20 +393,20 @@ They both stop the moment they see you. They both start talking at once, and eac
         at: 74,
         line: (c) => `${c.who.guard} asked to take ${c.who.ward}'s punishment.`,
         title: "She'll take it instead",
-        text: (c) => `${c.who.ward} broke a decanter this morning, an expensive one, and she's standing in your office shaking so hard her teeth are clicking.
+        text: (c) => `${c.who.ward} broke a decanter this morning, an expensive one, and she's standing in your office shaking so hard you can hear her teeth clicking.
 
-${c.who.guard} came in with her without being called. "I'll take it," she says, before you've said anything. "Whatever it is. She can't. You can see she can't." She steps half in front of ${c.who.ward}, and ${c.who.ward} grabs a fistful of the back of her dress.`,
+${c.who.guard} came in with her without being called, and before you've said a word she says, "I'll take it, whatever it is, because she can't, you can see she can't," and steps half in front of ${c.who.ward}, who grabs a fistful of the back of her dress and hangs on.`,
         options: [
           { id: "allow", label: "Let her take it", note: "she earns something from both of you",
             run: ({ s, P, nm, week }) => { const g = P("guard"), w = P("ward"); if (!g || !w) return { line: "" };
               applyTreatmentLite(s, g, "coercion", 3, `took ${w.name}'s punishment`, week); applyTreatmentLite(s, g, "recognition", 5, "you let her protect the new girl", week);
               applyTreatmentLite(s, w, "kindness", 5, `${g.name} took her punishment for her`, week); w.bond.fear = Math.max(0, w.bond.fear - 10);
               roles(s, g.id, w.id, "protects her", "protected by her"); warm(s, w.id, g.id, 25);
-              return { line: `You let ${nm("guard")} take it. It's ten strokes, bent over your desk, with ${nm("ward")} made to watch. ${nm("guard")} doesn't make a sound until the last one.\n\n${nm("ward")} helps her walk back downstairs. From then on, she'd walk into fire for her.`, closes: true, cool: 80 }; } },
+              return { line: `You let ${nm("guard")} take it, ten strokes bent over your desk with ${nm("ward")} made to stand and watch, and ${nm("guard")} doesn't make a sound until the very last one.\n\n${nm("ward")} helps her walk back downstairs afterwards, and from then on there's nothing she wouldn't do for her, fire included.`, closes: true, cool: 80 }; } },
           { id: "refuse", label: "Punish the one who broke it", note: "and make the other one watch",
             run: ({ s, P, week }) => { const g = P("guard"), w = P("ward"); if (!g || !w) return { line: "" };
               applyTreatmentLite(s, w, "cruelty", 6, "punished while her protector was made to watch", week); applyTreatmentLite(s, g, "cruelty", 4, "made to watch the girl she protects punished", week);
-              return { line: `You tell ${g.name} to stand by the wall, and you punish ${w.name} yourself. ${g.name} watches all of it with her jaw set.\n\nThat night ${w.name} is back in ${g.name}'s bunk. ${g.name} lies awake long after she's asleep.`, cool: 30 }; } },
+              return { line: `You tell ${g.name} to stand by the wall, and you punish ${w.name} yourself while ${g.name} watches all of it with her jaw set hard.\n\nThat night ${w.name} is back in ${g.name}'s bunk as usual, and ${g.name} lies awake for a long time after the girl has cried herself to sleep.`, cool: 30 }; } },
           { id: "train", label: "Make it official, so the new girl is hers to train", note: "the new girl learns faster",
             run: ({ s, P, week }) => { const g = P("guard"), w = P("ward"); if (!g || !w) return { line: "" };
               applyTreatmentLite(s, g, "recognition", 7, "given the new girl to train", week); applyTreatmentLite(s, w, "kindness", 3, "given to the one who looks after her", week);
@@ -416,7 +416,7 @@ ${c.who.guard} came in with her without being called. "I'll take it," she says, 
           { id: "split", label: "Split them up, because she's getting soft", note: "both of them will hate it",
             run: ({ s, P, week }) => { const g = P("guard"), w = P("ward"); if (!g || !w) return { line: "" };
               w.facility = undefined; applyTreatmentLite(s, w, "cruelty", 5, `taken away from ${g.name}`, week); applyTreatmentLite(s, g, "cruelty", 5, `the girl she looked after was taken away`, week);
-              return { line: `You move ${w.name} to the other side of the arcology. ${g.name} doesn't say anything when she hears. She just stops talking to anyone for three days.`, closes: true, cool: 90 }; } },
+              return { line: `You move ${w.name} to the other side of the arcology, and ${g.name} doesn't say anything at all when she hears, but she stops talking to anyone for three days afterwards.`, closes: true, cool: 90 }; } },
         ],
       },
       { at: 92, line: (c) => `${c.who.ward} goes to ${c.who.guard} with everything now, not to you.` },
@@ -430,35 +430,35 @@ ${c.who.guard} came in with her without being called. "I'll take it," she says, 
     build: 12, cool: 11, roles: ["bully", "target"],
     beats: [
       { at: 22, line: (c) => `${c.who.target} flinches whenever ${c.who.bully} walks into the room.` },
-      { at: 48, line: (c) => `${c.who.target} has bruises on her upper arms that she won't explain. ${c.who.bully} was seen coming out of the showers after her.` },
+      { at: 48, line: (c) => `${c.who.target} has bruises on her upper arms that she won't explain to anybody, and ${c.who.bully} was seen coming out of the showers just after her.` },
       {
         at: 72,
         line: (c) => `${c.who.target} came to you about ${c.who.bully}.`,
         title: "What she's doing to her",
-        text: (c) => `${c.who.target} catches you in the corridor, which she's never done before. She talks fast, keeping her eyes on the floor.
+        text: (c) => `${c.who.target} catches you in the corridor, which she's never once done before, and she talks fast with her eyes on the floor as if she's afraid she'll lose her nerve if she stops.
 
-${c.who.bully} makes her kneel and hold a tray of full glasses above her head for an hour at a time. She takes her food. She makes her sleep on the floor at the foot of her bed and calls it "keeping her in her place." Last night she held her head in the laundry sink until she stopped struggling.
+${c.who.bully} makes her kneel and hold a tray of full glasses above her head for an hour at a time, and takes her food, and makes her sleep on the floor at the foot of her bed and calls that "keeping her in her place," and last night she held her head down in the laundry sink until she stopped struggling.
 
-"Please," ${c.who.target} says. "I know she's above me. I'll do anything else."`,
+"Please," ${c.who.target} says, "I know she's above me, and I'll do anything else you want, anything."`,
         options: [
           { id: "stop", label: "Put a stop to it, and punish her", note: "the household sees who you protect",
             run: ({ s, P, week }) => { const b = P("bully"), t = P("target"); if (!b || !t) return { line: "" };
               applyTreatmentLite(s, b, "coercion", 7, `punished for what she did to ${t.name}`, week); applyTreatmentLite(s, t, "recognition", 8, "you believed her and stopped it", week);
               t.bond.fear = Math.max(0, t.bond.fear - 12); roles(s, b.id, t.id, "used to torment her", "used to be tormented by her");
-              return { line: `You have ${b.name} brought up, and you tell her in front of ${t.name} exactly what happens if it happens again. Then you make her spend the night on the floor at the foot of ${t.name}'s bed.\n\nIt stops. ${t.name} starts eating properly again.`, closes: true, cool: 85 }; } },
+              return { line: `You have ${b.name} brought up, and you tell her in front of ${t.name} exactly what happens if it ever happens again, and then you make her spend the night on the floor at the foot of ${t.name}'s bed to be sure she's understood.\n\nIt stops after that, and ${t.name} starts eating properly again.`, closes: true, cool: 85 }; } },
           { id: "let", label: "Tell her to learn to deal with it", note: "it carries on",
             run: ({ s, P, week }) => { const t = P("target"), b = P("bully"); if (t) { applyTreatmentLite(s, t, "cruelty", 6, "you told her to deal with it herself", week); t.bond.hope = Math.max(0, t.bond.hope - 15); } if (b) roles(s, b.id, t?.id ?? "", "torments her", "tormented by her");
-              return { line: `You tell ${t?.name ?? "her"} that's how a household works and walk on. She stands in the corridor for a long time after you've gone.`, cool: -10 }; } },
+              return { line: `You tell ${t?.name ?? "her"} that's how a household works and walk on, and she stands there in the corridor for a long time after you've gone, working out what that means for her.`, cool: -10 }; } },
           { id: "give", label: "Give her to the bully, properly", note: "make it official",
             run: ({ s, P, week }) => { const b = P("bully"), t = P("target"); if (!b || !t) return { line: "" };
               applyTreatmentLite(s, t, "cruelty", 8, `given to ${b.name} as her personal slave`, week); applyTreatmentLite(s, b, "recognition", 5, "given a slave of her own", week);
               t.bond.fear = Math.min(100, t.bond.fear + 15); roles(s, b.id, t.id, "owns her", "belongs to her");
-              return { line: `You call ${b.name} up and tell her ${t.name} is hers now, as her maid, her footstool, or whatever she wants. ${b.name} smiles. ${t.name} doesn't make a sound.`, closes: true, cool: 70 }; } },
+              return { line: `You call ${b.name} up and tell her ${t.name} is hers now, to be her maid or her footstool or whatever else she likes, and ${b.name} smiles a slow smile while ${t.name} stands there without making a sound.`, closes: true, cool: 70 }; } },
           { id: "turn", label: "Let the target have one night with the bully tied up", note: "turn it around",
             run: ({ s, P, week }) => { const b = P("bully"), t = P("target"); if (!b || !t) return { line: "" };
               applyTreatmentLite(s, t, "recognition", 6, `given a night with ${b.name} tied up`, week); applyTreatmentLite(s, b, "cruelty", 6, `given to ${t.name} for a night, tied up`, week);
               warm(s, b.id, t.id, -15); roles(s, t.id, b.id, "got even with her", "was paid back by her");
-              return { line: `You have ${b.name} tied to the frame in the cellblock and give ${t.name} the key and the whole night. What ${t.name} does with it is her business. In the morning ${b.name} can't meet anyone's eye, and ${t.name} walks differently.`, closes: true, cool: 75 }; } },
+              return { line: `You have ${b.name} tied to the frame in the cellblock and give ${t.name} the key and the whole night. What ${t.name} does with it is her own business, but in the morning ${b.name} can't meet anyone's eye, and ${t.name} walks through the house differently, as if she's taller than she was.`, closes: true, cool: 75 }; } },
         ],
       },
       { at: 92, line: (c) => `${c.who.target} has stopped fighting back against ${c.who.bully} at all.` },

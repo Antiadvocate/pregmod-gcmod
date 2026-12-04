@@ -52,75 +52,75 @@ type Vignette = { w: number; text: string };
 const PLACE_LINES: Record<Place["kind"], string[]> = {
   concourse: [
     "The lifts open onto the plaza every thirty seconds and let out another crowd of office workers, shoppers and slaves on errands with their owners' lists.",
-    "The fountain is running. Children are throwing coins in it while their mothers talk at the café tables.",
+    "The fountain is running, and children are throwing coins into it while their mothers sit at the café tables and talk about whatever mothers in an arcology talk about when nobody's listening.",
   ],
   residential: [
-    "Laundry hangs across the gallery between the flats. A slave is carrying four bags of shopping up the stairs because the lift is out again.",
-    "Somebody's music is coming through a door. A slave is on her knees scrubbing the landing outside it.",
+    "Laundry hangs across the gallery between the flats, and a slave is carrying four bags of shopping up the stairs because the lift is out again and nobody in this block is going to carry their own.",
+    "Somebody's music is coming through a door, loud enough to fill the stairwell, and a slave is on her knees scrubbing the landing outside it in time with the beat without seeming to notice she's doing it.",
   ],
   commercial: [
     "Every shop has a slave in the window, modelling what's for sale.",
     "A jeweller is fitting a collar on a slave while her owner haggles over the price.",
   ],
   industrial: [
-    "The works are loud and hot. The slaves on the line wear ear defenders and nothing else.",
+    "The works are so loud and so hot that the slaves on the line have been given ear defenders and nothing else, which by the look of them is the arrangement that suits the foreman best.",
     "At the shift change, a hundred workers come out of the gates, grey with dust, and head for the canteens.",
   ],
   civic: [
-    "The slave registry has a queue out of the door. Owners with papers, slaves standing behind them.",
+    "The slave registry has a queue out of the door, owners holding their papers and looking at their watches while their slaves stand a step behind them with nothing to hold and nowhere else to look.",
     "Two police officers are walking a slave in cuffs up the steps of the court.",
   ],
   docks: [
     "A container is open on the quay and the slaves inside it are being hosed down before inspection.",
-    "Dockers are unloading crates of fruit from the Cape. A slave boy is stealing oranges from the broken ones.",
+    "Dockers are unloading crates of fruit from the Cape, and a slave boy is working his way along the stack stealing oranges out of the broken ones while the foreman has his back turned.",
   ],
   academy: [
     "A class of slaves in uniforms is walking in a line across the courtyard, reciting something in unison.",
     "Students in the library are arguing about whether a slave can own anything.",
   ],
   barracks: [
-    "Your militia is drilling on the parade ground. A few slaves are carrying water to them.",
+    "Your militia is drilling on the parade ground in the heat, and a few slaves are going up and down the ranks with buckets of water whenever the sergeant lets the men stop long enough to drink.",
     "Soldiers off duty are playing cards outside the armory with a slave sitting on the table between them.",
   ],
   pleasure: [
-    "The club doors are open and the music comes out into the street. Slaves in the doorways call out prices.",
+    "The club doors are open and the music comes out into the street, and the slaves standing in the doorways call out their prices to anyone who slows down, a little louder whenever somebody looks like money.",
     "A tourist from the Old World is staring at everything with his mouth open, and a slave has already got his wallet.",
   ],
   arena: [
-    "The arena is half full for an afternoon card. Two slaves are fighting in the sand while the crowd bets on which one breaks first.",
-    "Between bouts, attendants rake the sand. A girl is chained to a post in the middle of it, waiting for the next event.",
+    "The arena is about half full for an afternoon card, and down in the sand two slaves are fighting while the crowd shouts and bets on which of them is going to break first.",
+    "Between bouts the attendants come out and rake the sand smooth around a girl who's chained to a post in the middle of it, waiting for whatever the next event turns out to be.",
   ],
   clinic: [
-    "The clinic's waiting room is all owners. Their slaves wait in a pen by the lifts, in paper gowns.",
-    "A surgeon walks out onto the terrace for a cigarette. Through the glass behind him, a slave is being wheeled out with new breasts.",
+    "The clinic's waiting room is full of owners in good chairs reading on their phones, and their slaves wait for them in a pen by the lifts in paper gowns, because nobody wants to sit next to the patient.",
+    "A surgeon walks out onto the terrace for a cigarette, and through the glass behind him you can see a slave being wheeled out of theatre with a new pair of breasts and the dazed look of somebody who hasn't been told yet.",
   ],
   garden: [
-    "The orchard terraces smell of wet soil. Slaves in straw hats are picking fruit, and a couple is picnicking under the trees.",
+    "The orchard terraces smell of wet soil, and slaves in straw hats are working along the rows picking fruit while a couple who've come up for the afternoon have a picnic under the trees and watch them.",
     "A gardener's slave is kneeling in a flower bed, naked except for gloves, planting bulbs in rows.",
   ],
   temple: [
-    "The temple doors are open. Inside, slaves kneel in rows along the aisle while the priest reads.",
+    "The temple doors are standing open, and inside you can see slaves kneeling in rows down the length of the aisle while the priest reads to them over their heads.",
     "Worshippers leave offerings at the altar, flowers and coins and a girl in white, collared and waiting.",
   ],
   exchange: [
-    "The trading floor is shouting. On the big board, the price of a trained slave has gone up four percent since the morning.",
+    "The whole trading floor is shouting, and up on the big board the price of a trained slave has gone up four percent since the morning, which is what most of the shouting is about.",
     "A broker is on the phone, one hand on the bare back of the slave kneeling beside his desk.",
   ],
   dairy: [
-    "The milking hall hums. Rows of slaves are strapped into the stalls, each with her number on a tag at her collar.",
+    "The milking hall hums with the pumps, and the slaves are strapped into the stalls in long rows, each of them with her number on a tag hanging from her collar so the dairymen don't have to bother with names.",
     "A dairyman is walking the stalls with a clipboard, checking yields and patting heads.",
   ],
   power: [
-    "The cooling towers hiss. Engineers in white overalls walk the catwalks, and nobody else is allowed past the fence.",
+    "The cooling towers hiss away above everything, and engineers in white overalls walk the catwalks up there while everybody else stays on the right side of the fence, because nobody else is allowed past it.",
     "A shift of maintenance slaves comes off the reactor floor, sweating, and is marched to the showers.",
   ],
   verge: [
-    "The verge is shacks and shipping containers, with cooking smoke over all of it. The people who clean your arcology live here.",
-    "Kids are playing in the dust between the containers. One of them has a toy collar on a doll.",
+    "The verge is shacks and shipping containers with cooking smoke hanging over all of it, and this is where the people who clean your arcology go home to at the end of the day.",
+    "Kids are playing in the dust between the containers, and one little girl has put a toy collar on her doll and is making it kneel, the way she's seen it done.",
   ],
   spire: ["The spire's lobby is marble and quiet."],
   therapy: [
-    "A woman in a cardigan holds the door of the therapy offices for an owner leading his slave in on a leash. The slave's eyes are red. The sign by the door says sessions are fifty minutes and the couch is wipe-clean.",
+    "A woman in a cardigan holds the door of the therapy offices for an owner leading his slave in on a leash, and the slave's eyes are red from crying, which nobody remarks on, since the sign by the door says sessions are fifty minutes and the couch is wipe-clean.",
     "Through a ground-floor window a counsellor is taking notes while a naked slave on the couch talks with her hands. Her owner is in the waiting room reading a magazine and checking his watch.",
   ],
   restaurant: [
@@ -137,14 +137,14 @@ const PLACE_LINES: Record<Place["kind"], string[]> = {
   ],
   wall: [
     "The gate in the border wall has a queue of trucks and walkers. A guard is going through a woman's bag item by item, and another has two refugee girls up against the fence with their hands on the wire while he pats them down slower than he needs to.",
-    "On top of the wall a sentry is smoking with his rifle across his knees. Below him, scratched into the concrete, somebody has counted the days. Further along the wire there's a scrap of dress that didn't make it over.",
+    "On top of the wall a sentry is smoking with his rifle across his knees, and below him somebody has scratched a tally of days into the concrete, and further along the wire there's a scrap of dress caught on the barbs from someone who didn't make it over.",
   ],
 };
 
 const NORM_LINES: Record<Norm, { hi: string[]; lo: string[] }> = {
   cruelty: {
-    hi: ["A man in a good suit is caning his slave's thighs outside a café. The queue for the lift steps around them without looking.",
-      "A slave is chained to a railing by her collar with a sign around her neck saying what she did. People throw their cigarette ends at her."],
+    hi: ["A man in a good suit is caning his slave's thighs outside a café, taking his time over it, and the queue for the lift steps around the pair of them without anybody bothering to look.",
+      "A slave is chained to a railing by her collar with a sign around her neck saying what she did, and the people going past throw their cigarette ends at her as if she were an ashtray somebody had put out for them."],
     lo: ["A woman stops to fix the strap on her slave's shoe and says sorry when she pinches her.",
       "A citizen raises his hand to his slave, and three people turn to stare at him until he puts it down."],
   },
@@ -161,12 +161,12 @@ const NORM_LINES: Record<Norm, { hi: string[]; lo: string[] }> = {
       "Slaves are parked in a rack outside the gym, locked in by the collar, like bicycles."],
   },
   reversal: {
-    hi: ["A banker is on his knees on the tiles, tying his slave's sandal. People smile at them as they pass.",
+    hi: ["A banker in a suit that costs more than most slaves is down on his knees on the tiles tying his slave's sandal for her, and the people going past smile at the two of them as if it were the sweetest thing.",
       "A citizen in a collar walks two steps behind his own slave, carrying her bags."],
     lo: [],
   },
   feet: {
-    hi: ["Three citizens are kneeling at the fountain, washing slaves' feet in turn. There is a queue of slaves waiting.",
+    hi: ["Three citizens are kneeling at the fountain washing slaves' feet one after another, and there's a queue of slaves waiting their turn, chatting among themselves while they wait.",
       "A slave walks barefoot across the plaza, and people step aside so she doesn't have to."],
     lo: [],
   },
@@ -176,7 +176,7 @@ const NORM_LINES: Record<Norm, { hi: string[]; lo: string[] }> = {
     lo: ["A slave's registry tag has LIFE punched through it."],
   },
   modification: {
-    hi: ["A clinic has a girl in the window to show what a week's surgery gets you. She turns slowly so people can see.",
+    hi: ["A clinic has put a girl in its window to show what a week's surgery gets you, and she turns slowly on her little platform so that the people stopping to look can see every bit of the work.",
       "Half the slaves you pass have been redone somewhere, with new lips, breasts, hips or a tail."],
     lo: ["A woman is heckled in the street for her implants.",
       "A salon sign offers to take implants out, discreetly."],
@@ -191,25 +191,25 @@ const NORM_LINES: Record<Norm, { hi: string[]; lo: string[] }> = {
 
 /** For a city that hasn't made up its mind: both kinds of people, side by side. */
 const MIXED_LINES: Record<Norm, string[]> = {
-  cruelty: ["A woman slaps her slave for dropping a bag. A man at the next table frowns at her, and she frowns back.",
+  cruelty: ["A woman slaps her slave for dropping a bag, and a man at the next table frowns at her over his coffee, and she frowns straight back at him, and neither of them looks like changing their mind.",
     "One owner drags his slave along by the collar, and the next one walks hers on a loose leash and lets her look in the shop windows."],
   exposure: ["Some slaves on the concourse are dressed and some are naked, and nobody seems sure which is the done thing.",
-    "A café has put up a sign asking owners to keep their slaves clothed at the tables. Someone has scribbled over it."],
-  personhood: ["A shopkeeper takes an order from a slave but won't give her the change. He hands it to her owner instead.",
-    "Two citizens at a café are arguing about whether a slave can be a witness to anything. Neither is winning."],
-  reversal: ["A slave says something sharp to her owner in the queue, and he laughs instead of hitting her. People pretend not to notice."],
-  feet: ["A barefoot slave is picking her way across the hot tiles by the fountain. An old man offers her his newspaper to stand on."],
-  manumission: ["A freedwoman is selling flowers by the lifts. Some people buy from her, and some cross the plaza to avoid her."],
+    "A café has put up a sign asking owners to keep their slaves clothed at the tables, and somebody has scribbled over it in marker, so the matter seems to be about as settled as everything else here."],
+  personhood: ["A shopkeeper takes an order from a slave well enough, but when it comes to the change he won't give it to her, and he walks round the counter to hand it to her owner instead.",
+    "Two citizens at a café are arguing about whether a slave can be a witness to anything, and they've been at it long enough for their coffee to go cold without either of them getting anywhere."],
+  reversal: ["A slave says something sharp to her owner in the queue, and he laughs instead of hitting her, and the people around them all find something very interesting to look at on their phones."],
+  feet: ["A barefoot slave is picking her way across the hot tiles by the fountain, and an old man folds up his newspaper and puts it down in front of her so she has something to stand on."],
+  manumission: ["A freedwoman is selling flowers by the lifts, and some people stop and buy from her while others cross the whole plaza rather than walk past her, and she seems used to both."],
   modification: ["Two slaves are comparing their implants on a bench, and a woman walking past shakes her head at them."],
   order: ["A single patrol officer leans against a pillar, watching the crowd and doing nothing much."],
 };
 
 /** Everyday life, for any city. */
 const DAILY: string[] = [
-  "A slave is on her knees polishing the brass on the lift doors. She moves aside every time they open.",
+  "A slave is on her knees polishing the brass on the lift doors, and every time they open she shuffles out of the way of the people coming out and then shuffles back and carries on.",
   "A father is buying his daughter an ice cream while their slave holds the shopping.",
   "Two slaves carrying the same kind of basket meet at the fountain and swap news in quick whispers before their owners notice.",
-  "A man is selling tickets to tonight's fights in the pit. He shouts the names of the slaves on the card.",
+  "A man is selling tickets to tonight's fights in the pit, shouting out the names of the slaves on the card as if they were famous, which in this part of the arcology some of them are.",
   "A businesswoman is on her phone at a café table, with her slave kneeling beside her chair holding the saucer.",
 ];
 
@@ -227,20 +227,20 @@ const LAW_LINES: Record<string, string> = {
   purity_law: "The clinic has a licence from the Purity Law board framed in the window, and no customers.",
   flesh_freedom: "Clinic touts hand out coupons for breast work in the concourse, which the Flesh Freedom Act made legal to advertise.",
   curfew: "The curfew siren goes, and every slave on the concourse starts walking faster.",
-  open_streets: "There are no patrols. A slave on an errand strolls through the plaza eating an apple.",
+  open_streets: "There isn't a patrol anywhere, and a slave who's meant to be on an errand is strolling through the plaza eating an apple as if she had all the time in the world.",
 };
 
 function youLines(s: SaveState, escort?: Person): Vignette[] {
   const out: Vignette[] = [];
   const st = s.arcology.public_standing;
   const reversal = cultureOf(s).norms.reversal;
-  if (st >= 4) out.push({ w: 2, text: "People recognise you. A few nod, a woman at a café table raises her glass, and a shopkeeper hurries out to offer you something." });
-  else if (st <= -4) out.push({ w: 2, text: "People recognise you. The café tables go quiet as you pass, and a man spits on the tiles where you were standing." });
+  if (st >= 4) out.push({ w: 2, text: "People recognise you, and they're glad to: a few of them nod, a woman at a café table raises her glass to you, and a shopkeeper comes hurrying out of his door to offer you something before you can walk past." });
+  else if (st <= -4) out.push({ w: 2, text: "People recognise you, and the café tables go quiet as you pass, and once you're a few steps on a man spits on the tiles where you were standing, making sure you hear it." });
   else out.push({ w: 1, text: "A few people recognise you and look away, or look twice." });
   if (s.player.owned_by) {
     const keeper = s.people[s.player.owned_by];
     out.push({ w: 4, text: reversal >= 20
-      ? `People see your collar, and see ${keeper?.name ?? "her"}'s name on it. An old woman touches your arm and says she thinks it's beautiful.`
+      ? `People see your collar and read ${keeper?.name ?? "her"}'s name on it, and an old woman comes up and touches your arm and tells you she thinks it's beautiful, the way you'd compliment a stranger's wedding ring.`
       : `People see your collar. Someone has chalked a cartoon on a wall of you on your knees in front of ${keeper?.name ?? "a slave"}, and a group of teenagers are laughing at it.` });
   }
   for (const d of (s.deeds ?? []).filter((x) => x.public).slice(-3)) out.push({ w: 3, text: `People here know what you did. ${d.summary}` });
@@ -251,10 +251,10 @@ function youLines(s: SaveState, escort?: Person): Vignette[] {
   if (escort) {
     const n = cultureOf(s).norms;
     out.push({ w: 5, text: n.personhood >= 25
-      ? `${escort.name} walks beside you. A shopkeeper speaks to her directly, and she answers for you both.`
+      ? `${escort.name} walks beside you, and when a shopkeeper comes out he speaks to her directly, as he would to anyone, and she answers him for the both of you.`
       : n.cruelty >= 30
         ? `${escort.name} walks a step behind you with her eyes down. A man reaches out and squeezes her ass as she passes, and looks at you to see if you mind.`
-        : `${escort.name} walks with you. People look at her, then at you, working out what she is to you.` });
+        : `${escort.name} walks with you, and people look at her and then at you and then back at her, trying to work out what exactly she is to you.` });
   }
   return out;
 }
@@ -306,46 +306,46 @@ function geneInAction(s: SaveState, place: Place, escort: Person | undefined, r:
     const byTag: Record<string, string[]> = {
       senses: [
         `A shopkeeper in ${here} catches a thief the others never noticed, and has him by the collar before he reaches the door. ${N}'s ${t.name}.`,
-        `The lights fail in ${here} for a minute. Half the crowd carries on as if nothing happened, thanks to the ${t.name} they got from ${name}. The other half stands still and waits.`,
-        `A child in ${here} points out a hawk circling the spire, far above, before any adult can see it. That's the ${t.name} from ${name}.`,
+        `The lights fail in ${here} for a minute, and half the crowd carries on walking as if nothing had happened, thanks to the ${t.name} they got from ${name}, while the other half stands still in the dark and waits for it to come back.`,
+        `A child in ${here} points out a hawk circling the spire far above, long before any of the adults can see it, and her mother just nods, because that's the ${t.name} from ${name} and they're used to it by now.`,
       ],
       strength: [
-        `Two ${who} carry a café's delivery crates up the stairs in ${here} as if they were empty. Nobody remarks on it any more, because it's ${name}'s ${t.name}.`,
-        `A lift jams between floors in ${here}. Three of ${name}'s people prise the doors open by hand.`,
+        `Two ${who} carry a café's delivery crates up the stairs in ${here} as if they were empty, and nobody remarks on it any more, because everyone knows it's ${name}'s ${t.name} and it stopped being news a while ago.`,
+        `A lift jams between floors in ${here}, and before anyone has even found the emergency number three of ${name}'s people have prised the doors open by hand and are helping everybody out.`,
       ],
       intellect: [
-        `An argument about tariffs at a café table in ${here} is conducted entirely in figures, at speed. ${N} did that, with its ${t.name}.`,
-        `A chess hustler in ${here} has stopped taking bets from anyone ${name} reached. He says it's bad for business.`,
+        `An argument about tariffs at a café table in ${here} is being conducted entirely in figures and at a speed nobody else can follow, and that's ${N} and its ${t.name} at work.`,
+        `A chess hustler in ${here} has stopped taking bets from anyone ${name} reached, and he'll tell you so himself, rather sourly, because it's been very bad for business.`,
       ],
       beauty: [
-        `People in ${here} keep stopping to look at each other. The ${t.name} ${name} gave them has made the whole floor a little vain.`,
+        `People in ${here} keep stopping to look at each other, and at themselves in the shop windows, because the ${t.name} ${name} gave them has made the whole floor just a little bit vain.`,
         `A scout from an Old World modelling agency works ${here} with a clipboard, and gives up counting.`,
       ],
       fertility: [
-        `There are prams everywhere in ${here}. The clinics say ${name} has doubled the birth rate, and the nurseries are hiring.`,
+        `There are prams everywhere you look in ${here}, and the clinics say ${name} has doubled the birth rate, so every nursery on the floor has a sign in the window saying it's hiring.`,
       ],
       endurance: [
         `A night-shift crew in ${here} is still working at dawn and looks fresh, thanks to the ${t.name} from ${name}.`,
         `The café in ${here} has stopped selling coffee after midnight, because ${name}'s people don't need it and they're most of the customers.`,
       ],
       longevity: [
-        `An old woman in ${here} tells you she's ninety-one and has never been ill. She thanks ${name} for it, and you, with a wink.`,
+        `An old woman in ${here} tells you she's ninety-one and has never been ill a day in her life, and she thanks ${name} for it, and then you too, with a wink, as if the two of you were in on something.`,
       ],
       "": [
         `In ${here} you see ${name} everywhere you look, in the ${t.name}. ${t.what}`,
-        `A tourist in ${here} asks what's different about the people here. A waiter tells her it's the ${t.name} from ${name}. ${t.what}`,
+        `A tourist in ${here} asks a waiter what's different about the people here, and he tells her, as if he's explained it a hundred times, that it's the ${t.name} from ${name}. ${t.what}`,
       ],
     };
     options.push(...(byTag[t.tag ?? ""] ?? byTag[""]));
   }
   const wx = s.world?.weather.kind;
-  if ((e.spec.resist.heat ?? 0) > 0) options.push(wx === "heatwave" || wx === "hot" ? `It's sweltering, and the ${who} ${name} reached are the only ones in ${here} not looking for shade.` : `A vendor in ${here} sells cold drinks with a sign: "for the unedited". ${name[0].toUpperCase()}${name.slice(1)}'s people don't need them.`);
+  if ((e.spec.resist.heat ?? 0) > 0) options.push(wx === "heatwave" || wx === "hot" ? `It's sweltering, and the ${who} ${name} reached are the only ones in ${here} not looking for shade.` : `A vendor in ${here} sells cold drinks under a sign that says "for the unedited", because ${name[0].toUpperCase()}${name.slice(1)}'s people walk past him without needing them and he's given up trying.`);
   if ((e.spec.resist.cold ?? 0) > 0) options.push(`The ${who} ${name} reached walk ${here} in shirtsleeves while everyone else is in coats.`);
   if ((e.spec.resist.disease ?? 0) > 0) options.push(`A cough is going round ${here}. The ${who} ${name} reached don't catch it, but the newcomers do.`);
   if ((e.spec.resist.pollution ?? 0) > 0) options.push(`The air in ${here} smells of the works, and ${name}'s people breathe it without masks.`);
   if (e.spec.health) options.push(`Everyone in ${here} looks well. ${name[0].toUpperCase()}${name.slice(1)} shows in how they walk.`);
   const looks = [e.spec.skin && `${e.spec.skin} skin`, e.spec.hair && `${e.spec.hair} hair`, e.spec.eyes && `${e.spec.eyes} eyes`].filter(Boolean) as string[];
-  if (looks.length) options.push(`Most of the faces in ${here} have ${name}'s ${looks.join(" and ")}. The few without it are newcomers, and they're the ones people look at twice.`);
+  if (looks.length) options.push(`Most of the faces in ${here} have ${name}'s ${looks.join(" and ")} now, and the few without it are newcomers, so they're the ones people turn round to look at twice.`);
   if (!options.length) return null;
   let line = r.pick(options);
   if (escort && e.slaves.includes(escort.id)) line += ` ${escort.name} carries it too, and a stranger stops her to ask about it.`;
@@ -370,17 +370,17 @@ export function walkScene(s: SaveState, place: Place, escort?: Person): string {
   }
   for (const [id, st] of Object.entries(s.arcology.doctrines)) {
     const d = DOCTRINE_BY_ID[id];
-    if (d && st.adoption >= 40) pool.push({ w: 1, text: `A preacher on a crate is telling a small crowd about ${d.noun}. More of them are nodding than you'd expect.` });
+    if (d && st.adoption >= 40) pool.push({ w: 1, text: `A preacher on a crate is telling a small crowd about ${d.noun}, and more of them are nodding along than you'd have expected a few months ago.` });
   }
   pool.push(...youLines(s, escort));
   for (const t of DAILY) pool.push({ w: 0.6, text: t });
-  if (s.arcology.crime >= 45) pool.push({ w: 2, text: "A woman screams that her bag's been taken. The thief is already gone down the service stairs." });
-  if (place.condition <= 35) pool.push({ w: 2, text: "Half the lights are out, and the tiles are cracked. Water is dripping from a pipe nobody has fixed." });
+  if (s.arcology.crime >= 45) pool.push({ w: 2, text: "A woman screams that her bag's been taken, but by the time anyone turns round the thief is already gone down the service stairs, and nobody seems much surprised." });
+  if (place.condition <= 35) pool.push({ w: 2, text: "Half the lights are out and the tiles are cracked, and water is dripping from a pipe that it's plain nobody has any intention of fixing." });
   if (s.arcology.prosperity >= 110) pool.push({ w: 1, text: "Every storefront is taken, and there are people waiting for tables." });
   else if (s.arcology.prosperity <= 40) pool.push({ w: 1.5, text: "Half the shops are shuttered, with FOR LEASE signs going yellow in the windows." });
   const wx = s.world?.weather.kind;
   if (wx && ["storm", "superstorm"].includes(wx)) pool.push({ w: 2, text: "The storm is loud against the outer walls, and people are staying close to the lifts." });
-  else if (wx === "heatwave") pool.push({ w: 2, text: "The cooling is struggling with the heat. Slaves are fanning their owners at the café tables." });
+  else if (wx === "heatwave") pool.push({ w: 2, text: "The cooling is struggling with the heat, and at the café tables the slaves are fanning their owners and sweating a good deal more than the people they're fanning." });
 
   const picked: string[] = [r.pick(PLACE_LINES[place.kind] ?? PLACE_LINES.concourse)];
   // Your own laws always show: they're the thing you changed, and people are living under them.
@@ -458,7 +458,7 @@ export function walkOffline(s: SaveState, placeId: string | undefined, reply: st
   const more = walkScene(s, { ...place, id: `${place.id}:${reply.length}` }).split("\n\n").slice(1, 3).join("\n\n");
   if (/home|back up|penthouse|leave/.test(t)) return `You head back to the lifts. People make room for you.`;
   if (/talk|ask|speak/.test(t)) return `The person you stop is nervous at first, and then talks about the prices, about the patrols, and about you. They say what everyone says, and watch your face while they say it.\n\n${more}`;
-  if (/step in|stop|intervene|help/.test(t)) return `You step in. Everyone nearby stops what they're doing to watch what the arcology's owner does, and whatever you do next they'll be repeating by tonight.\n\n${more}`;
+  if (/step in|stop|intervene|help/.test(t)) return `You step in, and everyone nearby stops what they're doing to watch what the arcology's owner is going to do, and whatever you do next they'll be repeating to each other by tonight.\n\n${more}`;
   return more || "You keep walking.";
 }
 
