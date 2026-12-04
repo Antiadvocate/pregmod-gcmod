@@ -103,5 +103,5 @@ export function chronicleBrief(s: SaveState, keys: string[], n = 8): string {
   const done = entriesFor(s, keys, n);
   if (!done.length) return "";
   const lines = done.map((e) => `· week ${e.week}: ${e.text}${e.hook && !e.closed && stillMatters(s, e) ? ` (Left open: ${e.hook})` : ""}`);
-  return `WHAT HAS ALREADY HAPPENED, in order. This is history, so build on it rather than repeating it:\n${lines.join("\n")}`;
+  return `WHAT HAS ALREADY HAPPENED, in the order it happened, which is history now, so build on it rather than playing any of it over again:\n${lines.join("\n")}`;
 }

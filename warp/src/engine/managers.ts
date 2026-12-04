@@ -62,7 +62,7 @@ export function runManager(s: SaveState, facilityId: string): ManagerEffect {
   if (disloyal) {
     lines.push({
       person: m.id, facility: facilityId, tone: "bad", weight: 8,
-      text: `${m.name} isn't devoted enough to manage ${def.name} properly (devotion ${r.devotion}). She's doing a bad job on purpose.`,
+      text: `${m.name} isn't devoted enough to manage ${def.name} properly (devotion ${r.devotion}), and she's doing a bad job of it on purpose, where she thinks she can get away with it.`,
     });
     // She is also skimming.
     const skim = Math.round(400 + rng(`skim:${s.arcology.week}:${m.id}`)() * 900);
@@ -163,7 +163,7 @@ export function runHeadGirl(s: SaveState): ReportLine[] {
   const lines: ReportLine[] = [];
 
   if (r.devotion < 70) {
-    lines.push({ person: hg.id, tone: "warning", weight: 8, text: `${hg.name} isn't devoted enough to be a good Head Girl (devotion ${r.devotion}). She's running your household, but she isn't loyal to you.` });
+    lines.push({ person: hg.id, tone: "warning", weight: 8, text: `${hg.name} isn't devoted enough to be a good Head Girl (devotion ${r.devotion}), so she's running your household, but she isn't doing it out of any loyalty to you.` });
     return lines;
   }
 

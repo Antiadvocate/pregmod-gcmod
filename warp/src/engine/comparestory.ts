@@ -52,24 +52,24 @@ function streetLaw(s: SaveState): LawDef | undefined {
 function dna(x: Society, c: Cast): string {
   const ce = x.engineered?.citizen, se = x.engineered?.slave;
   const out: string[] = [];
-  if (ce?.changes.length) out.push(` ${c.wife} and ${c.husband} both carry the ${ce.from.join(" and ")} program, like nearly everyone on their floor: ${ce.changes.join(", ")}. The children were born with it.`);
+  if (ce?.changes.length) out.push(` ${c.wife} and ${c.husband} both carry the ${ce.from.join(" and ")} program, like nearly everyone else on their floor, so that it shows in both of them as ${ce.changes.join(", ")}, and the children were born with it and have never known themselves any other way.`);
   if (se?.changes.length && x.kind === "yours") out.push(` ${c.slave} carries the owner's program too: ${se.changes.join(", ")}.`);
   return out.join("");
 }
 
 function morning(x: Society, c: Cast): string {
   const n = x.norms, h = household(x);
-  if (x.kind === "oldworld") return `${c.wife} ${c.surname}'s alarm goes at six. The heating in the flat is off again, so she makes the coffee in her coat and gets ${kidsWord(c.kids)} into their school clothes while ${c.husband} checks whether the trams are running today.`;
-  if (!h.slave) return `${c.wife} ${c.surname} makes the coffee herself. The household can't afford a slave of its own, and ${c.husband} says so most mornings, looking at the neighbours' door.`;
+  if (x.kind === "oldworld") return `${c.wife} ${c.surname}'s alarm goes at six, and the heating in the flat is off again, so she makes the coffee with her coat on and gets ${kidsWord(c.kids)} into their school clothes while ${c.husband} checks whether the trams are running today.`;
+  if (!h.slave) return `${c.wife} ${c.surname} makes the coffee herself, because the household can't afford a slave of its own, and ${c.husband} says so most mornings, looking across at the neighbours' door as he says it.`;
   const wakes = n.personhood >= 35
-    ? `${c.slave} wakes at six in her own small room, makes the coffee, and has ten minutes with a book before the house is up.`
+    ? `${c.slave} wakes at six in her own small room, makes the coffee, and gets ten minutes to herself with a book before the rest of the house is up, which is the part of the day she likes best.`
     : n.personhood <= -35
-      ? `${c.slave} sleeps on a mat by the kitchen door and is up before five. The smell of the coffee she has made is what wakes ${family(c.surname)}.`
-      : `${c.slave} is up first, as always. By the time ${c.wife} comes into the kitchen the coffee is made and the children's shoes are lined up by the door.`;
+      ? `${c.slave} sleeps on a mat by the kitchen door and is up well before five, so that it's the smell of the coffee she has already made that wakes ${family(c.surname)}, and none of them give a thought to when she got up to make it.`
+      : `${c.slave} is up first, as she always is, and by the time ${c.wife} comes into the kitchen the coffee is made and the children's shoes are lined up by the door, ready for the school run.`;
   const temper = n.cruelty >= 50
-    ? ` The coffee is a minute late. ${c.husband} takes the cane down from its hook by the fridge without getting up from the table, and nobody else looks up.`
-    : n.cruelty <= -40 ? ` ${c.husband} thanks her for it, and means it.` : "";
-  const extra = h.slaves > 1 ? ` The household keeps ${h.slaves} slaves, and ${c.slave} is the one who runs the kitchen.` : "";
+    ? ` The coffee is a minute late this morning, so ${c.husband} reaches the cane down from its hook by the fridge without getting up from the table, and nobody else at the table so much as looks up from their breakfast.`
+    : n.cruelty <= -40 ? ` ${c.husband} thanks her for it, and actually means it.` : "";
+  const extra = h.slaves > 1 ? ` The household keeps ${h.slaves} slaves in all, and ${c.slave} is the one who runs the kitchen and the others.` : "";
   return wakes + temper + extra + dna(x, c);
 }
 
@@ -77,29 +77,29 @@ function street(s: SaveState, x: Society, c: Cast): string {
   const n = x.norms;
   const out: string[] = [];
   if (x.kind === "oldworld") {
-    out.push(`On the way to work ${c.wife} passes two shops that closed this month and a queue outside the food bank that has started before dawn.`);
-    out.push(x.crime >= 45 ? "She keeps her bag in front of her and her phone in her pocket." : "The streets are safe enough in daylight.");
-    out.push("On the tram, the screens are running a story about the Free Cities: slave markets, towers full of money. A man across from her says he'd go tomorrow if they'd let him in as a citizen.");
+    out.push(`On the way to work ${c.wife} passes two shops that have closed this month and a queue outside the food bank that must have started before dawn, because it already goes round the corner.`);
+    out.push(x.crime >= 45 ? "She keeps her bag in front of her and her phone deep in her pocket, the way everybody does now." : "The streets are safe enough in daylight, which is about as much as anyone expects these days.");
+    out.push("On the tram the screens are running a story about the Free Cities, all slave markets and towers full of money, and a man across from her says to nobody in particular that he'd go tomorrow if they'd only let him in as a citizen.");
     return out.join(" ");
   }
-  out.push(n.order >= 40 ? `A patrol checks ${c.wife}'s papers at the lift, as it does every morning, and she has the card out before they ask.` : n.order <= -25 ? `Nobody checks anything at the lift. ${c.wife} holds the doors for a woman with a pram.` : `There's a patrol at the lift, but they wave her through.`);
-  if (x.crime >= 45) out.push("Someone was robbed on her floor last week, and she walks the long way, past the cameras.");
+  out.push(n.order >= 40 ? `A patrol checks ${c.wife}'s papers at the lift, as it does every morning, and she has the card out before they ask.` : n.order <= -25 ? `Nobody checks anything at the lift, and ${c.wife} holds the doors for a woman with a pram, who thanks her.` : `There's a patrol at the lift, but they wave her through.`);
+  if (x.crime >= 45) out.push("Someone was robbed on her floor last week, so she walks the long way round, where the cameras are.");
   const hh = household(x);
   if (hh.dress && hh.dress.score > 0) out.push(`${x.name} dresses by ${hh.dress.code.name.toLowerCase()}: ${hh.dress.code.look.charAt(0).toLowerCase()}${hh.dress.code.look.slice(1)}`);
   if (hh.citizen.clothes === "no clothing") out.push(hh.slave && hh.slave.clothes !== "no clothing"
-    ? `Every citizen on the concourse is naked, because the law says so, and the slaves are the ones in clothes, carrying the shopping in ${hh.slave.clothes}. ${c.wife} stopped noticing her own nakedness years ago, but she notices the tourists noticing it.`
-    : `Nobody on the concourse is dressed, citizens included, because the law says so. ${c.wife} stopped noticing her own nakedness years ago, but she notices the tourists noticing it.`);
-  else if (hh.dress && hh.dress.score > 0) { if (n.exposure >= 50) out.push("A couple of slaves are being used against the railing by the fountain. Nobody slows down to watch."); }
-  else out.push(n.exposure >= 50 ? "On the concourse, half the slaves she passes are naked, and a couple are being used against the railing by the fountain. Nobody slows down to watch."
+    ? `Every citizen on the concourse is naked, because the law says so, and the slaves are the ones in clothes, carrying the shopping in ${hh.slave.clothes}, and ${c.wife} stopped noticing her own nakedness years ago, though she does still notice the tourists noticing it.`
+    : `Nobody on the concourse is dressed, citizens included, because the law says so, and ${c.wife} stopped noticing her own nakedness years ago, though she does still notice the tourists noticing it.`);
+  else if (hh.dress && hh.dress.score > 0) { if (n.exposure >= 50) out.push("A couple of slaves are being used against the railing by the fountain, and nobody so much as slows down to watch."); }
+  else out.push(n.exposure >= 50 ? "On the concourse, half the slaves she passes are naked, and a couple are being used against the railing by the fountain, and nobody so much as slows down to watch."
     : n.exposure >= 15 ? "On the concourse, slaves in short uniforms carry their owners' shopping, and a naked one stands on a plinth outside the clothes shop as an advertisement."
-    : n.exposure <= -25 ? "On the concourse, every slave is covered to the wrist and ankle. A girl with a bare shoulder gets a look from a patrol." : "On the concourse, slaves go about their owners' errands in plain uniforms.");
+    : n.exposure <= -25 ? "On the concourse every slave is covered to the wrist and the ankle, and a girl with one bare shoulder gets a long look from a patrol and hurries to fix it." : "On the concourse, slaves go about their owners' errands in plain uniforms.");
   if (x.kind === "yours") {
     const l = streetLaw(s);
     if (l) {
       const k = compliance(s, l).total;
-      out.push(k > 30 ? `The ${l.name} is posted by the lifts: "${l.text}" ${c.wife} keeps it without thinking about it any more. So does everyone on her floor.`
-        : k > 0 ? `The ${l.name} is posted by the lifts: "${l.text}" ${c.wife} keeps it. Her neighbour grumbles about it, and keeps it too.`
-        : `Someone has scratched half the notice of the ${l.name} off the wall by the lift. ${c.wife} keeps it while a patrol is in sight.`);
+      out.push(k > 30 ? `The ${l.name} is posted by the lifts: "${l.text}" ${c.wife} keeps it without thinking about it any more, and so does everyone else on her floor.`
+        : k > 0 ? `The ${l.name} is posted by the lifts: "${l.text}" ${c.wife} keeps it, and her neighbour grumbles about it every time they pass the notice, and keeps it too.`
+        : `Someone has scratched half the notice of the ${l.name} off the wall by the lift, and ${c.wife} keeps it all the same, or at least she does while there's a patrol in sight.`);
     }
   } else {
     const l = x.laws.length ? x.laws[(s.arcology.week + x.name.length) % x.laws.length] : undefined;
@@ -112,34 +112,34 @@ function street(s: SaveState, x: Society, c: Cast): string {
 
 function slaveDay(x: Society, c: Cast): string {
   const n = x.norms, h = household(x);
-  if (x.kind === "oldworld") return `The woman who cleans their stairwell is called ${c.slave}. She came over the border in the back of a lorry and owes the man who brought her more than she will earn in six years. By law she is free. She has never been paid.`;
+  if (x.kind === "oldworld") return `The woman who cleans their stairwell is called ${c.slave}, and she came over the border in the back of a lorry and owes the man who brought her more than she'll earn in six years; by law she's free, and she has never once in all that time been paid.`;
   if (!h.slave) return "";
   const s = h.slave;
   const out: string[] = [];
   out.push(`${c.slave} does the shopping at eleven, ${s.clothes === "no clothing" ? "naked" : s.clothes === "body oil" ? "naked and oiled" : `in ${s.clothes}`}, ${s.collar} at her throat${s.shoes === "barefoot" ? ", barefoot on the tiles" : ""}.`);
-  out.push(n.personhood >= 35 ? "The grocer asks after her, by name, and gives her a pastry for herself."
+  out.push(n.personhood >= 35 ? "The grocer asks after her by name, and slips her a pastry for herself while he's wrapping up the order."
     : n.personhood <= -35 ? "The grocer talks over her head to the owner of the slave behind her, about the price of fish."
-    : "The grocer takes the list from her without looking at her face.");
-  if (n.cruelty >= 50) out.push("On the way back she passes a slave being whipped outside a bar for dropping a tray. She doesn't slow down, because she knows better.");
+    : "The grocer takes the list from her without ever looking at her face, which is how it usually goes.");
+  if (n.cruelty >= 50) out.push("On the way back she passes a slave being whipped outside a bar for dropping a tray, and she doesn't slow down, because she knows better than to be seen watching.");
   if (n.feet >= 30) out.push(`A man stops her on the concourse to admire her soles, and asks, very politely, whether her owners would mind if he kissed them.`);
   if (n.modification >= 40) out.push(`${family(c.surname).replace(/^t/, "T")} are saving for her implants, because everyone's slave on their floor has had something done.`);
-  if (n.reversal >= 30) out.push(`On Thursdays ${c.husband} kneels to wash her feet. The neighbours think it's romantic.`);
-  out.push(n.manumission >= 30 ? `She has four years left on the contract the household drew up for her freedom, and she counts them.`
-    : n.manumission <= -30 ? "She will die a slave. Nobody in the house has ever said otherwise, least of all her." : "Freedom comes up now and then, the way a holiday abroad does.");
+  if (n.reversal >= 30) out.push(`On Thursdays ${c.husband} kneels to wash her feet, and the neighbours, who know all about it, think it's terribly romantic.`);
+  out.push(n.manumission >= 30 ? `She has four years left on the contract the household drew up for her freedom, and she counts them off, quietly, the way you'd count down to a holiday.`
+    : n.manumission <= -30 ? "She will die a slave, and nobody in the house has ever said otherwise, least of all her." : "Freedom comes up now and then in the house, the way a holiday abroad does, as something nice to talk about that nobody has actually booked.");
   return out.join(" ");
 }
 
 function dinner(s: SaveState, x: Society, c: Cast, yours: Society): string {
-  if (x.kind === "oldworld") return `At dinner ${c.husband} reads out a headline about ${yours.name}. "They've got slaves doing the jobs we used to do," he says. ${c.wife} says at least there are jobs there. They don't talk about it again.`;
+  if (x.kind === "oldworld") return `At dinner ${c.husband} reads out a headline about ${yours.name}, and says, "They've got slaves doing the jobs we used to do," and ${c.wife} says that at least there are jobs there, and after that neither of them brings it up again.`;
   if (x.kind === "yours") {
     const st = s.arcology.public_standing;
-    return st >= 3 ? `At dinner ${c.husband} talks about the owner the way people talk about a good football manager, talking about the new laws, the rumours from the penthouse, whether you'll put in another fountain. "Say what you like," he says, "the place works."`
-      : st <= -3 ? `At dinner nobody mentions the owner, because ${c.wife}'s sister was fined last month and it's still raw. ${c.husband} says, quietly, that there are other arcologies.`
+    return st >= 3 ? `At dinner ${c.husband} talks about the owner the way people talk about a good football manager, talking about the new laws, the rumours from the penthouse, whether you'll put in another fountain. "Say what you like about it," he says, "the place works, which is more than you can say for most of them."`
+      : st <= -3 ? `At dinner nobody mentions the owner, because ${c.wife}'s sister was fined last month and it's still raw, though ${c.husband} does say, quietly, to his plate, that there are other arcologies.`
       : `At dinner they argue about the owner, as everyone does: ${c.husband} likes the order, ${c.wife} likes the money, neither of them likes the patrols.`;
   }
   const a = x.attitude ?? 0;
-  return a <= -30 ? `At dinner ${c.husband} says ${yours.name} is building up its guard again, and that someone in ${x.name} should do something about it before it's too late. ${c.wife} tells him not in front of the children.`
-    : a >= 30 ? `At dinner they talk about a weekend in ${yours.name}. ${c.wife} has heard the shopping is better there, and the slaves prettier.`
+  return a <= -30 ? `At dinner ${c.husband} says ${yours.name} is building up its guard again, and that someone in ${x.name} should do something about it before it's too late, and ${c.wife} tells him not in front of the children.`
+    : a >= 30 ? `At dinner they talk about a weekend in ${yours.name}, because ${c.wife} has heard the shopping is better there, and the slaves prettier.`
     : `At dinner ${yours.name} comes up only once, when ${c.husband} complains about the price of goods shipped through it.`;
 }
 
@@ -148,7 +148,7 @@ function letter(x: Society, other: Society, c: Cast): string {
   const cand = METRICS.filter((m) => !(m.who === "slave" && (x.kind === "oldworld" || other.kind === "oldworld")))
     .map((m) => ({ m, d: m.score(other) - m.score(x) })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
   const from = `${c.wife}'s cousin writes from ${other.name}`;
-  if (!cand || Math.abs(cand.d) < 8) return `${from}. Life there sounds much the same, she says, only the weather is different. ${c.wife} is a little disappointed.`;
+  if (!cand || Math.abs(cand.d) < 8) return `${from}, and life there sounds much the same as here, she says, only the weather is different, which leaves ${c.wife} a little disappointed, if she's honest.`;
   const { m, d } = cand;
   const better = d > 0;
   const bits: Record<string, [string, string]> = {
@@ -162,7 +162,7 @@ function letter(x: Society, other: Society, c: Cast): string {
     covered: ["that slaves there are dressed like office girls", "that she has stopped noticing the naked ones"],
   };
   const says = bits[m.id]?.[better ? 0 : 1] ?? (better ? "that things are better there" : "that things are worse there");
-  const react = better ? `${c.wife} reads it out at breakfast. ${c.husband} says her cousin always did exaggerate.` : `${c.wife} reads it out at breakfast, and ${c.husband} says, "Well. Aren't we lucky."`;
+  const react = better ? `${c.wife} reads it out at breakfast, and ${c.husband} says her cousin always did exaggerate.` : `${c.wife} reads it out at breakfast, and ${c.husband} says, "Well. Aren't we lucky."`;
   return `${from}: she says ${says}. ${react}`;
 }
 
@@ -196,7 +196,7 @@ function facts(s: SaveState, x: Society): string[] {
     out.push(`THE OLD WORLD'S LAWS: ${x.laws.map((l) => `${l.name}: ${l.text}`).join(" | ")}`);
   }
   const dc = household({ ...x, written: undefined }).dress;
-  if (dc) out.push(`THE DRESS CODE THE CITY HAS COME TO is ${dc.code.name}. ${dc.code.look}${dc.because.length ? ` It comes from ${dc.because.join(", ")}.` : " Nothing has shaped it yet."}${dc.runnerUp ? ` ${dc.runnerUp.code.name} is also pulling at it (${dc.runnerUp.because.join(", ")}).` : ""} The laws still win over it.`);
+  if (dc) out.push(`THE DRESS CODE THE CITY HAS COME TO is the one called ${dc.code.name}. ${dc.code.look}${dc.because.length ? ` It has grown out of ${dc.because.join(", ")}, the way these things do, without anyone quite deciding on it.` : " Nothing in particular has shaped it yet, so it's mostly habit and whatever people had in their wardrobes."}${dc.runnerUp ? ` ${dc.runnerUp.code.name} is also pulling at it (${dc.runnerUp.because.join(", ")}), and you can see a bit of that on the street too.` : ""} Wherever a law says something different about clothes, though, the law is what people actually follow.`);
   if (x.kind === "yours" && x.beliefs.length) out.push(`WHAT THE CITY BELIEVES, which is its doctrines: ${x.beliefs.map((l) => `${l.name}: "${l.text}"`).join(" | ")}`);
   out.push(`HOW PEOPLE BEHAVE, as habits scored from −100 to +100: ${NORM_IDS.map((n) => `${NORMS[n].name} ${Math.round(x.norms[n])}: ${normLine(n, x.norms[n])}`).join(" | ")}`);
   out.push(`Prosperity is ${Math.round(x.prosperity)} out of 200, crime is ${Math.round(x.crime)} out of 100, and security is ${Math.round(x.security)} out of 100.`);
@@ -212,9 +212,9 @@ export function writeBrief(s: SaveState, x: Society, other: Society): { system: 
   return {
     system: [
       "You write short literary fiction set in a dark future of arcology city-states where slavery is legal, and you answer only with JSON.",
-      "The laws you are given are binding and literal. Everything you write must obey them, including what people wear, what they do in public and how slaves are treated. If a law says citizens may not be dressed, the citizens in your story are naked, the husband too. If a law contradicts a habit, the law wins where patrols can see and the habit shows where they can't.",
-      "Never invent a law, clause, exemption, amendment or penalty. Quote a law only as given.",
-      "Write plain, concrete prose about specific objects and actions, with no moralising and no summary lines. Every character is an adult except the children, who appear only as children, dressed, at breakfast or school, and never in a sentence with anything sexual.",
+      "The laws you are given are binding and literal, and everything in the story lives by them, down to what people wear and what they get up to in public and how the slaves are treated, so that if a law says citizens may not be dressed, the citizens in your story are naked, the husband included. Where a law and a habit pull different ways, the law wins wherever the patrols can see, and the habit shows wherever they can't.",
+      "The laws you're given are the only laws there are, so any law, clause, exemption, amendment or penalty in the story is one of those, quoted exactly as it was given to you.",
+      "Write plain, concrete prose about particular things and what people actually do with them, telling the day as it happens and leaving the judging of it to whoever's reading. Every character is an adult except the children, who appear only as children, dressed, at breakfast or at school, and well away from any sentence with anything sexual in it.",
     ].join(" "),
     user: [
       `THE PLACE: ${x.name}${x.kind === "yours" ? ", the arcology the player owns" : x.kind === "neighbour" ? `, ${x.where}` : ", the countries outside the Free Cities, where slavery is illegal"}.`,
@@ -222,11 +222,11 @@ export function writeBrief(s: SaveState, x: Society, other: Society): { system: 
       `THE FAMILY: ${c.wife} ${c.surname} (34), her husband ${c.husband} (37), and ${kidsWord(c.kids)}.`,
       slaves ? `THEIR SLAVE: ${c.slave}, 22, an adult woman.` : `THE WOMAN WHO CLEANS THEIR STAIRWELL: ${c.slave}, a trafficked debt worker.`,
       x.written
-        ? `WHAT THEY WEAR. This is already settled, so keep it and return it unchanged. The citizen wears ${x.written.citizen_clothes} and ${x.written.citizen_shoes}, and the husband wears ${x.written.husband}${x.written.slave_clothes ? `. The slave wears ${x.written.slave_clothes}, ${x.written.slave_collar} and ${x.written.slave_shoes}` : ""}.`
-        : `HOW THE GAME WOULD DRESS THEM. This is a starting point, so change anything the laws or habits contradict. The citizen wears ${h.citizen.clothes} and ${h.citizen.shoes}, and the husband wears ${h.husband}${h.slave ? `. The slave wears ${h.slave.clothes}, ${h.slave.collar} and ${h.slave.shoes}` : ""}.`,
+        ? `WHAT THEY WEAR, which is already settled, so keep it and return it unchanged: the citizen wears ${x.written.citizen_clothes} and ${x.written.citizen_shoes}, and the husband wears ${x.written.husband}${x.written.slave_clothes ? `, while the slave wears ${x.written.slave_clothes}, ${x.written.slave_collar} and ${x.written.slave_shoes}` : ""}.`
+        : `HOW THE GAME WOULD DRESS THEM, which is only a starting point, so change anything in it that the laws or the city's habits contradict: the citizen wears ${h.citizen.clothes} and ${h.citizen.shoes}, and the husband wears ${h.husband}${h.slave ? `, while the slave wears ${h.slave.clothes}, ${h.slave.collar} and ${h.slave.shoes}` : ""}.`,
       `THE COUSIN WRITES FROM: ${other.name}. This is what life is like there: ${other.kind === "oldworld" ? "there's no slavery, and it's poorer and less safe" : NORM_IDS.filter((n) => Math.abs(other.norms[n] - x.norms[n]) >= 25).map((n) => normLine(n, other.norms[n])).join(" ") || "much the same"}`,
       ``,
-      `WARDROBE. Choose exact names from these. The clothes are ${names("clothes").join(", ")}. The collars are ${names("collar").join(", ")}. The shoes are ${names("shoes").join(", ")}.`,
+      `WARDROBE. Choose the exact names from these lists, where the clothes are ${names("clothes").join(", ")}, the collars are ${names("collar").join(", ")}, and the shoes are ${names("shoes").join(", ")}.`,
       ``,
       `Answer with this JSON and nothing else:`,
       `{"citizen_clothes": "<clothes name>", "citizen_shoes": "<shoes name>", "husband": "<what he wears, a few words, or 'nothing'>",${slaves ? ` "slave_clothes": "<clothes name>", "slave_collar": "<collar name>", "slave_shoes": "<shoes name>", "slaves": <how many slaves the household keeps, 0-5>,` : ""} "story": ["<morning>", "<the street, with a law in force being kept or broken>", "<${slaves ? "the slave's day" : `${c.slave}'s day`}>", "<dinner, and what they say about ${x.kind === "yours" ? "the owner" : "the player's arcology"}>", "<a letter from the cousin in ${other.name}>"]}`,

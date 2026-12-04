@@ -185,13 +185,13 @@ export function seedsFor(s: SaveState): { seed: SagaSeed; weight: number }[] {
     const r = read(p);
     if (p.bond.resentment >= 55) add({ id: `slave:${p.id}:hate`, kind: "slave", people: [p.id], text: `${p.name} has resented the player for a long time (resentment ${Math.round(p.bond.resentment)}), and has started doing something about it.` }, 3 + p.bond.resentment / 25);
     if (r.devotion >= 65) add({ id: `slave:${p.id}:love`, kind: "slave", people: [p.id], text: `${p.name} is devoted to the player (devotion ${Math.round(r.devotion)}), and that devotion is about to cost someone something.` }, 2 + r.devotion / 40);
-    if (p.bond.fear >= 70) add({ id: `slave:${p.id}:fear`, kind: "slave", people: [p.id], text: `${p.name} is terrified of the player (fear ${Math.round(p.bond.fear)}), and fear like that has to go somewhere.` }, 2);
+    if (p.bond.fear >= 70) add({ id: `slave:${p.id}:fear`, kind: "slave", people: [p.id], text: `${p.name} is terrified of the player (fear ${Math.round(p.bond.fear)}), and fear like that has to go somewhere, sooner or later.` }, 2);
     // What she wants, grown past a preference: the richest seam there is.
     for (const f of p.persona.fetishes.filter((x) => x.strength >= 60 && x.name !== "none")) {
       const def = FETISHES.find((d) => d.id === f.name || d.name === f.name);
       add({ id: `slave:${p.id}:fetish:${f.name}`, kind: "desire", people: [p.id], text: `${p.name} ${fetishBand(f.strength)} ${def?.name ?? f.name} (${def?.note ?? ""}). It is getting stronger${p.persona.paraphilia ? `; it has already become ${p.persona.paraphilia}` : ""}, and this arcology's laws and customs decide what she's allowed to do about it, and who else gets pulled in.` }, 3 + f.strength / 35);
     }
-    if (p.persona.flaw && p.psyche.libido >= 50) add({ id: `slave:${p.id}:flaw`, kind: "desire", people: [p.id], text: `${p.name} is ${p.persona.flaw.id} (${FLAW_BY_ID[p.persona.flaw.id]?.note ?? ""}), and her body wants more than her principles allow (libido ${Math.round(p.psyche.libido)}). Something is going to give.` }, 2.5);
+    if (p.persona.flaw && p.psyche.libido >= 50) add({ id: `slave:${p.id}:flaw`, kind: "desire", people: [p.id], text: `${p.name} is ${p.persona.flaw.id} (${FLAW_BY_ID[p.persona.flaw.id]?.note ?? ""}), and her body wants a good deal more than her principles will allow (libido ${Math.round(p.psyche.libido)}), and sooner or later one of the two is going to have to give.` }, 2.5);
     if (p.psyche.state === "broken") add({ id: `slave:${p.id}:broken`, kind: "slave", people: [p.id], text: `${p.name} is broken, and someone from her old life has come looking for the woman she was.` }, 1.5);
   }
 
@@ -200,9 +200,9 @@ export function seedsFor(s: SaveState): { seed: SagaSeed; weight: number }[] {
   const era = Math.floor(s.arcology.week / 20);
   const HOT: Partial<Record<Norm, [string, string]>> = {
     exposure: ["Public sex has become ordinary here, and somebody is building a business, a religion or a scandal out of how far it can go.", "Sex is kept behind closed doors here, which means there is a very private club, and the player has been invited."],
-    cruelty: ["Cruelty to slaves is entertainment here. A new spectacle is drawing crowds, and the player is expected to attend it, or to host it.", "Cruelty is frowned on here, and someone respectable has been caught enjoying it."],
+    cruelty: ["Cruelty to slaves is entertainment here, and a new spectacle has started drawing crowds, so the player is expected to turn up and watch it, or better still to host it.", "Cruelty is frowned on here, and someone respectable has been caught enjoying it."],
     feet: ["Slaves' feet are worshipped here, and a devotion, a fashion and a black market have grown up around it.", "Feet are ignored here, which makes one owner's obsession the talk of the upper floors."],
-    reversal: ["Owners kneeling to their slaves is fashionable here. One household has taken it all the way, and the player is asked to judge it.", "No owner here would ever serve a slave, which is exactly what one of them has started doing in secret."],
+    reversal: ["Owners kneeling to their slaves has become fashionable here, and one household has taken it about as far as it can go, so the player has been asked to come and judge it.", "No owner here would ever serve a slave, which is exactly what one of them has started doing in secret."],
     modification: ["Bodies are remade freely here, and a surgeon's latest fashion is spreading through the upper floors.", "Changing bodies is distrusted here, so an underground surgeon has a waiting list."],
   };
   for (const [n, [hi, lo]] of Object.entries(HOT) as [Norm, [string, string]][]) {
@@ -211,11 +211,11 @@ export function seedsFor(s: SaveState): { seed: SagaSeed; weight: number }[] {
   }
   const mine = societies(s).find((x) => x.kind === "yours");
   const dress = mine ? household(mine).dress?.code : undefined;
-  if (dress && dress.id !== "street") add({ id: `dress:${dress.id}:${era}`, kind: "dress", text: `The arcology's dress code is ${dress.name}. ${dress.look} Citizens wear ${dress.citizen}, and slaves wear ${dress.slave}. Someone is going to break it, flaunt it, or push it further.` }, 2.5);
+  if (dress && dress.id !== "street") add({ id: `dress:${dress.id}:${era}`, kind: "dress", text: `The dress code this arcology has settled on is the one called ${dress.name}. ${dress.look} In practice that means citizens going about in ${dress.citizen} and slaves in ${dress.slave}, and sooner or later somebody is going to break it, or flaunt it, or push it a good deal further than anyone meant it to go.` }, 2.5);
 
   for (const f of Object.values(s.faces ?? {})) {
     if (f.role || f.seen < 2) continue;
-    add({ id: `face:${keyOf(f.name)}`, kind: "face", faces: [keyOf(f.name)], text: `${f.name}, ${f.pronoun === "he" ? "a man" : "a woman"} of about ${f.age}${f.detail ? ` (${f.detail})` : ""}, keeps turning up in the player's life (${f.seen} times now). There's a reason.` }, 1 + f.seen);
+    add({ id: `face:${keyOf(f.name)}`, kind: "face", faces: [keyOf(f.name)], text: `${f.name}, ${f.pronoun === "he" ? "a man" : "a woman"} of about ${f.age}${f.detail ? ` (${f.detail})` : ""}, keeps turning up in the player's life (${f.seen} times now), which is too often to be chance, and there's a reason for it that hasn't come out yet.` }, 1 + f.seen);
   }
 
   for (const [role, npc] of Object.entries(s.story?.cast ?? {})) {
@@ -240,20 +240,20 @@ export function seedsFor(s: SaveState): { seed: SagaSeed; weight: number }[] {
   if (s.arcology.crime >= 45) add({ id: `city:crime:${Math.floor(s.arcology.week / 20)}`, kind: "city", text: `Crime is high (${Math.round(s.arcology.crime)}), and one gang has started acting like a government.` }, 2);
 
   for (const e of s.genome ? genomeOf(s).edits : []) {
-    if (e.citizens > 200) add({ id: `gene:${e.id}`, kind: "gene", text: `The ${e.name} program ("${e.text}") has changed ${e.citizens.toLocaleString()} citizens. They are becoming a people of their own, with opinions about the unedited.` }, 2);
-    if (e.slaves.length) add({ id: `gene:${e.id}:slaves`, kind: "gene", people: e.slaves.slice(0, 2), text: `The ${e.name} program ("${e.text}") was run on the player's slaves. It did something nobody planned.` }, 1.2);
+    if (e.citizens > 200) add({ id: `gene:${e.id}`, kind: "gene", text: `The ${e.name} program ("${e.text}") has changed ${e.citizens.toLocaleString()} citizens by now, and they're turning into a people of their own, with their own ways and some fairly firm opinions about the unedited.` }, 2);
+    if (e.slaves.length) add({ id: `gene:${e.id}:slaves`, kind: "gene", people: e.slaves.slice(0, 2), text: `The ${e.name} program ("${e.text}") was run on the player's slaves, and it did something to them that nobody planned for and nobody quite understands yet.` }, 1.2);
   }
 
   const m = s.menials ? menialsOf(s) : undefined;
-  if (m && m.owned >= 200) add({ id: `menials:${Math.floor(s.arcology.week / 26)}`, kind: "menials", text: `The player owns ${m.owned.toLocaleString()} menial slaves. Among that many, someone has become a leader.` }, 1 + m.owned / 1000);
+  if (m && m.owned >= 200) add({ id: `menials:${Math.floor(s.arcology.week / 26)}`, kind: "menials", text: `The player owns ${m.owned.toLocaleString()} menial slaves, and among that many of them, somebody has quietly become a leader the others listen to.` }, 1 + m.owned / 1000);
 
   for (const [id, d] of Object.entries(s.arcology.doctrines ?? {})) {
     const def = DOCTRINE_BY_ID[id];
-    if (def && d && d.adoption >= 40) add({ id: `doctrine:${id}`, kind: "doctrine", text: `${def.noun} has taken hold of the arcology ("${def.creed}"). Its most zealous believers want to take it further than the player meant, in public and in bed.` }, 2.5);
+    if (def && d && d.adoption >= 40) add({ id: `doctrine:${id}`, kind: "doctrine", text: `${def.noun} has taken hold of the arcology ("${def.creed}"), and its most zealous believers want to take it a good deal further than the player ever meant it to go, both in public and in bed.` }, 2.5);
   }
 
   for (const d of deedsOf(s).filter((x) => x.public && s.arcology.week - x.week <= 12).slice(-3)) {
-    add({ id: `deed:${d.id}`, kind: "deed", people: d.person ? [d.person] : undefined, text: `Everyone knows what the player did: ${d.summary} It has consequences.` }, 1.5);
+    add({ id: `deed:${d.id}`, kind: "deed", people: d.person ? [d.person] : undefined, text: `Everyone knows what the player did, which was this: ${d.summary} And a thing like that has consequences, which are only now starting to arrive.` }, 1.5);
   }
   return out;
 }
@@ -616,7 +616,7 @@ export function arcologyBrief(s: SaveState): string {
   const household = owned(s).slice(0, 12).map((p) => { const r = read(p); return `${p.name} (${p.age}, ${p.origin.nationality ?? p.origin.race}, ${r.label}, devotion ${Math.round(r.devotion)}, fear ${Math.round(p.bond.fear)}, resentment ${Math.round(p.bond.resentment)}${p.assignment ? `, ${p.assignment}` : ""})`; });
   const neighbours = a.neighbours.map((n) => `${n.name} to the ${n.direction} (${n.attitude >= 30 ? "friendly" : n.attitude <= -30 ? "hostile" : "wary"})`);
   return [
-    `THE ARCOLOGY: ${a.name}, week ${a.week}. The owner is YOU, the player${s.player.name && s.player.name !== "you" ? ` (named ${s.player.name})` : ""}, and people call you ${s.player.address || "Master"}. The owner is the reader, written as "you", and is never a character in the cast. Cash ¤${Math.round(a.cash).toLocaleString()}, reputation ${Math.round(a.rep).toLocaleString()}, the city's opinion ${a.public_standing >= 3 ? "good" : a.public_standing <= -3 ? "poor" : "mixed"}, prosperity ${Math.round(a.prosperity)}, crime ${Math.round(a.crime)}, security ${Math.round(a.security)}, ${a.population.toLocaleString()} citizens.${s.player.owned_by ? ` The player wears the collar of ${s.people[s.player.owned_by]?.name ?? "a slave"}.` : ""}`,
+    `THE ARCOLOGY: ${a.name}, in week ${a.week}, and the owner of it is YOU, the player${s.player.name && s.player.name !== "you" ? ` (named ${s.player.name})` : ""}, whom people call ${s.player.address || "Master"}; the owner is the reader, written as "you" all the way through, rather than a character in the cast. As things stand there's cash of ¤${Math.round(a.cash).toLocaleString()}, reputation ${Math.round(a.rep).toLocaleString()}, the city's opinion ${a.public_standing >= 3 ? "good" : a.public_standing <= -3 ? "poor" : "mixed"}, prosperity ${Math.round(a.prosperity)}, crime ${Math.round(a.crime)}, security ${Math.round(a.security)}, ${a.population.toLocaleString()} citizens.${s.player.owned_by ? ` The player wears the collar of ${s.people[s.player.owned_by]?.name ?? "a slave"}.` : ""}`,
     cultureBrief(s) ? `HOW PEOPLE HERE BEHAVE:\n${cultureBrief(s)}` : "",
     laws,
     s.genome ? genomeBrief(s) : "",
@@ -646,7 +646,7 @@ function tastes(p: Person): string {
 const castLine = (s: SaveState) => (c: SagaChar) => {
   const p = c.person ? s.people[c.person] : undefined;
   const end = (t: string) => t.trim().replace(/[.;:,]+$/, "");
-  return `· ${c.name}${p ? ", the player's slave," : ""} is in this as ${end(c.role)}. What they want is ${end(c.want)}, and what they fear is ${end(c.fear)}.${c.desire ? ` In bed they want ${end(c.desire)}.` : ""}${c.limit ? ` They won't do ${end(c.limit)}, not yet.` : ""}${p ? ` As things stand, her tastes are these: ${tastes(p)}.` : ""}${c.secret ? ` Their secret, which the player ${c.known ? "knows" : "doesn't know"}, is that ${end(c.secret)}.` : ""} Their regard for the player is ${c.toward} out of 100, and right now they're ${end(c.now)}.${c.turns.length ? ` This is how they've changed: ${c.turns.slice(-5).map((t) => `in week ${t.week}, ${end(t.text)}`).join(". ")}.` : ""}`;
+  return `· ${c.name}${p ? ", the player's slave," : ""} is in this as ${end(c.role)}, and what they want is ${end(c.want)}, while what they fear is ${end(c.fear)}.${c.desire ? ` In bed, what they're after is ${end(c.desire)}, and it runs through everything else they do in this.` : ""}${c.limit ? ` They won't do ${end(c.limit)}, or not yet anyway, whatever else they might be talked into along the way.` : ""}${p ? ` As things stand, her tastes run like this, by the game's own reckoning: ${tastes(p)}.` : ""}${c.secret ? ` They're hiding something, too, which the player ${c.known ? "knows about already" : "doesn't know yet"}, and it's that ${end(c.secret)}.` : ""} Their regard for the player is ${c.toward} out of 100, and right now, where this story has got to, they're ${end(c.now)}.${c.turns.length ? ` The story has changed them along the way, like this: ${c.turns.slice(-5).map((t) => `in week ${t.week}, ${end(t.text)}`).join(". ")}.` : ""}`;
 };
 
 /** What sex is here: the law, the custom, what people wear, what the doctrines preach, and what the household wants. */
@@ -668,25 +668,25 @@ export function desireBrief(s: SaveState): string {
   ].filter(Boolean).join("\n");
 }
 
-export const SAGA_SYSTEM = `You write the long stories of one arcology in an explicit porn game about owning people. A saga is a dirty story told in chapters, with a plot and choices. It comes from the arcology: its laws, its customs, its dress code, its doctrines, and what the people there like to fuck and how.
+export const SAGA_SYSTEM = `You write the long stories of one arcology in an explicit porn game about owning people. A saga is a dirty story told in chapters, with a plot and choices in it, and it grows out of the arcology itself, out of its laws and its customs and its dress code and its doctrines, and out of what the people who live there like to fuck and how they like to do it.
 
-The story is about sex. Every chapter has some, written out crudely and explicitly, and it follows what these people are into, their fetishes, what they want done to them, what they won't do yet. Show how the city's rules shape it. Who's allowed to watch, what's normal in public here, who gets punished, what's in fashion, what would be a scandal.
+The story is about sex, so every chapter has some in it, written out crudely and explicitly, and it follows what these particular people are into, their fetishes and what they want done to them and what they won't do just yet. The city's rules shape all of that, so let them show: who's allowed to watch, what passes for normal in public here, who gets punished for it, what's in fashion this season and what would be a scandal.
 
-People change over the story. Someone finds out they like getting pissed on. Someone who wouldn't take it up the ass begs for it by act three. Someone stops being ashamed, or starts to be. Write it down when it happens. Everyone wants something and is scared of something, and most of them are hiding something. Sex runs through all three.
+People change over the course of a story, and that's half the fun of it. Someone finds out they like getting pissed on, someone who wouldn't take it up the ass is begging for it by act three, someone stops being ashamed of themselves or starts to be, and when it happens, it goes down in the record. Everyone wants something and is scared of something, and most of them are hiding something as well, and sex runs through all three of those whether they'd admit it or not.
 
-Keep the bodies, rooms and things concrete. Everyone talks like themselves, and dirty if they're the dirty kind. What happens comes back weeks later. Nobody is only there for the plot.
+Keep the bodies and the rooms and the things in them concrete, and let everyone talk like themselves, which means dirty if they're the dirty kind. What happens in one chapter comes back weeks later in another, and everybody in it has a life of their own beyond whatever the plot needs them for.
 
 ${HOUSE_STYLE}
 
-The same rule covers every field you write: the premise, the endings, the chapter text, the outcomes, what people want in bed and what they won't do. Crude everyday words, never a euphemism, a poetic turn, or a line about feelings.
+That same plainness covers every field you write, the premise and the endings, the chapter text and the outcomes, what people want in bed and what they won't do, so all of it goes in crude everyday words, saying what bodies do rather than reaching for a euphemism, a poetic turn or a line about how somebody feels.
 
 ${FC_VOICE}
 
-Choices matter, and most of them are about sex: what the player does to whom, what they allow, who they hand to whom, what they do in public. Each option goes somewhere different. Different people get off or get hurt. A taste gets fed or starved, the city's customs get pushed or broken, endings open or close. Never offer three versions of the same thing. At least one option costs the player something they care about. An option can need something, like money, reputation, a fact learned earlier, someone's regard, how far someone's taste has gone, or how far the city has gone. Show it even when the player can't take it yet.
+Choices matter here, and most of them are about sex: what the player does to whom, what they allow, who they hand over to whom, and what they do in public. Each option goes somewhere different from the others, so that different people get off or get hurt, a taste gets fed or starved, the city's customs get pushed or broken, and endings open up or close, rather than three versions of the same thing in different words. At least one option costs the player something they care about. An option can need something before it can be taken, like money, reputation, a fact learned earlier, someone's regard, how far someone's taste has gone or how far the city has gone, and it still gets shown even when the player can't take it yet, so they can see what they're missing.
 
-Everyone is an adult, eighteen or older. Reply with JSON only.`;
+Everyone in it is an adult, eighteen or older, and you reply with JSON only.`;
 
-const VOCAB = (s?: SaveState) => `FETISH is one of: ${FETISHES.filter((f) => f.id !== "none").map((f) => f.id).join(", ")}. ACT is one of: ${ACTS.map((a) => a.id).join(", ")}. NORM is one of: ${NORM_IDS.join(", ")}. SKILL is one of the owner's skills: ${s ? allSkills(s).map((k) => `${k.id} (${k.name}, the owner has ${Math.round(s.player.skills[k.id] ?? 0)})`).join(", ") : PLAYER_SKILLS.map((k) => k.id).join(", ")}. Use "act" whenever a slave of the player's has sex in the outcome, so that it counts. In most chapters, give at least one option that only a skilled owner can take ({"skill":{"id":"SKILL","at":N}}), such as talking someone round, frightening them off, seeing through a lie, or using the owner's own skill.`;
+const VOCAB = (s?: SaveState) => `In the JSON, a FETISH is one of these: ${FETISHES.filter((f) => f.id !== "none").map((f) => f.id).join(", ")}; an ACT is one of these: ${ACTS.map((a) => a.id).join(", ")}; a NORM is one of these: ${NORM_IDS.join(", ")}; and a SKILL is one of the owner's skills, which are ${s ? allSkills(s).map((k) => `${k.id} (${k.name}, the owner has ${Math.round(s.player.skills[k.id] ?? 0)})`).join(", ") : PLAYER_SKILLS.map((k) => k.id).join(", ")}. Use "act" whenever a slave of the player's has sex in the outcome, so that the game counts it, and in most chapters give at least one option that only a skilled owner can take ({"skill":{"id":"SKILL","at":N}}), such as talking someone round, frightening them off, seeing through a lie, or using the owner's own skill.`;
 
 const OPTION_SCHEMA = `{"label":"what the player does, 4-14 words","note":"cost or risk, a few words","needs":[{"cash":N}|{"rep":N}|{"standing":N}|{"security":N}|{"fact":"a fact from FACTS"}|{"toward":{"name":"cast name","at":N}}|{"fetish":{"name":"player's slave","fetish":"FETISH","at":N}}|{"norm":{"norm":"NORM","at":±N}}|{"skill":{"id":"SKILL","at":N}}],"outcome":"what happens, 2-5 sentences of prose","effects":[{"cash":±N}|{"rep":±N}|{"standing":±1..3}|{"prosperity":±N}|{"security":±N}|{"crime":±N}|{"toward":{"name":"cast name","by":±N}}|{"treat":{"name":"one of the player's slaves in the cast","kind":"kindness|cruelty|coercion|promise_kept|promise_broken","size":1-10}}|{"rumor":"what people say"}|{"act":{"name":"player's slave","act":"ACT","public":true|false}}|{"arousal":{"name":"player's slave","by":±N}}|{"libido":{"name":"player's slave","by":±N}}|{"fetish":{"name":"player's slave","fetish":"FETISH","by":±N}}|{"norm":{"norm":"NORM","by":±1..6}}],"develops":[{"name":"cast name","now":"where they are now, a few words","turn":"how this changed them, one sentence","desire":"what they want in bed now, if it changed","limit":"what they still won't do, if it changed","secret_revealed":true|false}],"facts":["something now true that later chapters should remember"],"opens":[{"id":"short_id","label":"a new way this could end"}],"closes":["path id this rules out"],"advance":true|false,"ends":"path id, only in the last act"}`;
 
@@ -728,9 +728,9 @@ export function chapterPrompt(s: SaveState, x: Saga, own?: string): string {
     recent ? `## THE LAST CHAPTERS\n${recent}` : "## THIS IS THE FIRST CHAPTER",
     own
       ? `## THE PLAYER'S OWN ANSWER to "${x.chapter?.title}"\n${own}\n\n${VOCAB(s)}
-Resolve it as ONE option in the same JSON shape. The label is what they did, in a few words, and the outcome is what happens. Be fair, so what they tried may work, half work, or cost them. JSON: {"option": ${OPTION_SCHEMA}}`
-      : `## WRITE THE NEXT CHAPTER${last ? "\nThis is the last act. Every option ends the saga by one of the open paths (set \"ends\"), and the outcome is its epilogue, saying what became of each person." : `\nAct ${x.act + 1} of ${x.acts.length}. Set "advance": true on an option only when it completes this act's aim.`}
-Write four to eight paragraphs in the present tense, in the second person for the player. The player is "you" and only "you". Never use the player's name in the third person, and never write "the owner" as someone else in the room. Something happens, sex is on the page, and somebody changes. Then give three or four options, most of them sexual choices with sexual consequences. Every option is something YOU do, written as an order to yourself ("Bend her over the desk", "Refuse the offer"), and never a question about what someone should do.
+Resolve it as ONE option in the same JSON shape, where the label is what they did, in a few words, and the outcome is what happens when they do it. Be fair about it, which means that what they tried may well work, or half work, or cost them something they hadn't counted on, the way things go in a place like this. JSON: {"option": ${OPTION_SCHEMA}}`
+      : `## WRITE THE NEXT CHAPTER${last ? "\nThis is the last act, so every option ends the saga by one of the open paths (set \"ends\"), and its outcome is the epilogue, saying what became of each of the people in it." : `\nThis is act ${x.act + 1} of ${x.acts.length}, and an option gets "advance": true only when it completes this act's aim.`}
+Write four to eight paragraphs in the present tense, in the second person for the player, who is "you" and only ever "you", all the way through, so the player's name stays out of the third person and "the owner" is never somebody else standing in the room. Something happens in the chapter, the sex is there on the page, and somebody comes out of it changed. Then give three or four options, most of them sexual choices with sexual consequences. Every option is something YOU do, written as an order to yourself ("Bend her over the desk", "Refuse the offer"), rather than a question about what somebody else ought to do.
 ${VOCAB(s)}
 
 JSON: {"title":"chapter title","text":"the chapter; paragraphs separated by blank lines","options":[${OPTION_SCHEMA}]}`,

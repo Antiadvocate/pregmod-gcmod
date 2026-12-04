@@ -133,7 +133,7 @@ export async function writePortrait(s: SaveState, p: Person, signal?: AbortSigna
   const res = await ask();
   let got = res.ok ? take(res.text) : null;
   if (got && off(got.pace)) {
-    const again = await ask(`The portrait came out in sentences of about ${got.pace} words. She talks in sentences of about ${target}. Write it at her pace this time.`);
+    const again = await ask(`The portrait came out in sentences of about ${got.pace} words, but she talks in sentences of about ${target}, so write it again at her pace this time, the way she'd tell it herself.`);
     const next = again.ok ? take(again.text) : null;
     if (next && Math.abs(Math.log(next.pace / target)) < Math.abs(Math.log(got.pace / target))) got = next;
   }

@@ -122,7 +122,7 @@ export const RARITY_WORD = ["", "", "uncommon", "rare", "very rare"] as const;
 /** For her card: the facts, in words. */
 export function featuresLine(p: Person): string {
   const fs = featuresOf(p);
-  return fs.length ? `WHAT'S DISTINCTIVE ABOUT HER. These are real and permanent, so bring one up only when it matters to the moment, not in every scene. She has ${fs.map((f) => FEATURES[f.id].words(f)).join(", and ")}.` : "";
+  return fs.length ? `WHAT'S DISTINCTIVE ABOUT HER. These are real and permanent, which means they're always there but they only come up when they matter to the moment, rather than in every scene, and what she has is ${fs.map((f) => FEATURES[f.id].words(f)).join(", and ")}.` : "";
 }
 
 const SHORT: Partial<Record<FeatureId, (f: Feature) => string>> = {

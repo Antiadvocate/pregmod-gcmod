@@ -97,7 +97,7 @@ export function startGrowing(s: SaveState, p: Person, id: string): { ok: boolean
   (p.growing ??= []).push({ id, started: s.arcology.week, weeks: f.weeks });
   const felt = fleshFelt(p, f);
   applyTreatment(p, { kind: felt >= 0 ? "recognition" : "coercion", size: Math.min(6, Math.abs(felt) + 1), why: `given ${f.name.toLowerCase()} treatment` }, s.arcology.week);
-  return { ok: true, line: `${p.name} starts the ${f.name.toLowerCase()} treatment: ${f.what}. It will take ${f.weeks} weeks. ${felt >= 3 ? "She's excited about it." : felt <= -3 ? "She's frightened of what she'll turn into." : "She doesn't say much."}` };
+  return { ok: true, line: `${p.name} starts the ${f.name.toLowerCase()} treatment: ${f.what}. It will take ${f.weeks} weeks, ${felt >= 3 ? "and she's excited about it, counting the days." : felt <= -3 ? "and she's frightened of what she'll turn into by the end of them." : "and she doesn't say much about it either way."}` };
 }
 
 /** Weekly, per person. */

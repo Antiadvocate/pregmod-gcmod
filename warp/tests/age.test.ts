@@ -21,7 +21,7 @@ import { tickAge } from "../src/engine/pregnancy.ts";
   check("a birthday moves her age", her.age === was + 1);
   check("and the body line moves with it", her.body.appearance_facts.startsWith(`${was + 1},`), her.body.appearance_facts);
   check("so her card has one age", !new RegExp(`\\b${was}\\b`).test(card.split("\n").filter((l) => /^(###|BODY|AGE)/.test(l)).join("\n")), card);
-  check("said plainly, as canon", card.includes(`She is ${was + 1}.`));
+  check("said plainly, as canon", card.includes(`She is ${was + 1},`));
   check("and the life story her page shows is on her card", card.includes("her uncle's bakery in Lviv"));
 
   // A save from before this: the body line still says the age she arrived at.

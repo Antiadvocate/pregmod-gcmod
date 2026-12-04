@@ -382,5 +382,5 @@ const SLIPS = [
 export function slipBeat(p: Person, seed: string): string {
   const r = rng(seed);
   if (r() > liveDials(p).fumble) return "";
-  return `SHE FUMBLES ONCE in this reply: ${r.pick(SLIPS)}. It's a slip in how she says it, not in what happens.`;
+  return `SHE FUMBLES ONCE in this reply: ${r.pick(SLIPS)}, which is a slip in how she says something rather than any change in what actually happens.`;
 }

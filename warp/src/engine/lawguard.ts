@@ -38,11 +38,11 @@ export function stripLawInventions(s: SaveState): number {
   for (const h of s.history) if (inventsLaw(s, h.summary)) { h.summary = "(a turn in which laws were discussed)"; n++; }
   // And say it plainly to the narrator from now on.
   for (const name of lawNames(s)) {
-    const text = `The ${name} is exactly what its text says. It has no subsections, clauses, exemptions, amendments or other provisions.`;
+    const text = `The ${name} is exactly what its text says and nothing more, without any subsections, clauses, exemptions, amendments or other provisions hiding behind it.`;
     if (!s.retcons.some((r) => r.text === text)) s.retcons.push({ text, week: s.arcology.week, kind: "correction" });
   }
   return n;
 }
 
 /** The rule every prompt gets. */
-export const LAW_RULE = "The laws in force are exactly as written, word for word. Never invent clauses, subsections, articles, exemptions, amendments, penalties, loopholes or technicalities, and never attribute any provision to a law that isn't in its text. Only the owner changes a law.";
+export const LAW_RULE = "The laws in force are exactly as written, word for word, and only the owner ever changes one. Never invent clauses, subsections, articles, exemptions, amendments, penalties, loopholes or technicalities for them; whatever a law says is all of it, and anything people do beyond its text is custom or fear, not the law.";

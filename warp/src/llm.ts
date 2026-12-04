@@ -317,8 +317,8 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
       try { const j = JSON.parse(raw); who = j?.error?.metadata?.provider_name ?? ""; said = String(j?.error?.metadata?.raw ?? j?.error?.message ?? "").slice(0, 200); } catch { said = detail; }
       const free = /:free\b/.test(opts.model);
       throw new Error(`rate limited on ${opts.model}${who ? ` by ${who}` : ""}: ${said || detail}. ${free
-        ? "Free (:free) models on OpenRouter allow about 20 requests a minute and a small daily allowance. "
-        : who ? `That's ${who}, the company running the model, saying it's busy, not your account. On the model's OpenRouter page you can see which other providers host it. ` : "The provider running this model is limiting requests right now, not your account. "}A fallback model in Settings takes over when this happens.`);
+        ? "Free (:free) models on OpenRouter allow about 20 requests a minute and only a small daily allowance on top of that. "
+        : who ? `That's ${who}, the company running the model, saying it's busy, rather than anything wrong with your account, and the model's OpenRouter page shows which other providers host it. ` : "The provider running this model is limiting requests right now, which is their doing rather than anything wrong with your account. "}When this happens, a fallback model set in Settings takes over for as long as it lasts.`);
     }
     throw new Error(`${res.status} ${detail}`);
   }

@@ -83,13 +83,13 @@ export function readTerms(terms: string): { public: boolean; status: WifeStatus;
   return { public: pub, status, power };
 }
 
-const SYSTEM = `You write one scene in an explicit adult game about owning an arcology where slavery is legal. It's the owner's wedding to a woman of their household, exactly as the owner has asked for it. The owner wrote how the marriage plays out, and you write it out and say what it established.
+const SYSTEM = `You write one scene in an explicit adult game about owning an arcology where slavery is legal. It's the owner's wedding to a woman of their household, exactly the way the owner has asked for it, because the owner has written how the marriage plays out and what you're doing is writing it out properly and then saying what it established.
 
-Write the wedding from the owner's words, and keep every detail they name: who's there and who isn't, where it happens, what she wears, what is said and done, what she becomes, who leads afterwards. Don't add conditions they didn't ask for, and don't soften or moralise what they did ask for. She reacts as her card says she would, in her voice, with her tastes, as devoted or afraid as she is. If her card and the terms pull against each other, show both. Sex is on the page if the owner's terms put it there.
+Write the wedding from the owner's own words and keep every detail they name, who's there and who isn't, where it happens, what she wears, what gets said and done, what she becomes and who leads afterwards, so that what's on the page is the wedding they asked for, no more hedged about and no gentler than they made it. She reacts the way her card says she would, in her own voice and with her own tastes, as devoted or as frightened as she actually is, and where her card and the terms pull against each other, both of them show. If the owner's terms put sex in it, the sex is there on the page too.
 
 ${HOUSE_STYLE}
 
-Reply with JSON only.`;
+Reply with the JSON alone, with nothing written before or after it.`;
 
 export function marriagePrompt(s: SaveState, p: Person, terms: string): { system: string; user: string } {
   const doctrines = Object.entries(s.arcology.doctrines).filter(([, d]) => d.adoption >= 15).map(([id, d]) => `${id} (${DOCTRINE_BY_ID[id]?.noun ?? id}, ${Math.round(d.adoption)}%)`).join(", ");
@@ -98,7 +98,7 @@ export function marriagePrompt(s: SaveState, p: Person, terms: string): { system
     user: [
       personCard(s, p),
       `THE ARCOLOGY: ${s.arcology.name}, week ${s.arcology.week}, ${s.arcology.population.toLocaleString()} citizens, reputation ${Math.round(s.arcology.rep)}.${doctrines ? ` Its doctrines: ${doctrines}.` : ""}`,
-      `HOW THE OWNER WANTS THE MARRIAGE TO GO, in their own words. This is the premise, so build on it exactly:\n${terms}`,
+      `HOW THE OWNER WANTS THE MARRIAGE TO GO, in their own words, which is the premise you're building on, so build on it exactly as it stands:\n${terms}`,
       `Write the wedding in four to eight paragraphs, in the present tense, with the owner in the second person. Then say what it established.
 JSON: {"title":"2-6 words","scene":"the wedding, with paragraphs separated by blank lines","public":true|false,"status":"slave wife|wife|free wife","power":"you|equal|her","vows":["each vow said, short"],"seen":"how the arcology takes it, 1-2 sentences","rep":-1500..1500,"standing":-3..3,"doctrines":[{"id":"one of the doctrine ids above","by":-10..10}],"norms":[{"norm":"${NORM_IDS.join("|")}","by":-6..6}],"hooks":["something this marriage leaves open that will come back, one sentence each, two or three"]}
 "status" is "slave wife" if she stays the owner's property, "free wife" if she's freed, and "wife" otherwise. "power" is who leads between them afterwards, by the terms.`,
@@ -198,7 +198,7 @@ export function marry(s: SaveState, id: string, terms: string, w: Written): { ok
   for (const n of w.norms) if (n.by) pushNorm(s, n.norm, n.by, `the owner's wedding to ${p.name}`);
 
   startRumor(s, w.public ? `the owner married ${p.name} in front of everyone` : `the owner married ${p.name} in secret`, { about: p.id, salience: w.public ? 10 : 8 });
-  s.canon.push(`${p.name} has been married to the owner of ${s.arcology.name} since week ${week}, on the owner's own terms. She is the owner's ${w.status}, ${w.power === "her" ? "she leads between them" : w.power === "equal" ? "they're equals" : "the owner leads"}, and the wedding was ${w.public ? "public" : "private"}.`);
+  s.canon.push(`${p.name} has been married to the owner of ${s.arcology.name} since week ${week}, on terms the owner set out themselves, so that she's the owner's ${w.status}, ${w.power === "her" ? "she leads between them" : w.power === "equal" ? "they're equals" : "the owner leads"}, and the wedding was ${w.public ? "public" : "private"}.`);
   (s.deeds ??= []).push({ id: `deed_marriage_${week}`, week, person: p.id, summary: `You married ${p.name}: ${w.title}.`, tags: ["married_her"], public: w.public, witnesses: [], effects, source: "marriage" });
 
   // The rest of the household: hope for some, jealousy for the ones who wanted it themselves.
@@ -276,7 +276,7 @@ export function marriageBrief(s: SaveState): string {
   const m = marriageOf(s);
   const p = m ? s.people[m.person] : undefined;
   if (!m || !p) return "";
-  return `THE OWNER'S MARRIAGE. The owner wrote its terms, and it holds in every scene, for everyone. The owner married ${p.name} in week ${m.week}${m.public ? ", in public" : ", in private"}. She is the owner's ${m.status}, and ${m.power === "her" ? "between the two of them she leads and the owner follows, by the owner's own choice" : m.power === "equal" ? "they're equals between themselves" : "the owner leads, and she's glad to follow"}. The owner's terms were "${m.terms.slice(0, 500)}".${m.vows.length ? ` The vows were ${m.vows.map((v) => `"${v}"`).join(", ")}.` : ""} This is how the city took it: ${m.seen}`;
+  return `THE OWNER'S MARRIAGE. The owner wrote its terms, and it holds in every scene and for everyone in them, whoever they are: the owner married ${p.name} in week ${m.week}${m.public ? ", in public" : ", in private"}. She is the owner's ${m.status}, and ${m.power === "her" ? "between the two of them she leads and the owner follows, by the owner's own choice" : m.power === "equal" ? "they're equals between themselves" : "the owner leads, and she's glad to follow"}, and the terms the owner set were "${m.terms.slice(0, 500)}".${m.vows.length ? ` The vows were ${m.vows.map((v) => `"${v}"`).join(", ")}.` : ""} This is how the city took it: ${m.seen}`;
 }
 
 /** For the city's boards. */
@@ -284,5 +284,5 @@ export function marriageSource(s: SaveState): { id: string; label: string; text:
   const m = marriageOf(s);
   const p = m ? s.people[m.person] : undefined;
   if (!m || !p || s.arcology.week - m.week > 30) return null;
-  return { id: "owner:marriage", label: "the owner's marriage", text: `The owner married ${p.name} in week ${m.week}${m.public ? ", in front of everyone" : ", privately, though everyone's heard"}. She's the owner's ${m.status}, and ${m.power === "her" ? "word is she wears the trousers" : m.power === "equal" ? "they act like equals" : "the owner still runs everything"}. ${m.seen}` };
+  return { id: "owner:marriage", label: "the owner's marriage", text: `The owner married ${p.name} in week ${m.week}${m.public ? ", in front of everyone" : ", privately, though everyone's heard about it by now"}, so she's the owner's ${m.status} these days, and ${m.power === "her" ? "word is she wears the trousers" : m.power === "equal" ? "they act like equals" : "the owner still runs everything"}. ${m.seen}` };
 }

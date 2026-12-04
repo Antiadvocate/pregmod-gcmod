@@ -122,7 +122,7 @@ export function societies(s: SaveState): Society[] {
     norms: { ...OLD_WORLD }, prosperity: Math.round(20 + stable * 0.5), crime: Math.round(clamp(75 - stable * 0.6, 10, 90)), security: Math.round(clamp(stable * 0.7, 10, 80)),
     doctrines: [], beliefs: [], lawIds: [],
     laws: [
-      { name: "Abolition", text: "Owning a person is a crime. Debt bondage and trafficking go on anyway, out of sight." },
+      { name: "Abolition", text: "Owning a person is a crime there, though debt bondage and trafficking go on anyway, out of sight, where nobody official has to look at them." },
       { name: "Citizenship", text: "Everyone born there has a vote, a passport and a right to a trial, for what those are still worth." },
       { name: "Welfare", text: "Public hospitals and schools, underfunded and closing a district at a time." },
     ],
@@ -188,7 +188,7 @@ export function household(x: Society): Household {
   if (x.slavesPerHousehold !== undefined && x.kind !== "oldworld") {
     const n = Math.round(clamp(x.slavesPerHousehold, 0, 9));
     h.slaves = n;
-    h.family = n ? h.family.replace(/^A citizen couple, their children, and [^ ]+ slaves?/, `A citizen couple, their children, and ${n === 1 ? "one slave" : `${n} slaves`}`) : "A citizen couple and their children. They can't afford a slave of their own, and borrow a neighbour's when they have guests.";
+    h.family = n ? h.family.replace(/^A citizen couple, their children, and [^ ]+ slaves?/, `A citizen couple, their children, and ${n === 1 ? "one slave" : `${n} slaves`}`) : "A citizen couple and their children, who can't afford a slave of their own and borrow a neighbour's whenever they have guests to impress.";
     if (!n && h.slave) h.slave = undefined;
   }
   const ce = x.engineered?.citizen, se = x.engineered?.slave;
@@ -206,7 +206,7 @@ function householdByHabit(x: Society): Household {
       citizen: { clothes: "a t-shirt and jeans", shoes: "flats", line: "A woman in jeans and a t-shirt, on her way to a job that pays less every year." },
       husband: "a worn work jacket and jeans",
       slaves: 0,
-      family: "A couple and their children in a rented flat. Nobody in the family owns anybody. Some of the people who clean their building are paying off a debt to whoever smuggled them in, and nobody asks.",
+      family: "A couple and their children in a rented flat, where nobody in the family owns anybody, though some of the people who clean their building are paying off a debt to whoever smuggled them in, and nobody asks about that.",
     };
   }
   const dress = dressCodeFor({ laws: x.lawIds, doctrines: x.doctrines, norms: n, prosperity: x.prosperity });
@@ -224,8 +224,8 @@ function householdByHabit(x: Society): Household {
     slave: { clothes: slaveClothes, collar, shoes: slaveShoes, line: `Her slave, ${slaveClothes === "no clothing" ? "naked" : `in ${slaveClothes}`}, wearing ${collar}${slaveShoes === "barefoot" ? ", barefoot" : ""}.` },
     slaves,
     family: slaves
-      ? `A citizen couple, their children, and ${slaveWord} ${slaves === 1 ? kept : kept.replace("who has a room", "who each have a room").replace("sleeps", "sleep")}. ${n.reversal >= 30 ? "One of the couple kneels to the household's favourite slave in private, and the neighbours find it romantic." : n.reversal <= -40 ? "Nobody in the family would dream of serving a slave." : ""}`.trim()
-      : "A citizen couple and their children, too poor to keep a slave of their own. They rent one by the hour when they have guests.",
+      ? `A citizen couple, their children, and ${slaveWord} ${slaves === 1 ? kept : kept.replace("who has a room", "who each have a room").replace("sleeps", "sleep")}. ${n.reversal >= 30 ? "In private, one of the couple kneels to the household's favourite slave, and the neighbours, who know all about it, find it terribly romantic." : n.reversal <= -40 ? "Nobody in the family would dream of serving a slave, and the very idea would make them laugh." : ""}`.trim()
+      : "A citizen couple and their children, too poor to keep a slave of their own, who rent one by the hour whenever they have guests.",
     dress,
   };
 }
@@ -258,7 +258,7 @@ export function citizenLife(x: Society): string[] {
 }
 
 export function slaveLife(x: Society): string[] {
-  if (x.kind === "oldworld") return ["There are no slaves in law. There are debt workers, trafficked women and prisoners in labour camps, and the law is slow to find them."];
+  if (x.kind === "oldworld") return ["There are no slaves there in law, only debt workers and trafficked women and prisoners in labour camps, and the law is remarkably slow about finding any of them."];
   const n = x.norms;
   return [normLine("cruelty", n.cruelty), normLine("personhood", n.personhood), normLine("manumission", n.manumission), ...(Math.abs(n.modification) >= 15 ? [normLine("modification", n.modification)] : []), ...(Math.abs(n.feet) >= 15 ? [normLine("feet", n.feet)] : [])];
 }

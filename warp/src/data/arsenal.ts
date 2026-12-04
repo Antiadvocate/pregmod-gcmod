@@ -75,7 +75,7 @@ export const PROGRAMS: Program[] = [
 
   /* space */
   { id: "satellites", name: "Satellite constellation", branch: "space", cost: 1_200_000, weeks: 8, power: 30, upkeep: 8_000, max: 1, needs: ["launch"], note: "Four hundred eyes in orbit.", does: "you see every power's strength and schemes" },
-  { id: "orbital", name: "Orbital strike platform", branch: "space", cost: 8_000_000, weeks: 20, power: 300, upkeep: 50_000, max: 1, needs: ["satellites"], note: "Tungsten rods, dropped from orbit. Nothing on earth is out of reach, and nothing stops them." },
+  { id: "orbital", name: "Orbital strike platform", branch: "space", cost: 8_000_000, weeks: 20, power: 300, upkeep: 50_000, max: 1, needs: ["satellites"], note: "Tungsten rods dropped from orbit, which means nothing on earth is out of your reach, and nothing anyone has can stop them." },
 ];
 
 export const PROGRAM_BY_ID: Record<string, Program> = Object.fromEntries(PROGRAMS.map((p) => [p.id, p]));

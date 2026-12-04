@@ -55,7 +55,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "mireille", name: "Mireille", surname: "Delacroix", age: 34, nation: "French",
     career: "a principal dancer with the Paris ballet",
-    story: "She danced lead at the Opéra until the city emptied. She sold herself to a collector to keep her mother in a clinic, and the collector has died.",
+    story: "She danced lead at the Opéra right up until the city emptied, and then sold herself to a collector to keep her mother in a clinic, and now the collector has died and left her to his estate like the furniture.",
     pitch: "a prima ballerina whose feet alone are worth the price",
     traits: ["stands in fifth position without noticing", "stretches her insteps against the furniture", "eats almost nothing"],
     speech: "precise, formal French-accented English, never contracts a word", line: "You may look. Everyone does. It is what I was made for.",
@@ -111,7 +111,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "sister_agnes", name: "Agnes", surname: "Moreau", age: 31, nation: "Italian",
     career: "a nun",
-    story: "Her convent in the hills ran out of food, then out of sisters. The last three walked to the coast and sold themselves for passage for the orphans.",
+    story: "Her convent in the hills ran out of food and then out of sisters, and the last three of them walked down to the coast and sold themselves so that the orphans could have passage out.",
     pitch: "a nun from the hill convents who still prays three times a day",
     traits: ["crosses herself before she eats", "keeps her eyes down", "hums hymns when she scrubs"],
     speech: "soft and plain, quotes scripture when frightened", line: "I'll do what I'm told. I won't pretend to like it.",
@@ -125,7 +125,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "renata", name: "Renata", surname: "Ferreira", age: 27, nation: "Brazilian",
     career: "a samba queen at Carnival",
-    story: "She led her samba school for four Carnivals. After the last one, the school's owner sold its dancers to pay the band.",
+    story: "She led her samba school through four Carnivals, and after the last one the school's owner sold off its dancers to pay the band, and she went with the rest of them.",
     pitch: "a Carnival samba queen who's never been shy about anything",
     traits: ["can't keep still when there's music", "touches whoever she's talking to", "laughs from the belly"],
     speech: "loud, warm, flirty, half in Portuguese", line: "Ai, you're the owner? You're cuter than the last one.",
@@ -139,7 +139,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "yuki", name: "Yuki", surname: "Ishikawa", age: 24, nation: "Japanese",
     career: "a pop idol",
-    story: "Her agency owned her contract before anyone owned her. When the agency went under, the contracts were sold as assets, with the girls attached.",
+    story: "Her agency owned her contract long before anyone owned her, so when the agency went under, the contracts were sold off as assets, with the girls still attached to them.",
     pitch: "a real pop idol from the Old World who still has fans",
     traits: ["makes a peace sign at cameras without thinking", "bows when she's told off", "counts her steps"],
     speech: "bright and polite, with a smile you can hear", line: "Thank you for your support! ...Is that what I'm supposed to say now?",
@@ -153,7 +153,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "dunya", name: "Dunya", surname: "Novak", age: 38, nation: "Russian",
     career: "a tank commander",
-    story: "Her brigade was the last to surrender. The victors sold the officers, and she was sold last because nobody wanted to be the one to take her collar off.",
+    story: "Her brigade was the last to surrender, and the victors sold the officers off one by one, and she went last of all, because nobody wanted to be the one to take her collar off.",
     pitch: "an Old World tank commander who's killed more people than you've met",
     traits: ["counts exits", "sleeps sitting up", "eats fast with her arm around the plate"],
     speech: "flat orders, even when she's the one being ordered", line: "Report. Where do I stand, and who do I kill.",
@@ -167,7 +167,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "priya", name: "Priya", surname: "Castellan", age: 30, nation: "Indian",
     career: "a surgeon",
-    story: "She ran a field hospital through two sieges. When the city fell, the new government sold its doctors to pay for its army.",
+    story: "She ran a field hospital through two sieges, and when the city finally fell, the new government sold its doctors to pay for its army, which is how she came to be on the market.",
     pitch: "a trauma surgeon who'll save lives if you put her in your clinic",
     traits: ["washes her hands too often", "looks at people's eyes to check their pupils", "hums while she concentrates"],
     speech: "brisk, dry, and clinical, softened only for patients", line: "Lie back. This will hurt. Then it will stop.",
@@ -181,7 +181,7 @@ export const HEROES: HeroDef[] = [
   {
     id: "amara", name: "Amara", surname: "Sarr", age: 22, nation: "Ethiopian",
     career: "a marathon runner",
-    story: "She ran for her country at the last Games anyone held. The country stopped existing while she was abroad, and she was sold with the team's luggage.",
+    story: "She ran for her country at the last Games anyone bothered to hold, and the country stopped existing while she was abroad, so she was sold off along with the team's luggage.",
     pitch: "an Olympic runner with legs like nothing you've seen",
     traits: ["runs up stairs two at a time", "stretches her calves against walls", "goes very quiet when she's angry"],
     speech: "shy, careful English, with long silences", line: "I can run very far. Tell me where it's safe to run to.",

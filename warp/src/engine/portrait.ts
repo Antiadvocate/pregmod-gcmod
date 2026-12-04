@@ -216,7 +216,7 @@ export function framePrompt(s: SaveState, f: Frame): { prompt: string; negative:
   const people = girls + (me ? 1 : 0);
   const prompt = dialect === "tags"
     ? [count, ...bodies, me?.clause ?? "", f.action, f.shot ?? "", place, "detailed, photorealistic, cinematic light"].filter(Boolean).join(", ")
-    : `${people === 1 ? "One person" : `Exactly ${people} people`} in the frame. ${[...bodies, me?.clause ?? ""].filter(Boolean).join(". ")}. ${f.action}${/[.!?]$/.test(f.action) ? "" : "."} ${f.shot ? `${f.shot}. ` : ""}In ${place}. Photographic, cinematic light, shallow depth of field.`;
+    : `${people === 1 ? "Just one person" : `Exactly ${people} people`} in the frame, with nobody else anywhere in shot. ${[...bodies, me?.clause ?? ""].filter(Boolean).join(". ")}. ${f.action}${/[.!?]$/.test(f.action) ? "" : "."} ${f.shot ? `${f.shot}. ` : ""}The setting is ${place}, shot as a photograph in cinematic light with a shallow depth of field.`;
   const neg = ["text, watermark, logo, extra limbs, deformed hands, blurry, lowres, child, underage"];
   if (people <= 2) neg.push("crowd, group of people, extra people, third person");
   if (people === 2 && me) neg.push(me.tag === "1boy" ? "two women, only women" : "");
@@ -254,7 +254,7 @@ export function scenePrompt(s: SaveState, opts?: { act?: string; people?: string
 
   const prompt = dialect === "tags"
     ? [cast.length > 1 ? `${cast.length}girls` : "1girl", ...bodies, doing, place, "detailed, photorealistic, cinematic light"].filter(Boolean).join(", ")
-    : `${bodies.join("; and ")}. ${doing ? `${doing.charAt(0).toUpperCase()}${doing.slice(1)}.` : ""} In ${place}. Photographic, cinematic light, shallow depth of field.`;
+    : `${bodies.join("; and ")}. ${doing ? `${doing.charAt(0).toUpperCase()}${doing.slice(1)}.` : ""} The setting is ${place}, shot as a photograph in cinematic light with a shallow depth of field.`;
 
   // A sampler has no "not", so the things this frame must not contain go in the negative and are
   // built per picture: a scene with two people in it bars a crowd.

@@ -260,7 +260,7 @@ export function languageLine(p: Person): string {
   const d = dialsOf(p);
   if (!d.second) return "";
   const how = band(d.second.fluency, ["broken: she drops words, gets tenses wrong and reaches for words she doesn't find", "rough, with small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"]);
-  return `HER ENGLISH: ${d.second.language} is her first language, and her English is ${how}.${d.second.fluency < 0.8 ? ` When she's upset or swearing, a word of ${d.second.language} comes out.` : ""}`;
+  return `HER ENGLISH: ${d.second.language} is her first language, the one she thinks and dreams and counts in, and her English is ${how}.${d.second.fluency < 0.8 ? ` When she's upset or swearing, a word of ${d.second.language} comes out before she can stop it.` : ""}`;
 }
 
 /* ── checking a reply against her, and against the women she lives with ───────────────────── */

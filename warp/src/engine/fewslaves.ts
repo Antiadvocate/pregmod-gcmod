@@ -54,10 +54,10 @@ const heardWord = (h: number) => h >= 75 ? "it's a running joke across the Free 
 /** What her power does when it gets out: one of these a week at most, once she's felt it a while. */
 const LEAKS: ((p: Person, s: SaveState) => string)[] = [
   (p) => `${p.name} corrected a citizen's manners on the concourse, in your name, and he apologised to her.`,
-  (p) => `A slave trader came to the door with a catalogue. ${p.name} told him you weren't buying, and he left.`,
-  (p) => `${p.name} has started sitting in your chair when you're out. The staff don't tell her not to.`,
-  (p) => `${p.name} sent back a dinner the kitchen made for you, because it wasn't how you like it. They made it again.`,
-  (p) => `The guards on the penthouse floor have started calling ${p.name} "ma'am". Nobody told them to.`,
+  (p) => `A slave trader came to the door with a catalogue, and ${p.name} told him you weren't buying, and he left without arguing.`,
+  (p) => `${p.name} has started sitting in your chair when you're out, and the staff don't tell her not to, or even seem to find it strange.`,
+  (p) => `${p.name} sent back a dinner the kitchen made for you, because it wasn't how you like it, and they made it again without a word.`,
+  (p) => `The guards on the penthouse floor have started calling ${p.name} "ma'am", and nobody told them to, which is rather the point.`,
   (p) => `${p.name} answered your phone and told a caller you'd ring back when it suited you.`,
   (p, s) => `A woman on the boards says she saw ${p.name} on the promenade in ${s.arcology.name}'s colours, and that the crowd made way for her.`,
 ];

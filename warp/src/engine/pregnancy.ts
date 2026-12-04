@@ -281,5 +281,5 @@ export function familyLine(state: SaveState, p: Person): string {
     ? `HER CHILDREN: ${kids.map((c) => `${c.name} (${c.body.dick ? "boy" : "girl"}, ${c.age < 1 ? "a baby" : `${c.age}`}${c.parents?.owner ? ", the owner's" : ""})`).join(", ")}.`
     : "She has no children.";
   if (p.womb.fetuses.length) return kidsText;
-  return hasWomb(p) ? `NOT PREGNANT, which is a fact. Never write her pregnant, expecting, or carrying anyone's baby. ${kidsText}` : kidsText;
+  return hasWomb(p) ? `NOT PREGNANT, which is a fact, so she isn't pregnant or expecting or carrying anyone's baby, whatever anyone in the scene might hope or fear. ${kidsText}` : kidsText;
 }

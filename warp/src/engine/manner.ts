@@ -72,7 +72,7 @@ export function mannerBrief(s: SaveState, p: Person): string {
   const first = (n: string) => n.trim().split(/\s+/)[0].toLowerCase();
   const known = new Set([...Object.values(s.people).map((x) => first(x.name)), ...Object.values(s.faces ?? {}).map((f) => first(f.name))]);
   const hers = mannerOf(p).filter((m) => (m.id && s.people[m.id]) || known.has(first(m.toward))).map((m) => `${m.toward}: ${m.how}`);
-  if (hers.length) out.push(`HOW SHE IS WITH PARTICULAR PEOPLE. This is settled. Whenever one of them is in the scene or comes up, she's like this with them, until a scene changes it. ${sentences(hers)}`);
+  if (hers.length) out.push(`HOW SHE IS WITH PARTICULAR PEOPLE, which is settled, so whenever one of them is in the scene or comes up, this is how she is with them, until some scene comes along and changes it: ${sentences(hers)}`);
   const theirs = Object.values(s.people)
     .filter((x) => x.id !== p.id && (x.status === "owned" || x.status === "indentured"))
     .flatMap((x) => mannerOf(x).filter((m) => m.id === p.id).map((m) => `${x.name} with her: ${m.how}`));

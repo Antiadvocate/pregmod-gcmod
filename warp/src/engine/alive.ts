@@ -90,7 +90,7 @@ export function walkIn(s: SaveState, inScene: string[], key: string, chance = 0.
 
 /** The line for the writer. */
 export function walkInLine(x: { person: Person; why: string }): string {
-  return `SOMEONE WALKS IN: partway through this, ${x.person.name} comes in: ${x.why}. Write her coming in, what she sees, what she does about it, and what everyone already here does about her. The scene doesn't end because of it, and it isn't a disaster unless it should be.`;
+  return `SOMEONE WALKS IN: partway through this, ${x.person.name} comes in: ${x.why}. Write her coming in, and what she sees, and what she does about it, and what everyone already here does about her; the scene carries on afterwards, and it only turns into a disaster if it really ought to.`;
 }
 
 /* ── she hears it wrong ─────────────────────────────────────────────────────────────────────── */

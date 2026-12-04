@@ -40,7 +40,7 @@ export function wantsOf(s: SaveState, h: Person): Want[] {
   if (pussy) {
     add(`${n} sits on your face while she reads the morning reports, and she doesn't stop reading when she cums.`, ["pussy", "oral"]);
     add(`${n} wants your tongue in her pussy for as long as she feels like it tonight, and you don't get to touch yourself.`, ["pussy", "denial"]);
-    if (fet(h, "pregnancy") >= 40 && hasWomb(h) && !h.womb.fetuses.length && canSire(s)) add(`${n} wants you in her bed every night this week, and she wants you to cum inside her every time. She's decided she's getting pregnant.`, ["breeding"]);
+    if (fet(h, "pregnancy") >= 40 && hasWomb(h) && !h.womb.fetuses.length && canSire(s)) add(`${n} wants you in her bed every night this week, and she wants you to cum inside her every single time, because she's decided she's getting pregnant and she means to see it done.`, ["breeding"]);
     if (fet(h, "buttslut") >= 40 && hasCock(s)) add(`${n} wants your cock in her ass tonight, and she isn't going to be quiet about it.`, ["anal"]);
   }
   if (feet) {

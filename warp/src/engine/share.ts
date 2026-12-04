@@ -96,7 +96,7 @@ export function giveHandUp(s: SaveState): string {
   r.hand = "locked";
   r.locked_since = s.arcology.week;
   r.favour = clamp(r.favour + 10, -100, 100);
-  return `You tell ${h.name} you don't want any of it. She takes the keys, and she's pleased with you for it.`;
+  return `You tell ${h.name} you don't want any of it, and she takes the keys, and she's plainly pleased with you for it.`;
 }
 
 /* ── her say over what you do ───────────────────────────────────────────────────────────────── */
@@ -110,7 +110,7 @@ const STYLE_BASE: Record<ReignStyle, number> = { reluctant: 0.03, doting: 0.07, 
 const OVERRULED: Record<ReignStyle, (n: string, what: string) => string> = {
   reluctant: (n, w) => `${n} stopped "${w}". She apologised for it, but she stopped it.`,
   doting: (n, w) => `${n} stopped "${w}". "Not that, love. Let me think about it."`,
-  playful: (n, w) => `${n} caught "${w}" before it went through and cancelled it, laughing. She did something else instead and didn't tell you what.`,
+  playful: (n, w) => `${n} caught "${w}" before it went through and cancelled it, laughing, and did something else instead that she didn't tell you about.`,
   stern: (n, w) => `${n} overruled "${w}". She didn't explain, and you know better than to ask twice.`,
   cruel: (n, w) => `${n} let you get as far as "${w}" and then stopped it in front of the staff, so they'd all see who decides.`,
   vengeful: (n, w) => `${n} overruled "${w}". "No," she said. "We do it my way now."`,
@@ -165,7 +165,7 @@ export function tickHand(s: SaveState, h: Person, r: Reign): string | null {
     if (r.favour < -40 || (recent >= 4 && r.favour < 10) || (r.defied >= 3 && r.defied > r.obeyed * 2)) {
       r.hand = "locked";
       r.locked_since = week;
-      return `${h.name} has taken the keys back. You can still see everything, but you can't change any of it.`;
+      return `${h.name} has taken the keys back, so you can still see everything that goes on, but you can't change any of it.`;
     }
   } else if (r.hand === "locked" && r.locked_since !== undefined && week - r.locked_since >= 6) {
     if ((r.style === "reluctant" || r.style === "doting") && r.favour >= 30 && wouldShare(s, h, r.style, r.favour)) {

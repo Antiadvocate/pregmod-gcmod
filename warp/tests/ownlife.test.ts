@@ -144,7 +144,7 @@ g.fetch = async (_u: string, init: { body: string }) => {
   await playMoment(s, id, "Busy?");
   const scene = bodies.find((x) => JSON.stringify(x).includes("You continue a scene"))!;
   check("the scene is told where it is and what she's doing", scene.messages[1].content.includes("## WHERE THIS IS") && scene.messages[1].content.includes("on the phone at her desk"));
-  check("and that where you are matters", scene.messages[0].content.includes("GROUND THE SCENE IN ITS LOCATION") && scene.messages[0].content.includes("GIVE HER AN INDEPENDENT LIFE"));
+  check("and that where you are matters", scene.messages[0].content.includes("WHERE THE SCENE IS") && scene.messages[0].content.includes("HER OWN LIFE"));
 }
 
 /* ── what goes on between people ───────────────────────────────────────────────────────────── */

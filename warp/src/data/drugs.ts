@@ -46,7 +46,7 @@ export const DRUGS: DrugDef[] = [
   },
   {
     id: "hyper penis enhancement", name: "Hyper penis enhancement", cost: 400, hyper: true,
-    note: "grows her cock without limit, far past anything natural. It's hard on her health, and past size 15 it gets in the way of walking",
+    note: "grows her cock without limit, far past anything natural, which is hard on her health, and once it's past size 15 it starts getting in the way of walking",
     conflicts: ["penis atrophiers", "penis enhancement"],
     can: (p) => !has(p.body.dick) ? "she has no cock" : p.body.dick >= 30 ? "it can't get any bigger" : null,
     tick: (p, roll) => {
@@ -82,7 +82,7 @@ export const DRUGS: DrugDef[] = [
   },
   {
     id: "hyper testicle enhancement", name: "Hyper testicle enhancement", cost: 400, hyper: true,
-    note: "grows her balls without limit. Past size 20 they drag and make walking hard, past 37 she can barely move, and past 50 she can't",
+    note: "grows her balls without limit, so that past size 20 they drag and make walking hard, past 37 she can barely move, and past 50 she can't move at all",
     conflicts: ["testicle atrophiers", "testicle enhancement"],
     can: (p) => !has(p.body.balls) ? "she has no balls" : p.body.balls >= 60 ? "they can't get any bigger" : null,
     tick: (p, roll) => {

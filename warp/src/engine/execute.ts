@@ -17,7 +17,7 @@ export type KillHow = "private" | "public";
 
 export const KILL_HOW: Record<KillHow, { label: string; note: string }> = {
   private: { label: "Behind a closed door", note: "Quick, in your office. The household finds out afterwards." },
-  public: { label: "In front of the household", note: "They're made to watch. It means more fear and less of everything else, and the harder citizens approve." },
+  public: { label: "In front of the household", note: "They're made to watch it, which leaves them more afraid of you and less of everything else, and the harder sort of citizen approves." },
 };
 
 /** Kill her. Returns a line for the screen, or why not. */
@@ -56,6 +56,6 @@ export function killHer(s: SaveState, id: string, how: KillHow): { ok: boolean; 
   s.notifications.push({ id: `n-kill-${id}-${week}`, week, text: `${p.name} is dead.`, kind: "danger", person: id, seen: false });
 
   return { ok: true, line: how === "public"
-    ? `You have the household brought in and lined up, and you kill ${p.name} in front of them. Nobody says anything. Somebody is sick afterwards, and the floor is cleaned before dinner.`
-    : `You call ${p.name} into your office and close the door. It's quick. Somebody else cleans up, and the rest of them know by evening.` };
+    ? `You have the household brought in and lined up, and you kill ${p.name} in front of them, and nobody says a word, not then and not after; somebody is sick once it's over, and the floor has been cleaned by dinner.`
+    : `You call ${p.name} into your office and close the door behind her, and it's quick, and somebody else cleans up afterwards, and by evening the rest of them all know.` };
 }

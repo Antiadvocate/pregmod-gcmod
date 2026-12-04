@@ -79,7 +79,7 @@ export function voiceBrief(s: SaveState): string {
   const rw = v.rewrites ?? [];
   const picked = rw.length ? [rw[rw.length - 1], ...r.shuffle(rw.slice(0, -1)).slice(0, 3)] : [];
   const parts = [
-    "HOW THE PLAYER WRITES. Write the narration in the player's register: the words they use, how crude they are, how long their sentences run, what they find funny. This is for the narration only. Every woman keeps her own voice and never starts talking like the player, and none of these lines are ever reused or put in the owner's mouth.",
+    "HOW THE PLAYER WRITES. The narration goes in the player's own register, with the words they use, as crude as they are, with sentences that run as long as theirs do and the same things finding them funny, though that's for the narration only. Every woman keeps her own voice rather than starting to sound like the player, whoever she is, and these lines stay here as a guide rather than being reused or put in the owner's mouth.",
     lines.length ? `Lines the player typed in earlier scenes:\n${lines.map((l) => `· ${l.text}`).join("\n")}` : "",
     picked.length ? `Narration the player rewrote the way it should read:\n${picked.map((x) => `· ${x.rewrite.replace(/\s*\n+\s*/g, " ")}`).join("\n")}` : "",
   ];

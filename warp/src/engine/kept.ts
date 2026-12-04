@@ -92,7 +92,7 @@ export function allowed(s: SaveState, what: "city" | "others" | "calls"): boolea
 }
 
 export const NOT_ALLOWED: Record<"city" | "others" | "calls", (her: string) => string> = {
-  city: (h) => `${h} hasn't given you a key to the lift. You don't go down into the city unless she takes you.`,
+  city: (h) => `${h} hasn't given you a key to the lift, so you only go down into the city when she decides to take you.`,
   others: (h) => `${h} hasn't given you leave to see the others. You go where she sends you.`,
   calls: (h) => `${h} has your phone. Nobody outside hears from you unless she says so.`,
 };

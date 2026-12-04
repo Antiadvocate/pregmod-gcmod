@@ -206,7 +206,7 @@ const VALUE_SAYS: Record<string, string> = {
 
 const TEXTURE_SAYS: Record<string, string> = {
   "always feels cold": "I'm always cold. Always. Even in the spa.",
-  "loves birds": "I love birds. I watch the gulls from the windows. There are eleven kinds on this coast.",
+  "loves birds": "I love birds, I really do, and I watch the gulls from the windows whenever I get the chance. There are eleven kinds on this coast, if you know how to look.",
   "hums to herself": "I hum. When I think no one's around. You've probably heard.",
   "can't sleep with the door open": "I can't sleep with the door open. I never could.",
   "hates heights": "I hate heights. I don't go near the windows up here.",

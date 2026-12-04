@@ -28,7 +28,7 @@ export function orderMissed(said: string | null | undefined, prose: string): str
   if (!isKillOrder(said)) return "";
   const body = prose.split(/\n\s*OPTIONS:/)[0];
   const tail = body.slice(-600);
-  if (!DEATH.test(body)) return "The owner ordered a killing and nobody died in your reply. Write it carried out: the killing itself, on the page, and what it leaves.";
-  if (STALL.test(tail)) return "Your reply ends with people waiting, asking or holding back. The order was given once and it's done; end after it's done.";
+  if (!DEATH.test(body)) return "The owner ordered a killing, and nobody died in your reply, so write it carried out this time, with the killing itself there on the page and whatever it leaves behind in the room and in the people who saw it.";
+  if (STALL.test(tail)) return "Your reply ends with people waiting or asking or holding back, but the order was given once and that's all it takes, so it's carried out, and the reply ends after it's done.";
   return "";
 }
