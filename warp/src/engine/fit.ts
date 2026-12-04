@@ -85,14 +85,14 @@ export function fitWords(f: Fit, what: string, p: Person): string {
   const said = `${what.charAt(0).toUpperCase()}${what.slice(1)} in ${where}`;
   if (f.hole === "throat" && (f.word === "loose" || f.word === "easy" || f.word === "fits")) return `${said} is no trouble, and she takes it all${f.word !== "fits" ? ", though it barely reaches her throat" : ""}.`;
   switch (f.word) {
-    case "loose": return `${said} is loose. She barely feels it unless she clenches.`;
+    case "loose": return `${said} is loose on her, so loose that she barely feels it at all unless she makes a point of clenching down around it.`;
     // A tight hole is still bigger than a very small cock. The word "tight" on her card and a pain
     // rule above it had a two-inch cock hurting a girl and leaving her sore.
-    case "easy": return `${said} slides in with no effort at all. Tight as she is, it's small to her, so it doesn't stretch her, ache or make her sore, and she only feels it a little. Never write her tight around it.`;
-    case "fits": return `${said} fits comfortably. It doesn't hurt her.`;
-    case "snug": return `${said} is a tight fit. It takes a moment, some spit or lube and a slow start, and she feels every inch and it aches.`;
-    case "struggle": return `${said} is too big for her. Getting it in at all takes time, lube and steady pressure. It hurts, she's stretched to the limit around it${f.hole === "throat" ? ", she gags and chokes, her eyes stream, and she can't take all of it" : ""}, and it will stretch her for good.`;
-    default: return `${said} doesn't fit. Forced, it tears her${f.hole === "throat" ? ", and she chokes, retches and can't breathe around it" : " and she bleeds"}. Without force, only part of it goes in.`;
+    case "easy": return `${said} slides in with no effort at all, because tight as she is it's still small to her, so it doesn't stretch her or ache or leave her sore, and she only feels it a little. Never write her tight around it, because she isn't, whatever the word on her card might make you think.`;
+    case "fits": return `${said} fits comfortably, and it doesn't hurt her at all.`;
+    case "snug": return `${said} is a tight fit, so it takes a moment and some spit or lube and a slow start before it's all the way in, and she feels every inch of it going in and it aches while it's there.`;
+    case "struggle": return `${said} is too big for her, and getting it in at all takes time and lube and a steady, patient pressure, and even then it hurts and she's stretched to the limit around it${f.hole === "throat" ? ", she gags and chokes, her eyes stream, and she can't take all of it" : ""}, and it will stretch her for good.`;
+    default: return `${said} doesn't fit, and if it's forced it tears her${f.hole === "throat" ? ", and she chokes and retches and can't breathe around it" : " and she bleeds"}, while without the force only part of it ever goes in at all.`;
   }
 }
 
@@ -182,12 +182,12 @@ export function fitLines(s: SaveState, p: Person): string[] {
   const fits = ownerLimp(s) ? [] : holes.map((h) => fitOf(p, h, size, s));
   const bits = fits.map((f) => fitWords(f, what, p));
   if (fits.length) out.push(fits.some((f) => f.over > 0)
-    ? `HOW YOU FIT HER. This is a fact, so where it's too big, write the difficulty, the time, the lube, the pain and the aftermath it takes, and never a smooth slide past what fits. Where it fits, it doesn't hurt. ${bits.join(" ")}`
-    : `HOW YOU FIT HER. This is a fact. Nothing of yours is a strain for her, so your size never makes her wince, ache, bleed, get sore or ask you to go slow. If she's frightened, that's fear, not your cock. ${bits.join(" ")}`);
+    ? `HOW YOU FIT HER. This is a fact about the two of your bodies, so where it's too big you write the difficulty and the time and the lube and the pain and the aftermath it takes, and it goes in as far as it can go and no further, while where it fits it simply doesn't hurt her and there's nothing to make a fuss about. ${bits.join(" ")}`
+    : `HOW YOU FIT HER. This is a fact about the two of your bodies. Nothing of yours is a strain for her, so your size doesn't make her wince or ache or bleed or get sore, and she has no reason to ask you to go slow on its account, and if she's frightened of you that's the fear talking and has nothing to do with your cock. ${bits.join(" ")}`);
   const week = s.arcology.week;
   const sore = holes.filter((h) => soreUntil(p, h) >= week).map((h) => NAME[h]);
   const torn = p.health.injuries.filter((i) => !i.healed_week && /^torn /.test(i.what)).map((i) => i.what);
-  if (sore.length || torn.length) out.push(`STILL HURTING. ${[...torn.map((t) => `She has a ${t} that hasn't healed.`), ...sore.filter((x) => !torn.some((t) => t.endsWith(x))).map((x) => `Her ${x} is still sore.`)].join(" ")} Using it hurts more and makes it worse.`);
+  if (sore.length || torn.length) out.push(`STILL HURTING. ${[...torn.map((t) => `She has a ${t} that hasn't healed yet, and she's careful of it whenever she moves.`), ...sore.filter((x) => !torn.some((t) => t.endsWith(x))).map((x) => `Her ${x} is still sore from the last time it was used.`)].join(" ")} Using it now hurts her more than it otherwise would, and it sets the healing back and makes the whole thing worse.`);
   return out;
 }
 
@@ -207,11 +207,11 @@ export function herFitLine(s: SaveState, p: Person): string {
   if (d < 1) return "";
   const you = playerBody(s);
   const caps: [string, number][] = [["your ass", [1.5, 2.5, 4, 5.5, 7][clamp(you.anus ?? 0, 0, 4)]], ["your throat", 3], ...(you.vagina !== null && you.vagina !== undefined ? [["your pussy", (you.vagina ?? 0) + 2] as [string, number]] : [])];
-  const word = (where: string, over: number) => (over <= 0 ? `In ${where} it fits.` : over <= 1.5 ? `In ${where} it's a tight fit that aches.` : over <= 3 ? `It's too big for ${where}, so it takes time and lube, it hurts, and you can't take all of it.`
-    : where === "your throat" ? "It's far too big for your throat. You choke and retch on the head and the first few inches, and the rest of it stays outside you." : `It doesn't fit ${where}. Only the head and a little more go in, and forcing more would tear you.`);
+  const word = (where: string, over: number) => (over <= 0 ? `In ${where} it fits.` : over <= 1.5 ? `In ${where} it's a tight fit that aches.` : over <= 3 ? `It's too big for ${where}, so it takes time and lube, it hurts, and you can't take all of it however much either of you might want to.`
+    : where === "your throat" ? "It's far too big for your throat, so you choke and retch on the head and the first few inches of it, and the rest of it stays outside you however hard either of you tries." : `It doesn't fit ${where}, so only the head and a little more of it go in, and trying to force any more than that would tear you.`);
   const huge = caps.some(([, c]) => d - c > 3);
   const big = caps.some(([, c]) => d - c > 0);
-  return `HER COCK IN YOU. Her cock is ${dickWord(d)}, about ${inches(dickCM(d))}, and this is a fact, so write what that size actually allows and never the whole length going in. ${caps.map(([w, c]) => word(w, d - c)).join(" ")}${huge ? " If anything from earlier on this card says more of it went in, like all of it or balls on your chin, that was impossible. It went as far as this allows and no further, and that's how it's remembered and done now." : ""}${big ? " When he asks for it, she gives him what fits, there and then, and it hurts him as much as it does. The size is how far it goes, never a reason for her to refuse him, argue about it or talk him out of it." : ""}`;
+  return `HER COCK IN YOU. Her cock is ${dickWord(d)}, about ${inches(dickCM(d))}, and this is a fact, so write what that size actually allows and never the whole length going in. ${caps.map(([w, c]) => word(w, d - c)).join(" ")}${huge ? " If anything from earlier on this card says more of it went in, like all of it or balls on your chin, that was impossible, because it went as far as this allows and no further, and that's how it's remembered and how it's done from now on." : ""}${big ? " When he asks for it, she gives him what fits, there and then, and it hurts him as much as it does. The size is how far it goes, never a reason for her to refuse him, argue about it or talk him out of it." : ""}`;
 }
 
 /** One of your women's cock in another's holes, for a scene with both of them in it. */

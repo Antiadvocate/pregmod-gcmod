@@ -14,11 +14,11 @@ export const PODOLATRY: Doctrine = {
   id: "podolatry",
   noun: "Podolatry",
   adj: "Podolatrous",
-  creed: "A slave's feet are sacred. They're kept bare and soft, washed and kissed, and never struck.",
+  creed: "A slave's feet are sacred here, so they're kept bare and soft, washed and kissed by whoever is lucky enough to be allowed, and nobody would dream of striking them.",
   wants: { feet: 1, quality: 0.3 },
   excludes: ["degradationist"],
   rep: 24, cash: -500,
-  earned: "Can't be adopted by decree. It starts on the lower concourse, and you decide what happens to it there.",
+  earned: "This isn't something you can simply decree into being, because it starts down on the lower concourse among people who came to it on their own, and what you decide to do about it there is what decides whether it grows.",
   look: "warm stone floors polished smooth for bare feet, copper foot basins at every fountain, and no shoes allowed past the atrium",
   policies: [
     { id: "barefoot_law", name: "The barefoot law", note: "no slave in the arcology may be shod, and your own go barefoot everywhere", cost: 4000 },

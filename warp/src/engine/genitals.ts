@@ -183,7 +183,7 @@ export function describeGenitals(p: Person): string {
   // Where she can carry, so nobody writes a pregnancy she can't have.
   const u = p.womb.uterus ?? (b.vagina !== null ? "natal" : "none");
   if (u === "anal") out.push("She has an implanted womb that opens into her rectum, so she can be bred through her ass.");
-  else if (u === "none" && b.vagina !== null) out.push("Her pussy was built by a surgeon. There is no womb behind it, and she cannot get pregnant.");
+  else if (u === "none" && b.vagina !== null) out.push("Her pussy was built by a surgeon, and there is no womb behind it, so however much she's bred she cannot get pregnant.");
   else if (u === "none") out.push("She has no womb and cannot get pregnant.");
   out.push(...chastityLines(p));
   const m = mobility(p);
@@ -320,7 +320,7 @@ export function anatomyLock(p: Person): string {
   const out: string[] = [];
   out.push(`She has ${[hasCock ? "a cock" : "", has(b.balls) ? "balls" : "", hasPussy ? "a pussy" : "", "an ass", b.boobs > 150 ? "breasts" : "a flat chest"].filter(Boolean).join(", ")}.`);
   const not: string[] = [];
-  if (!hasPussy) not.push("a pussy, cunt, clit, labia or vagina, so never write one. She doesn't get wet. She " + (hasCock ? "gets hard and leaks precum instead" : "flushes and trembles instead"));
+  if (!hasPussy) not.push("a pussy, cunt, clit, labia or vagina, so none of those are ever there to be written, and she doesn't get wet the way a woman with one would, because when she's turned on she " + (hasCock ? "gets hard and leaks precum instead" : "flushes and trembles instead"));
   if (!hasCock) not.push("a cock");
   if (!has(b.balls) && hasCock) not.push("balls");
   if (not.length) out.push(`She does NOT have ${not.join(". She does NOT have ")}.`);
@@ -341,7 +341,7 @@ export function chastityLines(p: Person): string[] {
   if (hasPussy) (c.vagina ? locked.push("a locked chastity belt covers her pussy, so nothing goes into it and she can't touch her clit") : free.push("her pussy"));
   (c.anus ? locked.push("a locked anal shield (a belt with a guard over her asshole) covers her ass, so nothing goes into her ass, not a cock, a finger or a toy") : free.push("her ass"));
   if (!locked.length) return [];
-  return [`CHASTITY, which is a fact. ${locked.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`).join(" ")}${free.length ? ` What's NOT locked, and free to use: ${free.join(", and ")}.` : ""} The key is the owner's.`];
+  return [`CHASTITY, which is a fact. ${locked.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`).join(" ")}${free.length ? ` What's NOT locked, and free to use: ${free.join(", and ")}.` : ""} The key to all of it is the owner's, and nothing comes off her unless the owner decides it should.`];
 }
 
 /** Put right anything on her record that contradicts her body (after surgery, editing, old saves). */

@@ -376,14 +376,14 @@ export const MOVES: Move[] = [
   { id: "share", phases: ["offer"], does: "the owner keeps her and she keeps seeing him, so nothing changes", must: () => true,
     run: () => ({ end: "shared", facts: ["She stays the owner's on paper and keeps spending her nights with him."], shift: { yielded: 8 } }) },
   { id: "his", phases: ["offer"], does: "the owner gives her to him in everything but the papers, and serves the two of them", when: (x) => x.c.yielded >= 50, must: (x) => x.c.yielded >= 50,
-    run: (x) => ({ end: "his", facts: [`She's ${x.c.bull!.short}'s now in all but the papers. He moves in next to the owner's rooms, and the owner serves them.`],
+    run: (x) => ({ end: "his", facts: [`She's ${x.c.bull!.short}'s now in everything but the papers, and he moves into the rooms next to the owner's own, and the owner, who arranged all of this once upon a time, ends up serving the pair of them.`],
       shift: { yielded: 20, fall: 15, pull: -15, her: x.c.motive === "spite" ? "recognition" : undefined, size: 5,
         memory: { text: `The owner gave ${x.first} to ${x.c.bull!.short} in all but name, and serves the two of them`, importance: 10, charge: "bright", core: true } } }) },
   { id: "reclaim", phases: ["offer"], does: "the owner takes her back and ends it (whether she's still the owner's to take back is up to her)", must: () => true,
     run: (x) => x.c.pull >= 0
       ? { end: "reclaimed", facts: ["The owner took her back, and she came. She chose the owner over him."], shift: { pull: 15, her: x.c.motive === "for_you" ? "promise_kept" : "kindness", size: 5,
         memory: { text: `The owner took ${x.first} back from ${x.c.bull!.short}`, importance: 9, charge: "warm", core: true } } }
-      : { end: "lost", facts: ["The owner took her back, but too late. She obeys and goes back to the owner's bed, and her heart stays with the other man for good."], shift: { her: "promise_broken", size: 4, pull: -10,
+      : { end: "lost", facts: ["The owner took her back, but it came too late to matter, so although she obeys and goes back to the owner's bed like she's told, her heart stays with the other man for good and both of them know it."], shift: { her: "promise_broken", size: 4, pull: -10,
         memory: { text: `The owner took ${x.first} away from ${x.c.bull!.short} after she'd already given herself to him`, importance: 9, charge: "cold", core: true } } } },
 ];
 export const MOVE_BY_ID: Record<string, Move> = Object.fromEntries(MOVES.map((m) => [m.id, m]));
