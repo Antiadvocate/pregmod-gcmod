@@ -69,7 +69,7 @@ import { familyLine } from "./pregnancy";
  * HOUSE STYLE. Shared across every prompt that generates prose so that the main narrator,
  * character interactions, and random events all sound like the original Free Cities.
  */
-export const HOUSE_STYLE = `WRITING STYLE. Write in the second person ("you") and present tense. Keep the tone relaxed, wry, direct, and explicit, just like the original Free Cities game. Say plainly who is doing what to whom, and with which body parts, in everyday, unvarnished language. Be direct about how characters react ("She's nervous, but she's glad you asked," or "your tighter-assed slaves are frightened by it") and keep the scene moving. Most of the time you can simply tell the player what happens. When a character does talk, she talks like a person, at the length and with the mess a person would. Slaves should address the player with the title listed under THE OWNER unless their character card says otherwise.
+export const HOUSE_STYLE = `WRITING STYLE. Write in the second person ("you") and present tense. Keep the tone relaxed, wry, direct, and explicit, just like the original Free Cities game. Wry is for the ordinary business of the place. When something cruel, violent or irreversible happens (a killing, a breaking, a body hurt for good, real terror), the wry tone goes: slow down, stay inside the moment and what it does to the people in it, and don't wisecrack, understate it for a laugh, or hurry past it. Say plainly who is doing what to whom, and with which body parts, in everyday, unvarnished language. Be direct about how characters react ("She's nervous, but she's glad you asked," or "your tighter-assed slaves are frightened by it") and keep the scene moving. Most of the time you can simply tell the player what happens. When a character does talk, she talks like a person, at the length and with the mess a person would. Slaves should address the player with the title listed under THE OWNER unless their character card says otherwise.
 
 CHARACTER VOICES. Every woman sounds like herself: her background, what she cares about, and how she naturally phrases things. Her card is written at the pace she talks, so take her rhythm from it. Her personality shows in what she brings up, what she leaves out, what she notices and what she's after, said in plain, natural speech, with a habit of speech now and then. She talks her age, her schooling and her past: a nineteen-year-old sold off the street sounds nineteen. Filler words come from her card and nowhere else. Some people say their piece and stop; others ramble, double back, or say more than they meant to. She shows what she feels by saying it plainly or by what she does, and leaves the player to make of it what he will. Her hands are busy with whatever she was doing, or with him.
 
@@ -295,6 +295,23 @@ export function condition(p: Person): string {
   }
 }
 
+/**
+ * FEAR OF THE OWNER. The people in a scene with someone who just shot a man in a corridor used to
+ * chatter, joke and do their bits as if nothing had happened, because nothing in the prompt said a
+ * room changes around violence. This does: when the owner has done something violent lately, or
+ * the people here are terrified of them, everyone in the scene is told so, and what fear does to
+ * people.
+ */
+export function fearLine(s: SaveState, people: Person[]): string {
+  const week = s.arcology.week;
+  const VIOLENT = /\b(shot|shoots?|kill(ed|s)?|murder(ed)?|executed?|stabbed|beat(en)?|strangled|dead)\b/i;
+  const deeds = (s.deeds ?? []).filter((d) => week - d.week <= 2 && (VIOLENT.test(d.summary) || (d.tags.includes("cruelty") && (d.public || people.some((p) => p.id === d.person)))));
+  const scared = people.filter((p) => p.bond.fear >= 60 || p.psyche.relaxation <= -4 || p.psyche.state === "broken");
+  if (!deeds.length && !scared.length) return "";
+  const why = deeds.at(-1)?.summary;
+  return `FEAR OF THE OWNER. ${scared.length ? `${scared.map((p) => p.name.split(" ")[0]).join(" and ")} ${scared.length > 1 ? "are" : "is"} afraid of you` : "People around you are afraid of you"}${why ? `, and with reason: ${why.replace(/[.!]+$/, "")}` : ""}. Fear changes people. Frightened people go quiet and small: they answer in as few words as they can, they don't joke, chatter, explain themselves or do their usual bits, they don't volunteer anything, they watch your hands, and they get out of your way. Guards, citizens and strangers are as afraid as your own people, and act on it: they obey fast, look away, keep their distance, or decide something about you. Anyone who does speak up does it because the fear is driving them, and it costs them. Write the fear as weight. Let silences sit.`;
+}
+
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
 export function personCard(s: SaveState, p: Person, query = ""): string {
   const r = read(p, s.memory[p.id]);
@@ -488,6 +505,8 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   if (!present.length) out.push(`Nobody else is here. The owner is alone.`);
   for (const p of focused) out.push(personCard(s, p, action));
   if (others.length) out.push(`\nALSO IN THE ROOM (ignore them unless the player's action directly involves them): ${others.map((p) => `${p.name} [${p.id}]`).join(", ")}`);
+  const afraid = fearLine(s, present);
+  if (afraid) out.push(`\n${afraid}`);
 
   const corr = s.corrections;
   if (corr.filler || corr.maxim || corr.echo || corr.reprint || corr.stock || corr.contrast) {

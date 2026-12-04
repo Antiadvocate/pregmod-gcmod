@@ -18,6 +18,7 @@ import type { Person, SaveState } from "./types";
 import { rng } from "./rng";
 import { FETISH_BY_ID, FLAW_BY_ID } from "../data/intimacy";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
+import { cowed, silenced } from "./agreements";
 
 /** How far she sees, by her head: what she notices, and what she makes of what's said. */
 export const MIND: Record<Person["persona"]["intelligence"], string> = {
@@ -68,6 +69,13 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
   const step = Math.floor(m.log.filter((l) => l.role === "you").length / 3);
   const blocks = people.map((p) => {
     const first = p.name.split(" ")[0];
+    // Too frightened to want anything out loud. What she was after before doesn't carry over: a
+    // woman who just watched you kill a man doesn't come back round to her shift rota.
+    if (cowed(p)) return [
+      `FOR ${first.toUpperCase()}:`,
+      silenced(p) ? `· She has been ordered silent, and she's afraid of what happens if she isn't.` : `· She's too frightened of the owner to go after anything in words right now.`,
+      `· What she WANTS is to get through this: to obey, to not be noticed, to not be next. Anything else she wants shows only in what she does with her body and her eyes. She doesn't push, explain, bargain, ask or volunteer, and she doesn't come back to what she was after before.`,
+    ].join("\n");
     const stuff = agendaMaterial(s, p, `${m.id}:${p.id}:${step}`);
     const last = m.agenda?.[p.id];
     return [
@@ -80,7 +88,7 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
   return `## WHAT SHE'S AFTER (decide this first)
 Start your reply with a block between <plan> and </plan>. The player never sees it. In it, one line for each of the owner's women who speaks in this reply, like this:
 NAME | WANTS: what she wants out of this exchange, which can be something the owner hasn't brought up | KEEPING BACK: what she isn't saying | NOTICED: one thing she has noticed, as far as her head reaches
-Build it from the scene and from what's below. Then write the scene with it in hand: she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does.
+Build it from the scene and from what's below. Then write the scene with it in hand: unless her block says she's too frightened, she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does.
 
 ${blocks.join("\n\n")}`;
 }
