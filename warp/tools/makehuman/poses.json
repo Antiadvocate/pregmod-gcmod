@@ -1,0 +1,18 @@
+{
+  "poses": {
+    "standing": { "from": "standingnatural" },
+    "braced": { "from": "standingmodest" },
+    "waiting": { "from": "sohh_embarrassed" },
+    "attention": { "from": "standingatattention" },
+    "easy": { "from": "standing10" },
+    "presenting": { "from": "pd_fashion01" },
+    "offered": { "from": "erotic02" },
+    "kneeling": { "from": "elvs_classic_zombies_eating_1" },
+    "reaching": { "from": "hand_on_shoulder_01" },
+    "defiant": { "from": "arms_akimbo" },
+    "dismissive": { "from": "standing_holding_wine_glass" },
+    "spent": { "from": "sit_on_ground_01" },
+    "curled": { "from": "sittingfloor2" }
+  },
+  "expressions": {}
+}

@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { fitProxy, loadHuman, loadProxy, scatter, shapeHuman, skinFor, weldedNormals, type HumanData, type HumanShape, type ProxyData, type Shaped } from "./mh";
+import { expressionRows, jointPositions, loadPoses, loadRig, proxyWeights, qmul, type PoseLib, type Quat, type RigData } from "./mhrig";
 
 export interface Look {
   hair?: string;        // proxy id, e.g. "hair-long01"
@@ -27,6 +28,14 @@ export interface Look {
 }
 
 export type Framing = "face" | "bust" | "hips" | "full";
+
+/** What her body is doing: a pose from the library (lib/mhrig), a face, and small turns on top
+ *  (breath, sway, a blink) by bone name, each a quaternion in world-aligned axes. */
+export interface Posture {
+  pose?: string;
+  /** A named expression from the library, or face pose units and their weights (lib/face3d). */
+  expression?: string | Record<string, number>;
+}
 
 const texLoader = new THREE.TextureLoader();
 const texCache = new Map<string, { t: THREE.Texture; ready: Promise<void> }>();
@@ -53,6 +62,23 @@ export class FigureStage {
   eyes?: THREE.Mesh;
   skin?: THREE.MeshPhysicalMaterial;
   proxies = new Map<string, THREE.Mesh>();
+  rig?: RigData;
+  lib?: PoseLib;
+  bones: THREE.Bone[] = [];
+  skeleton?: THREE.Skeleton;
+  /** Her posed extent and where her head is, for the camera. */
+  bounds = new THREE.Box3();
+  headAt = new THREE.Vector3();
+  private rest: THREE.Vector3[] = [];
+  private posture: Posture = {};
+  private poseQ = new Map<number, Quat>();
+  private exprQ = new Map<number, Quat>();
+  private lift = 0;
+  /** A pose change, eased in on a live stage: where the bones were, and when it started. */
+  private from?: { q: Map<number, Quat>; lift: number; at: number };
+  /** Ease pose changes over this many ms (0: jump, as a photograph should). */
+  fadeMs = 0;
+  private joints?: Float32Array;
   shaped?: Shaped;
   shape?: HumanShape;
   private pmrem: THREE.PMREMGenerator;
@@ -73,7 +99,13 @@ export class FigureStage {
 
   /** Loads the body once (shared across stages) and builds her meshes. */
   async init(): Promise<void> {
-    const human = (this.human = await loadHuman());
+    const [human, rig, lib] = await Promise.all([loadHuman(), loadRig(), loadPoses()]);
+    this.human = human; this.rig = rig; this.lib = lib;
+    // The bones: no rest rotation, only where each one's head sits (set per shape in setShape).
+    this.bones = rig.bones.map((n) => Object.assign(new THREE.Bone(), { name: n }));
+    rig.parents.forEach((p, i) => (p < 0 ? this.scene.add(this.bones[i]) : this.bones[p].add(this.bones[i])));
+    this.rest = this.bones.map(() => new THREE.Vector3());
+    this.skeleton = new THREE.Skeleton(this.bones);
     this.skin = new THREE.MeshPhysicalMaterial({
       roughness: 0.52, metalness: 0, sheen: 0.18, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffd6c8),
       specularIntensity: 0.45, specularColor: new THREE.Color(0xfff0e8),
@@ -83,13 +115,24 @@ export class FigureStage {
     g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(human.body.renderToBase.length * 3), 3));
     g.setAttribute("uv", new THREE.BufferAttribute(human.body.uv, 2));
     g.setIndex(new THREE.BufferAttribute(human.body.index, 1));
-    this.body = new THREE.Mesh(g, this.skin);
+    skinFromBase(g, rig, human.body.renderToBase);
+    this.body = this.skinned(g, this.skin);
     const eg = new THREE.BufferGeometry();
     eg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(human.eyes.renderToBase.length * 3), 3));
     eg.setAttribute("uv", new THREE.BufferAttribute(human.eyes.uv, 2));
     eg.setIndex(new THREE.BufferAttribute(human.eyes.index, 1));
-    this.eyes = new THREE.Mesh(eg, new THREE.MeshPhysicalMaterial({ map: tex("./mh/eyes/brown.webp").t, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    skinFromBase(eg, rig, human.eyes.renderToBase);
+    this.eyes = this.skinned(eg, new THREE.MeshPhysicalMaterial({ map: tex("./mh/eyes/brown.webp").t, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }));
     this.scene.add(this.body, this.eyes);
+  }
+
+  /** A mesh that moves with her bones. Bound at the origin, so its bind matrix is the identity. */
+  skinned(g: THREE.BufferGeometry, m: THREE.Material): THREE.SkinnedMesh {
+    const mesh = new THREE.SkinnedMesh(g, m);
+    mesh.bind(this.skeleton!, new THREE.Matrix4());
+    // Bounds of a posed body aren't the rest bounds; she's small enough never to need culling.
+    mesh.frustumCulled = false;
+    return mesh;
   }
 
   setSize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)) {
@@ -112,27 +155,127 @@ export class FigureStage {
     scatter(shaped.pos, human.eyes.renderToBase, eg.getAttribute("position").array as Float32Array);
     eg.getAttribute("position").needsUpdate = true; eg.computeVertexNormals(); eg.computeBoundingSphere();
     for (const [, mesh] of this.proxies) refit(mesh, shaped, shape);
+    // The skeleton of this shape, in rest, then whatever she was doing.
+    const joints = (this.joints = jointPositions(this.rig!, shaped.pos));
+    const rig = this.rig!;
+    rig.heads.forEach((j, i) => this.rest[i].set(joints[j * 3], joints[j * 3 + 1], joints[j * 3 + 2]));
+    this.bones.forEach((b, i) => {
+      const p = rig.parents[i];
+      b.position.copy(this.rest[i]);
+      if (p >= 0) b.position.sub(this.rest[p]);
+      b.quaternion.identity();
+    });
+    this.bones[0].updateMatrixWorld(true);
+    this.skeleton!.calculateInverses();
+    this.applyPosture();
     // Beauty reads in the skin as well as the bones: a smoother, more even sheen.
     const b = shape.beauty ?? 0;
     this.skin!.roughness = 0.52 - 0.07 * b; this.skin!.sheen = 0.18 + 0.06 * b;
   }
 
+  /** What she's doing: a pose and a face. Grounds her (feet, knees or seat on the floor). */
+  setPosture(p: Posture) {
+    const same = p.pose === this.posture.pose && JSON.stringify(p.expression) === JSON.stringify(this.posture.expression);
+    if (this.fadeMs && this.shaped && p.pose !== this.posture.pose) this.from = { q: new Map(this.bones.map((b, i) => [i, [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w] as Quat])), lift: this.lift, at: performance.now() };
+    this.posture = p;
+    if (!same && this.shaped) this.applyPosture();
+  }
+
+  /** One frame of a live figure: small turns on top of the pose (by bone index) and a face. */
+  live(turns: Map<number, Quat>, face?: Record<string, number>) {
+    if (!this.shaped) return;
+    if (face) this.exprQ = expressionRows(this.lib!, face);
+    this.moveBones(turns);
+  }
+
+  private applyPosture() {
+    const lib = this.lib!;
+    this.poseQ = new Map((lib.poses[this.posture.pose ?? ""] ?? []).map(([b, x, y, z, w]) => [b, [x, y, z, w] as Quat]));
+    const e = this.posture.expression;
+    this.exprQ = expressionRows(lib, typeof e === "string" ? lib.expressions[e] ?? {} : e ?? {});
+    // Ground and measure the pose she's going to, not the blend on the way there.
+    const from = this.from;
+    this.from = undefined;
+    this.lift = 0;
+    this.moveBones();
+    // Ground her: the lowest point of the posed body on the floor.
+    const human = this.human!, r2b = human.body.renderToBase;
+    const v = new THREE.Vector3();
+    this.bounds.makeEmpty();
+    for (let i = 0; i < r2b.length; i += 5) this.bounds.expandByPoint(this.posedBase(r2b[i], v));
+    this.lift = -this.bounds.min.y;
+    this.bounds.translate(new THREE.Vector3(0, this.lift, 0));
+    this.moveBones();
+    // The middle of her head: halfway up the head bone, carried by it.
+    const rig = this.rig!, hi = rig.byName.get("head")!, j = this.joints!;
+    const at = (k: number) => new THREE.Vector3(j[k * 3], j[k * 3 + 1], j[k * 3 + 2]);
+    this.headAt.copy(at(rig.heads[hi])).lerp(at(rig.tails[hi]), 0.5)
+      .applyMatrix4(this.skeleton!.boneInverses[hi]).applyMatrix4(this.bones[hi].matrixWorld);
+    this.from = from;
+    if (from) this.moveBones();
+  }
+
+  /** The pose, the face and any small turns on top, onto the bones. */
+  moveBones(extra?: Map<number, Quat>) {
+    // Mid-change, the pose is a blend of where she was and where she's going, eased.
+    let k = 1;
+    if (this.from) {
+      k = Math.min(1, (performance.now() - this.from.at) / this.fadeMs);
+      k = k * k * (3 - 2 * k);
+      if (k >= 1) this.from = undefined;
+    }
+    const tmp = new THREE.Quaternion(), to = new THREE.Quaternion();
+    this.bones.forEach((b, i) => {
+      let q: Quat = this.poseQ.get(i) ?? [0, 0, 0, 1];
+      if (this.from && k < 1) {
+        const f = this.from.q.get(i) ?? [0, 0, 0, 1];
+        tmp.set(f[0], f[1], f[2], f[3]).slerp(to.set(q[0], q[1], q[2], q[3]), k);
+        q = [tmp.x, tmp.y, tmp.z, tmp.w];
+      }
+      const x = extra?.get(i);
+      if (x) q = qmul(x, q);
+      const e = this.exprQ.get(i);
+      if (e) q = qmul(e, q);
+      b.quaternion.set(q[0], q[1], q[2], q[3]);
+    });
+    this.bones[0].position.copy(this.rest[0]);
+    this.bones[0].position.y += this.from && k < 1 ? this.from.lift + (this.lift - this.from.lift) * k : this.lift;
+    this.bones[0].updateMatrixWorld(true);
+  }
+
+  /** Where a base vertex is in the current pose, on the CPU (for grounding and framing). */
+  private posedBase(v: number, out: THREE.Vector3): THREE.Vector3 {
+    const pos = this.shaped!.pos, rig = this.rig!, inv = this.skeleton!.boneInverses;
+    const p = new THREE.Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]), t = new THREE.Vector3();
+    out.set(0, 0, 0);
+    for (let s = 0; s < 4; s++) {
+      const w = rig.skinWeight[v * 4 + s] / 255;
+      if (!w) continue;
+      const b = rig.skinIndex[v * 4 + s];
+      t.copy(p).applyMatrix4(inv[b]).applyMatrix4(this.bones[b].matrixWorld);
+      out.addScaledVector(t, w);
+    }
+    return out;
+  }
+
   /** Where the camera stands for each framing. Returns the point it looks at. */
   frame(framing: Framing, turn = 0): THREE.Vector3 {
-    const top = this.shaped?.top ?? 16.6;
+    const b = this.bounds, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3());
+    const tall = Math.max(4, size.y);
+    const head = this.headAt;
     const target =
-      framing === "face" ? new THREE.Vector3(0, top - 1.25, 0)
-        : framing === "bust" ? new THREE.Vector3(0, top - 2.6, 0)
-          : framing === "hips" ? new THREE.Vector3(0, top * 0.5, 0)
-            : new THREE.Vector3(0, top / 2, 0);
-    // The span is how much of her height shows; the picture must also be wide enough for her
-    // width at that framing (arms out in the rest pose make the full figure about half as wide as tall).
-    const span = framing === "face" ? 3.4 : framing === "bust" ? 6.2 : framing === "hips" ? top * 0.32 : top * 1.08;
-    const wide = framing === "full" ? 0.56 : framing === "hips" ? 1.1 : 0.85;
+      framing === "face" ? head.clone().add(new THREE.Vector3(0, -0.15, 0))
+        : framing === "bust" ? head.clone().add(new THREE.Vector3(0, -1.35, 0))
+          : framing === "hips" ? new THREE.Vector3(mid.x, (this.bones[0].getWorldPosition(new THREE.Vector3())).y, mid.z)
+            : mid.clone();
+    // The span is how much of her shows; the picture must also be wide enough for her at that framing
+    // (seen from the front: her depth counts for a little, for when she's turned).
+    const span = framing === "face" ? 3.4 : framing === "bust" ? 6.2 : framing === "hips" ? (this.shaped?.top ?? 16.6) * 0.32 : tall * 1.08;
+    const wide = framing === "full" ? Math.max(0.42, Math.max(size.x, size.z * 0.55) / tall) * 1.05 : framing === "hips" ? 1.1 : 0.85;
     const dist = (span * Math.max(1, wide / Math.max(0.05, this.camera.aspect))) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const side = framing === "face" || framing === "bust" ? -0.22 : 0;
     const a = Math.atan2(side, 1) + turn;
-    this.camera.position.set(Math.sin(a) * dist, target.y + (framing === "face" ? 0.25 : framing === "full" ? 0.6 : 0.15), Math.cos(a) * dist);
+    this.camera.position.set(target.x + Math.sin(a) * dist, target.y + (framing === "face" ? 0.25 : framing === "full" ? 0.6 : 0.15), target.z + Math.cos(a) * dist);
     this.camera.lookAt(target);
     return target;
   }
@@ -157,7 +300,7 @@ export class FigureStage {
     const added = await Promise.all(want.filter((id) => !this.proxies.has(id)).map((id) => loadProxy(id).then((p) => ({ id, p })).catch(() => null)));
     for (const a of added) {
       if (!a || this.proxies.has(a.id)) continue;
-      const mesh = proxyMesh(a.p, this.skin!);
+      const mesh = proxyMesh(a.p, this.skin!, this);
       if (this.shaped) refit(mesh, this.shaped, this.shape!);
       this.scene.add(mesh);
       this.proxies.set(a.id, mesh);
@@ -206,21 +349,24 @@ export class FigureStage {
   }
 }
 
-function proxyMesh(p: ProxyData, skin: THREE.Material): THREE.Mesh {
+function proxyMesh(p: ProxyData, skin: THREE.Material, stage: FigureStage): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(p.refs.length), 3));
+  const sw = proxyWeights(stage.rig!, p);
+  g.setAttribute("skinIndex", new THREE.BufferAttribute(sw.index, 4));
+  g.setAttribute("skinWeight", new THREE.BufferAttribute(sw.weight, 4));
   g.setAttribute("uv", new THREE.BufferAttribute(p.uv, 2));
   g.setIndex(new THREE.BufferAttribute(p.index, 1));
   if (p.kind === "genitals" || p.kind === "body") {
     if (p.weld) g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(p.refs.length), 3));
     // Her own skin: the meshes' UVs land on the part of the skin texture painted for them.
-    const mesh = new THREE.Mesh(g, skin);
+    const mesh = stage.skinned(g, skin);
     mesh.userData.proxy = p;
     return mesh;
   }
   if (p.kind === "clothes") {
     if (p.weld) g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(p.refs.length), 3));
-    const mesh = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: p.texture ? tex(p.texture).t : null, roughness: 0.8, sheen: 0.3, sheenRoughness: 0.6, side: THREE.DoubleSide }));
+    const mesh = stage.skinned(g, new THREE.MeshPhysicalMaterial({ map: p.texture ? tex(p.texture).t : null, roughness: 0.8, sheen: 0.3, sheenRoughness: 0.6, side: THREE.DoubleSide }));
     mesh.userData.proxy = p;
     mesh.renderOrder = 1;
     return mesh;
@@ -236,11 +382,11 @@ function proxyMesh(p: ProxyData, skin: THREE.Material): THREE.Mesh {
     roughness: hair ? 0.6 : 0.85, sheen: hair ? 0.25 : 0, sheenRoughness: 0.4,
     color: p.kind === "eyelashes" ? 0x1a1411 : 0xffffff,
   });
-  const mesh = new THREE.Mesh(g, mat);
+  const mesh = stage.skinned(g, mat);
   mesh.userData.proxy = p;
   mesh.renderOrder = hair ? 2 : 3;
   if (hair) {
-    const soft = new THREE.Mesh(g, mat.clone());
+    const soft = stage.skinned(g, mat.clone());
     Object.assign(soft.material, { alphaTest: 0.04, transparent: true, depthWrite: false });
     soft.renderOrder = 4;
     mesh.add(soft);
@@ -312,6 +458,17 @@ function sizeCock(v: Float32Array, p: ProxyData, s: HumanShape) {
     const gx = bx + (x - bx) * balls, gy = by + (y - by) * balls - (balls - 0.75) * r * 0.6, gz = bz + (z - bz) * balls;
     v[i * 3] = sx * (1 - bb) + gx * bb; v[i * 3 + 1] = sy * (1 - bb) + gy * bb; v[i * 3 + 2] = sz * (1 - bb) + gz * bb;
   }
+}
+
+/** Skin weights for a mesh whose render vertices are base vertices. */
+function skinFromBase(g: THREE.BufferGeometry, rig: RigData, renderToBase: Uint16Array) {
+  const n = renderToBase.length, index = new Uint16Array(n * 4), weight = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const v = renderToBase[i] * 4;
+    for (let s = 0; s < 4; s++) { index[i * 4 + s] = rig.skinIndex[v + s]; weight[i * 4 + s] = rig.skinWeight[v + s] / 255; }
+  }
+  g.setAttribute("skinIndex", new THREE.BufferAttribute(index, 4));
+  g.setAttribute("skinWeight", new THREE.BufferAttribute(weight, 4));
 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));

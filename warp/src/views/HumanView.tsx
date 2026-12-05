@@ -6,14 +6,20 @@
 import { useEffect, useRef, useState } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { HumanShape } from "../lib/mh";
-import { FigureStage, type Framing, type Look } from "../lib/figure3d";
+import type { Quat } from "../lib/mhrig";
+import { FigureStage, type Framing, type Look, type Posture } from "../lib/figure3d";
 
-export type { Look } from "../lib/figure3d";
+export type { Look, Posture } from "../lib/figure3d";
 export interface Stats { loadMs: number; shapeMs: number; fps: number }
+/** Called every frame of a moving figure: small turns of her bones and her face, right now. */
+export type Motion = (ms: number, stage: FigureStage) => { turns?: Map<number, Quat>; face?: Record<string, number> } | undefined;
 
-export default function HumanView({ shape, look, framing = "face", orbit = false, className, onStats, onReady }: {
+export default function HumanView({ shape, look, posture, motion, framing = "face", orbit = false, className, onStats, onReady }: {
   shape: HumanShape;
   look: Look;
+  posture?: Posture;
+  /** Makes her move: breath, sway, blinks, a face that changes, poses that ease into each other. */
+  motion?: Motion;
   framing?: Framing;
   orbit?: boolean;
   className?: string;
@@ -25,6 +31,8 @@ export default function HumanView({ shape, look, framing = "face", orbit = false
   const controls = useRef<OrbitControls | null>(null);
   const [ready, setReady] = useState(false);
   const stats = useRef<Stats>({ loadMs: 0, shapeMs: 0, fps: 0 });
+  const moving = useRef(motion);
+  moving.current = motion;
 
   useEffect(() => {
     const el = host.current!;
@@ -32,6 +40,8 @@ export default function HumanView({ shape, look, framing = "face", orbit = false
     const start = performance.now();
     const s = new FigureStage();
     stage.current = s;
+    // A moving figure eases from one pose into the next; a still one just takes it.
+    if (moving.current) s.fadeMs = 650;
     el.appendChild(s.renderer.domElement);
     Object.assign(s.renderer.domElement.style, { display: "block", width: "100%", height: "100%" });
     const resize = () => { const { width, height } = el.getBoundingClientRect(); s.setSize(width, height); if (s.shaped) aim(); };
@@ -39,6 +49,8 @@ export default function HumanView({ shape, look, framing = "face", orbit = false
     const loop = () => {
       raf = requestAnimationFrame(loop);
       controls.current?.update();
+      const m = moving.current?.(performance.now(), s);
+      if (m) s.live(m.turns ?? new Map(), m.face);
       s.render();
       frames++;
       const now = performance.now();
@@ -77,11 +89,23 @@ export default function HumanView({ shape, look, framing = "face", orbit = false
     const s = stage.current;
     if (!ready || !s) return;
     const t = performance.now();
+    s.setPosture(posture ?? {});
     s.setShape(shape);
     stats.current.shapeMs = Math.round(performance.now() - t);
     if (framed.current !== framing || !controls.current) aim();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, shape, framing]);
+
+  // A new pose moves her: frame her again.
+  const postureKey = JSON.stringify(posture ?? {});
+  useEffect(() => {
+    const s = stage.current;
+    if (!ready || !s || !s.shaped) return;
+    s.setPosture(posture ?? {});
+    framed.current = null;
+    aim();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, postureKey]);
 
   useEffect(() => {
     const s = stage.current;

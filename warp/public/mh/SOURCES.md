@@ -25,7 +25,18 @@ MakeHuman Community, https://www.makehumancommunity.org
     with a cock, bent soft or hard and sized at runtime (src/views/HumanView.tsx, sizeCock).
   The AGPL genitalia proxies in the same repository are deliberately not used.
 
+- `rig.bin`, `rig.json`: MakeHuman's default skeleton (163 bones) and its skin weights, and
+  `poses.json`'s face pose units, from `makehuman/data` (`rigs/`, `poseunits/`). Packed by
+  `tools/makehuman/rig.mjs`.
+- `poses.json`'s poses, all CC0 community assets from the same repository (the list and the names
+  the game gives them are `tools/makehuman/poses.json`; `poses-credits.txt` is written beside it):
+  StandingNatural, StandingModest, StandingAtAttention and SittingFloor2 by callharvey3d;
+  "sohh embarrassed" by sohh; Standing10 by Anrico; PD_Fashion01 and "Hand on Shoulder 01" by
+  punkduck; erotic02 by gpedroso; "Elvs Classic Zombies~ Eating 1" by Elvaerwyn; "Arms Akimbo"
+  by DredNicolson; "standing holding wine glass" by Mindfront; "Sit On Ground 01" by wolgade.
+
 To rebuild: `node tools/makehuman/build.mjs <makehuman/makehuman/data>` and
 `node tools/makehuman/assets.mjs <unzipped system assets> [<genitals dir>]` (needs ffmpeg with
-libwebp). The genitals dir holds the downloads above as `gskins/<skin>.png`, `female_simpl/`,
+libwebp), and `node tools/makehuman/rig.mjs <makehuman/makehuman/data> <poses dir> tools/makehuman/poses.json`
+(the poses dir holds the downloads as `pose__<slug>__<author>__bvh.bvh`). The genitals dir holds the downloads above as `gskins/<skin>.png`, `female_simpl/`,
 `labia_short/`, `labia_medium/`, `labia_long/` and `erect/`.

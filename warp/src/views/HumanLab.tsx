@@ -5,10 +5,13 @@
  * Warp would drive, a random button, and the numbers that decide whether a phone can carry it
  * (download, reshape time, frames a second). Nothing here touches a save.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadPoses } from "../lib/mhrig";
+import { MOODS, type Mood } from "../lib/face";
+import { faceUnits } from "../lib/face3d";
 import { DEFAULT_SHAPE, type HumanShape } from "../lib/mh";
 import { FACE, randomFace, type FaceKey } from "../lib/beauty";
-import HumanView, { type Look, type Stats } from "./HumanView";
+import HumanView, { type Look, type Posture, type Stats } from "./HumanView";
 import { cx } from "../lib/ui";
 
 const HAIR = ["long01", "bob01", "bob02", "ponytail01", "braid01", "afro01", "short01", "short02", "short03", "short04"];
@@ -84,6 +87,12 @@ export default function HumanLab() {
   const [framing, setFraming] = useState<"face" | "hips" | "full">("face");
   const [group, setGroup] = useState(0);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [posture, setPosture] = useState<Posture>({});
+  const [mood, setMood] = useState<Mood | "">("");
+  const [lib, setLib] = useState<{ poses: string[]; expressions: string[] }>({ poses: [], expressions: [] });
+  useEffect(() => { void loadPoses().then((l) => setLib({ poses: Object.keys(l.poses).sort(), expressions: Object.keys(l.expressions).sort() })); }, []);
+  // For scripted contact sheets: window.__lab.posture({ pose }) and friends.
+  useEffect(() => { (window as unknown as { __lab: unknown }).__lab = { posture: setPosture, framing: setFraming, shape: setShape, look: setLook }; }, []);
   const set = (k: Key, v: number) => setShape((s) => ({ ...s, [k]: v }));
   const setFace = (k: FaceKey, v: number) => setShape((s) => ({ ...s, face: { ...s.face, [k]: v } }));
   const row = (key: string, label: string, value: number, min: number, max: number, step: number, on: (v: number) => void, big = false) => (
@@ -96,7 +105,7 @@ export default function HumanLab() {
   return (
     <div className="h-[100dvh] flex flex-col md:flex-row" style={{ background: "radial-gradient(120% 80% at 50% 0%, #1f1a16, var(--ink-0) 70%)" }}>
       <div className="relative h-[58dvh] md:h-full md:flex-1 shrink-0">
-        <div className="absolute inset-0"><HumanView shape={shape} look={look} framing={framing} orbit onStats={setStats} /></div>
+        <div className="absolute inset-0"><HumanView shape={shape} look={look} posture={posture} framing={framing} orbit onStats={setStats} /></div>
         <div className="absolute top-3 left-3 right-3 flex items-center gap-2 pointer-events-none">
           <div className="segmented pointer-events-auto">
             <button className={cx("seg", framing === "face" && "on")} onClick={() => setFraming("face")}>Face</button>
@@ -110,7 +119,7 @@ export default function HumanLab() {
 
       <div className="flex-1 min-h-0 md:w-[400px] md:flex-none overflow-y-auto border-t md:border-t-0 md:border-l" style={{ borderColor: "var(--line)", background: "var(--ink-1)" }}>
         <div className="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar sticky top-0 z-10" style={{ background: "var(--ink-1)" }}>
-          {[...GROUPS.map((g) => g.title), "Hair"].map((t, i) => (
+          {[...GROUPS.map((g) => g.title), "Hair", "Pose"].map((t, i) => (
             <button key={t} className={cx("chip shrink-0 !text-[13px] !py-1 !px-3", group === i && "on")} onClick={() => setGroup(i)}>{t}</button>
           ))}
         </div>
@@ -121,7 +130,7 @@ export default function HumanLab() {
               <div className="text-[13px] dim pb-1">Her own face is the sliders below; beauty pulls it toward what people find attractive, or away.</div>
               {FACE.map((f) => row(f.key, f.label, shape.face[f.key] ?? 0, -1, 1, 0.01, (v) => setFace(f.key, v)))}
             </> : null}
-            {GROUPS[group].rows.map(([k, label, min, max, step]) => row(k, label, Number(shape[k]), min, max, step, (v) => set(k, v)))}{GROUPS[group].title === "Sex" ? <GenitalPicker look={look} setLook={setLook} /> : null}</> : (
+            {GROUPS[group].rows.map(([k, label, min, max, step]) => row(k, label, Number(shape[k]), min, max, step, (v) => set(k, v)))}{GROUPS[group].title === "Sex" ? <GenitalPicker look={look} setLook={setLook} /> : null}</> : group === GROUPS.length ? (
             <>
               <div className="text-[13px] mid">Style</div>
               <div className="flex flex-wrap gap-1.5">
@@ -142,7 +151,27 @@ export default function HumanLab() {
                 ))}
               </div>
             </>
-          )}
+          ) : null}
+          {group === GROUPS.length + 1 ? <>
+            <label className="block text-[13px] mid">Pose
+              <select className="input w-full mt-1" value={posture.pose ?? ""} onChange={(e) => setPosture((p) => ({ ...p, pose: e.target.value || undefined }))}>
+                <option value="">rest (A-pose)</option>
+                {lib.poses.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+            <label className="block text-[13px] mid">Mood
+              <select className="input w-full mt-1" value={mood} onChange={(e) => { const m = e.target.value as Mood | ""; setMood(m); setPosture((p) => ({ ...p, expression: m ? faceUnits(MOODS[m]) : undefined })); }}>
+                <option value="">neutral</option>
+                {(Object.keys(MOODS) as Mood[]).map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </label>
+            {lib.expressions.length ? <label className="block text-[13px] mid">Expression
+              <select className="input w-full mt-1" value={typeof posture.expression === "string" ? posture.expression : ""} onChange={(e) => setPosture((p) => ({ ...p, expression: e.target.value || undefined }))}>
+                <option value="">none</option>
+                {lib.expressions.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label> : null}
+          </> : null}
         </div>
       </div>
     </div>

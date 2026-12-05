@@ -89,11 +89,15 @@ export default function SlaveArt(props: Parameters<typeof SlaveArtDrawn>[0] & { 
   // this device can't do WebGL. A caller that needs the drawn SVG itself (to photograph it) still
   // gets one, kept off-screen behind the 3D figure.
   if (gfx !== "off" && figures === "3d" && canDraw3D()) {
-    const { person, height = 260, crop = "full", className, svgRef, live } = props;
+    const { person, height = 260, crop = "full", className, svgRef, live, pose, mood, speaking, animate = true } = props;
     const fallback = <div className={className} style={{ height, width: typeof height === "number" ? undefined : "100%" }} />;
+    // One big figure on a screen moves; lists and small pictures are photographs (one WebGL context each
+    // would run a phone out of them). A face with a mood on it moves too, so it can talk and blink.
+    const big = typeof height === "string" || height >= 280;
+    const moving = gfx === "full" && animate && (big || !!mood);
     return (
       <>
-        <Suspense fallback={fallback}><Figure3D person={person} height={height} crop={crop} className={className} live={live} /></Suspense>
+        <Suspense fallback={fallback}><Figure3D person={person} height={height} crop={crop} className={className} live={live} moving={moving} pose={pose} mood={mood} speaking={speaking} /></Suspense>
         {svgRef ? <div aria-hidden style={{ position: "absolute", left: -9999, top: 0, width: 300, height: 600, overflow: "hidden" }}><SlaveArtDrawn {...props} height={600} animate={false} gfx={gfx} /></div> : null}
       </>
     );

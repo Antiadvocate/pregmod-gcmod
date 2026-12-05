@@ -7,9 +7,9 @@
  * Pictures are object URLs held for the session, the oldest let go past a few hundred.
  */
 import type { HumanShape } from "./mh";
-import { FigureStage, type Framing, type Look } from "./figure3d";
+import { FigureStage, type Framing, type Look, type Posture } from "./figure3d";
 
-export interface Shot { shape: HumanShape; look: Look; framing: Framing; w: number; h: number }
+export interface Shot { shape: HumanShape; look: Look; posture?: Posture; framing: Framing; w: number; h: number }
 
 const done = new Map<string, string>();
 const waiting = new Map<string, Promise<string>>();
@@ -17,7 +17,7 @@ const MAX = 300;
 let stage: Promise<FigureStage> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
-const keyOf = (s: Shot) => JSON.stringify([s.shape, s.look, s.framing, s.w, s.h]);
+const keyOf = (s: Shot) => JSON.stringify([s.shape, s.look, s.posture, s.framing, s.w, s.h]);
 
 /** The picture if it has already been taken. */
 export function cached(s: Shot): string | undefined { return done.get(keyOf(s)); }
@@ -43,6 +43,7 @@ export function portrait(s: Shot): Promise<string> {
   const job = queue.then(async () => {
     const st = await getStage();
     st.setSize(s.w, s.h, Math.min(window.devicePixelRatio || 1, 2));
+    st.setPosture(s.posture ?? {});
     st.setShape(s.shape);
     await st.setLook(s.look);
     st.frame(s.framing);
