@@ -74,13 +74,17 @@ const targetFiles = [
   ...pick("buttocks"),
   ...pick("hip", /scale-horiz|waist/),
   ...pick("torso", /scale-horiz|muscle/),
-  ...pick("genitals"),
-  ...pick("chin", /width|prominent|height/),
-  ...pick("nose", /scale-horiz|scale-vert|point-width|hump/),
-  ...pick("mouth", /lowerlip-volume|upperlip-volume|scale-horiz/),
-  ...pick("eyes", /scale-incr|scale-decr/),
-  ...pick("cheek", /bones/),
-  ...pick("head", /fat|oval|round|square|triangle|heart/),
+  // The face features lib/beauty.ts drives.
+  ...pick("chin", /chin-(width|prominent|height|bones|prognathism)-/),
+  ...pick("nose", /nose-(scale-horiz|scale-vert|point-width|hump|flaring)-(de|in)cr\.|nose-point-(up|down)\./),
+  ...pick("mouth", /mouth-(lowerlip-volume|upperlip-volume|scale-horiz|cupidsbow-(de|in)cr|angles)/),
+  ...pick("eyes", /eye-(scale|height2|bag)-(de|in)cr\.|eye-trans-(in|out)\./),
+  ...pick("eyebrows", /eyebrows-trans-/),
+  ...pick("cheek", /cheek-(bones|volume)/),
+  ...pick("forehead", /forehead-scale-vert/),
+  ...pick("neck", /neck-double/),
+  ...pick("ears", /ear-(scale|flap)-(de|in)cr/),
+  ...pick("head", /fat|oval|round|square|triangle|heart|head-age/),
 ];
 
 const chunks = [];

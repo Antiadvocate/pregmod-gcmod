@@ -4,7 +4,11 @@
  * browser: one small .bin + .json per proxy, so a figure fetches only the hair she wears, and the
  * 2048px PNG textures cut to 1024px WebP.
  *
- *   node tools/makehuman/assets.mjs <unzipped makehuman_system_assets dir>
+ *   node tools/makehuman/assets.mjs <unzipped makehuman_system_assets dir> [<genitals dir>]
+ *
+ * The optional second folder holds CC0 community assets from the MakeHuman asset repository
+ * (see public/mh/SOURCES.md): wolgade's skins painted with genitals, laid out like the system skins,
+ * which replace them; and the genital meshes, which are drawn in the body's own skin.
  *
  * Needs ffmpeg with libwebp on the PATH. Hair and brow textures are made greyscale on the way through, so the
  * game can tint them to any colour instead of shipping one texture per shade.
@@ -18,6 +22,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const SRC = process.argv[2];
+const GEN = process.argv[3];
 if (!SRC || !fs.existsSync(path.join(SRC, "skins"))) {
   console.error("usage: node tools/makehuman/assets.mjs <makehuman_system_assets dir>");
   process.exit(1);
@@ -42,7 +47,8 @@ for (const dir of fs.readdirSync(path.join(SRC, "skins"))) {
   const mat = fs.readFileSync(path.join(SRC, "skins", dir, `${dir}.mhmat`), "utf8");
   const tex = /^diffuseTexture\s+(\S+)/m.exec(mat)?.[1];
   if (!tex) continue;
-  webp(path.join(SRC, "skins", dir, tex), path.join(OUT, "skins", `${dir}.webp`));
+  const painted = GEN && path.join(GEN, "gskins", `${dir}.png`);
+  webp(painted && fs.existsSync(painted) ? painted : path.join(SRC, "skins", dir, tex), path.join(OUT, "skins", `${dir}.webp`));
   skins.push(dir);
 }
 
@@ -67,9 +73,8 @@ function readObj(file) {
   return { V, VT, F };
 }
 
-function packProxy(kind, name) {
-  const dir = path.join(SRC, kind, name);
-  const clo = fs.readFileSync(path.join(dir, `${name}.mhclo`), "utf8").split("\n").map((l) => l.trim());
+function packProxy(kind, name, dir = path.join(SRC, kind, name), file = `${name}.mhclo`, id = `${kind}-${name}`) {
+  const clo = fs.readFileSync(path.join(dir, file), "utf8").split("\n").map((l) => l.trim());
   const scale = {};
   for (const ax of ["x", "y", "z"]) {
     const m = new RegExp(`^${ax}_scale\\s+(\\d+)\\s+(\\d+)\\s+([\\d.]+)`).exec(clo.find((l) => l.startsWith(`${ax}_scale`)) ?? "");
@@ -98,28 +103,61 @@ function packProxy(kind, name) {
   const refs = new Uint16Array(r2p.length * 3), w = new Float32Array(r2p.length * 3), off = new Float32Array(r2p.length * 3);
   r2p.forEach((p, i) => { const f = fit[p]; refs.set(f.slice(0, 3), i * 3); w.set(f.slice(3, 6), i * 3); off.set(f.slice(6, 9), i * 3); });
   const index = r2p.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
-  const parts = [refs, w, off, new Float32Array(uv), index];
+  // Which proxy vertex each render vertex came from, so normals can be smoothed across UV seams.
+  const weld = r2p.length > 65535 ? new Uint32Array(r2p) : new Uint16Array(r2p);
+  // Clothes list the base vertices they cover ("delete_verts" then numbers and "a - b" ranges).
+  const del = [];
+  const at0 = clo.indexOf("delete_verts");
+  if (at0 >= 0) {
+    const toks = clo.slice(at0 + 1).join(" ").split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      if (toks[i + 1] === "-") { for (let v = +toks[i]; v <= +toks[i + 2]; v++) del.push(v); i += 2; }
+      else if (/^\d+$/.test(toks[i])) del.push(+toks[i]);
+    }
+  }
+  const parts = [refs, w, off, new Float32Array(uv), index, weld, ...(del.length ? [new Uint16Array(del)] : [])];
   const arrays = []; let pos = 0; const bufs = [];
   for (const a of parts) {
     arrays.push({ offset: pos, length: a.length, type: a.constructor.name });
     const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); bufs.push(b); pos += b.length;
     const pad = (4 - (pos % 4)) % 4; if (pad) { bufs.push(Buffer.alloc(pad)); pos += pad; }
   }
-  const id = `${kind}-${name}`;
   fs.writeFileSync(path.join(OUT, "proxies", `${id}.bin`), Buffer.concat(bufs));
-  const mat = fs.readFileSync(path.join(dir, `${name}.mhmat`), "utf8");
+  // Genitals are drawn in the body's skin (their UVs land on its texture), so they ship no texture.
+  const mat = kind === "genitals" || kind === "body" ? "" : fs.readFileSync(path.join(dir, `${name}.mhmat`), "utf8");
   const tex = /^diffuseTexture\s+(\S+)/m.exec(mat)?.[1];
-  if (tex) webp(path.join(dir, tex), path.join(OUT, "proxies", `${id}.webp`), { grey: kind !== "eyelashes", alpha: true });
+  if (tex) webp(path.join(dir, tex), path.join(OUT, "proxies", `${id}.webp`), { grey: kind === "hair" || kind === "eyebrows", alpha: kind !== "clothes" });
   fs.writeFileSync(path.join(OUT, "proxies", `${id}.json`), JSON.stringify({ id, kind, name, scale, arrays, texture: tex ? `${id}.webp` : null }));
   return { id, kind, name, verts: r2p.length };
 }
 
 const proxies = [];
+// MakeHuman's own outfits, for women and men whose clothes cover them.
+const CLOTHES = ["female_casualsuit01", "female_casualsuit02", "female_elegantsuit01", "female_sportsuit01", "male_casualsuit01", "male_casualsuit03", "male_elegantsuit01", "male_worksuit01"];
+for (const name of CLOTHES) if (fs.existsSync(path.join(SRC, "clothes", name, `${name}.mhclo`))) proxies.push(packProxy("clothes", name));
+
 for (const kind of ["hair", "eyebrows", "eyelashes"]) {
   for (const name of fs.readdirSync(path.join(SRC, kind))) {
     if (!fs.existsSync(path.join(SRC, kind, name, `${name}.mhclo`))) continue;
     proxies.push(packProxy(kind, name));
   }
+}
+
+// ── genitals (CC0 community assets): labia in three lengths ──────────────────────
+const GENITALS = [
+  ["labia-short", "labia_short", "BetterSimplifiedVulvaShorterLabia.mhclo"],
+  ["labia-medium", "labia_medium", "BetterSimplifiedVulvaMediumLabia.mhclo"],
+  ["labia-long", "labia_long", "BetterSimplifiedVulvaLongerLabia.mhclo"],
+];
+// Bodies with genitals built in: the base body with a cleft (spamrakuen after wolgade) and with a
+// cock (Slayer227). Each replaces the plain body; the labia sit on the first.
+const BODIES = [
+  ["vulva", "female_simpl", "female_generic_with_simplified_genitals_fixed.proxy"],
+  ["cock", "erect", "Male_Gen-Heal1.proxy"],
+];
+if (GEN) {
+  for (const [name, dir, file] of GENITALS) if (fs.existsSync(path.join(GEN, dir, file))) proxies.push(packProxy("genitals", name, path.join(GEN, dir), file));
+  for (const [name, dir, file] of BODIES) if (fs.existsSync(path.join(GEN, dir, file))) proxies.push(packProxy("body", name, path.join(GEN, dir), file));
 }
 
 fs.writeFileSync(path.join(OUT, "assets.json"), JSON.stringify({ source: "MakeHuman system assets, CC0", skins, eyes, proxies }, null, 1));

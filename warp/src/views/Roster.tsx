@@ -294,7 +294,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       {/* Her, then the numbers about her — in that order, at that ratio. */}
       <div className="flex gap-4 mb-4">
         <div className="card-2 shrink-0 px-1" style={{ width: "clamp(118px, 34vw, 190px)" }}>
-          <SlaveArt person={p} height="clamp(270px, 78vw, 430px)" pose={pose} svgRef={doll} />
+          <SlaveArt person={p} height="clamp(270px, 78vw, 430px)" pose={pose} svgRef={doll} live />
         </div>
         <div className="flex-1 min-w-0">
           {/* Whole picture, never cropped: a realistic pass is a full-length portrait, and a fixed-height

@@ -94,6 +94,7 @@ import "./fronts.test.ts";
 import "./kinks.test.ts";
 import "./paint.test.ts";
 import "./posewf.test.ts";
+import "./beauty.test.ts";
 import { report } from "./harness.ts";
 
 process.exit(report() ? 1 : 0);
