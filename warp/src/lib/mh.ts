@@ -34,13 +34,10 @@ export interface HumanShape {
   hips: number;
   waist: number;
   stomachTone: number;
-  chinWidth: number;
-  chinProminent: number;
-  noseWidth: number;
-  noseHump: number;
-  lips: number;
-  eyeSize: number;
-  cheekbones: number;
+  /** Her own face, feature by feature (see lib/beauty). */
+  face: Face;
+  /** -1 plain to 1 beautiful; 0 draws her face exactly as it is. */
+  beauty: number;
   /** 0 to 1 each, a blend of head shapes. */
   headRound: number;
   headOval: number;
@@ -50,14 +47,18 @@ export interface HumanShape {
   penisLength: number;
   penisGirth: number;
   balls: number;
+  /** 0 soft, 1 hard. */
+  erection: number;
 }
 
 export const DEFAULT_SHAPE: HumanShape = {
   gender: 0, age: 25, weight: 0.5, muscle: 0.5, height: 168, breastSize: 0.5, breastFirmness: 0.5,
   african: 0, asian: 0, caucasian: 1, pregnant: 0, butt: 0, hips: 0, waist: 0, stomachTone: 0,
-  chinWidth: 0, chinProminent: 0, noseWidth: 0, noseHump: 0, lips: 0, eyeSize: 0, cheekbones: 0,
-  headRound: 0, headOval: 0, headSquare: 0, headHeart: 0, penisLength: 0, penisGirth: 0, balls: 0,
+  face: {}, beauty: 0,
+  headRound: 0, headOval: 0, headSquare: 0, headHeart: 0, penisLength: 0, penisGirth: 0, balls: 0, erection: 0.3,
 };
+
+import { FACE, beautifyFace, beautyBody, type Face } from "./beauty";
 
 interface Manifest {
   baseCount: number;
@@ -121,38 +122,29 @@ function factorValues(s: HumanShape): Record<string, number> {
     ...tri(clamp(s.muscle), "minmuscle", "averagemuscle", "maxmuscle"),
     ...tri(clamp(s.weight), "minweight", "averageweight", "maxweight"),
     ...tri(clamp(s.breastSize), "mincup", "averagecup", "maxcup"),
-    ...tri(clamp(s.breastFirmness), "minfirmness", "averagefirmness", "maxfirmness"),
+    ...tri(clamp(s.breastFirmness + beautyBody(s.beauty ?? 0, s.gender).breastFirmness), "minfirmness", "averagefirmness", "maxfirmness"),
     african: s.african / eth, asian: s.asian / eth, caucasian: s.caucasian / eth,
   };
 }
 
-/** The plain sliders: -1..1 onto a decr/incr (or in/out, down/up) pair of targets. */
+/** The plain sliders: -1..1 onto a decr/incr (or in/out, down/up) pair of targets. Her face goes
+ *  through beauty first, and beauty touches the body lightly too. */
 function sliderWeights(s: HumanShape): [string, number][] {
   const pair = (neg: string, pos: string, v: number): [string, number][] => [[neg, Math.max(0, -v)], [pos, Math.max(0, v)]];
-  const man = clamp(s.gender);
+  const face = beautifyFace(s.face ?? {}, s.beauty ?? 0, s.gender);
+  const body = beautyBody(s.beauty ?? 0, s.gender);
+  const c1 = (x: number) => clamp(x, -1, 1);
   return [
     ["stomach/stomach-pregnant-incr", clamp(s.pregnant)],
-    ...pair("stomach/stomach-tone-decr", "stomach/stomach-tone-incr", s.stomachTone),
-    ...pair("buttocks/buttocks-volume-decr", "buttocks/buttocks-volume-incr", s.butt),
-    ...pair("hip/hip-scale-horiz-decr", "hip/hip-scale-horiz-incr", s.hips),
-    ...pair("hip/hip-waist-down", "hip/hip-waist-up", s.waist),
-    ...pair("chin/chin-width-decr", "chin/chin-width-incr", s.chinWidth),
-    ...pair("chin/chin-prominent-decr", "chin/chin-prominent-incr", s.chinProminent),
-    ...pair("nose/nose-scale-horiz-decr", "nose/nose-scale-horiz-incr", s.noseWidth),
-    ...pair("nose/nose-hump-decr", "nose/nose-hump-incr", s.noseHump),
-    ...pair("mouth/mouth-lowerlip-volume-decr", "mouth/mouth-lowerlip-volume-incr", s.lips),
-    ...pair("mouth/mouth-upperlip-volume-decr", "mouth/mouth-upperlip-volume-incr", s.lips),
-    ...pair("eyes/l-eye-scale-decr", "eyes/l-eye-scale-incr", s.eyeSize),
-    ...pair("eyes/r-eye-scale-decr", "eyes/r-eye-scale-incr", s.eyeSize),
-    ...pair("cheek/l-cheek-bones-decr", "cheek/l-cheek-bones-incr", s.cheekbones),
-    ...pair("cheek/r-cheek-bones-decr", "cheek/r-cheek-bones-incr", s.cheekbones),
+    ...pair("stomach/stomach-tone-decr", "stomach/stomach-tone-incr", c1(s.stomachTone + body.stomachTone)),
+    ...pair("buttocks/buttocks-volume-decr", "buttocks/buttocks-volume-incr", c1(s.butt + body.butt)),
+    ...pair("hip/hip-scale-horiz-decr", "hip/hip-scale-horiz-incr", c1(s.hips + body.hips)),
+    ...pair("hip/hip-waist-down", "hip/hip-waist-up", c1(s.waist + body.waist)),
+    ...FACE.flatMap((f) => f.pairs.flatMap(([neg, pos]) => pair(neg, pos, face[f.key]))),
     ["head/head-round", clamp(s.headRound)],
     ["head/head-oval", clamp(s.headOval)],
     ["head/head-square", clamp(s.headSquare)],
     ["head/head-invertedtriangular", clamp(s.headHeart)],
-    ...pair("genitals/penis-length-decr", "genitals/penis-length-incr", s.penisLength * man),
-    ...pair("genitals/penis-circ-decr", "genitals/penis-circ-incr", s.penisGirth * man),
-    ...pair("genitals/penis-testicles-decr", "genitals/penis-testicles-incr", s.balls * man),
   ];
 }
 
@@ -223,13 +215,15 @@ export function scatter(src: Float32Array, renderToBase: Uint16Array, out?: Floa
 
 export interface ProxyData {
   id: string;
-  kind: "hair" | "eyebrows" | "eyelashes";
+  kind: "hair" | "eyebrows" | "eyelashes" | "genitals" | "body";
   scale: Partial<Record<"x" | "y" | "z", [number, number, number]>>;
   refs: Uint16Array;
   w: Float32Array;
   off: Float32Array;
   uv: Float32Array;
   index: Uint16Array | Uint32Array;
+  /** Render vertex → proxy vertex, to smooth normals across UV seams. */
+  weld?: Uint16Array | Uint32Array;
   texture: string | null;
 }
 
@@ -249,9 +243,9 @@ export function loadProxy(id: string, base = `./mh/proxies/`): Promise<ProxyData
         fetch(`${base}${id}.bin`).then((r) => r.arrayBuffer()),
       ]);
       const C = { Float32Array, Uint16Array, Uint32Array } as const;
-      const [refs, w, off, uv, index] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
+      const [refs, w, off, uv, index, weld] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
         .map((a) => new C[a.type](buf, a.offset, a.length));
-      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
+      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, weld, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
     })();
     proxyCache.set(id, p);
   }
@@ -279,7 +273,27 @@ export function fitProxy(p: ProxyData, body: Shaped): Float32Array {
 
 /** The skin texture that suits her: her age band, her strongest ancestry, her sex. */
 export function skinFor(s: HumanShape): string {
-  const band = s.age < 35 ? "young" : s.age < 55 ? "middleage" : "old";
+  // A beauty keeps the younger skin longer; a plain woman wears an older one early.
+  const age = s.age - (s.beauty ?? 0) * 12;
+  const band = age < 35 ? "young" : age < 55 ? "middleage" : "old";
   const eth = s.african >= s.asian && s.african >= s.caucasian ? "african" : s.asian >= s.caucasian ? "asian" : "caucasian";
   return `${band}_${eth}_${s.gender < 0.5 ? "female" : "male"}`;
+}
+
+/** Normals smoothed over the proxy's own vertices, so a UV seam doesn't show as a crease. */
+export function weldedNormals(pos: Float32Array, index: ArrayLike<number>, weld: ArrayLike<number>, out: Float32Array) {
+  let n = 0;
+  for (let i = 0; i < weld.length; i++) n = Math.max(n, weld[i] + 1);
+  const acc = new Float32Array(n * 3);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const r of [index[t], index[t + 1], index[t + 2]]) { const k = weld[r] * 3; acc[k] += nx; acc[k + 1] += ny; acc[k + 2] += nz; }
+  }
+  for (let i = 0; i < weld.length; i++) {
+    const k = weld[i] * 3, x = acc[k], y = acc[k + 1], z = acc[k + 2], l = Math.hypot(x, y, z) || 1;
+    out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l;
+  }
 }

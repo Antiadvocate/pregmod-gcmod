@@ -7,6 +7,7 @@
  */
 import { useMemo, useState } from "react";
 import { DEFAULT_SHAPE, type HumanShape } from "../lib/mh";
+import { FACE, randomFace, type FaceKey } from "../lib/beauty";
 import HumanView, { type Look, type Stats } from "./HumanView";
 import { cx } from "../lib/ui";
 
@@ -23,12 +24,39 @@ const GROUPS: { title: string; rows: [Key, string, number, number, number][] }[]
   ] },
   { title: "Ancestry", rows: [["caucasian", "European", 0, 1, 0.01], ["african", "African", 0, 1, 0.01], ["asian", "Asian", 0, 1, 0.01]] },
   { title: "Face", rows: [
-    ["eyeSize", "Eyes", -1, 1, 0.01], ["lips", "Lips", -1, 1, 0.01], ["noseWidth", "Nose width", -1, 1, 0.01], ["noseHump", "Nose hump", -1, 1, 0.01],
-    ["cheekbones", "Cheekbones", -1, 1, 0.01], ["chinWidth", "Jaw", -1, 1, 0.01], ["chinProminent", "Chin", -1, 1, 0.01],
     ["headRound", "Round face", 0, 1, 0.01], ["headOval", "Oval face", 0, 1, 0.01], ["headSquare", "Square face", 0, 1, 0.01], ["headHeart", "Heart face", 0, 1, 0.01],
   ] },
-  { title: "Sex", rows: [["gender", "Woman → man", 0, 1, 0.01], ["penisLength", "Cock length", -1, 1, 0.01], ["penisGirth", "Cock girth", -1, 1, 0.01], ["balls", "Balls", -1, 1, 0.01]] },
+  { title: "Sex", rows: [["gender", "Woman → man", 0, 1, 0.01], ["penisLength", "Cock length", -1, 1, 0.01], ["penisGirth", "Cock girth", -1, 1, 0.01], ["balls", "Balls", -1, 1, 0.01], ["erection", "Hard", 0, 1, 0.01]] },
 ];
+
+const VULVA = ["short", "medium", "long"] as const;
+
+/** A cock takes the body made with one; otherwise the body with a cleft, and the lips on it. */
+function genitalLook(v: (typeof VULVA)[number] | undefined, cock: boolean): Pick<Look, "body" | "genitals"> {
+  if (cock) return { body: "body-cock", genitals: [] };
+  return v ? { body: "body-vulva", genitals: [`genitals-labia-${v}`] } : { body: undefined, genitals: [] };
+}
+
+function GenitalPicker({ look, setLook }: { look: Look; setLook: (f: (l: Look) => Look) => void }) {
+  const g = look.genitals ?? [];
+  const vulva = VULVA.find((v) => g.includes(`genitals-labia-${v}`));
+  const cock = look.body === "body-cock";
+  const put = (v: (typeof VULVA)[number] | undefined, c: boolean) => setLook((l) => ({ ...l, ...genitalLook(v, c) }));
+  return (
+    <div className="space-y-2 pt-1">
+      <div className="text-[13px] mid">Pussy lips</div>
+      <div className="flex flex-wrap gap-1.5">
+        {VULVA.map((v) => <button key={v} className={cx("chip !text-[13px]", vulva === v && "on")} onClick={() => put(v, cock)}>{v}</button>)}
+        <button className={cx("chip !text-[13px]", !vulva && "on")} onClick={() => put(undefined, cock)}>none</button>
+      </div>
+      <div className="text-[13px] mid pt-1">Cock</div>
+      <div className="flex flex-wrap gap-1.5">
+        <button className={cx("chip !text-[13px]", cock && "on")} onClick={() => put(vulva, true)}>yes</button>
+        <button className={cx("chip !text-[13px]", !cock && "on")} onClick={() => put(vulva, false)}>no</button>
+      </div>
+    </div>
+  );
+}
 
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -43,10 +71,9 @@ function randomWoman(): { shape: HumanShape; look: Look } {
       age: Math.round(r(19, 48)), height: Math.round(r(152, 182)), weight: r(0.3, 0.75), muscle: r(0.3, 0.65),
       breastSize: r(0.2, 1), breastFirmness: r(0.3, 0.9), hips: r(-0.4, 0.7), waist: r(-0.3, 0.5), butt: r(-0.3, 0.8), stomachTone: r(-0.3, 0.5),
       caucasian: eth[0], african: eth[1], asian: eth[2],
-      eyeSize: r(-0.3, 0.6), lips: r(-0.3, 0.8), noseWidth: r(-0.5, 0.4), noseHump: r(-0.5, 0.3), cheekbones: r(-0.3, 0.7),
-      chinWidth: r(-0.6, 0.2), chinProminent: r(-0.4, 0.4), headRound: r(0, 0.5), headOval: r(0, 0.7), headSquare: r(0, 0.3), headHeart: r(0, 0.5),
+      face: randomFace(), beauty: r(-0.4, 0.9), headRound: r(0, 0.5), headOval: r(0, 0.7), headSquare: r(0, 0.3), headHeart: r(0, 0.5),
     },
-    look: { hair: `hair-${pick(HAIR)}`, hairColor: pick(HAIR_COLORS)[1], eyes: pick(EYES), eyebrows: `eyebrows-eyebrow00${1 + Math.floor(Math.random() * 9)}`, eyelashes: "eyelashes-eyelashes01" },
+    look: { hair: `hair-${pick(HAIR)}`, hairColor: pick(HAIR_COLORS)[1], eyes: pick(EYES), eyebrows: `eyebrows-eyebrow00${1 + Math.floor(Math.random() * 9)}`, eyelashes: "eyelashes-eyelashes01", ...genitalLook(pick([...VULVA]), false) },
   };
 }
 
@@ -54,10 +81,17 @@ export default function HumanLab() {
   const first = useMemo(randomWoman, []);
   const [shape, setShape] = useState<HumanShape>(first.shape);
   const [look, setLook] = useState<Look>(first.look);
-  const [framing, setFraming] = useState<"face" | "full">("face");
+  const [framing, setFraming] = useState<"face" | "hips" | "full">("face");
   const [group, setGroup] = useState(0);
   const [stats, setStats] = useState<Stats | null>(null);
   const set = (k: Key, v: number) => setShape((s) => ({ ...s, [k]: v }));
+  const setFace = (k: FaceKey, v: number) => setShape((s) => ({ ...s, face: { ...s.face, [k]: v } }));
+  const row = (key: string, label: string, value: number, min: number, max: number, step: number, on: (v: number) => void, big = false) => (
+    <label key={key} className="block">
+      <div className={cx("flex justify-between mb-0.5", big ? "text-[15px]" : "text-[13px]")}><span className={big ? "" : "mid"}>{label}</span><span className="dim font-mono">{value.toFixed(step >= 1 ? 0 : 2)}</span></div>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => on(+e.target.value)} />
+    </label>
+  );
 
   return (
     <div className="h-[100dvh] flex flex-col md:flex-row" style={{ background: "radial-gradient(120% 80% at 50% 0%, #1f1a16, var(--ink-0) 70%)" }}>
@@ -66,6 +100,7 @@ export default function HumanLab() {
         <div className="absolute top-3 left-3 right-3 flex items-center gap-2 pointer-events-none">
           <div className="segmented pointer-events-auto">
             <button className={cx("seg", framing === "face" && "on")} onClick={() => setFraming("face")}>Face</button>
+            <button className={cx("seg", framing === "hips" && "on")} onClick={() => setFraming("hips")}>Hips</button>
             <button className={cx("seg", framing === "full" && "on")} onClick={() => setFraming("full")}>Full</button>
           </div>
           <button className="btn btn-sm btn-primary ml-auto pointer-events-auto" onClick={() => { const n = randomWoman(); setShape(n.shape); setLook(n.look); }}>Someone else</button>
@@ -80,12 +115,13 @@ export default function HumanLab() {
           ))}
         </div>
         <div className="px-4 pb-8 pt-1 space-y-3">
-          {group < GROUPS.length ? GROUPS[group].rows.map(([k, label, min, max, step]) => (
-            <label key={k} className="block">
-              <div className="flex justify-between text-[13px] mb-0.5"><span className="mid">{label}</span><span className="dim font-mono">{Number(shape[k]).toFixed(step >= 1 ? 0 : 2)}</span></div>
-              <input type="range" min={min} max={max} step={step} value={shape[k]} onChange={(e) => set(k, +e.target.value)} />
-            </label>
-          )) : (
+          {group < GROUPS.length ? <>
+            {GROUPS[group].title === "Face" ? <>
+              {row("beauty", "Beauty", shape.beauty, -1, 1, 0.01, (v) => set("beauty", v), true)}
+              <div className="text-[13px] dim pb-1">Her own face is the sliders below; beauty pulls it toward what people find attractive, or away.</div>
+              {FACE.map((f) => row(f.key, f.label, shape.face[f.key] ?? 0, -1, 1, 0.01, (v) => setFace(f.key, v)))}
+            </> : null}
+            {GROUPS[group].rows.map(([k, label, min, max, step]) => row(k, label, Number(shape[k]), min, max, step, (v) => set(k, v)))}{GROUPS[group].title === "Sex" ? <GenitalPicker look={look} setLook={setLook} /> : null}</> : (
             <>
               <div className="text-[13px] mid">Style</div>
               <div className="flex flex-wrap gap-1.5">

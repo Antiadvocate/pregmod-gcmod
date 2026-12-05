@@ -187,6 +187,36 @@
    "kind": "eyelashes",
    "name": "eyelashes04",
    "verts": 254
+  },
+  {
+   "id": "genitals-labia-short",
+   "kind": "genitals",
+   "name": "labia-short",
+   "verts": 1477
+  },
+  {
+   "id": "genitals-labia-medium",
+   "kind": "genitals",
+   "name": "labia-medium",
+   "verts": 1477
+  },
+  {
+   "id": "genitals-labia-long",
+   "kind": "genitals",
+   "name": "labia-long",
+   "verts": 1477
+  },
+  {
+   "id": "body-vulva",
+   "kind": "body",
+   "name": "vulva",
+   "verts": 16188
+  },
+  {
+   "id": "body-cock",
+   "kind": "body",
+   "name": "cock",
+   "verts": 17168
   }
  ]
 }
