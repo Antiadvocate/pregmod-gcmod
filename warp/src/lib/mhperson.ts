@@ -6,6 +6,7 @@
  */
 import type { Person } from "../engine/types";
 import { rng } from "../engine/rng";
+import { ballsCM, dickCM, feetOf } from "../engine/genitals";
 import { DEFAULT_SHAPE, type HumanShape } from "./mh";
 import { randomFace, type Face } from "./beauty";
 import { manly } from "./vectorart";
@@ -23,7 +24,7 @@ export interface FigureLook {
   skinTint?: [number, number, number];
   /** The skin texture id. */
   skin?: string;
-  clothes?: string;
+  clothes?: string[];
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -116,15 +117,100 @@ const EYES: [RegExp, string][] = [
 ];
 const eyeColor = (c: string) => EYES.find(([re]) => re.test(c.toLowerCase()))?.[1] ?? "brown";
 
-// ── clothes: MakeHuman's few outfits, for what covers her; anything revealing is drawn bare ─────
-export function clothesFor(p: Person, kind: string | undefined, id: string | undefined): string | undefined {
-  if (!kind || ["bare", "lingerie", "bondage", "costume", "piercing", "tattoo", "brand"].includes(kind)) return undefined;
-  const man = manly(p);
-  if (kind === "swim" && id !== "sporty") return undefined;
-  if (kind === "swim") return man ? "clothes-male_casualsuit03" : "clothes-female_sportsuit01";
-  if (kind === "dress" || (kind === "work" && /business/.test(id ?? ""))) return man ? "clothes-male_elegantsuit01" : "clothes-female_elegantsuit01";
-  if (kind === "uniform" || kind === "work") return man ? "clothes-male_worksuit01" : "clothes-female_casualsuit02";
-  return man ? "clothes-male_casualsuit01" : "clothes-female_casualsuit01";
+// ── clothes: each outfit in the wardrobe as CC0 community garments, layered ────────────────────
+/** Wardrobe id → the garments that make it (proxies clothes-c-<name>, tools/makehuman/clothes.mjs).
+ *  Under-layers first. Anything not listed (nothing, oil, ropes, an apron) is drawn bare. */
+export const OUTFITS: Record<string, string[]> = {
+  // modest
+  shift: ["shift_dress"],
+  conservative: ["preppy_blouse", "wool_pants"],
+  sweater: ["fisherman_sweater", "bootcut_jeans"],
+  oversized: ["panties01", "loose_tshirt"],
+  tjeans: ["tshirt_tucked", "bootcut_jeans"],
+  hijab: ["preppy_blouse", "long_skirt", "hijab"],
+  abaya: ["abaya_simple", "hijab"],
+  // work
+  practical: ["crude_tshirt_f", "jean_shorts"],
+  uniform: ["shift_dress"],
+  slutmaid: ["stockings01", "bodice_top", "tiered_mini"],
+  nurse: ["dress_mini03"],
+  slutnurse: ["lace_mesh_stock", "sequin_dress"],
+  business: ["female_suit"],
+  slutbusiness: ["nylons", "blouse_transparent", "tiered_mini"],
+  // dresses
+  evening: ["princess_gown"],
+  minidress: ["strapless_ruffle"],
+  halter: ["halter_knee"],
+  maternity: ["summer_dress"],
+  lolita: ["stockings02", "preppy_blouse", "lolita"],
+  // lingerie
+  lingerie: ["stockings01", "satin_top", "satin_bottom"],
+  preglingerie: ["satin_top", "satin_bottom"],
+  kitty: ["bikini_bra", "panty_pink"],
+  panties: ["panties01"],
+  thong: ["panty_string"],
+  boyshorts: ["crude_underwear"],
+  pasties: ["panty_string"],
+  shirtpanties: ["panties01", "preppy_blouse"],
+  // swim and sport
+  bikini: ["bikini_bra", "bikini_slip"],
+  monokini: ["swimsuit02"],
+  onepiece: ["onepiece_purple"],
+  burkini: ["skinsuit", "hijab"],
+  scalemail: ["bikini_bra", "bikini_slip"],
+  sporty: ["crude_bra", "crude_underwear"],
+  leotard: ["leotard_short"],
+  // costumes
+  bunny: ["nylons", "leotard_skimpy"],
+  cheerleader: ["stockings02", "crude_tshirt_f", "mini_skirt02"],
+  schoolgirl: ["stockings02", "sailor_top", "sailor_skirt"],
+  succubus: ["stockings01", "lace_thong", "mesh_shirt", "faun_horns"],
+  slutty: ["nylons", "tube_top", "mini_skirt01"],
+  netting: ["lace_thong", "mesh_shirt"],
+  loincloth: ["loincloth"],
+  silk: ["wrap_halter", "harem_pants"],
+  western: ["preppy_blouse", "bootcut_jeans", "topboots"],
+  fallennun: ["stockings01", "shift_dress", "hijab"],
+  // uniforms
+  military: ["wool_pants", "military_jacket"],
+  police: ["db_female_suit"],
+  mounty: ["wool_pants", "fisherman_sweater", "topboots"],
+  battledress: ["cargo_pants", "military_jacket"],
+  armor: ["galactic_uniform"],
+  bodysuit: ["bodysuit_f"],
+  // bondage
+  latex: ["skinsuit"],
+  restrictive: ["lace_thong", "collar_chain"],
+  chains: ["collar_chain"],
+  penitent: ["slave_outfit", "hijab"],
+  // traditional
+  habit: ["abaya_simple", "hijab"],
+  toga: ["chiton"],
+  kimono: ["kimono"],
+  qipao: ["halter_midi"],
+  slutqipao: ["cutouts_dress"],
+  hanbok: ["ruqun"],
+  dirndl: ["bodice_ruffle_dress"],
+  lederhosen: ["preppy_blouse", "jean_shorts"],
+  huipil: ["mycenaean"],
+  biyelgee: ["viking_dress"],
+  // shoes and legwear (their own slots); flats are left as bare feet, the mesh is too heavy to ship for so little
+  shoes_pumps: ["high_heels"],
+  shoes_heels: ["high_heels"],
+  shoes_extreme: ["high_heels"],
+  shoes_boots: ["topboots"],
+  legs_short: ["stockings02"],
+  legs_long: ["stockings01"],
+};
+
+/** What she wears, as proxy ids: her outfit, then her legwear under it and her shoes. */
+export function clothesFor(worn: { id?: string; shoes?: string; legwear?: string }): string[] | undefined {
+  const names = [...(OUTFITS[worn.legwear ?? ""] ?? []), ...(OUTFITS[worn.id ?? ""] ?? [])];
+  // Her own shoes replace any boots the outfit comes with.
+  const shoes = OUTFITS[worn.shoes ?? ""];
+  const list = shoes ? [...names.filter((n) => n !== "topboots"), ...shoes] : names;
+  const out = [...new Set(list)].map((n) => `clothes-c-${n}`);
+  return out.length ? out : undefined;
 }
 
 /** Her face-shape word nudges her bones the way the word means. */
@@ -137,8 +223,32 @@ const FACE_SHAPES: Record<string, Face> = {
   normal: {},
 };
 
+/**
+ * HER SIZES, MEASURED. The game's numbers are real measurements (kilograms through a BMI, cc of
+ * breast, cm of cock), and MakeHuman's shapes were measured against them: its average woman is a
+ * BMI of about 20 and each step of its weight slider adds about 11.6 to that; its biggest breast is
+ * about 1,050cc over a flat chest (tools: the mesh's own volume, shape against shape).
+ */
+function mhWeight(w: number): number {
+  const bmi = 21 + (w > 0 ? w * 0.2 : w * 0.07); // engine/build.ts kgFor
+  return clamp(0.5 + (bmi - 21) / 11.6, 0.02, 2.2);
+}
+
+/** cc of one breast → MakeHuman's cup slider, and past its biggest, a scale of the breast bones. */
+const CUP: [number, number][] = [[0, 0], [68, 0.25], [136, 0.5], [453, 0.75], [1048, 1]];
+function breasts(cc: number): { breastSize: number; breastScale: number } {
+  const over = Math.max(0, cc - 100); // a flat chest is about 100cc of breast in the game's terms
+  if (over >= 1048) return { breastSize: 1, breastScale: Math.cbrt(over / 1048) };
+  for (let i = 1; i < CUP.length; i++) {
+    const [c0, s0] = CUP[i - 1], [c1, s1] = CUP[i];
+    if (over <= c1) return { breastSize: s0 + ((over - c0) / (c1 - c0)) * (s1 - s0), breastScale: 1 };
+  }
+  return { breastSize: 1, breastScale: 1 };
+}
+
 /** Everything the 3D body needs to draw her. */
-export function figureOf(p: Person, clothes?: { kind?: string; id?: string }): { shape: HumanShape; look: FigureLook } {
+/** `worn`: wardrobe ids of her outfit, shoes and legwear (data/wardrobe). */
+export function figureOf(p: Person, worn: { id?: string; shoes?: string; legwear?: string } = {}): { shape: HumanShape; look: FigureLook } {
   const r = rng(`mh:${p.id}`);
   const b = p.body;
   const man = manly(p);
@@ -167,21 +277,27 @@ export function figureOf(p: Person, clothes?: { kind?: string; id?: string }): {
   const shape: HumanShape = {
     ...DEFAULT_SHAPE,
     gender, age, height: b.height_cm,
-    weight: clamp(0.5 + b.weight / 180, 0.05, 1),
+    weight: mhWeight(b.weight),
     muscle: clamp(0.5 + b.muscle / 220, 0.05, 1),
-    breastSize: man && b.boobs < 150 ? 0 : clamp(1 - Math.exp(-b.boobs / 450)),
+    ...breasts(man ? Math.max(0, b.boobs - 150) : b.boobs),
     breastFirmness: clamp(0.62 + implantShare * 0.35 - Math.max(0, age - 30) * 0.008 - (b.lactation ? 0.1 : 0)),
     african: mix.african, asian: mix.asian, caucasian: mix.caucasian,
-    pregnant: clamp(b.belly / 12000),
-    butt: clamp((b.butt - 3) / 4, -1, 1),
-    hips: clamp(b.hips / 2.5, -1, 1),
+    // The game's belly is cc of everything in it; about half of that stands out of her. MakeHuman's
+    // pregnant shape holds the first 3.7 litres, a round belly the rest.
+    pregnant: clamp((b.belly * 0.55) / 3655),
+    bellyExtra: Math.max(0, (b.belly * 0.55 - 3655) / 1000),
+    // EU shoe size is 1.5 × (foot + 1.5 cm); a foot is usually about 15% of her height.
+    footScale: clamp((feetOf(p).size / 1.5 - 1.5) / (0.15 * b.height_cm), 0.6, 1.6),
+    butt: clamp((b.butt - 3) / 3.5, -1, 1.8),
+    hips: clamp(b.hips / 2, -1, 1),
     waist: clamp(b.waist / 100, -1, 1),
     stomachTone: clamp(b.muscle / 120 - Math.max(0, b.weight) / 200, -1, 1),
     face, beauty: clamp((b.face - 50) / 45, -1, 1),
     ...head,
-    penisLength: b.dick ? clamp((b.dick - 4) / 4, -1, 1) : 0,
-    penisGirth: b.dick ? clamp((b.dick - 4) / 6, -1, 1) : 0,
-    balls: b.balls ? clamp((b.balls - 3) / 4, -1, 1) : 0,
+    penisLength: 0, penisGirth: 0, balls: 0,
+    // Her cock and balls at the game's own centimetres (genitals.ts), so a monstrous one is drawn monstrous.
+    penisCm: b.dick ? dickCM(b.dick) : undefined,
+    ballsCm: b.balls ? Math.max(1.5, ballsCM(b.balls)) : undefined,
     erection: b.penile_implant ? 0.9 : 0.15,
   };
 
@@ -200,7 +316,7 @@ export function figureOf(p: Person, clothes?: { kind?: string; id?: string }): {
     eyebrows: `eyebrows-eyebrow${String(1 + Math.floor(r() * (man ? 12 : 9))).padStart(3, "0")}`,
     eyelashes: man ? "eyelashes-eyelashes02" : "eyelashes-eyelashes01",
     skinTint: skinTint(b.skin ?? "", skinTex),
-    clothes: clothesFor(p, clothes?.kind, clothes?.id),
+    clothes: clothesFor(worn),
     ...genitals,
   };
   return { shape, look: { ...look, skin: skinTex } };

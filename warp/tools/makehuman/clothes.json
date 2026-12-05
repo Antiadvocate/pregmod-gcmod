@@ -1,0 +1,349 @@
+{
+ "abaya_simple": {
+  "title": "Female Mulsim Dress Simple Abaya",
+  "user": "abumeqbel",
+  "nid": 222
+ },
+ "bikini_bra": {
+  "title": "Bikini A1 Bra",
+  "user": "duarteemerich",
+  "nid": 2709
+ },
+ "bikini_slip": {
+  "title": "Bikini A1 Slip",
+  "user": "duarteemerich",
+  "nid": 2710
+ },
+ "blouse_transparent": {
+  "title": "Blouse Tranparent",
+  "user": "JackeBoone",
+  "nid": 3233
+ },
+ "bodice_ruffle_dress": {
+  "title": "Bodice Dress with Lace Ruffle Skirt",
+  "user": "MargaretToigo",
+  "nid": 1706
+ },
+ "bodice_top": {
+  "title": "Bodice-style Top",
+  "user": "MargaretToigo",
+  "nid": 1667
+ },
+ "bodysuit_f": {
+  "title": "Simple Female Bodysuit",
+  "user": "Freehunter",
+  "nid": 463
+ },
+ "bootcut_jeans": {
+  "title": "Bootcut Jeans",
+  "user": "vitalemarco",
+  "nid": 807
+ },
+ "cargo_pants": {
+  "title": "Cargo Pants",
+  "user": "Cortu",
+  "nid": 2798
+ },
+ "chiton": {
+  "title": "Male Chiton",
+  "user": "Aethelraed_Unraed",
+  "nid": 657
+ },
+ "collar_chain": {
+  "title": "Slave collar  Chain",
+  "user": "learning",
+  "nid": 55
+ },
+ "crude_bra": {
+  "title": "Crude Bra",
+  "user": "Joel Palmius",
+  "nid": 21
+ },
+ "crude_tshirt_f": {
+  "title": "Crude T-shirt (female)",
+  "user": "Joel Palmius",
+  "nid": 894
+ },
+ "crude_underwear": {
+  "title": "Crude Female Underwear",
+  "user": "Joel Palmius",
+  "nid": 23
+ },
+ "cutouts_dress": {
+  "title": "Cut Outs Dress",
+  "user": "MargaretToigo",
+  "nid": 1704
+ },
+ "db_female_suit": {
+  "title": "Double-breasted Female Suit",
+  "user": "MargaretToigo",
+  "nid": 1742
+ },
+ "dress_mini03": {
+  "title": "Dress Mini 03",
+  "user": "frankyaye",
+  "nid": 179
+ },
+ "faun_horns": {
+  "title": "Faun horns",
+  "user": "culturalibre",
+  "nid": 2355
+ },
+ "female_suit": {
+  "title": "Female Suit",
+  "user": "MargaretToigo",
+  "nid": 1324
+ },
+ "fisherman_sweater": {
+  "title": "Fisherman Sweater",
+  "user": "MargaretToigo",
+  "nid": 1187
+ },
+ "galactic_uniform": {
+  "title": "Galactic Warrior Uniform",
+  "user": "TheGreatEngineer",
+  "nid": 2884
+ },
+ "halter_knee": {
+  "title": "Knee-length Halter Dress",
+  "user": "MargaretToigo",
+  "nid": 1853
+ },
+ "halter_midi": {
+  "title": "Midi Halter Dress",
+  "user": "MargaretToigo",
+  "nid": 1854
+ },
+ "harem_pants": {
+  "title": "Harem Pantsuit",
+  "user": "MargaretToigo",
+  "nid": 1725
+ },
+ "high_heels": {
+  "title": "high heels library",
+  "user": "frankyaye",
+  "nid": 156
+ },
+ "hijab": {
+  "title": "Femal Muslim head cover simple hijab",
+  "user": "abumeqbel",
+  "nid": 221
+ },
+ "jean_shorts": {
+  "title": "Jean Shorts",
+  "user": "Cortu",
+  "nid": 2800
+ },
+ "kimono": {
+  "title": "F Kimono",
+  "user": "Mindfront",
+  "nid": 3171
+ },
+ "lace_mesh_stock": {
+  "title": "Lace Mesh Stock",
+  "user": "Cortu",
+  "nid": 2804
+ },
+ "lace_thong": {
+  "title": "strappy lace thong",
+  "user": "punkduck",
+  "nid": 1166,
+  "license": "CC BY 4.0 (as its own file states; the repository lists it CC0)"
+ },
+ "leotard_short": {
+  "title": "Short Sleeve Leotard",
+  "user": "duarteemerich",
+  "nid": 1940
+ },
+ "leotard_skimpy": {
+  "title": "Skimpy Leotard",
+  "user": "Umongus",
+  "nid": 3611
+ },
+ "loincloth": {
+  "title": "Jesus_rag",
+  "user": "grinsegold",
+  "nid": 229
+ },
+ "lolita": {
+  "title": "Gothic Lolita Dress",
+  "user": "reizibarrientos",
+  "nid": 1772,
+  "tex": "Goth.png"
+ },
+ "long_skirt": {
+  "title": "Long Full Skirt",
+  "user": "MargaretToigo",
+  "nid": 1727
+ },
+ "loose_tshirt": {
+  "title": "Loosed T-shirt",
+  "user": "reizibarrientos",
+  "nid": 416
+ },
+ "mesh_shirt": {
+  "title": "Mesh shirt",
+  "user": "EWS",
+  "nid": 1315
+ },
+ "military_jacket": {
+  "title": "Vietnam Military Jacket",
+  "user": "MrGreaterThan",
+  "nid": 2694
+ },
+ "mini_skirt01": {
+  "title": "Mini Skirt 01",
+  "user": "frankyaye",
+  "nid": 129
+ },
+ "mini_skirt02": {
+  "title": "Mini Skirt 02",
+  "user": "frankyaye",
+  "nid": 131
+ },
+ "mycenaean": {
+  "title": "Mycenaean Tunic",
+  "user": "WDG",
+  "nid": 1763
+ },
+ "nylons": {
+  "title": " Nylons mit Naht black ",
+  "user": "JackeBoone",
+  "nid": 3231
+ },
+ "onepiece_purple": {
+  "title": "purple_onepiece_swimsuit",
+  "user": "duarteemerich",
+  "nid": 2656
+ },
+ "panties01": {
+  "title": "Female panties 01",
+  "user": "wolgade",
+  "nid": 338
+ },
+ "panty_pink": {
+  "title": "Panty pink",
+  "user": "frankyaye",
+  "nid": 132
+ },
+ "panty_string": {
+  "title": "Panty String",
+  "user": "frankyaye",
+  "nid": 140
+ },
+ "preppy_blouse": {
+  "title": "Preppy blouse",
+  "user": "reizibarrientos",
+  "nid": 1158
+ },
+ "princess_gown": {
+  "title": "Princess Diaries Gown1",
+  "user": "reizibarrientos",
+  "nid": 1157
+ },
+ "ruqun": {
+  "title": "Qixiong ruqun 01",
+  "user": "squeekimamouse",
+  "nid": 3438
+ },
+ "sailor_skirt": {
+  "title": "Sailor-fuku skirt",
+  "user": "lmsk",
+  "nid": 1751
+ },
+ "sailor_top": {
+  "title": "Sailor-fuku Tops",
+  "user": "lmsk",
+  "nid": 1750
+ },
+ "satin_bottom": {
+  "title": "Satin Underware Bottom",
+  "user": "Cortu",
+  "nid": 2806
+ },
+ "satin_top": {
+  "title": "Satin Underware Top",
+  "user": "Cortu",
+  "nid": 2805
+ },
+ "sequin_dress": {
+  "title": "Sequind Bodikon Dress",
+  "user": "Cortu",
+  "nid": 2802
+ },
+ "shift_dress": {
+  "title": "Shift Dress",
+  "user": "MargaretToigo",
+  "nid": 1724
+ },
+ "skinsuit": {
+  "title": "MC-SkinSuit_2022",
+  "user": "MatCreator",
+  "nid": 2991
+ },
+ "slave_outfit": {
+  "title": "Slave outfit",
+  "user": "learning",
+  "nid": 47
+ },
+ "stockings01": {
+  "title": "Stockings 01",
+  "user": "frankyaye",
+  "nid": 138
+ },
+ "stockings02": {
+  "title": "Stockings 02",
+  "user": "frankyaye",
+  "nid": 183
+ },
+ "strapless_ruffle": {
+  "title": "Strapless Ruffle Top Dress",
+  "user": "MargaretToigo",
+  "nid": 1705
+ },
+ "summer_dress": {
+  "title": "Summer Dress One",
+  "user": "brkurt",
+  "nid": 111
+ },
+ "swimsuit02": {
+  "title": "f swimsuit 02",
+  "user": "wolgade",
+  "nid": 883
+ },
+ "tiered_mini": {
+  "title": "Tiered Skirt Mini",
+  "user": "MargaretToigo",
+  "nid": 1668
+ },
+ "topboots": {
+  "title": "Topboots one",
+  "user": "learning",
+  "nid": 130
+ },
+ "tshirt_tucked": {
+  "title": "T-shirt Basic Tucked",
+  "user": "MargaretToigo",
+  "nid": 1203
+ },
+ "tube_top": {
+  "title": "tube top funky colors",
+  "user": "skalldyrssuppe",
+  "nid": 975
+ },
+ "viking_dress": {
+  "title": "Viking dress",
+  "user": "Aethelraed_Unraed",
+  "nid": 143
+ },
+ "wool_pants": {
+  "title": "Wool Pants",
+  "user": "MargaretToigo",
+  "nid": 1194
+ },
+ "wrap_halter": {
+  "title": "Butterfly Halter",
+  "user": "Cortu",
+  "nid": 2799
+ }
+}

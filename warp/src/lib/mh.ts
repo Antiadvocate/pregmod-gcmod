@@ -49,6 +49,17 @@ export interface HumanShape {
   balls: number;
   /** 0 soft, 1 hard. */
   erection: number;
+  /** Real sizes, where the game has them: the cock's length and one testicle's, in centimetres
+   *  (they override penisLength and balls), and how far past MakeHuman's biggest breast hers are
+   *  (a scale of the breast bones, 1 = no further). */
+  penisCm?: number;
+  ballsCm?: number;
+  breastScale?: number;
+  /** Litres of belly past MakeHuman's own pregnant shape (a late or big pregnancy, or inflation),
+   *  drawn as a round belly blown out from her middle. */
+  bellyExtra?: number;
+  /** Her feet against the usual for her height (1 = usual): a scale of the foot bones. */
+  footScale?: number;
 }
 
 export const DEFAULT_SHAPE: HumanShape = {
@@ -108,9 +119,11 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /** MakeHuman's macro variables, as the factor values its target names multiply together. */
 function factorValues(s: HumanShape): Record<string, number> {
+  // Past 1 the max shape is carried on further than MakeHuman takes it (a fat woman in the game is
+  // far heavier than MakeHuman's heaviest); the middle shape is then all gone.
   const tri = (x: number, lo: string, mid: string, hi: string) => {
     const max = Math.max(0, x * 2 - 1), min = Math.max(0, 1 - x * 2);
-    return { [hi]: max, [lo]: min, [mid]: 1 - (max > min ? max : min) };
+    return { [hi]: max, [lo]: min, [mid]: Math.max(0, 1 - (max > min ? max : min)) };
   };
   // MakeHuman's age is 0.5 at 25 and 1 at 90. Below 25 it would reach for the child shapes.
   const age = s.age <= 25 ? 0.5 : clamp(0.5 + ((s.age - 25) / 65) * 0.5, 0.5, 1);
@@ -120,7 +133,7 @@ function factorValues(s: HumanShape): Record<string, number> {
     female: 1 - clamp(s.gender), male: clamp(s.gender),
     young: 1 - old, old,
     ...tri(clamp(s.muscle), "minmuscle", "averagemuscle", "maxmuscle"),
-    ...tri(clamp(s.weight), "minweight", "averageweight", "maxweight"),
+    ...tri(clamp(s.weight, 0, 2.4), "minweight", "averageweight", "maxweight"),
     ...tri(clamp(s.breastSize), "mincup", "averagecup", "maxcup"),
     ...tri(clamp(s.breastFirmness + beautyBody(s.beauty ?? 0, s.gender).breastFirmness), "minfirmness", "averagefirmness", "maxfirmness"),
     african: s.african / eth, asian: s.asian / eth, caucasian: s.caucasian / eth,
@@ -134,11 +147,13 @@ function sliderWeights(s: HumanShape): [string, number][] {
   const face = beautifyFace(s.face ?? {}, s.beauty ?? 0, s.gender);
   const body = beautyBody(s.beauty ?? 0, s.gender);
   const c1 = (x: number) => clamp(x, -1, 1);
+  // Some of the game's sizes run past MakeHuman's: those targets are carried further.
+  const c3 = (x: number) => clamp(x, -1, 3);
   return [
     ["stomach/stomach-pregnant-incr", clamp(s.pregnant)],
     ...pair("stomach/stomach-tone-decr", "stomach/stomach-tone-incr", c1(s.stomachTone + body.stomachTone)),
-    ...pair("buttocks/buttocks-volume-decr", "buttocks/buttocks-volume-incr", c1(s.butt + body.butt)),
-    ...pair("hip/hip-scale-horiz-decr", "hip/hip-scale-horiz-incr", c1(s.hips + body.hips)),
+    ...pair("buttocks/buttocks-volume-decr", "buttocks/buttocks-volume-incr", c3(s.butt + body.butt)),
+    ...pair("hip/hip-scale-horiz-decr", "hip/hip-scale-horiz-incr", c3(s.hips + body.hips)),
     ...pair("hip/hip-waist-down", "hip/hip-waist-up", c1(s.waist + body.waist)),
     ...FACE.flatMap((f) => f.pairs.flatMap(([neg, pos]) => pair(neg, pos, face[f.key]))),
     ["head/head-round", clamp(s.headRound)],
@@ -186,6 +201,8 @@ export function shapeHuman(h: HumanData, s: HumanShape): Shaped {
   const scale = (s.height / 10) / (maxY - minY);
   for (let i = 0; i < pos.length; i += 3) { pos[i] *= scale; pos[i + 1] = (pos[i + 1] - minY) * scale; pos[i + 2] *= scale; }
 
+  if ((s.bellyExtra ?? 0) > 0.05) inflateBelly(h, pos, s.bellyExtra!, (maxY - minY) * scale);
+
   const nrm = new Float32Array(pos.length);
   for (let i = 0; i < idx.length; i += 3) {
     const a = r2b[idx[i]] * 3, b = r2b[idx[i + 1]] * 3, c = r2b[idx[i + 2]] * 3;
@@ -199,6 +216,36 @@ export function shapeHuman(h: HumanData, s: HumanShape): Shaped {
     nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
   }
   return { pos, nrm, top: (maxY - minY) * scale };
+}
+
+/**
+ * A BIG BELLY. MakeHuman's pregnant shape stops at about 3.7 litres, a full-term belly is twice
+ * that and the game goes far past it. Past the shape, her middle is pushed out onto a sphere sized
+ * to the litres asked for: the sphere sits behind her navel, only the front of her torso between
+ * her breasts and her mound reaches it, and the edges ease in, so it reads as a belly and not a ball.
+ */
+function inflateBelly(h: HumanData, pos: Float32Array, litres: number, tall: number) {
+  // Her navel: the front-most point of her middle.
+  const r2b = h.body.renderToBase;
+  let fy = 0, fz = -Infinity;
+  for (let i = 0; i < r2b.length; i++) {
+    const v = r2b[i] * 3, x = pos[v], y = pos[v + 1], z = pos[v + 2];
+    if (Math.abs(x) < 0.4 && y > tall * 0.55 && y < tall * 0.63 && z > fz) { fz = z; fy = y; }
+  }
+  // About half of a sphere stands out of her, so the sphere holds twice what's asked (dm³ are litres).
+  const R = Math.cbrt((3 * litres * 2.1) / (4 * Math.PI));
+  const cy = fy - 0.12 * R, cz = fz - 0.45 * R;
+  const top = tall * 0.70, bottom = tall * 0.47;
+  const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  for (let v = 0; v < pos.length; v += 3) {
+    const x = pos[v], y = pos[v + 1], z = pos[v + 2];
+    const dx = x, dy = y - cy, dz = z - cz, d = Math.hypot(dx, dy, dz);
+    if (d >= R || d < 1e-6) continue;
+    const w = smooth(-0.15, 0.45, dz / d) * smooth(bottom, bottom + 0.08 * tall, y) * (1 - smooth(top - 0.08 * tall, top, y));
+    if (w <= 0) continue;
+    const k = (R / d - 1) * w;
+    pos[v] += dx * k; pos[v + 1] += dy * k; pos[v + 2] += dz * k;
+  }
 }
 
 /** Scatter base-vertex data out to a mesh's render vertices. */
@@ -227,6 +274,10 @@ export interface ProxyData {
   /** Clothes: the base vertices of her skin the garment covers, to hide so they can't show through. */
   del?: Uint16Array;
   texture: string | null;
+  /** Clothes with no texture: their plain colour (linear RGB). */
+  color?: [number, number, number];
+  /** MakeHuman's layering: higher is worn over lower (underwear 30s, dresses 50, coats 60s+). */
+  zDepth?: number;
 }
 
 export interface AssetList { skins: string[]; proxies: { id: string; kind: ProxyData["kind"]; name: string }[] }
@@ -247,7 +298,7 @@ export function loadProxy(id: string, base = `./mh/proxies/`): Promise<ProxyData
       const C = { Float32Array, Uint16Array, Uint32Array } as const;
       const [refs, w, off, uv, index, weld, del] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
         .map((a) => new C[a.type](buf, a.offset, a.length));
-      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, weld, del, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
+      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, weld, del, texture: m.texture ? `${base}${m.texture}` : null, color: m.color, zDepth: m.zDepth } as ProxyData;
     })();
     proxyCache.set(id, p);
   }

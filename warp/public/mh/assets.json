@@ -265,6 +265,420 @@
    "kind": "body",
    "name": "cock",
    "verts": 17168
+  },
+  {
+   "id": "clothes-c-abaya_simple",
+   "kind": "clothes",
+   "name": "abaya_simple",
+   "verts": 3122
+  },
+  {
+   "id": "clothes-c-bikini_bra",
+   "kind": "clothes",
+   "name": "bikini_bra",
+   "verts": 318
+  },
+  {
+   "id": "clothes-c-bikini_slip",
+   "kind": "clothes",
+   "name": "bikini_slip",
+   "verts": 245
+  },
+  {
+   "id": "clothes-c-blouse_transparent",
+   "kind": "clothes",
+   "name": "blouse_transparent",
+   "verts": 2246
+  },
+  {
+   "id": "clothes-c-bodice_ruffle_dress",
+   "kind": "clothes",
+   "name": "bodice_ruffle_dress",
+   "verts": 5203
+  },
+  {
+   "id": "clothes-c-bodice_top",
+   "kind": "clothes",
+   "name": "bodice_top",
+   "verts": 1152
+  },
+  {
+   "id": "clothes-c-bodysuit_f",
+   "kind": "clothes",
+   "name": "bodysuit_f",
+   "verts": 2709
+  },
+  {
+   "id": "clothes-c-bootcut_jeans",
+   "kind": "clothes",
+   "name": "bootcut_jeans",
+   "verts": 5039
+  },
+  {
+   "id": "clothes-c-cargo_pants",
+   "kind": "clothes",
+   "name": "cargo_pants",
+   "verts": 255
+  },
+  {
+   "id": "clothes-c-chiton",
+   "kind": "clothes",
+   "name": "chiton",
+   "verts": 5172
+  },
+  {
+   "id": "clothes-c-collar_chain",
+   "kind": "clothes",
+   "name": "collar_chain",
+   "verts": 15048
+  },
+  {
+   "id": "clothes-c-crude_bra",
+   "kind": "clothes",
+   "name": "crude_bra",
+   "verts": 208
+  },
+  {
+   "id": "clothes-c-crude_tshirt_f",
+   "kind": "clothes",
+   "name": "crude_tshirt_f",
+   "verts": 1152
+  },
+  {
+   "id": "clothes-c-crude_underwear",
+   "kind": "clothes",
+   "name": "crude_underwear",
+   "verts": 176
+  },
+  {
+   "id": "clothes-c-cutouts_dress",
+   "kind": "clothes",
+   "name": "cutouts_dress",
+   "verts": 3662
+  },
+  {
+   "id": "clothes-c-db_female_suit",
+   "kind": "clothes",
+   "name": "db_female_suit",
+   "verts": 6021
+  },
+  {
+   "id": "clothes-c-dress_mini03",
+   "kind": "clothes",
+   "name": "dress_mini03",
+   "verts": 3639
+  },
+  {
+   "id": "clothes-c-faun_horns",
+   "kind": "clothes",
+   "name": "faun_horns",
+   "verts": 6338
+  },
+  {
+   "id": "clothes-c-female_suit",
+   "kind": "clothes",
+   "name": "female_suit",
+   "verts": 15758
+  },
+  {
+   "id": "clothes-c-fisherman_sweater",
+   "kind": "clothes",
+   "name": "fisherman_sweater",
+   "verts": 2511
+  },
+  {
+   "id": "clothes-c-galactic_uniform",
+   "kind": "clothes",
+   "name": "galactic_uniform",
+   "verts": 12435
+  },
+  {
+   "id": "clothes-c-halter_knee",
+   "kind": "clothes",
+   "name": "halter_knee",
+   "verts": 2181
+  },
+  {
+   "id": "clothes-c-halter_midi",
+   "kind": "clothes",
+   "name": "halter_midi",
+   "verts": 2841
+  },
+  {
+   "id": "clothes-c-harem_pants",
+   "kind": "clothes",
+   "name": "harem_pants",
+   "verts": 10811
+  },
+  {
+   "id": "clothes-c-high_heels",
+   "kind": "clothes",
+   "name": "high_heels",
+   "verts": 2206
+  },
+  {
+   "id": "clothes-c-hijab",
+   "kind": "clothes",
+   "name": "hijab",
+   "verts": 724
+  },
+  {
+   "id": "clothes-c-jean_shorts",
+   "kind": "clothes",
+   "name": "jean_shorts",
+   "verts": 342
+  },
+  {
+   "id": "clothes-c-kimono",
+   "kind": "clothes",
+   "name": "kimono",
+   "verts": 4092
+  },
+  {
+   "id": "clothes-c-lace_mesh_stock",
+   "kind": "clothes",
+   "name": "lace_mesh_stock",
+   "verts": 1922
+  },
+  {
+   "id": "clothes-c-lace_thong",
+   "kind": "clothes",
+   "name": "lace_thong",
+   "verts": 864
+  },
+  {
+   "id": "clothes-c-leotard_short",
+   "kind": "clothes",
+   "name": "leotard_short",
+   "verts": 2261
+  },
+  {
+   "id": "clothes-c-leotard_skimpy",
+   "kind": "clothes",
+   "name": "leotard_skimpy",
+   "verts": 1008
+  },
+  {
+   "id": "clothes-c-loincloth",
+   "kind": "clothes",
+   "name": "loincloth",
+   "verts": 1035
+  },
+  {
+   "id": "clothes-c-lolita",
+   "kind": "clothes",
+   "name": "lolita",
+   "verts": 333
+  },
+  {
+   "id": "clothes-c-long_skirt",
+   "kind": "clothes",
+   "name": "long_skirt",
+   "verts": 3136
+  },
+  {
+   "id": "clothes-c-loose_tshirt",
+   "kind": "clothes",
+   "name": "loose_tshirt",
+   "verts": 1517
+  },
+  {
+   "id": "clothes-c-mesh_shirt",
+   "kind": "clothes",
+   "name": "mesh_shirt",
+   "verts": 3932
+  },
+  {
+   "id": "clothes-c-military_jacket",
+   "kind": "clothes",
+   "name": "military_jacket",
+   "verts": 18088
+  },
+  {
+   "id": "clothes-c-mini_skirt01",
+   "kind": "clothes",
+   "name": "mini_skirt01",
+   "verts": 1206
+  },
+  {
+   "id": "clothes-c-mini_skirt02",
+   "kind": "clothes",
+   "name": "mini_skirt02",
+   "verts": 1984
+  },
+  {
+   "id": "clothes-c-mycenaean",
+   "kind": "clothes",
+   "name": "mycenaean",
+   "verts": 1558
+  },
+  {
+   "id": "clothes-c-nylons",
+   "kind": "clothes",
+   "name": "nylons",
+   "verts": 3638
+  },
+  {
+   "id": "clothes-c-onepiece_purple",
+   "kind": "clothes",
+   "name": "onepiece_purple",
+   "verts": 1135
+  },
+  {
+   "id": "clothes-c-panties01",
+   "kind": "clothes",
+   "name": "panties01",
+   "verts": 996
+  },
+  {
+   "id": "clothes-c-panty_pink",
+   "kind": "clothes",
+   "name": "panty_pink",
+   "verts": 178
+  },
+  {
+   "id": "clothes-c-panty_string",
+   "kind": "clothes",
+   "name": "panty_string",
+   "verts": 1382
+  },
+  {
+   "id": "clothes-c-preppy_blouse",
+   "kind": "clothes",
+   "name": "preppy_blouse",
+   "verts": 1214
+  },
+  {
+   "id": "clothes-c-princess_gown",
+   "kind": "clothes",
+   "name": "princess_gown",
+   "verts": 3410
+  },
+  {
+   "id": "clothes-c-ruqun",
+   "kind": "clothes",
+   "name": "ruqun",
+   "verts": 5260
+  },
+  {
+   "id": "clothes-c-sailor_skirt",
+   "kind": "clothes",
+   "name": "sailor_skirt",
+   "verts": 132
+  },
+  {
+   "id": "clothes-c-sailor_top",
+   "kind": "clothes",
+   "name": "sailor_top",
+   "verts": 3510
+  },
+  {
+   "id": "clothes-c-satin_bottom",
+   "kind": "clothes",
+   "name": "satin_bottom",
+   "verts": 368
+  },
+  {
+   "id": "clothes-c-satin_top",
+   "kind": "clothes",
+   "name": "satin_top",
+   "verts": 602
+  },
+  {
+   "id": "clothes-c-sequin_dress",
+   "kind": "clothes",
+   "name": "sequin_dress",
+   "verts": 2069
+  },
+  {
+   "id": "clothes-c-shift_dress",
+   "kind": "clothes",
+   "name": "shift_dress",
+   "verts": 7814
+  },
+  {
+   "id": "clothes-c-skinsuit",
+   "kind": "clothes",
+   "name": "skinsuit",
+   "verts": 11448
+  },
+  {
+   "id": "clothes-c-slave_outfit",
+   "kind": "clothes",
+   "name": "slave_outfit",
+   "verts": 15573
+  },
+  {
+   "id": "clothes-c-stockings01",
+   "kind": "clothes",
+   "name": "stockings01",
+   "verts": 3638
+  },
+  {
+   "id": "clothes-c-stockings02",
+   "kind": "clothes",
+   "name": "stockings02",
+   "verts": 6828
+  },
+  {
+   "id": "clothes-c-strapless_ruffle",
+   "kind": "clothes",
+   "name": "strapless_ruffle",
+   "verts": 5992
+  },
+  {
+   "id": "clothes-c-summer_dress",
+   "kind": "clothes",
+   "name": "summer_dress",
+   "verts": 3988
+  },
+  {
+   "id": "clothes-c-swimsuit02",
+   "kind": "clothes",
+   "name": "swimsuit02",
+   "verts": 5122
+  },
+  {
+   "id": "clothes-c-tiered_mini",
+   "kind": "clothes",
+   "name": "tiered_mini",
+   "verts": 7443
+  },
+  {
+   "id": "clothes-c-topboots",
+   "kind": "clothes",
+   "name": "topboots",
+   "verts": 15808
+  },
+  {
+   "id": "clothes-c-tshirt_tucked",
+   "kind": "clothes",
+   "name": "tshirt_tucked",
+   "verts": 1644
+  },
+  {
+   "id": "clothes-c-tube_top",
+   "kind": "clothes",
+   "name": "tube_top",
+   "verts": 1700
+  },
+  {
+   "id": "clothes-c-viking_dress",
+   "kind": "clothes",
+   "name": "viking_dress",
+   "verts": 17489
+  },
+  {
+   "id": "clothes-c-wool_pants",
+   "kind": "clothes",
+   "name": "wool_pants",
+   "verts": 1593
+  },
+  {
+   "id": "clothes-c-wrap_halter",
+   "kind": "clothes",
+   "name": "wrap_halter",
+   "verts": 438
   }
  ]
 }

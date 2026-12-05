@@ -26,6 +26,8 @@ const FRAMING: Record<string, { framing: Framing; aspect: number }> = {
   head: { framing: "face", aspect: 0.9 },
   bust: { framing: "bust", aspect: 0.78 },
   full: { framing: "full", aspect: 0.5 },
+  feet: { framing: "feet", aspect: 1.25 },
+  feetSide: { framing: "feetSide", aspect: 1.25 },
 };
 
 export default function Figure3D({ person, height = 260, crop = "full", className, live = false, moving = false, pose, mood, speaking = false }: {
@@ -38,8 +40,8 @@ export default function Figure3D({ person, height = 260, crop = "full", classNam
 }) {
   const f = FRAMING[crop] ?? FRAMING.full;
   // The save is mutated in place: key on what would be drawn, not on the object.
-  const g = garment(person.clothes);
-  const fig = useMemo(() => figureOf(person, { kind: g?.kind, id: g?.id }), [JSON.stringify(person.body), person.age, person.physical_age, person.pronouns, person.origin.race, g?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const worn = { id: garment(person.clothes)?.id, shoes: garment(person.shoes)?.id, legwear: garment(person.legwear)?.id };
+  const fig = useMemo(() => figureOf(person, worn), [JSON.stringify(person.body), person.age, person.physical_age, person.pronouns, person.origin.race, worn.id, worn.shoes, worn.legwear]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(typeof height === "number" ? { w: Math.round(height * f.aspect), h: height } : null);
 
@@ -58,8 +60,11 @@ export default function Figure3D({ person, height = 260, crop = "full", classNam
     return () => ro.disconnect();
   }, [height, f.aspect]);
 
+  // Her feet are shown bare, standing straight (the rest pose), whatever she's doing.
+  const feet = crop.startsWith("feet");
+  const look = feet ? { ...fig.look, clothes: undefined } : fig.look;
   const held = pose ?? restingPose(person);
-  const posture: Posture = useMemo(() => ({ pose: POSE3D[held.id] ?? "standing", expression: faceUnits(mood ?? MOODS.neutral) }), [held.id, mood]);
+  const posture: Posture = useMemo(() => ({ pose: feet ? undefined : POSE3D[held.id] ?? "standing", expression: faceUnits(mood ?? MOODS.neutral) }), [held.id, mood, feet]);
   const animated = live || moving;
 
   // The moving figure: idle from the rig's clock (her breath, sway and blinks read her state), her
@@ -75,7 +80,7 @@ export default function Figure3D({ person, height = 260, crop = "full", classNam
     return { turns: idleTurns(stage.rig!, fr, n.pose), face: liveFace(n.face, fr, ms, n.speaking) };
   }, []);
 
-  const shot = size ? { shape: fig.shape, look: fig.look, posture, framing: f.framing, w: size.w, h: size.h } : null;
+  const shot = size ? { shape: fig.shape, look, posture, framing: f.framing, w: size.w, h: size.h } : null;
   const [url, setUrl] = useState<string | undefined>(() => (shot ? cached(shot) : undefined));
   const shotKey = shot ? JSON.stringify(shot) : "";
   useEffect(() => {
@@ -91,7 +96,7 @@ export default function Figure3D({ person, height = 260, crop = "full", classNam
   if (animated) {
     return (
       <div ref={box} className={className} style={style}>
-        <HumanView shape={fig.shape} look={fig.look} posture={moving ? { pose: posture.pose } : posture} motion={moving ? motion : undefined} framing={f.framing} orbit={live} />
+        <HumanView shape={fig.shape} look={look} posture={moving ? { pose: posture.pose } : posture} motion={moving ? motion : undefined} framing={f.framing} orbit={live} />
       </div>
     );
   }

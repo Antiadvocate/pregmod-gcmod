@@ -35,8 +35,15 @@ MakeHuman Community, https://www.makehumancommunity.org
   punkduck; erotic02 by gpedroso; "Elvs Classic Zombies~ Eating 1" by Elvaerwyn; "Arms Akimbo"
   by DredNicolson; "standing holding wine glass" by Mindfront; "Sit On Ground 01" by wolgade.
 
+- `proxies/clothes-c-*`: 69 community garments from the same repository, listed CC0 there (one, the
+  strappy lace thong, says CC BY 4.0 in its own file, and is credited that way), one per author
+  in `clothes-credits.txt`. Many files carry the MakeClothes exporter's stock "license AGPL3"
+  comment, which is the tool's header, not the uploader's licence. Which garments make which
+  wardrobe outfit is `OUTFITS` in `src/lib/mhperson.ts`; only those are shipped.
+
 To rebuild: `node tools/makehuman/build.mjs <makehuman/makehuman/data>` and
 `node tools/makehuman/assets.mjs <unzipped system assets> [<genitals dir>]` (needs ffmpeg with
 libwebp), and `node tools/makehuman/rig.mjs <makehuman/makehuman/data> <poses dir> tools/makehuman/poses.json`
 (the poses dir holds the downloads as `pose__<slug>__<author>__bvh.bvh`). The genitals dir holds the downloads above as `gskins/<skin>.png`, `female_simpl/`,
-`labia_short/`, `labia_medium/`, `labia_long/` and `erect/`.
+`labia_short/`, `labia_medium/`, `labia_long/` and `erect/`. Clothes: `node tools/makehuman/clothes.mjs <clothes dir>`,
+with one folder per garment named as in `tools/makehuman/clothes.json` (the shipped list and credits).

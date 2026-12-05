@@ -20,6 +20,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { OUT, webp, packProxy as pack } from "./pack.mjs";
+
+const packProxy = (kind, name, dir = path.join(SRC, kind, name), file, id) => pack(kind, name, dir, file, id);
 
 const SRC = process.argv[2];
 const GEN = process.argv[3];
@@ -27,18 +30,8 @@ if (!SRC || !fs.existsSync(path.join(SRC, "skins"))) {
   console.error("usage: node tools/makehuman/assets.mjs <makehuman_system_assets dir>");
   process.exit(1);
 }
-const OUT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../public/mh");
 fs.mkdirSync(path.join(OUT, "skins"), { recursive: true });
 fs.mkdirSync(path.join(OUT, "proxies"), { recursive: true });
-
-const webp = (src, dst, { grey = false, alpha = false } = {}) => {
-  const vf = ["scale=1024:1024:flags=lanczos"];
-  // Luminance into all three channels, a little brighter, alpha left alone (format=gray would drop it).
-  if (grey) vf.push("format=rgba", "colorchannelmixer=.36:.71:.13:0:.36:.71:.13:0:.36:.71:.13:0:0:0:0:1");
-  const args = ["-y", "-loglevel", "error", "-i", src, "-vf", vf.join(","), "-c:v", "libwebp", "-quality", "82"];
-  if (alpha) args.push("-pix_fmt", "yuva420p");
-  execFileSync("ffmpeg", [...args, dst]);
-};
 
 // ── skins: adult women and men, by age and ancestry ────────────────────────────────────────────
 const skins = [];
@@ -60,75 +53,6 @@ for (const f of fs.readdirSync(path.join(SRC, "eyes/materials"))) {
   if (!m) continue;
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(SRC, "eyes/materials", f), "-vf", "scale=512:512:flags=lanczos", "-c:v", "libwebp", "-quality", "88", path.join(OUT, "eyes", `${m[1]}.webp`)]);
   eyes.push(m[1]);
-}
-
-// ── proxies ────────────────────────────────────────────────────────────────────────────────────
-function readObj(file) {
-  const V = [], VT = [], F = [];
-  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-    if (line.startsWith("v ")) { const [, x, y, z] = line.split(/\s+/); V.push(+x, +y, +z); }
-    else if (line.startsWith("vt ")) { const [, u, v] = line.split(/\s+/); VT.push(+u, +v); }
-    else if (line.startsWith("f ")) F.push(line.slice(2).trim().split(/\s+/).map((t) => t.split("/").map((n) => +n - 1)));
-  }
-  return { V, VT, F };
-}
-
-function packProxy(kind, name, dir = path.join(SRC, kind, name), file = `${name}.mhclo`, id = `${kind}-${name}`) {
-  const clo = fs.readFileSync(path.join(dir, file), "utf8").split("\n").map((l) => l.trim());
-  const scale = {};
-  for (const ax of ["x", "y", "z"]) {
-    const m = new RegExp(`^${ax}_scale\\s+(\\d+)\\s+(\\d+)\\s+([\\d.]+)`).exec(clo.find((l) => l.startsWith(`${ax}_scale`)) ?? "");
-    if (m) scale[ax] = [+m[1], +m[2], +m[3]];
-  }
-  // Other keys (a material line) can sit between "verts 0" and the first vertex row.
-  let start = clo.indexOf("verts 0") + 1;
-  while (start < clo.length && !/^\d/.test(clo[start])) start++;
-  const fit = [];
-  for (let i = start; i < clo.length; i++) {
-    const n = clo[i].split(/\s+/).filter(Boolean).map(Number);
-    if (!n.length || Number.isNaN(n[0])) break;
-    fit.push(n.length === 1 ? [n[0], n[0], n[0], 1, 0, 0, 0, 0, 0] : n);
-  }
-  const objFile = /^obj_file\s+(\S+)/m.exec(clo.join("\n"))?.[1] ?? `${name}.obj`;
-  const { VT, F } = readObj(path.join(dir, objFile));
-  // One render vertex per (proxy vertex, uv) pair.
-  const key = new Map(), r2p = [], uv = [], idx = [];
-  const at = (v, t) => {
-    const k = v * 1048576 + (t ?? 0);
-    let i = key.get(k);
-    if (i === undefined) { i = r2p.length; key.set(k, i); r2p.push(v); uv.push(VT[t * 2] ?? 0, VT[t * 2 + 1] ?? 0); }
-    return i;
-  };
-  for (const f of F) { const r = f.map(([v, t]) => at(v, t)); for (let k = 1; k + 1 < r.length; k++) idx.push(r[0], r[k], r[k + 1]); }
-  const refs = new Uint16Array(r2p.length * 3), w = new Float32Array(r2p.length * 3), off = new Float32Array(r2p.length * 3);
-  r2p.forEach((p, i) => { const f = fit[p]; refs.set(f.slice(0, 3), i * 3); w.set(f.slice(3, 6), i * 3); off.set(f.slice(6, 9), i * 3); });
-  const index = r2p.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
-  // Which proxy vertex each render vertex came from, so normals can be smoothed across UV seams.
-  const weld = r2p.length > 65535 ? new Uint32Array(r2p) : new Uint16Array(r2p);
-  // Clothes list the base vertices they cover ("delete_verts" then numbers and "a - b" ranges).
-  const del = [];
-  const at0 = clo.indexOf("delete_verts");
-  if (at0 >= 0) {
-    const toks = clo.slice(at0 + 1).join(" ").split(/\s+/).filter(Boolean);
-    for (let i = 0; i < toks.length; i++) {
-      if (toks[i + 1] === "-") { for (let v = +toks[i]; v <= +toks[i + 2]; v++) del.push(v); i += 2; }
-      else if (/^\d+$/.test(toks[i])) del.push(+toks[i]);
-    }
-  }
-  const parts = [refs, w, off, new Float32Array(uv), index, weld, ...(del.length ? [new Uint16Array(del)] : [])];
-  const arrays = []; let pos = 0; const bufs = [];
-  for (const a of parts) {
-    arrays.push({ offset: pos, length: a.length, type: a.constructor.name });
-    const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); bufs.push(b); pos += b.length;
-    const pad = (4 - (pos % 4)) % 4; if (pad) { bufs.push(Buffer.alloc(pad)); pos += pad; }
-  }
-  fs.writeFileSync(path.join(OUT, "proxies", `${id}.bin`), Buffer.concat(bufs));
-  // Genitals are drawn in the body's skin (their UVs land on its texture), so they ship no texture.
-  const mat = kind === "genitals" || kind === "body" ? "" : fs.readFileSync(path.join(dir, `${name}.mhmat`), "utf8");
-  const tex = /^diffuseTexture\s+(\S+)/m.exec(mat)?.[1];
-  if (tex) webp(path.join(dir, tex), path.join(OUT, "proxies", `${id}.webp`), { grey: kind === "hair" || kind === "eyebrows", alpha: kind !== "clothes" });
-  fs.writeFileSync(path.join(OUT, "proxies", `${id}.json`), JSON.stringify({ id, kind, name, scale, arrays, texture: tex ? `${id}.webp` : null }));
-  return { id, kind, name, verts: r2p.length };
 }
 
 const proxies = [];

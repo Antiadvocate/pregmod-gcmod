@@ -19,14 +19,15 @@
  * lean, gaps, a bunion or none, a tucked little toe, instep, ankle bones, heel, nail shape, skin
  * tone within its family, veins and moles.
  */
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useGame } from "../lib/game";
 import { hasApiKey } from "../config";
 import { redraw, redrawPrompt, svgToPng, toJpeg } from "../lib/imagegen";
 import type { Person } from "../engine/types";
 import { describeFeet, feetOf, idHash, soleDirt } from "../engine/genitals";
 import { rng } from "../engine/rng";
-import { useGraphics } from "../lib/graphics";
+import { useFigures, useGraphics } from "../lib/graphics";
+import { canDraw3D } from "../lib/webgl";
 import { SKIN, match, shade } from "../lib/vectorart";
 
 type Pt = [number, number];
@@ -549,9 +550,24 @@ function SideView({ p, g, uid }: { p: Person; g: FootGenes; uid: string }) {
 }
 
 /** Graphics off in Settings: her feet in words. */
+const Figure3D = lazy(() => import("./Figure3D"));
+
 export default function FeetArt({ person }: { person: Person }) {
   const gfx = useGraphics();
-  return gfx === "off" ? <div className="text-[13px] mid leading-snug p-2">{describeFeet(person)}</div> : <FeetArtDrawn person={person} />;
+  const figures = useFigures();
+  if (gfx === "off") return <div className="text-[13px] mid leading-snug p-2">{describeFeet(person)}</div>;
+  // The 3D body's own feet, at her shoe size: from above, and from the inside of her right foot.
+  if (figures === "3d" && canDraw3D()) {
+    const box = "rounded-lg overflow-hidden flex justify-center";
+    const style = { background: "radial-gradient(closest-side, var(--ink-2), transparent)" };
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        <Suspense fallback={<div style={{ height: 140 }} />}><div className={box} style={style}><Figure3D person={person} crop="feet" height={140} /></div></Suspense>
+        <Suspense fallback={<div style={{ height: 140 }} />}><div className={box} style={style}><Figure3D person={person} crop="feetSide" height={140} /></div></Suspense>
+      </div>
+    );
+  }
+  return <FeetArtDrawn person={person} />;
 }
 
 function FeetArtDrawn({ person }: { person: Person }) {

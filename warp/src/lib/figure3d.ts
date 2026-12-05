@@ -24,10 +24,11 @@ export interface Look {
   eyes?: string;        // eye colour id, e.g. "brown"
   body?: string;        // a body proxy that replaces the plain body, e.g. "body-vulva" or "body-cock"
   genitals?: string[];  // proxy ids drawn in her own skin, e.g. ["genitals-labia-medium"]
-  clothes?: string;     // proxy id, e.g. "clothes-female_casualsuit01"
+  /** Proxy ids, worn together, e.g. ["clothes-c-satin_top", "clothes-c-satin_bottom", "clothes-c-stockings01"]. */
+  clothes?: string[];
 }
 
-export type Framing = "face" | "bust" | "hips" | "full";
+export type Framing = "face" | "bust" | "hips" | "full" | "feet" | "feetSide";
 
 /** What her body is doing: a pose from the library (lib/mhrig), a face, and small turns on top
  *  (breath, sway, a blink) by bone name, each a quaternion in world-aligned axes. */
@@ -164,6 +165,7 @@ export class FigureStage {
       b.position.copy(this.rest[i]);
       if (p >= 0) b.position.sub(this.rest[p]);
       b.quaternion.identity();
+      b.scale.setScalar(1);
     });
     this.bones[0].updateMatrixWorld(true);
     this.skeleton!.calculateInverses();
@@ -238,6 +240,12 @@ export class FigureStage {
       if (e) q = qmul(e, q);
       b.quaternion.set(q[0], q[1], q[2], q[3]);
     });
+    // Breasts bigger than MakeHuman's biggest: the breast bones scaled, from where they leave her chest.
+    const bs = this.shape?.breastScale ?? 1;
+    for (const n of ["breast.L", "breast.R"]) { const i = this.rig!.byName.get(n); if (i !== undefined) this.bones[i].scale.setScalar(bs); }
+    // Her shoe size: the feet scaled from the ankle, toes and all.
+    const fs = this.shape?.footScale ?? 1;
+    for (const n of ["foot.L", "foot.R"]) { const i = this.rig!.byName.get(n); if (i !== undefined) this.bones[i].scale.setScalar(fs); }
     this.bones[0].position.copy(this.rest[0]);
     this.bones[0].position.y += this.from && k < 1 ? this.from.lift + (this.lift - this.from.lift) * k : this.lift;
     this.bones[0].updateMatrixWorld(true);
@@ -260,6 +268,7 @@ export class FigureStage {
 
   /** Where the camera stands for each framing. Returns the point it looks at. */
   frame(framing: Framing, turn = 0): THREE.Vector3 {
+    if (framing === "feet" || framing === "feetSide") return this.frameFeet(framing === "feetSide", turn);
     const b = this.bounds, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3());
     const tall = Math.max(4, size.y);
     const head = this.headAt;
@@ -280,6 +289,22 @@ export class FigureStage {
     return target;
   }
 
+  /** Her feet, close: from above and in front, or low from the inside of her right foot. */
+  private frameFeet(side: boolean, turn: number): THREE.Vector3 {
+    const at = (n: string) => this.bones[this.rig!.byName.get(n)!].getWorldPosition(new THREE.Vector3());
+    const ankles = at("foot.L").add(at("foot.R")).multiplyScalar(0.5);
+    const toes = at("toe3-1.L").add(at("toe3-1.R")).multiplyScalar(0.5);
+    const target = side ? at("foot.R").lerp(at("toe3-1.R"), 0.5).setY(this.bounds.min.y + 0.35) : ankles.clone().lerp(toes, 0.55).setY(this.bounds.min.y + 0.25);
+    // Wide enough for both feet, however far apart she stands.
+    const span = side ? 2.6 : Math.max(3.2, at("toe3-1.L").distanceTo(at("toe3-1.R")) + 2.2);
+    const dist = (span * Math.max(1, 1.1 / Math.max(0.05, this.camera.aspect))) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const dir = side ? new THREE.Vector3(-1, 0.28, 0.12) : new THREE.Vector3(0, 1.6, 0.75);
+    dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).normalize();
+    this.camera.position.copy(target).addScaledVector(dir, dist);
+    this.camera.lookAt(target);
+    return target;
+  }
+
   /** Puts the look on her; resolves once every texture and mesh it needs has arrived. */
   async setLook(look: Look): Promise<void> {
     const shape = this.shape!;
@@ -295,7 +320,7 @@ export class FigureStage {
     const em = this.eyes!.material as THREE.MeshPhysicalMaterial;
     if (em.map !== et.t) { em.map = et.t; em.needsUpdate = true; }
 
-    const want = [look.hair, look.eyebrows, look.eyelashes, look.body, look.clothes, ...(look.genitals ?? [])].filter((x): x is string => !!x);
+    const want = [look.hair, look.eyebrows, look.eyelashes, look.body, ...(look.clothes ?? []), ...(look.genitals ?? [])].filter((x): x is string => !!x);
     for (const [id, mesh] of this.proxies) if (!want.includes(id)) { this.scene.remove(mesh); mesh.geometry.dispose(); this.proxies.delete(id); }
     const added = await Promise.all(want.filter((id) => !this.proxies.has(id)).map((id) => loadProxy(id).then((p) => ({ id, p })).catch(() => null)));
     for (const a of added) {
@@ -308,14 +333,15 @@ export class FigureStage {
     }
     // A replacement body hides the plain one; clothes hide the skin under them so it can't show through.
     this.body!.visible = !look.body || !this.proxies.has(look.body);
-    this.hide(look.clothes ? this.proxies.get(look.clothes)?.userData.proxy as ProxyData | undefined : undefined);
+    this.hide((look.clothes ?? []).map((id) => this.proxies.get(id)?.userData.proxy as ProxyData | undefined));
     for (const [, mesh] of this.proxies) tint(mesh, look.hairColor);
     await Promise.all(waits);
   }
 
   /** Drop the triangles of her skin that a garment covers (its delete list, in base vertices). */
-  private hide(garment: ProxyData | undefined) {
-    const del = new Set<number>(garment?.del ?? []);
+  private hide(garments: (ProxyData | undefined)[]) {
+    const del = new Set<number>();
+    for (const g of garments) for (const v of g?.del ?? []) del.add(v);
     const key = [...del].length;
     if (key === this.hidden.size && [...del].every((v) => this.hidden.has(v))) return;
     this.hidden = del;
@@ -366,9 +392,14 @@ function proxyMesh(p: ProxyData, skin: THREE.Material, stage: FigureStage): THRE
   }
   if (p.kind === "clothes") {
     if (p.weld) g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(p.refs.length), 3));
-    const mesh = stage.skinned(g, new THREE.MeshPhysicalMaterial({ map: p.texture ? tex(p.texture).t : null, roughness: 0.8, sheen: 0.3, sheenRoughness: 0.6, side: THREE.DoubleSide }));
+    // Community garments keep their texture's alpha (lace, mesh, sheer stockings): cut out where it's
+    // clear, so the layers under it and her skin show through, without sorting troubles.
+    const community = p.id.startsWith("clothes-c-");
+    const mat = new THREE.MeshPhysicalMaterial({ map: p.texture ? tex(p.texture).t : null, roughness: 0.8, sheen: 0.3, sheenRoughness: 0.6, side: THREE.DoubleSide, alphaTest: community ? 0.3 : 0 });
+    if (p.color) mat.color.setRGB(p.color[0], p.color[1], p.color[2], THREE.LinearSRGBColorSpace);
+    const mesh = stage.skinned(g, mat);
     mesh.userData.proxy = p;
-    mesh.renderOrder = 1;
+    mesh.renderOrder = 1 + (p.zDepth ?? 50) / 1000;
     return mesh;
   }
   const hair = p.kind === "hair";
@@ -425,16 +456,24 @@ function sizeCock(v: Float32Array, p: ProxyData, s: HumanShape) {
   ys /= k; xs /= k;
   for (const i of loose) if (v[i * 3 + 2] > z0 + 0.6 * L) r = Math.max(r, Math.abs(v[i * 3] - xs));
   // The balls: what hangs well below the shaft near the root. Their centre, for scaling about.
-  const ballness = (y: number, z: number) => smooth(ys - 1.0 * r, ys - 2.0 * r, y) * (1 - smooth(z0 + 0.35 * L, z0 + 0.55 * L, z));
-  let bx = 0, by = 0, bz = 0, bw = 0;
-  for (const i of loose) { const w = ballness(v[i * 3 + 1], v[i * 3 + 2]); bx += v[i * 3] * w; by += v[i * 3 + 1] * w; bz += v[i * 3 + 2] * w; bw += w; }
-  if (bw) { bx /= bw; by /= bw; bz /= bw; }
+  // The balls: near the root, below the shaft and outside its radius (the shaft's own root is inside it).
+  const ballness = (x: number, y: number, z: number) =>
+    smooth(1.05 * r, 1.7 * r, Math.hypot(x - xs, y - ys)) * smooth(ys + 0.2 * r, ys - 0.5 * r, y) * (1 - smooth(z0 + 0.38 * L, z0 + 0.55 * L, z));
+  // They grow from the top of the sac, behind the root, so bigger ones hang lower and further out.
+  const px = xs, py = ys - 0.9 * r, pz = z0 + 0.12 * L;
 
   const hard = clamp01(s.erection ?? 1);
-  // 28 cm down to a believable 15 at the middle of the slider, softer ones shorter and a touch thicker.
-  const len = 0.55 * (1 + 0.5 * s.penisLength) * (0.86 + 0.14 * hard);
-  const girth = 0.62 * (1 + 0.35 * s.penisGirth) * (1.08 - 0.08 * hard);
-  const balls = 0.75 * (1 + 0.45 * s.balls);
+  // Her length in the game's centimetres when she has one (the mesh is in decimetres, and about 28 cm
+  // long); otherwise the slider, 15 cm at the middle. Thickness keeps the proportions of a real one.
+  // Soft, it's shorter and a touch thicker.
+  const want = s.penisCm !== undefined ? s.penisCm / 10 / L : 0.55 * (1 + 0.5 * s.penisLength);
+  const len = want * (0.86 + 0.14 * hard);
+  const girth = want * 1.13 * (1 + 0.3 * s.penisGirth) * (1.08 - 0.08 * hard);
+  // The balls: the mesh's scrotum is about two testicles wide; scale it to hers.
+  let wx0 = Infinity, wx1 = -Infinity;
+  for (const i of loose) if (ballness(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]) > 0.5) { wx0 = Math.min(wx0, v[i * 3]); wx1 = Math.max(wx1, v[i * 3]); }
+  const meshW = wx1 > wx0 ? wx1 - wx0 : 0.8;
+  const balls = s.ballsCm !== undefined ? ((1.5 * s.ballsCm + 1) / 10) / meshW : 0.75 * (1 + 0.45 * s.balls);
   // Soft, the shaft leaves the body level and turns down through most of a right angle.
   const droop = (1 - hard) * 1.4 + hard * -0.12;
   const bendEnd = 0.45; // fraction of the (new) length over which the turn happens
@@ -453,9 +492,10 @@ function sizeCock(v: Float32Array, p: ProxyData, s: HumanShape) {
     for (let j = 0; j < steps; j++) { const ang = turn((j + 0.5) * dq); cy -= Math.sin(ang) * dq; cz += Math.cos(ang) * dq; }
     const ang = turn(T);
     const sy = ys + cy + u * g * Math.cos(ang), sz = z0 + cz + u * g * Math.sin(ang), sx = xs + w * g;
-    // The balls: scaled about their centre, and a little lower when they're big.
-    const bb = ballness(y, z) * fix;
-    const gx = bx + (x - bx) * balls, gy = by + (y - by) * balls - (balls - 0.75) * r * 0.6, gz = bz + (z - bz) * balls;
+    // The balls, from where they were (not where the shaft took them), the skin where they meet her held.
+    const bb = ballness(x, y, z);
+    const hold = smooth(0, 0.06 * L, t);
+    const gx = x + (px + (x - px) * balls - x) * hold, gy = y + (py + (y - py) * balls - y) * hold, gz = z + (pz + (z - pz) * balls - z) * hold;
     v[i * 3] = sx * (1 - bb) + gx * bb; v[i * 3 + 1] = sy * (1 - bb) + gy * bb; v[i * 3 + 2] = sz * (1 - bb) + gz * bb;
   }
 }
