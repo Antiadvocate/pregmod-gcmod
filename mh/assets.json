@@ -1,0 +1,222 @@
+{
+ "source": "MakeHuman system assets, CC0",
+ "skins": [
+  "middleage_african_female",
+  "middleage_african_male",
+  "middleage_asian_female",
+  "middleage_asian_male",
+  "middleage_caucasian_female",
+  "middleage_caucasian_male",
+  "old_african_female",
+  "old_african_male",
+  "old_asian_female",
+  "old_asian_male",
+  "old_caucasian_female",
+  "old_caucasian_male",
+  "young_african_female",
+  "young_african_male",
+  "young_asian_female",
+  "young_asian_male",
+  "young_caucasian_female",
+  "young_caucasian_male"
+ ],
+ "eyes": [
+  "blue",
+  "bluegreen",
+  "brown",
+  "brownlight",
+  "deepblue",
+  "green",
+  "grey",
+  "ice",
+  "lightblue"
+ ],
+ "proxies": [
+  {
+   "id": "hair-afro01",
+   "kind": "hair",
+   "name": "afro01",
+   "verts": 2276
+  },
+  {
+   "id": "hair-bob01",
+   "kind": "hair",
+   "name": "bob01",
+   "verts": 5961
+  },
+  {
+   "id": "hair-bob02",
+   "kind": "hair",
+   "name": "bob02",
+   "verts": 1759
+  },
+  {
+   "id": "hair-braid01",
+   "kind": "hair",
+   "name": "braid01",
+   "verts": 4771
+  },
+  {
+   "id": "hair-long01",
+   "kind": "hair",
+   "name": "long01",
+   "verts": 3314
+  },
+  {
+   "id": "hair-ponytail01",
+   "kind": "hair",
+   "name": "ponytail01",
+   "verts": 4049
+  },
+  {
+   "id": "hair-short01",
+   "kind": "hair",
+   "name": "short01",
+   "verts": 3177
+  },
+  {
+   "id": "hair-short02",
+   "kind": "hair",
+   "name": "short02",
+   "verts": 2061
+  },
+  {
+   "id": "hair-short03",
+   "kind": "hair",
+   "name": "short03",
+   "verts": 1071
+  },
+  {
+   "id": "hair-short04",
+   "kind": "hair",
+   "name": "short04",
+   "verts": 991
+  },
+  {
+   "id": "eyebrows-eyebrow001",
+   "kind": "eyebrows",
+   "name": "eyebrow001",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow002",
+   "kind": "eyebrows",
+   "name": "eyebrow002",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow003",
+   "kind": "eyebrows",
+   "name": "eyebrow003",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow004",
+   "kind": "eyebrows",
+   "name": "eyebrow004",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow005",
+   "kind": "eyebrows",
+   "name": "eyebrow005",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow006",
+   "kind": "eyebrows",
+   "name": "eyebrow006",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow007",
+   "kind": "eyebrows",
+   "name": "eyebrow007",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow008",
+   "kind": "eyebrows",
+   "name": "eyebrow008",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow009",
+   "kind": "eyebrows",
+   "name": "eyebrow009",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow010",
+   "kind": "eyebrows",
+   "name": "eyebrow010",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow011",
+   "kind": "eyebrows",
+   "name": "eyebrow011",
+   "verts": 126
+  },
+  {
+   "id": "eyebrows-eyebrow012",
+   "kind": "eyebrows",
+   "name": "eyebrow012",
+   "verts": 126
+  },
+  {
+   "id": "eyelashes-eyelashes01",
+   "kind": "eyelashes",
+   "name": "eyelashes01",
+   "verts": 250
+  },
+  {
+   "id": "eyelashes-eyelashes02",
+   "kind": "eyelashes",
+   "name": "eyelashes02",
+   "verts": 250
+  },
+  {
+   "id": "eyelashes-eyelashes03",
+   "kind": "eyelashes",
+   "name": "eyelashes03",
+   "verts": 250
+  },
+  {
+   "id": "eyelashes-eyelashes04",
+   "kind": "eyelashes",
+   "name": "eyelashes04",
+   "verts": 254
+  },
+  {
+   "id": "genitals-labia-short",
+   "kind": "genitals",
+   "name": "labia-short",
+   "verts": 1477
+  },
+  {
+   "id": "genitals-labia-medium",
+   "kind": "genitals",
+   "name": "labia-medium",
+   "verts": 1477
+  },
+  {
+   "id": "genitals-labia-long",
+   "kind": "genitals",
+   "name": "labia-long",
+   "verts": 1477
+  },
+  {
+   "id": "body-vulva",
+   "kind": "body",
+   "name": "vulva",
+   "verts": 16188
+  },
+  {
+   "id": "body-cock",
+   "kind": "body",
+   "name": "cock",
+   "verts": 17168
+  }
+ ]
+}
