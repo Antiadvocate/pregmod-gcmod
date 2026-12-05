@@ -32,7 +32,7 @@ function Slider({ label, value, min, max, step = 1, word, onChange }:
   { label: string; value: number; min: number; max: number; step?: number; word: string; onChange: (n: number) => void }) {
   return (
     <label className="block mb-3">
-      <div className="flex justify-between text-[12px] mb-1"><span className="mid">{label}</span><span className="hi">{word}</span></div>
+      <div className="flex justify-between text-[13px] mb-1"><span className="mid">{label}</span><span className="hi">{word}</span></div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
@@ -41,9 +41,9 @@ function Slider({ label, value, min, max, step = 1, word, onChange }:
 function Chips<T extends string>({ label, value, options, onPick, show }: { label: string; value: T; options: readonly T[]; onPick: (v: T) => void; show?: (v: T) => string }) {
   return (
     <div className="mb-3">
-      <div className="text-[12px] mid mb-1">{label}</div>
+      <div className="text-[13px] mid mb-1">{label}</div>
       <div className="flex flex-wrap gap-1.5">
-        {options.map((o) => <button key={o} className={cx("chip !text-[12px] !py-1 !px-2.5", value === o && "on")} onClick={() => onPick(o)}>{show ? show(o) : o}</button>)}
+        {options.map((o) => <button key={o} className={cx("chip !text-[13px] !py-1 !px-2.5", value === o && "on")} onClick={() => onPick(o)}>{show ? show(o) : o}</button>)}
       </div>
     </div>
   );
@@ -72,10 +72,10 @@ export default function YourBody() {
         <RoomBackdrop place="penthouse" />
         <div className="relative h-full"><SlaveArt person={me} height="100%" pose={POSE_BY_ID.easy} face={false} /></div>
       </div>
-      <div className="px-4 pt-3 text-[12.5px] mid">{describeYou(save)}.</div>
+      <div className="px-4 pt-3 text-[13px] mid">{describeYou(save)}.</div>
       <div className="flex gap-1.5 px-4 pt-3 flex-wrap">
         {(["shape", "sex", "face", "wear"] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cx("chip !text-[12px] !py-1 !px-3", tab === t && "on")}>
+          <button key={t} onClick={() => setTab(t)} className={cx("chip !text-[13px] !py-1 !px-3", tab === t && "on")}>
             {t === "shape" ? "Shape" : t === "sex" ? "Between your legs" : t === "face" ? "Face and hair" : "What you wear"}
           </button>
         ))}
@@ -101,7 +101,7 @@ export default function YourBody() {
             {b.dick ? <Chips label="Foreskin" value={b.foreskin ? "uncut" : "cut"} options={["uncut", "cut"] as const} onPick={(v) => set("foreskin", v === "uncut" ? 2 : 0)} /> : null}
             <Chips label="Pussy" value={b.vagina !== null ? "yes" : "no"} options={["yes", "no"] as const} onPick={(v) => set("vagina", v === "yes" ? 2 : null)} />
             <Chips label="Pubic hair" value={b.pubic_hair} options={PUBIC} onPick={(v) => set("pubic_hair", v)} />
-            <p className="text-[12px] dim">{b.dick ? (b.balls ? "Every act is open to you." : "You have no balls, so you can't breed anyone, and no one on a fucktoy or concubine job gets pregnant by you.")
+            <p className="text-[13px] dim">{b.dick ? (b.balls ? "Every act is open to you." : "You have no balls, so you can't breed anyone, and no one on a fucktoy or concubine job gets pregnant by you.")
               : "Without a cock, penetration means the strap-on from the drawer, and anything that needs you to come in or on her is closed off."}</p>
           </>
         ) : tab === "face" ? (

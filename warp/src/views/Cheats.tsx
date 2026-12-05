@@ -33,7 +33,7 @@ export default function Cheats() {
 
   return (
     <>
-      {note ? <Card className="mb-4 text-[12.5px] acc">{note}</Card> : null}
+      {note ? <Card className="mb-4 text-[13px] acc">{note}</Card> : null}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
         <Stat label="cash" value={<Money n={save.arcology.cash} />} />
@@ -99,8 +99,8 @@ export default function Cheats() {
               return (
                 <div key={def.id} className="card-2 p-2.5 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="text-[12.5px]">{def.name}</div>
-                    <div className="text-[11px] dim font-mono">lvl {f?.level ?? 0} · {f?.workers.length ?? 0}/{f?.capacity ?? 0}</div>
+                    <div className="text-[13px]">{def.name}</div>
+                    <div className="text-[12px] dim font-mono">lvl {f?.level ?? 0} · {f?.workers.length ?? 0}/{f?.capacity ?? 0}</div>
                   </div>
                   <input type="number" className="w-16" min={0} max={9} value={f?.level ?? 0}
                     onChange={(e) => mutate((s) => setFacility(s, def.id, Number(e.target.value)))} />
@@ -129,7 +129,7 @@ export default function Cheats() {
               </Chip>
             ))}
           </div>
-          <div className="text-[11px] dim mt-2">Ignores the four-at-once cap and every conflict.</div>
+          <div className="text-[12px] dim mt-2">Ignores the four-at-once cap and every conflict.</div>
         </Card>
       </Section>
 
@@ -172,7 +172,7 @@ export default function Cheats() {
               backfill an old save
             </Button>
           </div>
-          <div className="text-[11px] dim">
+          <div className="text-[12px] dim">
             Backfill only adds data that's missing, like fetishes for slaves from saves made before fetishes existed.
           </div>
         </Card>
@@ -274,7 +274,7 @@ export default function Cheats() {
               ) : null}
               <Button size="sm" kind="danger" onClick={() => mutate((s) => { delete s.people[target.id]; setWho(""); say(`${target.name} removed`); })}>remove her</Button>
             </div>
-            <div className="text-[11px] dim mt-2 font-mono">
+            <div className="text-[12px] dim mt-2 font-mono">
               reads: devotion {read(target, save.memory[target.id]).devotion} · trust {read(target, save.memory[target.id]).trust}
             </div>
           </Card>
@@ -283,7 +283,7 @@ export default function Cheats() {
 
       {target ? (
         <Section title={`Everything about ${target.name}`}>
-          <div className="text-[11.5px] dim mb-2">Every field on her record. A change applies as soon as you leave the field. Devotion and trust are worked out from bond, fear, resentment and hope, so edit those instead.</div>
+          <div className="text-[12px] dim mb-2">Every field on her record. A change applies as soon as you leave the field. Devotion and trust are worked out from bond, fear, resentment and hope, so edit those instead.</div>
           <PersonEditor target={target} />
         </Section>
       ) : null}
@@ -327,7 +327,7 @@ export default function Cheats() {
               );
             })}
           </div>
-          <div className="text-[11px] dim mt-2">
+          <div className="text-[12px] dim mt-2">
             {chainEvent(save) ? `Waiting: ${chainEvent(save)!.title}.` : reversalOf(save).ended ? `Finished: ${reversalOf(save).ended}.` : "Nothing pending. The next beat waits on its week and on your deference."}
           </div>
         </Card>
@@ -342,7 +342,7 @@ export default function Cheats() {
               </Button>
             ))}
           </div>
-          <div className="text-[11px] dim mt-2">Runs the whole weekly pipeline, so everything that would have happened does.</div>
+          <div className="text-[12px] dim mt-2">Runs the whole weekly pipeline, so everything that would have happened does.</div>
         </Card>
       </Section>
     </>

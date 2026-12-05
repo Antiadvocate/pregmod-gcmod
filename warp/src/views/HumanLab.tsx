@@ -1,0 +1,114 @@
+/**
+ * THE BODY LAB — open the game with #mhlab on the end of the address.
+ *
+ * A test bench for the MakeHuman figure before it replaces the paper doll: one woman, every slider
+ * Warp would drive, a random button, and the numbers that decide whether a phone can carry it
+ * (download, reshape time, frames a second). Nothing here touches a save.
+ */
+import { useMemo, useState } from "react";
+import { DEFAULT_SHAPE, type HumanShape } from "../lib/mh";
+import HumanView, { type Look, type Stats } from "./HumanView";
+import { cx } from "../lib/ui";
+
+const HAIR = ["long01", "bob01", "bob02", "ponytail01", "braid01", "afro01", "short01", "short02", "short03", "short04"];
+const EYES = ["brown", "brownlight", "green", "bluegreen", "blue", "lightblue", "deepblue", "grey"];
+const HAIR_COLORS: [string, string][] = [["black", "#1b1512"], ["dark brown", "#3b2a20"], ["brown", "#6b4a30"], ["auburn", "#7a3a22"], ["red", "#a4472a"], ["blonde", "#c9a46a"], ["platinum", "#e0d6c2"], ["grey", "#9a948c"]];
+
+type Key = keyof HumanShape;
+const GROUPS: { title: string; rows: [Key, string, number, number, number][] }[] = [
+  { title: "Body", rows: [
+    ["age", "Age", 18, 75, 1], ["height", "Height (cm)", 145, 195, 1], ["weight", "Weight", 0, 1, 0.01], ["muscle", "Muscle", 0, 1, 0.01],
+    ["breastSize", "Breasts", 0, 1, 0.01], ["breastFirmness", "Firmness", 0, 1, 0.01], ["hips", "Hips", -1, 1, 0.01], ["waist", "Waist", -1, 1, 0.01],
+    ["butt", "Ass", -1, 1, 0.01], ["stomachTone", "Stomach", -1, 1, 0.01], ["pregnant", "Pregnant", 0, 1, 0.01],
+  ] },
+  { title: "Ancestry", rows: [["caucasian", "European", 0, 1, 0.01], ["african", "African", 0, 1, 0.01], ["asian", "Asian", 0, 1, 0.01]] },
+  { title: "Face", rows: [
+    ["eyeSize", "Eyes", -1, 1, 0.01], ["lips", "Lips", -1, 1, 0.01], ["noseWidth", "Nose width", -1, 1, 0.01], ["noseHump", "Nose hump", -1, 1, 0.01],
+    ["cheekbones", "Cheekbones", -1, 1, 0.01], ["chinWidth", "Jaw", -1, 1, 0.01], ["chinProminent", "Chin", -1, 1, 0.01],
+    ["headRound", "Round face", 0, 1, 0.01], ["headOval", "Oval face", 0, 1, 0.01], ["headSquare", "Square face", 0, 1, 0.01], ["headHeart", "Heart face", 0, 1, 0.01],
+  ] },
+  { title: "Sex", rows: [["gender", "Woman → man", 0, 1, 0.01], ["penisLength", "Cock length", -1, 1, 0.01], ["penisGirth", "Cock girth", -1, 1, 0.01], ["balls", "Balls", -1, 1, 0.01]] },
+];
+
+const r = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+
+function randomWoman(): { shape: HumanShape; look: Look } {
+  const eth = [Math.random(), Math.random() * 0.6, Math.random() * 0.6];
+  const lead = Math.floor(Math.random() * 3);
+  eth[lead] += 1.2;
+  return {
+    shape: {
+      ...DEFAULT_SHAPE,
+      age: Math.round(r(19, 48)), height: Math.round(r(152, 182)), weight: r(0.3, 0.75), muscle: r(0.3, 0.65),
+      breastSize: r(0.2, 1), breastFirmness: r(0.3, 0.9), hips: r(-0.4, 0.7), waist: r(-0.3, 0.5), butt: r(-0.3, 0.8), stomachTone: r(-0.3, 0.5),
+      caucasian: eth[0], african: eth[1], asian: eth[2],
+      eyeSize: r(-0.3, 0.6), lips: r(-0.3, 0.8), noseWidth: r(-0.5, 0.4), noseHump: r(-0.5, 0.3), cheekbones: r(-0.3, 0.7),
+      chinWidth: r(-0.6, 0.2), chinProminent: r(-0.4, 0.4), headRound: r(0, 0.5), headOval: r(0, 0.7), headSquare: r(0, 0.3), headHeart: r(0, 0.5),
+    },
+    look: { hair: `hair-${pick(HAIR)}`, hairColor: pick(HAIR_COLORS)[1], eyes: pick(EYES), eyebrows: `eyebrows-eyebrow00${1 + Math.floor(Math.random() * 9)}`, eyelashes: "eyelashes-eyelashes01" },
+  };
+}
+
+export default function HumanLab() {
+  const first = useMemo(randomWoman, []);
+  const [shape, setShape] = useState<HumanShape>(first.shape);
+  const [look, setLook] = useState<Look>(first.look);
+  const [framing, setFraming] = useState<"face" | "full">("face");
+  const [group, setGroup] = useState(0);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const set = (k: Key, v: number) => setShape((s) => ({ ...s, [k]: v }));
+
+  return (
+    <div className="h-[100dvh] flex flex-col md:flex-row" style={{ background: "radial-gradient(120% 80% at 50% 0%, #1f1a16, var(--ink-0) 70%)" }}>
+      <div className="relative h-[58dvh] md:h-full md:flex-1 shrink-0">
+        <div className="absolute inset-0"><HumanView shape={shape} look={look} framing={framing} orbit onStats={setStats} /></div>
+        <div className="absolute top-3 left-3 right-3 flex items-center gap-2 pointer-events-none">
+          <div className="segmented pointer-events-auto">
+            <button className={cx("seg", framing === "face" && "on")} onClick={() => setFraming("face")}>Face</button>
+            <button className={cx("seg", framing === "full" && "on")} onClick={() => setFraming("full")}>Full</button>
+          </div>
+          <button className="btn btn-sm btn-primary ml-auto pointer-events-auto" onClick={() => { const n = randomWoman(); setShape(n.shape); setLook(n.look); }}>Someone else</button>
+        </div>
+        {stats ? <div className="absolute bottom-2 left-3 text-[12px] dim font-mono">loaded {stats.loadMs} ms · reshape {stats.shapeMs} ms · {stats.fps} fps</div> : null}
+      </div>
+
+      <div className="flex-1 min-h-0 md:w-[400px] md:flex-none overflow-y-auto border-t md:border-t-0 md:border-l" style={{ borderColor: "var(--line)", background: "var(--ink-1)" }}>
+        <div className="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar sticky top-0 z-10" style={{ background: "var(--ink-1)" }}>
+          {[...GROUPS.map((g) => g.title), "Hair"].map((t, i) => (
+            <button key={t} className={cx("chip shrink-0 !text-[13px] !py-1 !px-3", group === i && "on")} onClick={() => setGroup(i)}>{t}</button>
+          ))}
+        </div>
+        <div className="px-4 pb-8 pt-1 space-y-3">
+          {group < GROUPS.length ? GROUPS[group].rows.map(([k, label, min, max, step]) => (
+            <label key={k} className="block">
+              <div className="flex justify-between text-[13px] mb-0.5"><span className="mid">{label}</span><span className="dim font-mono">{Number(shape[k]).toFixed(step >= 1 ? 0 : 2)}</span></div>
+              <input type="range" min={min} max={max} step={step} value={shape[k]} onChange={(e) => set(k, +e.target.value)} />
+            </label>
+          )) : (
+            <>
+              <div className="text-[13px] mid">Style</div>
+              <div className="flex flex-wrap gap-1.5">
+                {HAIR.map((h) => <button key={h} className={cx("chip !text-[13px]", look.hair === `hair-${h}` && "on")} onClick={() => setLook((l) => ({ ...l, hair: `hair-${h}` }))}>{h.replace(/0(\d)$/, " $1")}</button>)}
+                <button className={cx("chip !text-[13px]", !look.hair && "on")} onClick={() => setLook((l) => ({ ...l, hair: undefined }))}>shaved</button>
+              </div>
+              <div className="text-[13px] mid pt-2">Colour</div>
+              <div className="flex flex-wrap gap-2">
+                {HAIR_COLORS.map(([name, c]) => (
+                  <button key={c} title={name} aria-label={name} onClick={() => setLook((l) => ({ ...l, hairColor: c }))}
+                    className="w-8 h-8 rounded-full" style={{ background: c, outline: look.hairColor === c ? "2px solid var(--accent)" : "1px solid var(--line-strong)", outlineOffset: 2 }} />
+                ))}
+              </div>
+              <div className="text-[13px] mid pt-2">Brows</div>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: 12 }, (_, i) => `eyebrows-eyebrow${String(i + 1).padStart(3, "0")}`).map((b, i) => (
+                  <button key={b} className={cx("chip !text-[13px]", look.eyebrows === b && "on")} onClick={() => setLook((l) => ({ ...l, eyebrows: b }))}>{i + 1}</button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

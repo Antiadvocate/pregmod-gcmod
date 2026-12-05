@@ -39,13 +39,13 @@ export default function Others() {
     .sort((a, b) => Number(!!b.kept) - Number(!!a.kept) || b.last - a.last);
   return (
     <div className="pb-24">
-      <p className="text-[12.5px] dim mb-3">People who aren't yours but keep showing up. What's on their record goes into every scene they're in.</p>
+      <p className="text-[13px] dim mb-3">People who aren't yours but keep showing up. What's on their record goes into every scene they're in.</p>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <Chip on={show === "around"} onClick={() => setShow("around")}>around ({all.filter((f) => !f.fate || f.fate.fate === "bought").length})</Chip>
         <Chip on={show === "gone"} onClick={() => setShow("gone")}>dealt with ({all.filter((f) => f.fate && f.fate.fate !== "bought").length})</Chip>
         <input className="flex-1 min-w-[160px]" placeholder="find someone" value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
-      {!list.length ? <div className="text-[13px] dim">{show === "gone" ? "Nobody yet." : "Nobody has turned up often enough to keep a record of yet."}</div> : null}
+      {!list.length ? <div className="text-[14px] dim">{show === "gone" ? "Nobody yet." : "Nobody has turned up often enough to keep a record of yet."}</div> : null}
       <div className="space-y-2.5">
         {list.map((f) => <OtherCard key={f.name} f={f} open={open === f.name} onToggle={() => setOpen(open === f.name ? null : f.name)} />)}
       </div>
@@ -63,13 +63,13 @@ function OtherCard({ f, open, onToggle }: { f: Face; open: boolean; onToggle: ()
         <SlaveHead person={look} size={50} />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-[14px]">{f.name}</span>
-            <span className="text-[11px] dim font-mono">{f.age}{f.nation ? ` · ${f.nation}` : ""}</span>
+            <span className="text-[15px]">{f.name}</span>
+            <span className="text-[12px] dim font-mono">{f.age}{f.nation ? ` · ${f.nation}` : ""}</span>
             {f.fate ? <Chip tone={f.fate.fate === "bought" ? "good" : "bad"}>{FATE_WORDS[f.fate.fate]}</Chip> : null}
             {f.kept ? <Pin size={11} className="dim" /> : null}
           </div>
-          <div className="text-[12px] mid truncate">{f.what ?? f.role?.replace(/_/g, " ") ?? f.detail ?? "met in passing"}</div>
-          <div className="text-[11.5px] dim truncate">{[towardWord(f.toward), ...ties].filter(Boolean).join(" · ")}</div>
+          <div className="text-[13px] mid truncate">{f.what ?? f.role?.replace(/_/g, " ") ?? f.detail ?? "met in passing"}</div>
+          <div className="text-[12px] dim truncate">{[towardWord(f.toward), ...ties].filter(Boolean).join(" · ")}</div>
         </div>
         {open ? <ChevronDown size={15} className="dim mt-1" /> : <ChevronRight size={15} className="dim mt-1" />}
       </button>
@@ -108,33 +108,33 @@ function OtherRecord({ f }: { f: Face }) {
 
   return (
     <div className="mt-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
-      {f.fate ? <p className="text-[13px] mb-2"><span className={f.fate.fate === "bought" ? "good" : "bad"}>{FATE_WORDS[f.fate.fate]}</span>, week {f.fate.week}. {f.fate.how}</p> : null}
+      {f.fate ? <p className="text-[14px] mb-2"><span className={f.fate.fate === "bought" ? "good" : "bad"}>{FATE_WORDS[f.fate.fate]}</span>, week {f.fate.week}. {f.fate.how}</p> : null}
 
       {!edit ? (
-        <div className="space-y-1 text-[12.5px]">
+        <div className="space-y-1 text-[13px]">
           {f.detail ? <div><span className="dim">looks: </span>{f.detail}</div> : null}
           {f.likes ? <div><span className="dim">likes: </span>{f.likes}</div> : null}
           {f.dislikes ? <div><span className="dim">can't stand: </span>{f.dislikes}</div> : null}
           {(f.ties ?? []).length ? <div><span className="dim">ties: </span>{(f.ties ?? []).map((t) => t.person && save.people[t.person] ? `${t.what} (${save.people[t.person].name})` : t.what).join("; ")}</div> : null}
         </div>
       ) : (
-        <div className="space-y-2 text-[12.5px]">
+        <div className="space-y-2 text-[13px]">
           {(["what", "detail", "likes", "dislikes"] as const).map((k) => (
             <label key={k} className="block">
-              <span className="dim text-[11px]">{{ what: "what they do", detail: "how they look", likes: "likes", dislikes: "can't stand" }[k]}</span>
+              <span className="dim text-[12px]">{{ what: "what they do", detail: "how they look", likes: "likes", dislikes: "can't stand" }[k]}</span>
               <input className="w-full" defaultValue={f[k] ?? ""} onBlur={(e) => { const v = e.target.value.trim(); set((x) => { x[k] = v || undefined; }); }} />
             </label>
           ))}
           <label className="block">
-            <span className="dim text-[11px]">toward you: {towardWord(f.toward ?? 0)}</span>
+            <span className="dim text-[12px]">toward you: {towardWord(f.toward ?? 0)}</span>
             <input type="range" min={-100} max={100} className="w-full" defaultValue={f.toward ?? 0} onChange={(e) => { const v = Number(e.target.value); set((x) => { x.toward = v; }); }} />
           </label>
           <div>
-            <span className="dim text-[11px]">ties</span>
+            <span className="dim text-[12px]">ties</span>
             {(f.ties ?? []).map((t, i) => (
               <div key={i} className="flex items-center gap-2">
                 <span className="flex-1">{t.what}{t.person && save.people[t.person] ? ` (${save.people[t.person].name})` : ""}</span>
-                <button className="text-[11px] dim underline" onClick={() => set((x) => { x.ties = (x.ties ?? []).filter((_, j) => j !== i); })}>remove</button>
+                <button className="text-[12px] dim underline" onClick={() => set((x) => { x.ties = (x.ties ?? []).filter((_, j) => j !== i); })}>remove</button>
               </div>
             ))}
             <div className="flex flex-wrap gap-2 mt-1">
@@ -150,13 +150,13 @@ function OtherRecord({ f }: { f: Face }) {
       )}
 
       <div className="mt-3">
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-1">What they remember</div>
+        <div className="text-[12px] font-medium dim mb-1">What they remember</div>
         {(f.notes ?? []).length
-          ? <ul className="space-y-1 text-[12.5px]">{[...(f.notes ?? [])].reverse().map((n, i) => (
-              <li key={i} className="flex gap-2"><span className="dim font-mono text-[11px] shrink-0">w{n.week}</span><span className="flex-1">{n.text}</span>
-                {edit ? <button className="text-[11px] dim underline shrink-0" onClick={() => set((x) => { x.notes = (x.notes ?? []).filter((m) => m.text !== n.text); })}>forget</button> : null}
+          ? <ul className="space-y-1 text-[13px]">{[...(f.notes ?? [])].reverse().map((n, i) => (
+              <li key={i} className="flex gap-2"><span className="dim font-mono text-[12px] shrink-0">w{n.week}</span><span className="flex-1">{n.text}</span>
+                {edit ? <button className="text-[12px] dim underline shrink-0" onClick={() => set((x) => { x.notes = (x.notes ?? []).filter((m) => m.text !== n.text); })}>forget</button> : null}
               </li>))}</ul>
-          : <div className="text-[12px] dim">Nothing yet. What happens when they show up in a scene goes here.</div>}
+          : <div className="text-[13px] dim">Nothing yet. What happens when they show up in a scene goes here.</div>}
         {edit ? (
           <div className="flex gap-2 mt-2">
             <input className="flex-1" placeholder="something they remember" value={newNote} onChange={(e) => setNewNote(e.target.value)} />
@@ -173,7 +173,7 @@ function OtherRecord({ f }: { f: Face }) {
 
       {!f.fate || f.fate.fate === "bought" ? (
         <div className="mt-3">
-          <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Have them dealt with</div>
+          <div className="text-[12px] font-medium dim mb-1">Have them dealt with</div>
           <div className="flex flex-wrap gap-1.5">
             <button className="chip" onClick={() => deal("dead")}>kill</button>
             <button className="chip" onClick={() => deal("ruined")}>ruin</button>
@@ -183,7 +183,7 @@ function OtherRecord({ f }: { f: Face }) {
           </div>
         </div>
       ) : null}
-      {said ? <p className="text-[12.5px] mt-2 acc">{said}.</p> : null}
+      {said ? <p className="text-[13px] mt-2 acc">{said}.</p> : null}
       {meeting ? <MomentCard id={meeting} className="mt-3" onClose={() => setMeeting(null)} /> : null}
     </div>
   );

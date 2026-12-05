@@ -88,8 +88,8 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
     const broke = !free && save.arcology.cash < g.cost;
     return (
       <button disabled={broke} onClick={() => wear(g)} className={cx("actbtn", on && "!border-[var(--accent-glow)] !bg-[var(--accent-soft)]", broke && "opacity-40")}>
-        <span className="block text-[13px] leading-tight">{g.name}</span>
-        <span className="block text-[10.5px] dim mt-0.5">{free ? (on ? "wearing" : "owned") : `¤${g.cost.toLocaleString()}`}{g.appeal >= 1.2 ? " · eye-catching" : ""}{g.relaxation <= -0.4 ? " · harsh" : g.relaxation >= 0.2 ? " · comfortable" : ""}</span>
+        <span className="block text-[14px] leading-tight">{g.name}</span>
+        <span className="block text-[12px] dim mt-0.5">{free ? (on ? "wearing" : "owned") : `¤${g.cost.toLocaleString()}`}{g.appeal >= 1.2 ? " · eye-catching" : ""}{g.relaxation <= -0.4 ? " · harsh" : g.relaxation >= 0.2 ? " · comfortable" : ""}</span>
       </button>
     );
   };
@@ -100,21 +100,21 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
         <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="back"><ChevronLeft size={18} /></button>
         <div className="flex-1 min-w-0">
           <div className="text-[15px] truncate">Dressing {p.name}</div>
-          <div className="text-[11px] dim truncate">{p.clothes}{garment(p.collar) ? ` · ${p.collar}` : ""}{garment(p.shoes) ? ` · ${p.shoes}` : ""}</div>
+          <div className="text-[12px] dim truncate">{p.clothes}{garment(p.collar) ? ` · ${p.collar}` : ""}{garment(p.shoes) ? ` · ${p.shoes}` : ""}</div>
         </div>
-        <span className="font-mono text-[12.5px] mr-2">¤{Math.round(save.arcology.cash).toLocaleString()}</span>
+        <span className="font-mono text-[13px] mr-2">¤{Math.round(save.arcology.cash).toLocaleString()}</span>
       </header>
 
       <div className="stage-room shrink-0 flex justify-center relative" style={{ height: "40dvh" }}>
         <RoomBackdrop place="dressing" />
         <div className="relative h-full"><SlaveArt person={p} height="100%" pose={POSE_BY_ID.easy} /></div>
-        {line ? <div className="absolute bottom-2 left-3 right-3 text-center font-prose text-[14px] mid fade-in" key={line}>{line}</div> : null}
+        {line ? <div className="absolute bottom-2 left-3 right-3 text-center font-prose text-[15px] mid fade-in" key={line}>{line}</div> : null}
       </div>
       {line ? <div className="px-3 shrink-0" key={`m-${line}-${p.clothes}`}><Reaction auto={false} label="See how she takes it" seed={{ person: id, title: `Dressed in ${p.clothes}`, source: "dressing", you: `You have her put on ${p.clothes}.`, happened: line }} /></div> : null}
 
       <div className="flex gap-1.5 px-3 pt-3 shrink-0">
         {(["clothes", "extras", "salon"] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cx("chip !text-[12px] !py-1 !px-3", tab === t && "on")}>
+          <button key={t} onClick={() => setTab(t)} className={cx("chip !text-[13px] !py-1 !px-3", tab === t && "on")}>
             {t === "clothes" ? "Clothes" : t === "extras" ? "Collar, shoes, stockings" : "Hair and face"}
           </button>
         ))}
@@ -142,13 +142,13 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
           <>
             {(["collar", "shoes", "legwear"] as const).map((slot) => (
               <div key={slot} className="mb-4">
-                <div className="text-[11px] uppercase tracking-wider dim mb-1.5">{slot === "legwear" ? "stockings" : slot}</div>
+                <div className="text-[12px] font-medium dim mb-1.5">{slot === "legwear" ? "stockings" : slot}</div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {WARDROBE.filter((g) => g.slot === slot).map((g) => <Item key={g.id} g={g} />)}
                 </div>
               </div>
             ))}
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">costume pieces · ¤400 each</div>
+            <div className="text-[12px] font-medium dim mb-1.5">costume pieces · ¤400 each</div>
             <div className="flex flex-wrap gap-1.5">
               <button className={cx("chip", !p.look?.ears && "on")} onClick={() => look({ ears: undefined })}>no ears</button>
               {(["cat", "fox", "cow", "elf"] as const).map((e) => (
@@ -164,13 +164,13 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
           </>
         ) : (
           <>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">hair colour · ¤300 to dye</div>
+            <div className="text-[12px] font-medium dim mb-1.5">hair colour · ¤300 to dye</div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {HAIR_COLORS.map((c) => (
                 <button key={c} className={cx("chip", p.body.hair_color === c && "on")} onClick={() => p.body.hair_color !== c && body({ hair_color: c }, 300)}>{c}</button>
               ))}
             </div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">style · ¤150</div>
+            <div className="text-[12px] font-medium dim mb-1.5">style · ¤150</div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {HAIR_STYLES.map((h) => (
                 <button key={h.value} className={cx("chip", p.body.hair_style === h.value && "on")} onClick={() => p.body.hair_style !== h.value && body({ hair_style: h.value }, 150)}>{h.label}</button>
@@ -179,8 +179,8 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
             <label className="block mb-1">Length: {p.body.hair_length}cm {p.body.hair_length < 3 ? "(shaved)" : ""}</label>
             <input type="range" min={0} max={Math.max(120, p.body.hair_length)} value={p.body.hair_length}
               onChange={(e) => { const n = Number(e.target.value); if (n <= p.body.hair_length) body({ hair_length: n }); }} />
-            <div className="text-[11px] dim mb-4">Cutting is instant. Growing it back takes time.</div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">lipstick</div>
+            <div className="text-[12px] dim mb-4">Cutting is instant. Growing it back takes time.</div>
+            <div className="text-[12px] font-medium dim mb-1.5">lipstick</div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {LIPS.map((l) => (
                 <button key={l.label} className={cx("chip", (p.look?.lips ?? undefined) === l.hex && "on")} onClick={() => look({ lips: l.hex })}>
@@ -191,20 +191,20 @@ export default function Dressing({ id, onClose }: { id: string; onClose: () => v
             <div className="flex flex-wrap gap-1.5 mb-4">
               <button className={cx("chip", p.look?.glasses && "on")} onClick={() => look({ glasses: !p.look?.glasses }, p.look?.glasses ? 0 : 200)}>glasses</button>
             </div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">toenails · ¤50</div>
+            <div className="text-[12px] font-medium dim mb-1.5">toenails · ¤50</div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {TOENAILS.map((c) => (
                 <button key={c} className={cx("chip", feetOf(p).toenails === c && "on")} onClick={() => feetOf(p).toenails !== c && mutate((s) => { feetOf(s.people[id]).toenails = c; if (c !== "bare") pay(s, 50); })}>{c}</button>
               ))}
             </div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">foot jewelry · ¤200 each</div>
+            <div className="text-[12px] font-medium dim mb-1.5">foot jewelry · ¤200 each</div>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {FOOT_JEWELRY.map((j) => {
                 const on = feetOf(p).jewelry.includes(j);
                 return <button key={j} className={cx("chip", on && "on")} onClick={() => mutate((s) => { const f = feetOf(s.people[id]); f.jewelry = on ? f.jewelry.filter((x) => x !== j) : [...f.jewelry, j]; if (!on) pay(s, 200); })}>{j}</button>;
               })}
             </div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1.5">skin dye · ¤2,000</div>
+            <div className="text-[12px] font-medium dim mb-1.5">skin dye · ¤2,000</div>
             <div className="flex flex-wrap gap-1.5">
               {DYES.map((d) => {
                 const natural = p.body.skin.replace(/^(dyed \w+|tiger striped)\s*/, "") || p.body.skin;

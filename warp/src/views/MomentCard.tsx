@@ -132,7 +132,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
 
   if (folded) {
     return (
-      <div className={cx("text-[12px] dim mt-3 flex items-center gap-2", className)}>
+      <div className={cx("text-[13px] dim mt-3 flex items-center gap-2", className)}>
         Left for later. It's on {p ? `${p.name}'s page` : "the Penthouse"}.
         <button className="underline" onClick={() => setFolded(false)}>back to it</button>
       </div>
@@ -145,8 +145,8 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
         <div className="flex items-center gap-3 mb-3">
           <Portrait people={cast} text={said.slice(-600)} speaking={busy && !!stream} size={72} />
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px]">{m.title}</div>
-            <div className="text-[10.5px] uppercase tracking-wider dim">week {m.week}{m.updated !== m.week ? ` · last week ${m.updated}` : ""}</div>
+            <div className="text-[14px]">{m.title}</div>
+            <div className="text-[12px] font-medium dim">week {m.week}{m.updated !== m.week ? ` · last week ${m.updated}` : ""}</div>
           </div>
           {onClose ? <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="close"><X size={15} /></button> : null}
         </div>
@@ -158,31 +158,31 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
           : [...l.text.split(/\n\n+/).map((para, j) => <ProsePara key={`${i}-${j}-${para.length}`} text={para} className="text-[15px]" style={{ color: "#e6dfd1" }}
               onRewrite={busy ? undefined : (t) => mutate((s) => { if (rewriteInMoment(s, id, para, t)) saveRewrite(s, { original: para, rewrite: t, where: "moment", person: m.person, model: s.models.narrator_model }); })} />),
             // What the narrator still got wrong after being told once (engine/continuity).
-            ...(l.slips?.length ? [<div key={`${i}-slips`} className="text-[11.5px] warn leading-snug">Continuity slip: {l.slips.join(" ")}</div>] : []),
+            ...(l.slips?.length ? [<div key={`${i}-slips`} className="text-[12px] warn leading-snug">Continuity slip: {l.slips.join(" ")}</div>] : []),
             // Its picture, where it happened. Tap to see it full size.
             (() => {
               const at = m.log.indexOf(l);
               if (l.image || painting === at) return <SceneImage key={`${i}-img`} src={l.image} painting={painting === at} note={paintNote} />;
-              return getLocalImage() && !busy && painting === null ? <button key={`${i}-paint`} className="text-[11.5px] dim underline flex items-center gap-1" onClick={() => void paint(at)}><ImageIcon size={12} /> picture</button> : null;
+              return getLocalImage() && !busy && painting === null ? <button key={`${i}-paint`} className="text-[12px] dim underline flex items-center gap-1" onClick={() => void paint(at)}><ImageIcon size={12} /> picture</button> : null;
             })()])}
         {stream ? <p className="font-prose text-[15px] leading-relaxed mid whitespace-pre-line">{stream}</p> : null}
-        {busy && !stream ? <div className="flex items-center gap-2 dim text-[12px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
+        {busy && !stream ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
         {busy && stopper.current ? <button className="btn btn-sm btn-danger" onClick={() => stopper.current?.abort()} title="Stop the model and throw this reply away"><Square size={12} /> stop</button> : null}
-        {err ? <div className="text-[12px] bad">{err}</div> : null}
+        {err ? <div className="text-[13px] bad">{err}</div> : null}
       </div>
       {bare && cast.length ? <div className="clear-both" /> : null}
       {m.open && !busy ? (
         <>
           <div className="mt-3 space-y-1.5">
             {m.options.map((o) => (
-              <button key={o} className="choice" onClick={() => void go(o)}><span className="block text-[14px] leading-snug">{o}</span></button>
+              <button key={o} className="choice" onClick={() => void go(o)}><span className="block text-[15px] leading-snug">{o}</span></button>
             ))}
           </div>
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void typed(text.trim()); }}>
             <input className="flex-1 min-w-0" value={text} onChange={(e) => setText(e.target.value)} placeholder="Say or do something else" />
             <Button size="sm" kind="primary" disabled={!text.trim()} onClick={() => { if (text.trim()) void typed(text.trim()); }}>Go</Button>
           </form>
-          {m.winding ? <div className="text-[12px] dim mt-2">This might have wound down ({m.winding}). It stays open until you say you're done.</div> : null}
+          {m.winding ? <div className="text-[13px] dim mt-2">This might have wound down ({m.winding}). It stays open until you say you're done.</div> : null}
           <div className="flex gap-2 mt-2">
             {bare ? null : <Button size="sm" kind="ghost" onClick={() => { setFolded(true); onClose?.(); }}>Continue later</Button>}
             {last.current !== undefined ? <Button size="sm" kind="ghost" onClick={retry} title="Throw away that response and ask the model again"><RotateCcw size={12} /> Retry</Button> : null}
@@ -191,7 +191,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
           </div>
         </>
       ) : null}
-      {!m.open && m.ended ? <div className="text-[12px] dim mt-3">This one ended because {m.ended}. What happened in it counts.</div> : null}
+      {!m.open && m.ended ? <div className="text-[13px] dim mt-3">This one ended because {m.ended}. What happened in it counts.</div> : null}
       {!m.open ? <DeedCard id={m.concluded} onClose={onClose} /> : null}
       {!m.open && !busy && m.log.length > 1 ? (
         <Button size="sm" className="mt-2" onClick={() => mutate((s) => { resumeMoment(s, m.id); })} title="Carry on from where it stopped. What it's already changed stands">Pick it back up</Button>
@@ -212,14 +212,14 @@ export function OpenMoments({ person, title, hide = [] }: { person?: string; tit
     ? <MomentCard key={m.id} id={m.id} onClose={() => setOn(null)} />
     : (
       <button key={m.id} className="actbtn w-full text-left" onClick={() => setOn(m.id)}>
-        <span className="block text-[13px]">{m.title}{!person && m.person && save.people[m.person] ? ` · ${save.people[m.person].name}` : ""}</span>
-        <span className="block text-[11px] dim truncate">{m.log[m.log.length - 1]?.text.slice(0, 120)}</span>
+        <span className="block text-[14px]">{m.title}{!person && m.person && save.people[m.person] ? ` · ${save.people[m.person].name}` : ""}</span>
+        <span className="block text-[12px] dim truncate">{m.log[m.log.length - 1]?.text.slice(0, 120)}</span>
       </button>
     );
   if (!list.length) {
     return (
       <div className="space-y-2">
-        <button className="text-[11px] dim underline" onClick={() => setPast((x) => !x)}>{past ? "hide" : "show"} scenes that ended lately ({ended.length})</button>
+        <button className="text-[12px] dim underline" onClick={() => setPast((x) => !x)}>{past ? "hide" : "show"} scenes that ended lately ({ended.length})</button>
         {past ? ended.map(row) : null}
       </div>
     );
@@ -227,11 +227,11 @@ export function OpenMoments({ person, title, hide = [] }: { person?: string; tit
   return (
     <div className="space-y-2">
       <div className="flex items-center">
-        {title ? <div className="text-[11px] uppercase tracking-wider dim">{title}</div> : null}
-        {!person ? <button className="ml-auto text-[11px] dim underline" title="End all of these where they stand. What you said in them still counts" onClick={() => { mutate((s) => { closeAllMoments(s); }); setOn(null); }}>clear all</button> : null}
+        {title ? <div className="text-[12px] font-medium dim">{title}</div> : null}
+        {!person ? <button className="ml-auto text-[12px] dim underline" title="End all of these where they stand. What you said in them still counts" onClick={() => { mutate((s) => { closeAllMoments(s); }); setOn(null); }}>clear all</button> : null}
       </div>
       {list.map(row)}
-      {ended.length ? <button className="text-[11px] dim underline" onClick={() => setPast((x) => !x)}>{past ? "hide" : "show"} scenes that ended lately ({ended.length})</button> : null}
+      {ended.length ? <button className="text-[12px] dim underline" onClick={() => setPast((x) => !x)}>{past ? "hide" : "show"} scenes that ended lately ({ended.length})</button> : null}
       {past ? ended.map(row) : null}
     </div>
   );
@@ -241,14 +241,14 @@ export function OpenMoments({ person, title, hide = [] }: { person?: string; tit
 export function DeedCard({ id, onClose }: { id?: string; onClose?: () => void }) {
   const { save } = useGame();
   const d = id ? deedsOf(save).find((x) => x.id === id) : undefined;
-  if (!d) return <div className="text-[12px] dim mt-3">That's where it ended. Nothing you said there changes anything.</div>;
+  if (!d) return <div className="text-[13px] dim mt-3">That's where it ended. Nothing you said there changes anything.</div>;
   return (
     <div className="card-2 p-3 mt-3 fade-in">
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1">What came of it</div>
-      <p className="font-prose text-[14.5px] leading-relaxed">{d.summary}</p>
+      <div className="text-[12px] font-medium dim mb-1">What came of it</div>
+      <p className="font-prose text-[15px] leading-relaxed">{d.summary}</p>
       {d.tags.length ? <div className="flex flex-wrap gap-1.5 mt-2">{d.tags.map((t) => <span key={t} className="chip">{DEED_TAGS[t]?.label ?? t}</span>)}</div> : null}
-      {d.effects.length ? <ul className="mt-2 space-y-0.5 text-[12.5px] mid">{d.effects.map((e, i) => <li key={i}>· {e}</li>)}</ul> : null}
-      {d.fact ? <div className="text-[12px] acc mt-2">{d.fact}</div> : null}
+      {d.effects.length ? <ul className="mt-2 space-y-0.5 text-[13px] mid">{d.effects.map((e, i) => <li key={i}>· {e}</li>)}</ul> : null}
+      {d.fact ? <div className="text-[13px] acc mt-2">{d.fact}</div> : null}
       {d.collar === "offered" ? <CollarOffer id={d.id} /> : null}
       {onClose ? <Button size="sm" kind="ghost" className="mt-2" onClick={onClose}>done</Button> : null}
     </div>
@@ -264,8 +264,8 @@ export function CollarOffer({ id }: { id: string }) {
   const first = p.name.split(" ")[0];
   return (
     <div className="card p-3 mt-3 fade-in">
-      <p className="font-prose text-[14px] leading-relaxed">{first} took that as you giving yourself to her. She has a collar in her hands, and she's waiting to see if you kneel.</p>
-      <p className="text-[12px] dim mt-1">If you kneel, she owns you and the arcology answers to her. Ask to keep a hand in and you can still run things if she agrees, but she can overrule you.</p>
+      <p className="font-prose text-[15px] leading-relaxed">{first} took that as you giving yourself to her. She has a collar in her hands, and she's waiting to see if you kneel.</p>
+      <p className="text-[13px] dim mt-1">If you kneel, she owns you and the arcology answers to her. Ask to keep a hand in and you can still run things if she agrees, but she can overrule you.</p>
       <div className="flex flex-wrap gap-2 mt-2">
         <Button size="sm" kind="primary" onClick={() => mutate((s) => { acceptCollar(s, id); })}>Kneel and give her everything</Button>
         <Button size="sm" onClick={() => mutate((s) => { acceptCollar(s, id, true); })}>Kneel, and ask to keep a hand in</Button>

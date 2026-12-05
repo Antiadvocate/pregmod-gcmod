@@ -39,8 +39,8 @@ export default function Sagas() {
   if (!live.length && !ended.length) {
     return (
       <div className="card p-4 mb-5">
-        <div className="text-[11px] uppercase tracking-wider dim mb-1 flex items-center gap-1.5"><BookOpen size={12} /> This arcology's stories</div>
-        <p className="text-[13px] mid">{modelsAvailable()
+        <div className="text-[12px] font-medium dim mb-1 flex items-center gap-1.5"><BookOpen size={12} /> This arcology's stories</div>
+        <p className="text-[14px] mid">{modelsAvailable()
           ? `Long stories grow out of what this arcology becomes: the laws you write, the people who hate or love you, the strangers who keep turning up. The first begins around week ${st.next_start}.`
           : "Long stories for this arcology need a narrator model (Settings). Without one, the threats below still grow out of what you make of the city."}</p>
       </div>
@@ -51,7 +51,7 @@ export default function Sagas() {
       {live.map((x) => <SagaCard key={x.id} id={x.id} />)}
       {ended.length ? (
         <details className="card p-4">
-          <summary className="text-[11px] uppercase tracking-wider dim cursor-pointer">Finished stories ({ended.length})</summary>
+          <summary className="text-[12px] font-medium dim cursor-pointer">Finished stories ({ended.length})</summary>
           <div className="space-y-2 mt-3">{ended.map((x) => <SagaCard key={x.id} id={x.id} />)}</div>
         </details>
       ) : null}
@@ -67,7 +67,7 @@ export function SagaNotice({ onOpen }: { onOpen: () => void }) {
   return (
     <button className="card p-3 mb-4 w-full text-left press flex items-center gap-2.5" onClick={onOpen}>
       <BookOpen size={15} className="acc shrink-0" />
-      <span className="min-w-0 flex-1 text-[13.5px]">
+      <span className="min-w-0 flex-1 text-[14px]">
         {w.map((x) => (x.status === "unwritten" ? (x.seed.kind === "own" ? "Your story is ready to begin" : "A story you could start") : `${x.title}: the next chapter`)).join(" · ")}
       </span>
       <ChevronRight size={15} className="dim shrink-0" />
@@ -124,7 +124,7 @@ export function SagaCard({ id }: { id: string }) {
     const mine = x.seed.kind === "own";
     return (
       <div className="card p-4 fade-in">
-        <div className="text-[12px] font-medium acc mb-1.5 flex items-center gap-1.5">
+        <div className="text-[13px] font-medium acc mb-1.5 flex items-center gap-1.5">
           <BookOpen size={13} /> {mine ? "Your story" : "A story you could start"}{x.restarts ? <span className="dim font-normal"> · started over</span> : null}
         </div>
         <p className="font-prose text-[15px] leading-relaxed">{x.seed.text}</p>
@@ -142,7 +142,7 @@ export function SagaCard({ id }: { id: string }) {
           )}
         </div>
         {steering && !busy ? <Steer onUse={(idea) => { mutate((st) => { steerSaga(st, x.id, idea); }); setSteering(false); setErr(""); }} /> : null}
-        {err ? <div className="text-[12px] bad mt-2">{err}</div> : null}
+        {err ? <div className="text-[13px] bad mt-2">{err}</div> : null}
       </div>
     );
   }
@@ -153,9 +153,9 @@ export function SagaCard({ id }: { id: string }) {
     <div className={cx("card p-4 fade-in", x.status === "ended" && "card-2")}>
       <button className="w-full text-left flex items-start gap-3" onClick={() => setOpen((v) => !v)}>
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-wider acc flex items-center gap-1.5"><BookOpen size={12} /> {x.status === "ended" ? `ended week ${x.ended?.week}` : `act ${Math.min(x.act + 1, x.acts.length)} of ${x.acts.length}`}</div>
+          <div className="text-[12px] font-medium acc flex items-center gap-1.5"><BookOpen size={12} /> {x.status === "ended" ? `ended week ${x.ended?.week}` : `act ${Math.min(x.act + 1, x.acts.length)} of ${x.acts.length}`}</div>
           <div className="font-display text-[20px] leading-tight mt-0.5">{x.title}</div>
-          <div className="text-[12.5px] mid mt-1">{x.status === "ended" ? x.ended?.path : x.acts[Math.min(x.act, x.acts.length - 1)]}</div>
+          <div className="text-[13px] mid mt-1">{x.status === "ended" ? x.ended?.path : x.acts[Math.min(x.act, x.acts.length - 1)]}</div>
         </div>
         {open ? <ChevronDown size={16} className="dim mt-1" /> : <ChevronRight size={16} className="dim mt-1" />}
       </button>
@@ -168,11 +168,11 @@ export function SagaCard({ id }: { id: string }) {
             <p className="font-prose text-[15px] leading-relaxed" style={{ color: "#e6dfd1" }}>{x.ended?.text}</p>
           ) : after ? (
             <div className="fade-in">
-              <div className="text-[11px] uppercase tracking-wider dim mb-1">{after.title}</div>
+              <div className="text-[12px] font-medium dim mb-1">{after.title}</div>
               <div className="player-line !mt-1 !mb-2">{after.chose}</div>
               <Paras text={after.outcome} />
               {after.consequences.length ? <div className="flex flex-wrap gap-1.5 mt-2">{after.consequences.map((c, i) => <span key={i} className="chip">{c}</span>)}</div> : null}
-              {after.ended ? <div className="text-[12.5px] acc mt-2">The story ends: {after.ended}.</div> : null}
+              {after.ended ? <div className="text-[13px] acc mt-2">The story ends: {after.ended}.</div> : null}
               <Reaction key={after.outcome.slice(0, 40)} label="Play it out" seed={{ person: after.people[0], others: after.people.slice(1, 3), title: `${x.title}: ${after.title}`, source: "saga", setup: after.setup, you: after.chose, happened: after.outcome }} />
               <Button size="sm" kind="ghost" className="mt-3" onClick={() => setAfter(null)}>{after.ended ? "close" : `next chapter in ${Math.max(0, x.due - save.arcology.week)} week${x.due - save.arcology.week === 1 ? "" : "s"}`}</Button>
             </div>
@@ -185,9 +185,9 @@ export function SagaCard({ id }: { id: string }) {
                   const why = locked(save, x, o);
                   return (
                     <button key={i} disabled={!!why || busy} className={cx("choice", why && "locked")} onClick={() => take(i)}>
-                      <span className="block text-[14px] leading-snug">{o.label}</span>
-                      {why ? <span className="flex items-center gap-1 text-[11px] bad mt-0.5"><Lock size={10} /> {why}</span>
-                        : o.note ? <span className="block text-[11.5px] dim mt-0.5">{o.note}</span> : null}
+                      <span className="block text-[15px] leading-snug">{o.label}</span>
+                      {why ? <span className="flex items-center gap-1 text-[12px] bad mt-0.5"><Lock size={10} /> {why}</span>
+                        : o.note ? <span className="block text-[12px] dim mt-0.5">{o.note}</span> : null}
                     </button>
                   );
                 })}
@@ -205,17 +205,17 @@ export function SagaCard({ id }: { id: string }) {
               {busy ? <button className="btn btn-sm btn-danger" onClick={() => stop.current?.abort()}><Square size={12} /> stop</button> : null}
             </div>
           ) : (
-            <div className="text-[12.5px] dim">The next chapter comes in week {x.due}.</div>
+            <div className="text-[13px] dim">The next chapter comes in week {x.due}.</div>
           )}
-          {err ? <div className="text-[12px] bad mt-2">{err}</div> : null}
+          {err ? <div className="text-[13px] bad mt-2">{err}</div> : null}
 
           <div className="flex gap-4 mt-4">
-            <button className="text-[11.5px] dim underline" onClick={() => setThreads((v) => !v)}>{threads ? "hide" : "show"} the threads</button>
-            {x.status === "running" && !busy ? <button className="text-[11.5px] dim underline flex items-center gap-1" onClick={() => setRedo((v) => !v)}><RotateCcw size={11} /> start this story over</button> : null}
+            <button className="text-[12px] dim underline" onClick={() => setThreads((v) => !v)}>{threads ? "hide" : "show"} the threads</button>
+            {x.status === "running" && !busy ? <button className="text-[12px] dim underline flex items-center gap-1" onClick={() => setRedo((v) => !v)}><RotateCcw size={11} /> start this story over</button> : null}
           </div>
           {redo && x.status === "running" ? (
             <div className="card-2 p-3 mt-2 fade-in">
-              <p className="text-[12.5px] mid mb-2">
+              <p className="text-[13px] mid mb-2">
                 {x.history.length ? `The ${x.history.length === 1 ? "chapter" : `${x.history.length} chapters`} so far ${x.history.length === 1 ? "is" : "are"} dropped. Whatever ${x.history.length === 1 ? "it" : "they"} already did to people stays done.` : "Nothing has been decided in it yet."}
                 {" "}Leave the box empty and it's rewritten from what it grew from. Or say what it should be about.
               </p>
@@ -241,7 +241,7 @@ function Steer({ onUse, label = "Use this", allowEmpty }: { onUse: (idea: string
         placeholder="What should this story be about? Name one of your people, a law, a rival, a place." />
       <div className="flex items-center gap-2">
         <Button size="sm" kind="primary" disabled={!idea.trim() && !allowEmpty} onClick={() => { if (idea.trim() || allowEmpty) onUse(idea); }}>{label}</Button>
-        <span className="text-[11px] dim">Your people named here are written into it.</span>
+        <span className="text-[12px] dim">Your people named here are written into it.</span>
       </div>
     </form>
   );
@@ -251,31 +251,31 @@ function Threads({ x }: { x: Saga }) {
   return (
     <div className="mt-3 space-y-4 fade-in">
       <div>
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-1">What's at stake</div>
-        <p className="text-[13px] mid">{x.premise} {x.stakes}</p>
+        <div className="text-[12px] font-medium dim mb-1">What's at stake</div>
+        <p className="text-[14px] mid">{x.premise} {x.stakes}</p>
       </div>
       <div>
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-1">How it could end</div>
+        <div className="text-[12px] font-medium dim mb-1">How it could end</div>
         <div className="flex flex-wrap gap-1.5">
           {x.paths.map((p) => <span key={p.id} className={cx("chip", p.state === "taken" ? "on" : p.state === "closed" ? "line-through dim" : "")}>{p.label}</span>)}
         </div>
       </div>
       <div>
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-1">The people</div>
+        <div className="text-[12px] font-medium dim mb-1">The people</div>
         <div className="space-y-2.5">
           {x.cast.map((c) => (
             <div key={c.name} className="card-2 px-3 py-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-[13.5px]">{c.name}</span>
-                <span className={cx("text-[11px] ml-auto", c.toward >= 30 ? "good" : c.toward <= -30 ? "bad" : "dim")}>{c.toward >= 60 ? "devoted to you" : c.toward >= 30 ? "with you" : c.toward <= -60 ? "your enemy" : c.toward <= -30 ? "against you" : "undecided"}</span>
+                <span className="text-[14px]">{c.name}</span>
+                <span className={cx("text-[12px] ml-auto", c.toward >= 30 ? "good" : c.toward <= -30 ? "bad" : "dim")}>{c.toward >= 60 ? "devoted to you" : c.toward >= 30 ? "with you" : c.toward <= -60 ? "your enemy" : c.toward <= -30 ? "against you" : "undecided"}</span>
               </div>
-              <div className="text-[12px] dim">{c.role}</div>
-              <div className="text-[12.5px] mid mt-1">Now: {c.now}</div>
-              {c.desire || c.limit ? <div className="text-[12.5px] mt-0.5"><span className="acc">{c.desire ? `Wants: ${c.desire}.` : ""}</span>{c.limit ? <span className="dim"> Won't, yet: {c.limit}.</span> : null}</div> : null}
-              <div className="text-[12px] dim mt-0.5">Wants {c.want.replace(/^to /i, "to ")}. Fears {c.fear}.{c.known && c.secret ? <span className="acc"> Secret: {c.secret}</span> : c.secret ? " Hiding something." : ""}</div>
+              <div className="text-[13px] dim">{c.role}</div>
+              <div className="text-[13px] mid mt-1">Now: {c.now}</div>
+              {c.desire || c.limit ? <div className="text-[13px] mt-0.5"><span className="acc">{c.desire ? `Wants: ${c.desire}.` : ""}</span>{c.limit ? <span className="dim"> Won't, yet: {c.limit}.</span> : null}</div> : null}
+              <div className="text-[13px] dim mt-0.5">Wants {c.want.replace(/^to /i, "to ")}. Fears {c.fear}.{c.known && c.secret ? <span className="acc"> Secret: {c.secret}</span> : c.secret ? " Hiding something." : ""}</div>
               {c.turns.length ? (
                 <ol className="mt-1.5 space-y-0.5 border-l pl-2.5" style={{ borderColor: "var(--line)" }}>
-                  {c.turns.map((t, i) => <li key={i} className="text-[12px] mid"><span className="dim font-mono">wk {t.week}</span> {t.text}</li>)}
+                  {c.turns.map((t, i) => <li key={i} className="text-[13px] mid"><span className="dim font-mono">wk {t.week}</span> {t.text}</li>)}
                 </ol>
               ) : null}
             </div>
@@ -284,17 +284,17 @@ function Threads({ x }: { x: Saga }) {
       </div>
       {x.facts.length ? (
         <div>
-          <div className="text-[10.5px] uppercase tracking-wider dim mb-1">What's established</div>
-          <ul className="text-[12.5px] mid space-y-0.5">{x.facts.map((f, i) => <li key={i}>· {f}</li>)}</ul>
+          <div className="text-[12px] font-medium dim mb-1">What's established</div>
+          <ul className="text-[13px] mid space-y-0.5">{x.facts.map((f, i) => <li key={i}>· {f}</li>)}</ul>
         </div>
       ) : null}
       {x.history.length ? (
         <details>
-          <summary className="text-[10.5px] uppercase tracking-wider dim cursor-pointer">The chapters so far ({x.history.length})</summary>
+          <summary className="text-[12px] font-medium dim cursor-pointer">The chapters so far ({x.history.length})</summary>
           <div className="space-y-3 mt-2">
             {x.history.map((h, i) => (
               <div key={i}>
-                <div className="text-[11px] dim">week {h.week} · act {h.act + 1} · {h.title}</div>
+                <div className="text-[12px] dim">week {h.week} · act {h.act + 1} · {h.title}</div>
                 <Paras text={h.text} small />
                 <div className="player-line !my-1">{h.chose}</div>
                 <Paras text={h.outcome} small />
@@ -310,7 +310,7 @@ function Threads({ x }: { x: Saga }) {
 function Paras({ text, small }: { text: string; small?: boolean }) {
   return (
     <div className="space-y-2.5">
-      {text.split(/\n\n+/).map((p, i) => <p key={i} className={cx("font-prose leading-relaxed", small ? "text-[13.5px] mid" : "text-[15px]")} style={small ? undefined : { color: "#e6dfd1" }}>{p}</p>)}
+      {text.split(/\n\n+/).map((p, i) => <p key={i} className={cx("font-prose leading-relaxed", small ? "text-[14px] mid" : "text-[15px]")} style={small ? undefined : { color: "#e6dfd1" }}>{p}</p>)}
     </div>
   );
 }

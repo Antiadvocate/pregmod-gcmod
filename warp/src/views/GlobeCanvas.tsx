@@ -183,9 +183,9 @@ export default function GlobeCanvas({ places, selected, onSelect, focus }: { pla
     <div ref={box} className="relative w-full" style={{ maxWidth: 720 }}>
       <canvas ref={cv} style={{ width: size, height: size, touchAction: "none", cursor: "grab", display: "block", margin: "0 auto" }} aria-label="the globe. Drag to turn it, scroll to zoom, click a place" />
       <div className="absolute right-1 top-1 flex flex-col gap-1">
-        <button className="chip !text-[13px] !px-2" onClick={() => zoom(1.3)} aria-label="zoom in">+</button>
-        <button className="chip !text-[13px] !px-2" onClick={() => zoom(1 / 1.3)} aria-label="zoom out">−</button>
-        <button className="chip !text-[11px] !px-2" onClick={() => { view.current.spinning = !view.current.spinning; }} title="spin">⟳</button>
+        <button className="chip !text-[14px] !px-2" onClick={() => zoom(1.3)} aria-label="zoom in">+</button>
+        <button className="chip !text-[14px] !px-2" onClick={() => zoom(1 / 1.3)} aria-label="zoom out">−</button>
+        <button className="chip !text-[12px] !px-2" onClick={() => { view.current.spinning = !view.current.spinning; }} title="spin">⟳</button>
       </div>
     </div>
   );

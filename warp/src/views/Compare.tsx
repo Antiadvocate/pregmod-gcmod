@@ -29,7 +29,7 @@ function Score({ v, mine }: { v: number; mine?: boolean }) {
       <div className="relative h-1.5 flex-1 rounded-full" style={{ background: "var(--line-strong)" }}>
         <div className="absolute left-0 top-0 bottom-0 rounded-full" style={{ width: `${Math.max(2, v)}%`, background: mine ? "var(--accent)" : "var(--text-lo)" }} />
       </div>
-      <span className={cx("text-[11px] w-6 text-right tabular-nums", mine ? "acc" : "dim")}>{Math.round(v)}</span>
+      <span className={cx("text-[12px] w-6 text-right tabular-nums", mine ? "acc" : "dim")}>{Math.round(v)}</span>
     </div>
   );
 }
@@ -37,7 +37,7 @@ function Score({ v, mine }: { v: number; mine?: boolean }) {
 function Scorecard({ all }: { all: Society[] }) {
   return (
     <div className="card p-3 overflow-x-auto">
-      <table className="w-full text-[12px]" style={{ minWidth: 120 + all.length * 110 }}>
+      <table className="w-full text-[13px]" style={{ minWidth: 120 + all.length * 110 }}>
         <thead>
           <tr className="dim text-left">
             <th className="font-normal pb-1.5 pr-2">0–100, higher is better for them</th>
@@ -46,11 +46,11 @@ function Scorecard({ all }: { all: Society[] }) {
         </thead>
         <tbody>
           {(["citizen", "slave"] as const).map((who) => [
-            <tr key={who}><td colSpan={all.length + 1} className="pt-2 pb-1 text-[10.5px] uppercase tracking-wider dim">{who === "citizen" ? "The citizen" : "The slave"}</td></tr>,
+            <tr key={who}><td colSpan={all.length + 1} className="pt-2 pb-1 text-[12px] font-medium dim">{who === "citizen" ? "The citizen" : "The slave"}</td></tr>,
             ...METRICS.filter((m) => m.who === who).map((m) => (
               <tr key={m.id}>
                 <td className="pr-2 py-1">{m.label}</td>
-                {all.map((x) => <td key={x.id} className="px-1.5 py-1">{x.kind === "oldworld" && who === "slave" ? <span className="dim text-[11px]">no slaves</span> : <Score v={m.score(x)} mine={x.kind === "yours"} />}</td>)}
+                {all.map((x) => <td key={x.id} className="px-1.5 py-1">{x.kind === "oldworld" && who === "slave" ? <span className="dim text-[12px]">no slaves</span> : <Score v={m.score(x)} mine={x.kind === "yours"} />}</td>)}
               </tr>
             )),
           ])}
@@ -67,7 +67,7 @@ function Habits({ yours, other }: { yours: Society; other: Society }) {
     <div className="card p-3 grid gap-2 sm:grid-cols-2">
       {NORM_IDS.map((n) => (
         <div key={n}>
-          <div className="flex justify-between text-[11.5px] mb-1"><span>{NORMS[n].name}</span><span className="dim">{NORMS[n].low} · {NORMS[n].high}</span></div>
+          <div className="flex justify-between text-[12px] mb-1"><span>{NORMS[n].name}</span><span className="dim">{NORMS[n].low} · {NORMS[n].high}</span></div>
           <div className="relative h-2 rounded-full" style={{ background: "var(--line-strong)" }}>
             <div className="absolute top-0 bottom-0 w-px" style={{ left: "50%", background: "var(--text-lo)" }} />
             <div title={`${other.name}: ${Math.round(other.norms[n])}`} className="absolute -top-0.5 w-2.5 h-3 rounded-sm" style={{ left: `calc(${at(other.norms[n])} - 5px)`, background: "var(--text-lo)" }} />
@@ -75,7 +75,7 @@ function Habits({ yours, other }: { yours: Society; other: Society }) {
           </div>
         </div>
       ))}
-      <div className="text-[11px] dim sm:col-span-2"><span className="acc">■</span> {yours.name} · <span style={{ color: "var(--text-lo)" }}>■</span> {other.name}</div>
+      <div className="text-[12px] dim sm:col-span-2"><span className="acc">■</span> {yours.name} · <span style={{ color: "var(--text-lo)" }}>■</span> {other.name}</div>
     </div>
   );
 }
@@ -157,7 +157,7 @@ function HouseholdCard({ x, other, yours, compact }: { x: Society; other: Societ
   const figure = (p: typeof citizen, ref: RefObject<SVGSVGElement | null>, label: string) => p ? (
     <div className="flex flex-col items-center min-w-0">
       <SlaveArt person={p} height={compact ? 230 : 280} animate={false} svgRef={ref} />
-      <div className="text-[10.5px] uppercase tracking-wider dim mt-1">{label}</div>
+      <div className="text-[12px] font-medium dim mt-1">{label}</div>
     </div>
   ) : null;
 
@@ -165,13 +165,13 @@ function HouseholdCard({ x, other, yours, compact }: { x: Society; other: Societ
     <Card className={cx(x.kind === "yours" && "ring-1 ring-[var(--accent)]")}>
       <div className="flex items-baseline justify-between mb-1">
         <div className={cx("text-[15px]", x.kind === "yours" && "acc")}>{x.name}</div>
-        <div className="text-[11px] dim">{x.kind === "yours" ? "yours" : x.where}</div>
+        <div className="text-[12px] dim">{x.kind === "yours" ? "yours" : x.where}</div>
       </div>
-      {x.doctrines.length ? <div className="text-[11px] dim mb-0.5">{x.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(" · ")}</div> : null}
-      {x.kind !== "oldworld" ? <div className="text-[11px] dim mb-0.5">Laws: {x.laws.length ? x.laws.map((l) => l.name).join(" · ") : "none"}</div> : null}
-      {x.engineered?.citizen.changes.length || x.engineered?.slave.changes.length ? <div className="text-[11px] mb-0.5"><span className="acc">Engineered:</span> <span className="dim">{[x.engineered.citizen.changes.length && `citizens: ${x.engineered.citizen.changes.join(", ")}`, x.engineered.slave.changes.length && `slaves: ${x.engineered.slave.changes.join(", ")}`].filter(Boolean).join("; ")}</span></div> : null}
+      {x.doctrines.length ? <div className="text-[12px] dim mb-0.5">{x.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(" · ")}</div> : null}
+      {x.kind !== "oldworld" ? <div className="text-[12px] dim mb-0.5">Laws: {x.laws.length ? x.laws.map((l) => l.name).join(" · ") : "none"}</div> : null}
+      {x.engineered?.citizen.changes.length || x.engineered?.slave.changes.length ? <div className="text-[12px] mb-0.5"><span className="acc">Engineered:</span> <span className="dim">{[x.engineered.citizen.changes.length && `citizens: ${x.engineered.citizen.changes.join(", ")}`, x.engineered.slave.changes.length && `slaves: ${x.engineered.slave.changes.join(", ")}`].filter(Boolean).join("; ")}</span></div> : null}
       {h.dress ? (
-        <div className="text-[11.5px] mb-2">
+        <div className="text-[12px] mb-2">
           <span className="acc">{h.dress.code.name}</span>
           <span className="dim">{h.dress.because.length ? `, from ${listed(h.dress.because)}` : ", because nothing has shaped it yet"}{h.dress.runnerUp ? `. ${h.dress.runnerUp.code.name} pulls too (${listed(h.dress.runnerUp.because)}).` : "."}{x.written ? " The narrator has dressed them by the laws." : ""}</span>
         </div>
@@ -189,32 +189,32 @@ function HouseholdCard({ x, other, yours, compact }: { x: Society; other: Societ
           {slave ? <SlaveArt person={slave} height={280} animate={false} svgRef={refS} /> : null}
         </div>
       ) : null}
-      <div className="text-[10.5px] uppercase tracking-wider dim mb-1">{x.kind === "oldworld" ? `A day with the ${cast.surname} family` : `A day in the ${cast.surname} household`}</div>
-      <div className="font-prose text-[14px] leading-relaxed space-y-2 mb-2">{paras.map((para, i) => <p key={i}>{para}</p>)}</div>
+      <div className="text-[12px] font-medium dim mb-1">{x.kind === "oldworld" ? `A day with the ${cast.surname} family` : `A day in the ${cast.surname} household`}</div>
+      <div className="font-prose text-[15px] leading-relaxed space-y-2 mb-2">{paras.map((para, i) => <p key={i}>{para}</p>)}</div>
       <div className="flex items-center gap-2 flex-wrap mb-2">
-        {writing ? <span className="text-[11.5px] dim">The narrator is writing this day from the laws…</span> : null}
+        {writing ? <span className="text-[12px] dim">The narrator is writing this day from the laws…</span> : null}
         {modelsAvailable() && !writing ? <Button size="sm" kind="ghost" onClick={() => void write()} title="The narrator reads every law word for word, writes the day, and dresses the household by them">{fresh ? "write it again" : "write it from the laws"}</Button> : null}
-        {fresh && !writing ? <button className="text-[11px] dim underline" onClick={() => setPlain(!plain)}>{plain ? "the narrator's version" : "the game's rough version"}</button> : null}
-        {!modelsAvailable() ? <span className="text-[11px] dim">Set a narrator model in Settings to have the day written from your laws.</span> : null}
-        {tellErr ? <span className="text-[11.5px] warn">{tellErr.slice(0, 160)}</span> : null}
+        {fresh && !writing ? <button className="text-[12px] dim underline" onClick={() => setPlain(!plain)}>{plain ? "the narrator's version" : "the game's rough version"}</button> : null}
+        {!modelsAvailable() ? <span className="text-[12px] dim">Set a narrator model in Settings to have the day written from your laws.</span> : null}
+        {tellErr ? <span className="text-[12px] warn">{tellErr.slice(0, 160)}</span> : null}
       </div>
-      <details className="text-[12px] mb-2">
+      <details className="text-[13px] mb-2">
         <summary className="dim cursor-pointer">The facts behind it</summary>
         <p className="mt-1.5 mb-0.5">{h.citizen.line} Her husband wears {h.husband}.</p>
         {h.slave ? <p className="mb-1.5">{h.slave.line}</p> : null}
         <p className="mb-2">{h.family}</p>
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-0.5">A citizen's life</div>
+        <div className="text-[12px] font-medium dim mb-0.5">A citizen's life</div>
         <ul className="leading-snug mb-2 list-disc pl-4">{citizenLife(x).map((l, i) => <li key={i}>{l}</li>)}</ul>
-        <div className="text-[10.5px] uppercase tracking-wider dim mb-0.5">{h.slave ? "A slave's life" : "Slaves"}</div>
+        <div className="text-[12px] font-medium dim mb-0.5">{h.slave ? "A slave's life" : "Slaves"}</div>
         <ul className="leading-snug list-disc pl-4">{slaveLife(x).map((l, i) => <li key={i}>{l}</li>)}</ul>
       </details>
       {model && hasApiKey() ? (
         <div className="flex items-center gap-2 flex-wrap">
           <Button size="sm" kind="ghost" disabled={busy} onClick={() => void photograph()} title="Redraws the figures as one full-length photograph, in the city's own setting. One image, billed by the photo model in Settings">{busy ? "photographing…" : ph?.url ? "retake the photograph" : "photograph this household"}</Button>
-          {ph?.url ? <button className="text-[11px] dim underline" onClick={() => mutate((s) => { if (s.compare_photos) delete s.compare_photos[x.id]; })}>show the drawing</button> : null}
+          {ph?.url ? <button className="text-[12px] dim underline" onClick={() => mutate((s) => { if (s.compare_photos) delete s.compare_photos[x.id]; })}>show the drawing</button> : null}
         </div>
-      ) : <div className="text-[11px] dim">Set a photo model in Settings to photograph a household.</div>}
-      {ph?.error ? <div className="text-[11.5px] warn mt-1">The model wouldn't do it: {ph.error}</div> : null}
+      ) : <div className="text-[12px] dim">Set a photo model in Settings to photograph a household.</div>}
+      {ph?.error ? <div className="text-[12px] warn mt-1">The model wouldn't do it: {ph.error}</div> : null}
     </Card>
   );
 }
@@ -232,13 +232,13 @@ export default function Compare() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-1.5 mb-2">
-        <span className="text-[12px] dim">Beside {yours.name}:</span>
-        {others.map((x) => <button key={x.id} className={cx("chip !text-[11.5px]", x.id === other.id && "on")} onClick={() => setPick(x.id)}>{x.name}</button>)}
+        <span className="text-[13px] dim">Beside {yours.name}:</span>
+        {others.map((x) => <button key={x.id} className={cx("chip !text-[12px]", x.id === other.id && "on")} onClick={() => setPick(x.id)}>{x.name}</button>)}
       </div>
       <SubTabs id="compare" tabs={[
         { id: "households", label: "A day in each", render: () => (<>
       <Section title={`${yours.name} and ${other.name}`}>
-        <p className="text-[12.5px] dim mb-2.5">One ordinary household in each, on the same day this week, written from what the game knows: the city's habits, the laws in force, prosperity, crime and the patrols. {other.kind === "oldworld" ? "The Old World is judged by how stable its regions are." : `${other.name} is judged by its doctrines and the laws its court has passed from them.`}</p>
+        <p className="text-[13px] dim mb-2.5">One ordinary household in each, on the same day this week, written from what the game knows: the city's habits, the laws in force, prosperity, crime and the patrols. {other.kind === "oldworld" ? "The Old World is judged by how stable its regions are." : `${other.name} is judged by its doctrines and the laws its court has passed from them.`}</p>
         <div className="grid gap-2.5 md:grid-cols-2">
           <HouseholdCard x={yours} other={other} yours={yours} />
           <HouseholdCard key={other.id} x={other} other={yours} yours={yours} />
@@ -249,10 +249,10 @@ export default function Compare() {
         { id: "moved", label: "If they moved", render: () => (<>
       <Section title="If they moved">
         <Card>
-          <p className="font-prose text-[14px] leading-relaxed mb-2">{moving(other, yours)}</p>
-          <p className="font-prose text-[14px] leading-relaxed">{moving(yours, other)}</p>
+          <p className="font-prose text-[15px] leading-relaxed mb-2">{moving(other, yours)}</p>
+          <p className="font-prose text-[15px] leading-relaxed">{moving(yours, other)}</p>
           {c.ours.length || c.theirs.length ? (
-            <details className="text-[12px] mt-2">
+            <details className="text-[13px] mt-2">
               <summary className="dim cursor-pointer">By the numbers</summary>
               <ul className="leading-snug list-disc pl-4 mt-1">{[...c.ours, ...c.theirs].map((l, i) => <li key={i}>{l}</li>)}</ul>
             </details>

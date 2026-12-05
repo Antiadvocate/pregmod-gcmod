@@ -31,10 +31,10 @@ export default function RoomCard({ id }: { id: string }) {
       <button className="w-full text-left" onClick={() => setOpen(!open)}>
         <div className="flex items-center gap-2 mb-1.5">
           <BedDouble size={14} className="acc" />
-          <span className="text-[14px] flex-1">Her room</span>
-          <span className="text-[11px] dim">{roomUpkeep(p) ? `${money(roomUpkeep(p))}/wk` : "no upkeep"}</span>
+          <span className="text-[15px] flex-1">Her room</span>
+          <span className="text-[12px] dim">{roomUpkeep(p) ? `${money(roomUpkeep(p))}/wk` : "no upkeep"}</span>
         </div>
-        <div className="text-[12.5px] mid font-prose">
+        <div className="text-[13px] mid font-prose">
           {axes.map((a) => levelDef(a, r?.levels[a] ?? 0).name).join(", ")}
           {r?.extras.length ? `. ${r.extras.map((x) => EXTRA_BY_ID[x]?.name).filter(Boolean).join(", ")}` : ""}
           {r?.touches.length ? `. ${r.touches.map((t) => t.text).join(", ")}` : ""}.
@@ -43,7 +43,7 @@ export default function RoomCard({ id }: { id: string }) {
       </button>
       {said ? (
         <div className="mt-2">
-          <p className="text-[13px] acc">{said.line}</p>
+          <p className="text-[14px] acc">{said.line}</p>
           <Reaction seed={{ person: id, title: "Her room", source: "room", you: said.what, happened: said.line }} />
         </div>
       ) : null}
@@ -53,7 +53,7 @@ export default function RoomCard({ id }: { id: string }) {
             const here = opts.filter((o) => o.kind === "axis" && o.axis === a);
             return (
               <div key={a}>
-                <div className="text-[11px] uppercase tracking-wider dim mb-1">{AXES[a].name}</div>
+                <div className="text-[12px] font-medium dim mb-1">{AXES[a].name}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {here.map((o) => {
                     const up = (o.level ?? 0) > (r?.levels[a] ?? 0);
@@ -69,19 +69,19 @@ export default function RoomCard({ id }: { id: string }) {
             );
           })}
           <div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1">Things of her own</div>
+            <div className="text-[12px] font-medium dim mb-1">Things of her own</div>
             <div className="space-y-1">
               {opts.filter((o) => o.kind === "extra" || o.kind === "remove").map((o) => (
                 <button key={o.id} className="choice !py-2" disabled={!!o.blocked}
                   onClick={() => doIt(o.kind === "remove" ? `You have ${o.name} taken out of her room.` : `You have ${o.name} put in her room.`, () => changeRoom(save, p, o.kind === "remove" ? { remove: o.id } : { extra: o.id }))}>
-                  <span className="block text-[13px]">{o.kind === "remove" ? "Take away: " : ""}{o.name}{o.kind === "extra" ? ` · ${money(o.cost)}${o.upkeep ? ` + ${money(o.upkeep)}/wk` : ""}` : ""}</span>
-                  <span className="block text-[11.5px] dim">{o.blocked ?? o.note}</span>
+                  <span className="block text-[14px]">{o.kind === "remove" ? "Take away: " : ""}{o.name}{o.kind === "extra" ? ` · ${money(o.cost)}${o.upkeep ? ` + ${money(o.upkeep)}/wk` : ""}` : ""}</span>
+                  <span className="block text-[12px] dim">{o.blocked ?? o.note}</span>
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider dim mb-1">Something personal · {money(TOUCH_COST)}</div>
+            <div className="text-[12px] font-medium dim mb-1">Something personal · {money(TOUCH_COST)}</div>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = touch; doIt(`You have ${t} put in her room.`, () => addTouch(save, p, t)); setTouch(""); }}>
               <input className="flex-1 min-w-0" value={touch} onChange={(e) => setTouch(e.target.value)} placeholder="a framed photo of her sister, a rug from home…" />
               <button className="btn btn-sm btn-primary" disabled={!touch.trim()}>add</button>

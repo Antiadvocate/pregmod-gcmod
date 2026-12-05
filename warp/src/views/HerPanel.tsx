@@ -63,8 +63,8 @@ export default function HerPanel({ id }: { id: string }) {
     <div className="space-y-4">
       {p.governs && governorshipOf(save, p.governs) ? (() => { const g = governorshipOf(save, p.governs!)!; return (
         <Card>
-          <div className="text-[14px] mb-1">She governs {g.name} for you</div>
-          <div className="text-[12px] dim mb-2">since week {g.since} · prosperity {Math.round(g.prosperity)} · order {Math.round(g.order)}</div>
+          <div className="text-[15px] mb-1">She governs {g.name} for you</div>
+          <div className="text-[13px] dim mb-2">since week {g.since} · prosperity {Math.round(g.prosperity)} · order {Math.round(g.order)}</div>
           <Talk who={p.name} log={g.talk} send={(t) => speakToGovernor(save, g.place, t)} ideas={["How's my city?", "Tell me what you've done there.", "Come home for a week."]} />
         </Card>
       ); })() : null}
@@ -79,15 +79,15 @@ export default function HerPanel({ id }: { id: string }) {
       <Card>
         <div className="flex items-center gap-2 mb-3">
           <Heart size={14} className="acc" />
-          <span className="text-[14px]">{RUNG_BY_ID[rom.standing].name}</span>
-          <span className="text-[11px] dim">since week {rom.since_week}</span>
+          <span className="text-[15px]">{RUNG_BY_ID[rom.standing].name}</span>
+          <span className="text-[12px] dim">since week {rom.since_week}</span>
           {rom.exclusive ? <Chip tone="good">the only one</Chip> : null}
         </div>
-        <p className="font-prose text-[14px] mid">{RUNG_BY_ID[rom.standing].what}</p>
+        <p className="font-prose text-[15px] mid">{RUNG_BY_ID[rom.standing].what}</p>
 
         <div className="mt-4">
           <Meter value={rom.dominion} range={[-100, 100]} label="who is deciding: you ← → her" />
-          <div className="text-[11px] dim mt-1">
+          <div className="text-[12px] dim mt-1">
             {rom.dominion <= -60 ? "You decide everything and she knows it."
               : rom.dominion < 0 ? "She has opinions. She mostly keeps them to herself."
               : rom.dominion < 40 ? "She says things now, and sometimes you do them."
@@ -101,7 +101,7 @@ export default function HerPanel({ id }: { id: string }) {
             <Chip on={reach.policy}>doctrine</Chip>
             <Chip on={reach.everything}>the books</Chip>
           </div>
-          <div className="text-[11px] dim mt-2">You've given her what she asked for {rom.granted} time{rom.granted === 1 ? "" : "s"} and said no {rom.refused} time{rom.refused === 1 ? "" : "s"}.</div>
+          <div className="text-[12px] dim mt-2">You've given her what she asked for {rom.granted} time{rom.granted === 1 ? "" : "s"} and said no {rom.refused} time{rom.refused === 1 ? "" : "s"}.</div>
         </div>
       </Card>
 
@@ -123,7 +123,7 @@ export default function HerPanel({ id }: { id: string }) {
           {busy ? <Loader2 size={13} className="animate-spin" /> : "ask her what she wants"}
         </Button>
       )}
-      {quiet && !ask ? <p className="text-[12.5px] dim">She doesn't ask for anything. {read(p, save.memory[id]).trust < 10 ? "She doesn't trust you enough to." : "Right now she doesn't think you'd give her anything she wants."}</p> : null}
+      {quiet && !ask ? <p className="text-[13px] dim">She doesn't ask for anything. {read(p, save.memory[id]).trust < 10 ? "She doesn't trust you enough to." : "Right now she doesn't think you'd give her anything she wants."}</p> : null}
 
       <Section title="The ladder">
         <div className="space-y-2">
@@ -135,11 +135,11 @@ export default function HerPanel({ id }: { id: string }) {
               <div key={rung.id} className={cx("card-2 p-3", here && "border-l-2", !done && !here && !isNext && "opacity-45")}
                 style={here ? { borderLeftColor: "var(--accent)" } : undefined}>
                 <div className="flex items-baseline gap-2">
-                  <span className={cx("text-[13px]", done && "dim")}>{rung.name}</span>
+                  <span className={cx("text-[14px]", done && "dim")}>{rung.name}</span>
                   {done ? <Chip tone="good">done</Chip> : here ? <Chip on>here</Chip> : null}
-                  {rung.rite && !done ? <span className="ml-auto text-[11px] dim">{RITES[rung.rite]?.cash ? <Money n={-RITES[rung.rite].cash} /> : "no cost"}</span> : null}
+                  {rung.rite && !done ? <span className="ml-auto text-[12px] dim">{RITES[rung.rite]?.cash ? <Money n={-RITES[rung.rite].cash} /> : "no cost"}</span> : null}
                 </div>
-                <div className="text-[12px] dim mt-0.5">{rung.what}</div>
+                <div className="text-[13px] dim mt-0.5">{rung.what}</div>
                 {isNext && next ? (
                   <div className="mt-2.5">
                     {next.ready ? (
@@ -147,7 +147,7 @@ export default function HerPanel({ id }: { id: string }) {
                         {busy ? <Loader2 size={13} className="animate-spin" /> : RITES[rung.rite ?? ""]?.name ?? "go up"}
                       </Button>
                     ) : (
-                      <ul className="text-[11.5px] space-y-1">
+                      <ul className="text-[12px] space-y-1">
                         {next.blocked.map((b, j) => <li key={j} className="flex gap-2"><span className="bad">·</span><span className="mid">{b}</span></li>)}
                       </ul>
                     )}
@@ -161,9 +161,9 @@ export default function HerPanel({ id }: { id: string }) {
 
       {rite ? (
         <Card>
-          <div className="text-[11px] uppercase tracking-wider dim mb-1.5">it happened</div>
+          <div className="text-[12px] font-medium dim mb-1.5">it happened</div>
           <p className="font-prose text-[15px]">{rite}</p>
-          <div className="text-[11.5px] dim mt-2">It's in the scene log.</div>
+          <div className="text-[12px] dim mt-2">It's in the scene log.</div>
         </Card>
       ) : null}
 
@@ -182,7 +182,7 @@ export default function HerPanel({ id }: { id: string }) {
       <LetHerGo id={id} />
       <KillHer id={id} />
 
-      <Card className="text-[11.5px] dim">
+      <Card className="text-[12px] dim">
         {r.fragility > 0.5 ? "She obeys you more out of fear than love." : "She obeys you more out of love than fear."} To court her it has to be mostly love. To marry her, almost all of it.
       </Card>
     </div>
@@ -197,23 +197,23 @@ function LetHerGo({ id }: { id: string }) {
   const [said, setSaid] = useState("");
   const p = save.people[id];
   if (!p) return null;
-  if (p.status === "free" && p.free_life) return <Card className="text-[13px]"><div className="text-[11px] uppercase tracking-wider dim mb-1">Her life now</div>{freeLine(save, p)}</Card>;
-  if (p.status !== "owned" && p.status !== "indentured") return said ? <Card className="text-[13px] acc">{said}</Card> : null;
+  if (p.status === "free" && p.free_life) return <Card className="text-[14px]"><div className="text-[12px] font-medium dim mb-1">Her life now</div>{freeLine(save, p)}</Card>;
+  if (p.status !== "owned" && p.status !== "indentured") return said ? <Card className="text-[14px] acc">{said}</Card> : null;
   return (
     <Card>
       <div className="flex items-center gap-2">
-        <div className="text-[11px] uppercase tracking-wider dim flex-1">Let her go</div>
+        <div className="text-[12px] font-medium dim flex-1">Let her go</div>
         <Button size="sm" kind="ghost" onClick={() => setOpen((v) => !v)}>{open ? "not now" : "free her"}</Button>
       </div>
       {open ? (
         <div className="mt-2 space-y-1.5">
-          <div className="text-[12px] dim">She'll live in your city afterwards, off your roster. She takes work in one of your districts, and you'll run into her there.</div>
+          <div className="text-[13px] dim">She'll live in your city afterwards, off your roster. She takes work in one of your districts, and you'll run into her there.</div>
           {(Object.keys(FREE_HOW) as FreeHow[]).map((how) => {
             const cost = FREE_HOW[how].cost(save);
             return (
               <button key={how} className="choice" disabled={save.arcology.cash < cost} onClick={() => { let r = { ok: false, line: "" }; mutate((s) => { r = freeHer(s, id, how); }); setSaid(r.line); setOpen(false); }}>
-                <span className="block text-[14px] leading-snug">{FREE_HOW[how].label}{cost ? ` · ¤${cost.toLocaleString()}` : ""}</span>
-                <span className="block text-[11.5px] dim mt-0.5">{FREE_HOW[how].note}</span>
+                <span className="block text-[15px] leading-snug">{FREE_HOW[how].label}{cost ? ` · ¤${cost.toLocaleString()}` : ""}</span>
+                <span className="block text-[12px] dim mt-0.5">{FREE_HOW[how].note}</span>
               </button>
             );
           })}
@@ -231,21 +231,21 @@ function KillHer({ id }: { id: string }) {
   const [said, setSaid] = useState("");
   const p = save.people[id];
   if (!p) return null;
-  if (p.status === "dead") return said ? <Card className="text-[13px] bad">{said}</Card> : null;
+  if (p.status === "dead") return said ? <Card className="text-[14px] bad">{said}</Card> : null;
   if (p.status !== "owned" && p.status !== "indentured") return null;
   return (
     <Card>
       <div className="flex items-center gap-2">
-        <div className="text-[11px] uppercase tracking-wider dim flex-1">Kill her</div>
+        <div className="text-[12px] font-medium dim flex-1">Kill her</div>
         <Button size="sm" kind={open ? "ghost" : "danger"} onClick={() => setOpen((v) => !v)}>{open ? "not now" : "kill her"}</Button>
       </div>
       {open ? (
         <div className="mt-2 space-y-1.5">
-          <div className="text-[12px] dim">She's dead, and off your roster. Everyone in the household feels it.</div>
+          <div className="text-[13px] dim">She's dead, and off your roster. Everyone in the household feels it.</div>
           {(Object.keys(KILL_HOW) as KillHow[]).map((how) => (
             <button key={how} className="choice" onClick={() => { let r = { ok: false, line: "" }; mutate((s) => { r = killHer(s, id, how); }); setSaid(r.line); setOpen(false); }}>
-              <span className="block text-[14px] leading-snug">{KILL_HOW[how].label}</span>
-              <span className="block text-[11.5px] dim mt-0.5">{KILL_HOW[how].note}</span>
+              <span className="block text-[15px] leading-snug">{KILL_HOW[how].label}</span>
+              <span className="block text-[12px] dim mt-0.5">{KILL_HOW[how].note}</span>
             </button>
           ))}
         </div>

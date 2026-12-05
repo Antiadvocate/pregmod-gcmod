@@ -45,7 +45,7 @@ export default function PhotoPortrait({ id, body }: { id: string; body: RefObjec
       <div aria-hidden style={{ position: "absolute", left: -9999, top: 0, width: 320 }}><SlaveArt person={p} height={320} crop="head" animate={false} svgRef={head} /></div>
       {pic ? <img src={pic} alt={`photo of ${p.name}`} className={pic === ph?.body ? "w-full max-h-[28rem] object-contain rounded-lg mb-1.5" : "w-full max-h-72 object-cover object-top rounded-lg mb-1.5"} /> : null}
       {ph?.face && ph?.body ? (
-        <div className="flex gap-1.5 mb-1.5 text-[11px]">
+        <div className="flex gap-1.5 mb-1.5 text-[12px]">
           <button className={show === "face" ? "acc" : "dim"} onClick={() => setShow("face")}>face</button>
           <button className={show === "body" ? "acc" : "dim"} onClick={() => setShow("body")}>full body</button>
         </div>
@@ -55,8 +55,8 @@ export default function PhotoPortrait({ id, body }: { id: string; body: RefObjec
           <Button size="sm" kind="ghost" disabled={!!busy} onClick={() => void take("face")} title="Head and shoulders, with an expression that comes from who she is and how she feels right now">{busy === "face" ? "photographing…" : ph?.face ? "retake face photo" : "photo portrait (face)"}</Button>
           <Button size="sm" kind="ghost" disabled={!!busy} onClick={() => void take("body")} title="The whole figure. Image models often refuse this, but nothing is lost if one does">{busy === "body" ? "photographing…" : ph?.body ? "retake full body" : "try full body"}</Button>
         </div>
-      ) : <div className="text-[11px] dim">Set a photo model in Settings and she's redrawn as a photograph.</div>}
-      {ph?.error ? <div className="text-[11.5px] warn mt-1">{ph.error}</div> : null}
+      ) : <div className="text-[12px] dim">Set a photo model in Settings and she's redrawn as a photograph.</div>}
+      {ph?.error ? <div className="text-[12px] warn mt-1">{ph.error}</div> : null}
     </div>
   );
 }

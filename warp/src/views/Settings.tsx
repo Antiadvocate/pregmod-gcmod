@@ -56,7 +56,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
     <>
       <Section title="Start over">
         <Card>
-          <div className="text-[12.5px] mid mb-3">
+          <div className="text-[13px] mid mb-3">
             A new game builds a fresh arcology and a fresh household. This save is kept and
             stays in the save list.
           </div>
@@ -97,20 +97,20 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
               <Chip on={!!save.models.lean_mode} onClick={() => mutate((s) => { s.models.lean_mode = true; })}>On</Chip>
               <Chip on={!save.models.lean_mode} onClick={() => mutate((s) => { s.models.lean_mode = false; })}>Off</Chip>
             </div>
-            <div className="text-[12px] dim mt-3 mb-1">Business, money and politics as events: loans, suppliers, share raids, envoys and summits, strikes, festivals, citizens' meetings. Attacks and wars still come whatever this says.</div>
+            <div className="text-[13px] dim mt-3 mb-1">Business, money and politics as events: loans, suppliers, share raids, envoys and summits, strikes, festivals, citizens' meetings. Attacks and wars still come whatever this says.</div>
             <div className="flex gap-1.5">
               {(["off", "some", "on"] as const).map((k) => <Chip key={k} on={(save.business_events ?? "off") === k} onClick={() => mutate((s) => { s.business_events = k; })}>{{ off: "None of it", some: "One a month", on: "All of it" }[k]}</Chip>)}
             </div>
-            <div className="text-[12px] dim mt-3 mb-1">How much the other powers bother you with envoys, offers and summits, when business events are on. Enemies still come for you whatever this says.</div>
+            <div className="text-[13px] dim mt-3 mb-1">How much the other powers bother you with envoys, offers and summits, when business events are on. Enemies still come for you whatever this says.</div>
             <div className="flex gap-1.5">
               {(["none", "some", "full"] as const).map((k) => <Chip key={k} on={(save.world_pace ?? "some") === k} onClick={() => mutate((s) => { s.world_pace = k; })}>{{ none: "Leave me alone", some: "Now and then", full: "Constantly" }[k]}</Chip>)}
             </div>
-            <div className="text-[12px] dim mt-3 mb-1">After you answer an event, the model writes out what happens. Off: you get the game's line and what changed, and each event still has "play it out" if you want it.</div>
+            <div className="text-[13px] dim mt-3 mb-1">After you answer an event, the model writes out what happens. Off: you get the game's line and what changed, and each event still has "play it out" if you want it.</div>
             <div className="flex gap-1.5">
               <Chip on={save.models.write_outcomes !== false} onClick={() => mutate((s) => { s.models.write_outcomes = true; })}>Write it out</Chip>
               <Chip on={save.models.write_outcomes === false} onClick={() => mutate((s) => { s.models.write_outcomes = false; })}>Just apply it</Chip>
             </div>
-            <div className="text-[12px] dim mt-3 mb-1">When a woman's memories get long, the older ones are boiled down to what mattered, with one quick call to the bookkeeper model at the end of the week. Core memories and the last few weeks are never touched. Each woman also has a button for it under her memories.</div>
+            <div className="text-[13px] dim mt-3 mb-1">When a woman's memories get long, the older ones are boiled down to what mattered, with one quick call to the bookkeeper model at the end of the week. Core memories and the last few weeks are never touched. Each woman also has a button for it under her memories.</div>
             <div className="flex gap-1.5">
               <Chip on={save.models.auto_condense !== false} onClick={() => mutate((s) => { s.models.auto_condense = true; })}>Condense automatically</Chip>
               <Chip on={save.models.auto_condense === false} onClick={() => mutate((s) => { s.models.auto_condense = false; })}>Leave them</Chip>
@@ -127,17 +127,17 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
           <Field label="Photo model: redraws the drawn feet as photographs" hint={`${imageModels(models).length} OpenRouter models that output images. Each redraw costs one image per view, billed by the model.`}>
             <ModelPicker value={save.models.photo_model ?? ""} models={imageModels(models)} onChange={(id) => mutate((s) => { s.models.photo_model = id; })} />
           </Field>
-          <div className="flex items-center gap-2 text-[11.5px] dim">
+          <div className="flex items-center gap-2 text-[12px] dim">
             <span>{modelsState}</span>
             <Button size="sm" kind="ghost" onClick={() => loadModels(true)}>refresh list</Button>
           </div>
-          <div className="text-[11.5px] dim">{modelsAvailable() ? "Configured." : "Nothing configured. The game runs offline."}</div>
+          <div className="text-[12px] dim">{modelsAvailable() ? "Configured." : "Nothing configured. The game runs offline."}</div>
         </Card>
       </Section>
 
       <Section title="Pictures">
         <Card>
-          <div className="text-[11.5px] dim mb-3">
+          <div className="text-[12px] dim mb-3">
             Point this at ComfyUI or an A1111-style WebUI on your own machine, and it generates a portrait for each slave
             (kept consistent across the game) plus a picture after every scene. It has to be local, since hosted image APIs
             refuse most of this game's content and charge per image.
@@ -176,12 +176,12 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
           </div>
           {img.backend === "comfy" ? (
             <Field label="Workflow (API format)" hint={`Export yours from ComfyUI with Workflow → Export (API), then replace the values Warp should fill with ${WORKFLOW_TOKENS.slice(0, 8).join(" ")}. Blank uses a plain txt2img graph. Numbers are substituted through their quotes, so "seed": "%seed%" lands as a real number.`}>
-              <textarea rows={4} className="font-mono text-[11px]" value={img.workflow ?? ""} onChange={(e) => saveImg({ workflow: e.target.value })} />
+              <textarea rows={4} className="font-mono text-[12px]" value={img.workflow ?? ""} onChange={(e) => saveImg({ workflow: e.target.value })} />
             </Field>
           ) : null}
           {img.backend === "comfy" ? (
             <Field label="Make her real workflow (optional)" hint={(img.workflow ?? "").includes("%pose%") || img.pose_workflow?.trim() ? "Her figure goes in as %pose%." : poseWorkflow(img.workflow?.trim() || "") !== null || !img.workflow?.trim() ? "Blank builds it from the workflow above: her figure replaces the empty latent, scaled and encoded with your VAE, and your sampler runs at the denoise below. Paste your own img2img or ControlNet graph with %pose% to use that instead." : "The workflow above has no empty latent going into a KSampler, so paste an img2img graph with %pose% here."}>
-              <textarea rows={3} className="font-mono text-[11px]" value={img.pose_workflow ?? ""} placeholder="blank: built from the workflow above" onChange={(e) => saveImg({ pose_workflow: e.target.value })} />
+              <textarea rows={3} className="font-mono text-[12px]" value={img.pose_workflow ?? ""} placeholder="blank: built from the workflow above" onChange={(e) => saveImg({ pose_workflow: e.target.value })} />
             </Field>
           ) : null}
           <Field label="Prompt prefix" hint={'Goes in front of every picture prompt. Pony models want "score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, photo". Z-Image and Flux want nothing here.'}>
@@ -206,15 +206,15 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
               </>
             ) : null}
           </div>
-          {testing ? <div className="text-[11.5px] mid mt-2">{testing}</div> : null}
+          {testing ? <div className="text-[12px] mid mt-2">{testing}</div> : null}
           {testImg ? <img src={testImg} alt="" className="mt-3 rounded-lg max-h-64" /> : null}
         </Card>
       </Section>
 
       <Section title="What the model is asked to write">
         <Card>
-          <div className="text-[12.5px] mid mb-2">{dyn.note}</div>
-          <div className="text-[11.5px] dim">
+          <div className="text-[13px] mid mb-2">{dyn.note}</div>
+          <div className="text-[12px] dim">
             The scenes, the generated events and the wording of what she asks for all go through the narrator slot.
             This game asks for explicit material, and hosted models often refuse it or tone it down.
             Put a local model behind the narrator (KoboldCpp, llama-server, LM Studio, Ollama) and prefix the id
@@ -226,7 +226,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
 
       <Section title="Content">
         <Card>
-          <div className="text-[11.5px] dim mb-2">All on by default, as in the original. Turn one off and it disappears from surgery, drugs and acts.</div>
+          <div className="text-[12px] dim mb-2">All on by default, as in the original. Turn one off and it disappears from surgery, drugs and acts.</div>
           <div className="flex flex-wrap gap-2">
             {([
               ["extreme", "extreme content (castration, removing genitals, clipped tendons)"],
@@ -255,10 +255,10 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
       {(save.bans ?? []).length ? (
         <Section title="Dropped storylines">
           <Card>
-            <div className="text-[12px] mid mb-2">Storylines and people you ended for good. Nothing about them comes up again until you bring them back.</div>
+            <div className="text-[13px] mid mb-2">Storylines and people you ended for good. Nothing about them comes up again until you bring them back.</div>
             {(save.bans ?? []).map((b) => (
               <div key={b.id} className="flex items-center gap-2 py-1 hairline-top first:border-0">
-                <div className="flex-1 text-[13px]">{b.what}<span className="dim text-[11.5px]"> · week {b.week}{b.words.length ? ` · ${b.words.join(", ")}` : ""}{b.faces.length ? ` · ${b.faces.length} ${b.faces.length === 1 ? "person" : "people"}` : ""}</span></div>
+                <div className="flex-1 text-[14px]">{b.what}<span className="dim text-[12px]"> · week {b.week}{b.words.length ? ` · ${b.words.join(", ")}` : ""}{b.faces.length ? ` · ${b.faces.length} ${b.faces.length === 1 ? "person" : "people"}` : ""}</span></div>
                 <button className="chip" onClick={() => mutate((s) => liftBan(s, b.id))}>bring back</button>
               </div>
             ))}
@@ -268,32 +268,32 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
 
       <Section title="Graphics">
         <Card>
-          <div className="text-[12px] mid mb-1.5">How much the screen draws. Turn it down if your phone runs hot or the battery drains.</div>
+          <div className="text-[13px] mid mb-1.5">How much the screen draws. Turn it down if your phone runs hot or the battery drains.</div>
           <div className="segmented mb-1.5">
             {([["full", "Full"], ["still", "Still"], ["off", "Off"]] as const).map(([k, label]) => (
               <button key={k} className={cx("seg", gfx === k && "on")} onClick={() => setGraphics(k)}>{label}</button>
             ))}
           </div>
-          <div className="text-[11.5px] dim">{gfx === "full" ? "Portraits breathe and blink, the city moves, the globe spins. Capped at 30 frames a second." : gfx === "still" ? "Portraits are drawn but hold still. No looping effects, no glass blur, and the globe only redraws when you touch it." : "No portraits or drawn art at all, just the words. The lightest it gets."}</div>
+          <div className="text-[12px] dim">{gfx === "full" ? "Portraits breathe and blink, the city moves, the globe spins. Capped at 30 frames a second." : gfx === "still" ? "Portraits are drawn but hold still. No looping effects, no glass blur, and the globe only redraws when you touch it." : "No portraits or drawn art at all, just the words. The lightest it gets."}</div>
         </Card>
       </Section>
 
       <Section title="Layout">
         <Card>
-          <div className="text-[12px] mid mb-1.5">How screens are laid out</div>
+          <div className="text-[13px] mid mb-1.5">How screens are laid out</div>
           <div className="segmented mb-1.5">
             {([["columns", "Side by side"], ["strip", "Scroll sideways"], ["stack", "One column"]] as const).map(([k, label]) => (
               <button key={k} className={cx("seg", layout === k && "on")} onClick={() => setLayout(k)}>{label}</button>
             ))}
           </div>
-          <div className="text-[11px] dim mb-3">{layout === "columns" ? "Cards flow into as many columns as the window has room for." : layout === "strip" ? "The screen flows into columns down the height of the window and scrolls sideways, like a broadsheet. The mouse wheel scrolls it and there are arrows at the edges." : "The old single column, scrolling down."}</div>
-          <div className="text-[12px] mid mb-1.5">Getting around, on a wider screen</div>
+          <div className="text-[12px] dim mb-3">{layout === "columns" ? "Cards flow into as many columns as the window has room for." : layout === "strip" ? "The screen flows into columns down the height of the window and scrolls sideways, like a broadsheet. The mouse wheel scrolls it and there are arrows at the edges." : "The old single column, scrolling down."}</div>
+          <div className="text-[13px] mid mb-1.5">Getting around, on a wider screen</div>
           <div className="segmented mb-1.5">
             {([["top", "Across the top"], ["rail", "Down the side"]] as const).map(([k, label]) => (
               <button key={k} className={cx("seg", nav === k && "on")} onClick={() => setNav(k)}>{label}</button>
             ))}
           </div>
-          <div className="text-[11px] dim">On a phone the tab bar stays at the bottom either way.</div>
+          <div className="text-[12px] dim">On a phone the tab bar stays at the bottom either way.</div>
         </Card>
       </Section>
 
@@ -305,7 +305,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
 
       <Section title="This save">
         <Card>
-          <div className="text-[12.5px] mid mb-3">
+          <div className="text-[13px] mid mb-3">
             {save.arcology.name} · week {save.arcology.week} · {Object.keys(save.people).length} people on record · {save.history.length} scene turns
           </div>
           <div className="flex flex-wrap gap-2">
@@ -318,10 +318,10 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
       {save.integrity.fires.length ? (
         <Section title="Model mistakes caught">
           <Card>
-            <div className="text-[11.5px] dim mb-2">
+            <div className="text-[12px] dim mb-2">
               Every mistake in the model's writing that the game caught and corrected.
             </div>
-            <ul className="text-[12px] mid space-y-1 max-h-52 overflow-y-auto">
+            <ul className="text-[13px] mid space-y-1 max-h-52 overflow-y-auto">
               {[...save.integrity.fires].reverse().slice(0, 30).map((f, i) => (
                 <li key={i}><span className="font-mono dim">wk {f.week} {f.kind}</span> — {f.detail}</li>
               ))}
@@ -332,7 +332,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
 
       {llmErrors.length ? (
         <Section title="Model failures this session">
-          <Card><ul className="text-[12px] mid space-y-1">{llmErrors.slice(-6).map((e, i) => <li key={i}><span className="font-mono dim">{e.model}</span> — {e.message}</li>)}</ul></Card>
+          <Card><ul className="text-[13px] mid space-y-1">{llmErrors.slice(-6).map((e, i) => <li key={i}><span className="font-mono dim">{e.model}</span> — {e.message}</li>)}</ul></Card>
         </Section>
       ) : null}
     </>
@@ -359,14 +359,14 @@ function YourWriting() {
       <div className="flex gap-1.5 items-center flex-wrap">
         <Chip on={on} onClick={() => { setYourVoice(true); setOn(true); }}>On</Chip>
         <Chip on={!on} onClick={() => { setYourVoice(false); setOn(false); }}>Off</Chip>
-        <span className="text-[12px] dim ml-2">{lines} of your lines kept · {rewrites} rewrite{rewrites === 1 ? "" : "s"}</span>
+        <span className="text-[13px] dim ml-2">{lines} of your lines kept · {rewrites} rewrite{rewrites === 1 ? "" : "s"}</span>
       </div>
       <div className="flex gap-2 mt-2 flex-wrap">
         <Button size="sm" disabled={!rewrites} onClick={download}>Download rewrites (.jsonl)</Button>
         <Button size="sm" kind="ghost" disabled={!lines} onClick={() => { if (window.confirm("Forget every line of yours the game has kept? Your rewrites stay.")) mutate((s) => { voiceOf(s).lines = []; }); }}>Forget my lines</Button>
       </div>
       {recent.length ? (
-        <div className="text-[11.5px] dim mt-2 space-y-0.5">
+        <div className="text-[12px] dim mt-2 space-y-0.5">
           <div>Recent calls, prompt tokens and how many came from the provider's cache:</div>
           {recent.map((c, i) => <div key={i} className="font-mono">{c.tag.padEnd(10)} {c.usage.prompt_tokens.toLocaleString()} in · {(c.usage.cached_tokens ?? 0).toLocaleString()} cached · {c.usage.completion_tokens.toLocaleString()} out{c.usage.cost !== undefined ? ` · $${c.usage.cost.toFixed(5)}` : ""}</div>)}
         </div>

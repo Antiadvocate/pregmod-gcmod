@@ -56,7 +56,7 @@ export function HandToast() {
   }, []);
   if (!text) return null;
   return (
-    <div className="fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-50 max-w-[92vw] w-[520px] card p-3 text-[13px] fade-in" style={{ borderColor: "var(--warn)" }} onClick={() => setText("")}>
+    <div className="fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-50 max-w-[92vw] w-[520px] card p-3 text-[14px] fade-in" style={{ borderColor: "var(--warn)" }} onClick={() => setText("")}>
       {text}
     </div>
   );
@@ -70,7 +70,7 @@ export function Held({ domain, children, soft }: { domain: Domain; children: Rea
   const her = save.player.owned_by ? save.people[save.player.owned_by] : undefined;
   return (
     <>
-      <div className="card-2 p-3 mb-4 text-[12.5px]" style={{ borderColor: hand === "locked" ? "var(--warn)" : undefined }}>
+      <div className="card-2 p-3 mb-4 text-[13px]" style={{ borderColor: hand === "locked" ? "var(--warn)" : undefined }}>
         {hand === "locked"
           ? <>{her?.name ?? "She"} runs {DOMAIN_WORDS[domain]} now. You can see what she's doing with it, but you can't change any of it.</>
           : <>You still run {DOMAIN_WORDS[domain]}, with {her?.name ?? "her"} watching. She can stop anything you do here.</>}

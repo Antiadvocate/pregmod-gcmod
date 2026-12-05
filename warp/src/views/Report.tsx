@@ -39,20 +39,20 @@ function CityThisWeek({ report }: { report: WeekReport }) {
   return (
     <Section title="The city this week" right={
       <div className="flex items-center gap-2">
-        {report.city_prose && !busy ? <button className="text-[11px] dim underline" onClick={() => setPlain(!plain)}>{plain ? "the narrator's column" : "the scenes"}</button> : null}
+        {report.city_prose && !busy ? <button className="text-[12px] dim underline" onClick={() => setPlain(!plain)}>{plain ? "the narrator's column" : "the scenes"}</button> : null}
         {modelsAvailable() ? <Button size="sm" kind="ghost" disabled={!!busy} onClick={() => void write()} title="One model call. The narrator writes the whole week, from the scenes, your laws and everything behind them">{busy ? "writing…" : report.city_prose ? "write it again" : "have the narrator write the week"}</Button> : null}
       </div>
     }>
-      {err ? <div className="text-[11.5px] warn mb-2">{err}</div> : null}
+      {err ? <div className="text-[12px] warn mb-2">{err}</div> : null}
       {prose ? (
-        <Card><div className="font-prose text-[14.5px] leading-relaxed whitespace-pre-line">{prose}</div></Card>
+        <Card><div className="font-prose text-[15px] leading-relaxed whitespace-pre-line">{prose}</div></Card>
       ) : (
         <div className="grid gap-2 md:grid-cols-2">
           {scenes.map((c) => (
             <Card key={c.key}>
-              <div className="text-[10.5px] uppercase tracking-wider acc mb-1">{c.where}</div>
-              <p className="font-prose text-[14px] leading-relaxed">{c.text}</p>
-              {c.result ? <p className="font-prose text-[13.5px] leading-relaxed mt-2 dim">{c.result}</p> : c.options?.length ? (
+              <div className="text-[12px] font-medium acc mb-1">{c.where}</div>
+              <p className="font-prose text-[15px] leading-relaxed">{c.text}</p>
+              {c.result ? <p className="font-prose text-[14px] leading-relaxed mt-2 dim">{c.result}</p> : c.options?.length ? (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {c.options.map((o) => <Button key={o.id} size="sm" kind="ghost" onClick={() => mutate((s) => { chooseInScene(s, report.week, c.key, o.id); })}>{o.label}</Button>)}
                 </div>
@@ -101,7 +101,7 @@ function InOut({ report }: { report: WeekReport }) {
         <div style={{ width: `${(inn / total) * 100}%`, background: "var(--good)" }} />
         <div style={{ width: `${(out / total) * 100}%`, background: "var(--danger)" }} />
       </div>
-      <div className="flex justify-between text-[11.5px] mt-1.5">
+      <div className="flex justify-between text-[12px] mt-1.5">
         <span className="dim">in <Money n={inn} /></span>
         <span className="dim">out <Money n={-out} /></span>
       </div>
@@ -143,23 +143,23 @@ export default function Report() {
       ) : null}
 
       <div className="card p-4 mb-4">
-        <div className="text-[12px] dim mb-1">Week {report.week}</div>
+        <div className="text-[13px] dim mb-1">Week {report.week}</div>
         <div className="flex items-baseline gap-4">
           <div className="font-mono text-[28px] leading-none"><Money n={net} sign /></div>
           <div className="font-mono text-[15px]" style={{ color: rep >= 0 ? "var(--good)" : "var(--danger)" }}>{rep >= 0 ? "+" : "−"}{Math.abs(rep)} rep</div>
         </div>
-        <div className="text-[11.5px] dim mt-1 mb-3">¤{Math.round(report.cash_end).toLocaleString()} in the bank</div>
+        <div className="text-[12px] dim mt-1 mb-3">¤{Math.round(report.cash_end).toLocaleString()} in the bank</div>
         <InOut report={report} />
       </div>
 
       <SubTabs id="report" tabs={[
         { id: "recap", label: "Recap", render: () => (<>
-          {report.prose ? <p className="font-prose text-[15.5px] leading-relaxed mb-5">{report.prose}</p> : null}
+          {report.prose ? <p className="font-prose text-[16px] leading-relaxed mb-5">{report.prose}</p> : null}
 
           {report.problems.length ? (
             <Section title="Problems">
               <div className="list">
-                {report.problems.map((p, i) => <div key={i} className="list-row !items-start text-[13px]"><AlertTriangle size={14} className="bad shrink-0 mt-0.5" /><span>{p}</span></div>)}
+                {report.problems.map((p, i) => <div key={i} className="list-row !items-start text-[14px]"><AlertTriangle size={14} className="bad shrink-0 mt-0.5" /><span>{p}</span></div>)}
               </div>
             </Section>
           ) : null}
@@ -174,9 +174,9 @@ export default function Report() {
                     <div key={i} className="list-row !items-start">
                       <SlaveHead person={p} size={30} />
                       <div className="flex-1 min-w-0">
-                        <div className="text-[12px] dim">{p.name}</div>
-                        <div className="text-[13.5px] leading-snug" style={{ color: toneColor(l.tone) }}>{t.text}</div>
-                        {t.tag ? <div className="text-[11px] dim mt-0.5">{t.tag}</div> : null}
+                        <div className="text-[13px] dim">{p.name}</div>
+                        <div className="text-[14px] leading-snug" style={{ color: toneColor(l.tone) }}>{t.text}</div>
+                        {t.tag ? <div className="text-[12px] dim mt-0.5">{t.tag}</div> : null}
                       </div>
                     </div>
                   );
@@ -191,7 +191,7 @@ export default function Report() {
                 {elsewhere.map((l, i) => (
                   <div key={i} className="list-row !items-start">
                     <span className="w-[14px] grid place-items-center mt-1"><ToneIcon tone={l.tone} /></span>
-                    <span className="text-[13.5px] leading-snug flex-1" style={{ color: toneColor(l.tone) }}>{l.text}</span>
+                    <span className="text-[14px] leading-snug flex-1" style={{ color: toneColor(l.tone) }}>{l.text}</span>
                   </div>
                 ))}
               </div>
@@ -206,13 +206,13 @@ export default function Report() {
             {cats.map(([cat, row]) => (
               <details key={cat} className="ledger-row">
                 <summary className="flex items-baseline gap-3 cursor-pointer list-none py-3 px-0.5">
-                  <span className="text-[13.5px] flex-1 capitalize">{cat}</span>
-                  {row.rep ? <span className="text-[11px] dim">{row.rep >= 0 ? "+" : ""}{row.rep} rep</span> : null}
+                  <span className="text-[14px] flex-1 capitalize">{cat}</span>
+                  {row.rep ? <span className="text-[12px] dim">{row.rep >= 0 ? "+" : ""}{row.rep} rep</span> : null}
                   {row.cash ? <Money n={row.cash} sign={row.cash > 0} /> : null}
                 </summary>
                 <div className="pb-3 space-y-1">
                   {row.lines.sort((a, b) => Math.abs(b.cash) - Math.abs(a.cash)).map((l, i) => (
-                    <div key={i} className="flex gap-3 text-[12px] pl-2">
+                    <div key={i} className="flex gap-3 text-[13px] pl-2">
                       <span className="flex-1 mid">{l.label}</span>
                       {l.cash ? <Money n={l.cash} /> : null}
                       {l.rep ? <span className="dim font-mono">{l.rep >= 0 ? "+" : ""}{l.rep}</span> : null}

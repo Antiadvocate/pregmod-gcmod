@@ -38,9 +38,9 @@ export default function Orders() {
                       <span className={`chip ${o.enabled ? "on" : ""}`}>{o.enabled ? "armed" : "off"}</span>
                     </button>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px]">{o.name} <span className="dim font-mono text-[11px]">#{o.priority}</span></div>
-                      <div className="font-prose text-[13px] mid mt-1">{describe(o)}</div>
-                      <div className="text-[11.5px] mt-2">
+                      <div className="text-[14px]">{o.name} <span className="dim font-mono text-[12px]">#{o.priority}</span></div>
+                      <div className="font-prose text-[14px] mid mt-1">{describe(o)}</div>
+                      <div className="text-[12px] mt-2">
                         {hits.length ? (
                           <>
                             <span className="acc">right now it would touch {hits.length}:</span>{" "}
@@ -61,7 +61,7 @@ export default function Orders() {
         ) : <Empty>No standing orders. Only your manual assignments apply.</Empty>}
       </Section>
 
-      <Card className="text-[11.5px] dim">
+      <Card className="text-[12px] dim">
         Lowest priority runs first, and the later rule wins on the same field. Exempt slaves are skipped.
       </Card>
 
@@ -149,8 +149,8 @@ function Editor({ order, onChange, onSave }: { order: StandingOrder; onChange: (
       </Section>
 
       <Card>
-        <div className="font-prose text-[14px] mb-2">{describe(order)}</div>
-        <div className="text-[12px] mid">
+        <div className="font-prose text-[15px] mb-2">{describe(order)}</div>
+        <div className="text-[13px] mid">
           {hits.length ? (
             <ul className="space-y-1">
               {hits.map((h) => <li key={h.person.id}><span className="hi">{h.person.name}</span> <span className="dim">— {h.changes.join("; ") || "nothing would change"}</span></li>)}

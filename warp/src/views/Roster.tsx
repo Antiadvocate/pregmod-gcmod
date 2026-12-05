@@ -134,8 +134,8 @@ export default function Roster() {
                   <div className="flex items-center gap-3">
                     <SlaveHead person={p} size={42} />
                     <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px]">{p.name} <span className="text-[11px] dim font-mono">{p.age}</span></div>
-                      <div className="text-[11.5px] dim truncate">{p.free_life ? freeLine(save, p).replace(`${p.name}, `, "") : `${p.exit_note ? `${p.exit_note} · ` : ""}week ${p.exit_week}`}</div>
+                      <div className="text-[14px]">{p.name} <span className="text-[12px] dim font-mono">{p.age}</span></div>
+                      <div className="text-[12px] dim truncate">{p.free_life ? freeLine(save, p).replace(`${p.name}, `, "") : `${p.exit_note ? `${p.exit_note} · ` : ""}week ${p.exit_week}`}</div>
                     </div>
                   </div>
                 </Card>
@@ -181,14 +181,14 @@ function AskHer({ id }: { id: string }) {
 
   return (
     <Card>
-      <div className="text-[11px] uppercase tracking-wider dim mb-2">ask her a question in private (doesn't affect anything)</div>
+      <div className="text-[12px] font-medium dim mb-2">ask her a question in private (doesn't affect anything)</div>
       <div className="flex gap-2">
         <input value={q} placeholder={`ask ${p.name} anything`} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") void ask(); }} />
         <Button size="sm" onClick={ask} disabled={busy || !q.trim()}>{busy ? "…" : "ask"}</Button>
       </div>
       {says ? <p className="font-prose text-[15px] leading-relaxed mt-3">{says}</p> : null}
-      {!modelsAvailable() ? <div className="text-[11px] dim mt-2">Needs a model set up in Settings. For offline talk, use "Be with her" → Talk.</div> : null}
+      {!modelsAvailable() ? <div className="text-[12px] dim mt-2">Needs a model set up in Settings. For offline talk, use "Be with her" → Talk.</div> : null}
     </Card>
   );
 }
@@ -205,13 +205,13 @@ function SpeaksTo({ id }: { id: string }) {
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] uppercase tracking-wider dim mr-1">she speaks to you</span>
+        <span className="text-[12px] font-medium dim mr-1">she speaks to you</span>
         {(["slave", "latitude", "free"] as Latitude[]).map((l) => (
           <Chip key={l} on={now === l} onClick={() => set(l)}>{LATITUDE_LABEL[l]}</Chip>
         ))}
-        {p.latitude ? <button className="text-[11px] dim underline ml-1" onClick={() => set(undefined)}>as her standing allows</button> : null}
+        {p.latitude ? <button className="text-[12px] dim underline ml-1" onClick={() => set(undefined)}>as her standing allows</button> : null}
       </div>
-      <div className="text-[11.5px] dim mt-1">
+      <div className="text-[12px] dim mt-1">
         {now === "slave" ? "By your title, deferring to you, refusals only as pleas, however close she is to you."
           : now === "latitude" ? "She may speak her mind, disagree respectfully and tease a little, but she still uses your title and knows she's yours."
           : "She talks to you as she likes, as an equal in words."}
@@ -238,20 +238,20 @@ function RosterCard({ p, onOpen, onWith }: { p: Person; onOpen: () => void; onWi
         <SlaveHead person={p} size={54} />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
-            <span className="text-[14px]">{p.name}</span>
-            <span className="text-[11px] dim font-mono">{p.age} · {p.origin.nationality}</span>
+            <span className="text-[15px]">{p.name}</span>
+            <span className="text-[12px] dim font-mono">{p.age} · {p.origin.nationality}</span>
             {isKeeper(save, p) ? <Chip tone="good">owns you</Chip> : p.status === "free" ? <Chip tone="good">free</Chip> : null}
             {p.status === "indentured" ? <Chip>indentured {p.indenture_weeks}w</Chip> : null}
             {p.age < 18 ? <Chip>child</Chip> : null}
             {p.romance && p.romance.standing !== "property" && !isKeeper(save, p) ? <Chip on>{RUNG_BY_ID[p.romance.standing].name.toLowerCase()}</Chip> : null}
           </div>
-          <div className="text-[11.5px] dim truncate mt-0.5">{fac ? fac.name : p.assignment}</div>
+          <div className="text-[12px] dim truncate mt-0.5">{fac ? fac.name : p.assignment}</div>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-[11px]" style={{ color: p.psyche.state !== "intact" ? "var(--danger)" : "var(--text-mid)" }}>
+          <div className="text-[12px]" style={{ color: p.psyche.state !== "intact" ? "var(--danger)" : "var(--text-mid)" }}>
             {p.psyche.state !== "intact" ? p.psyche.state : band(p.psyche)}
           </div>
-          <div className="text-[11px] dim font-mono">{p.economics.income_last_week ? `¤${p.economics.income_last_week}` : ""}</div>
+          <div className="text-[12px] dim font-mono">{p.economics.income_last_week ? `¤${p.economics.income_last_week}` : ""}</div>
           {p.age >= 5 ? (
             <button className="btn btn-primary btn-sm mt-1.5" onClick={(e) => { e.stopPropagation(); onWith(); }}>be with her</button>
           ) : null}
@@ -304,8 +304,8 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               className={`block max-w-full w-auto object-contain rounded-lg mb-2 cursor-zoom-in ${bigPhoto ? "max-h-[80vh] cursor-zoom-out" : "max-h-64"}`} />
           ) : null}
           <PhotoPortrait id={id} body={doll} />
-          <p className="font-prose text-[13.5px] leading-snug">{p.body.appearance_facts}</p>
-          <p className="text-[12px] dim mt-1">{p.clothes === "no clothing" ? "Naked." : `Wearing ${p.clothes}.`}{p.body.appearance_now && !/^wearing whatever/.test(p.body.appearance_now) ? ` ${p.body.appearance_now}.` : ""}</p>
+          <p className="font-prose text-[14px] leading-snug">{p.body.appearance_facts}</p>
+          <p className="text-[13px] dim mt-1">{p.clothes === "no clothing" ? "Naked." : `Wearing ${p.clothes}.`}{p.body.appearance_now && !/^wearing whatever/.test(p.body.appearance_now) ? ` ${p.body.appearance_now}.` : ""}</p>
           <div className="grid grid-cols-1 gap-2 mt-3">
             <Meter value={r.devotion} range={[-100, 100]} label={`devotion · ${r.label}`} />
             <Meter value={r.trust} range={[-100, 100]} label={`trust · ${r.trust_label}`} />
@@ -322,7 +322,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
         <Chip on>{band(p.psyche)}</Chip>
         {p.womb.fetuses.length ? <Chip>{p.womb.weeks}w pregnant</Chip> : null}
         {p.body.lactation ? <Chip>lactating</Chip> : null}
-        <span className="ml-auto text-[11px] dim font-mono">{p.status === "free" ? `free since week ${p.exit_week ?? "?"}` : `owned ${p.economics.weeks_owned}w`}</span>
+        <span className="ml-auto text-[12px] dim font-mono">{p.status === "free" ? `free since week ${p.exit_week ?? "?"}` : `owned ${p.economics.weeks_owned}w`}</span>
         {getLocalImage() ? (
           <>
             <Button size="sm" kind="ghost" disabled={painting} onClick={async () => {
@@ -351,20 +351,20 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       {/* Pose is a real control, not a toy: it drives the art, the aria label, and — when the
           realistic pass runs — the ControlNet image, so what the sampler returns is her in it. */}
       <div className="flex flex-wrap gap-1.5 items-center mb-4">
-        <span className="text-[11px] uppercase tracking-wider dim mr-1">pose</span>
+        <span className="text-[12px] font-medium dim mr-1">pose</span>
         <Chip on={!pose} onClick={() => setPose(undefined)}>as she is</Chip>
         {POSES.map((x) => (
           <Chip key={x.id} on={pose?.id === x.id} title={x.reads} onClick={() => setPose(x)}>{x.name}</Chip>
         ))}
-        <span className="text-[11.5px] dim basis-full mt-1">{(pose ?? restingPose(p)).reads}.</span>
+        <span className="text-[12px] dim basis-full mt-1">{(pose ?? restingPose(p)).reads}.</span>
       </div>
 
-      {note ? <Card className="mb-4 text-[12.5px] acc">{note}</Card> : null}
+      {note ? <Card className="mb-4 text-[13px] acc">{note}</Card> : null}
 
       {recoveryNote(save, p) ? (
         <Card className="mb-4">
-          <div className="text-[13px]" style={{ color: "var(--warn)" }}>She is {recoveryNote(save, p)}.</div>
-          <div className="text-[11.5px] dim mt-1">
+          <div className="text-[14px]" style={{ color: "var(--warn)" }}>She is {recoveryNote(save, p)}.</div>
+          <div className="text-[12px] dim mt-1">
             Recovery drops each time you end the week. Assigning her to the Clinic speeds it up, a Nurse managing the Clinic speeds it more, and curatives at full dose take off another week.
           </div>
           <div className="flex flex-wrap gap-2 mt-2">
@@ -385,7 +385,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       </div>
       {!mine && cuckoldButton(save, id) ? <Button kind="ghost" className="w-full -mt-2 mb-4" onClick={onOther}>{cuckoldButton(save, id)}</Button> : null}
       {!mine ? <SpeaksTo id={id} /> : null}
-      {mine ? <div className="text-[12px] dim -mt-2 mb-4">{isKeeper(save, p) ? "She owns you." : isPartner(save, p) ? "She's free, and your equal." : "She's free now."} You can {isKeeper(save, p) ? "go to" : "be with"} her, ask her things and see how she is, but what she wears, where she works and what's done to her body are hers to decide.</div> : null}
+      {mine ? <div className="text-[13px] dim -mt-2 mb-4">{isKeeper(save, p) ? "She owns you." : isPartner(save, p) ? "She's free, and your equal." : "She's free now."} You can {isKeeper(save, p) ? "go to" : "be with"} her, ask her things and see how she is, but what she wears, where she works and what's done to her body are hers to decide.</div> : null}
 
       <div className="flex flex-wrap gap-1 mb-4">
         {(([["read", "how she is"], ["her", "you and her"], ["body", "body"], ["theatre", "surgery"], ["work", "work"], ["history", "history"]] as const).filter(([t]) => !mine || !["theatre", "work"].includes(t))).map(([t, label]) => (
@@ -410,7 +410,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
 
           <Section title="Background">
             <Card>
-              <ul className="space-y-2 text-[13px] leading-relaxed">
+              <ul className="space-y-2 text-[14px] leading-relaxed">
                 {explain(p, mem).map((line, i) => <li key={i} className="flex gap-2"><span className="acc">·</span><span>{line}</span></li>)}
               </ul>
             </Card>
@@ -424,13 +424,13 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
                 <Meter value={p.bond.resentment} range={[0, 100]} invert label="resentment" />
                 <Meter value={p.bond.hope} range={[0, 100]} label="hope" />
               </div>
-              <p className="text-[11.5px] dim mt-3">Fear wears off in a few weeks unless you keep it up. Attachment lasts.</p>
+              <p className="text-[12px] dim mt-3">Fear wears off in a few weeks unless you keep it up. Attachment lasts.</p>
             </Card>
           </Section>
 
           <Section title="Mental state">
             <Card>
-              <div className="text-[12.5px] space-y-1.5 mid">
+              <div className="text-[13px] space-y-1.5 mid">
                 <div>{p.psyche.capacity_born > 1 ? "Easygoing by nature" : p.psyche.capacity_born > -0.5 ? "Even-tempered by nature" : "Highly strung by nature"}{p.psyche.capacity < p.psyche.capacity_born - 0.5 ? ", and this place has made her jumpier than she was" : ""}. {p.psyche.recovery > 0.3 ? "She gets over things fast." : p.psyche.recovery < 0.1 ? "She takes a long time to get over things." : "She gets over things in her own time."}</div>
                 <div>When she's scared she {p.persona.attachment.under_threat}. What calms her down: {p.persona.attachment.soothed_by}.</div>
                 <div>{p.persona.conscience <= 0.35 ? "Other people getting hurt doesn't bother her. Being calm makes her better at things, not kinder." : "It gets to her when other people are hurt."}</div>
@@ -444,8 +444,8 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
           <Section title="What your future societies think of her">
             <Card>
               {explainFor(save, p).length
-                ? <ul className="text-[12.5px] space-y-1 mid">{explainFor(save, p).map((l, i) => <li key={i}>{l}</li>)}</ul>
-                : <span className="text-[12.5px] dim">No future society has an opinion about her yet.</span>}
+                ? <ul className="text-[13px] space-y-1 mid">{explainFor(save, p).map((l, i) => <li key={i}>{l}</li>)}</ul>
+                : <span className="text-[13px] dim">No future society has an opinion about her yet.</span>}
             </Card>
           </Section>
         </div>
@@ -453,18 +453,18 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
 
       {tab === "body" && (
         <div className="space-y-4">
-          {isMinor(p) ? <Card className="text-[12px] mid">She is {p.age}. Nothing on this page applies to her.</Card> : null}
+          {isMinor(p) ? <Card className="text-[13px] mid">She is {p.age}. Nothing on this page applies to her.</Card> : null}
           <Card>
-            <p className="font-prose text-[14.5px] leading-relaxed">{p.body.appearance_facts}</p>
-            <p className="text-[12.5px] dim mt-2">{p.body.appearance_now}</p>
+            <p className="font-prose text-[15px] leading-relaxed">{p.body.appearance_facts}</p>
+            <p className="text-[13px] dim mt-2">{p.body.appearance_now}</p>
           </Card>
           <Card>
-            <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Between her legs</div>
-            <p className="font-prose text-[14px] leading-relaxed">{describeGenitals(p)}</p>
-            <div className="text-[10.5px] uppercase tracking-wider dim mt-3 mb-1">Feet</div>
+            <div className="text-[12px] font-medium dim mb-1">Between her legs</div>
+            <p className="font-prose text-[15px] leading-relaxed">{describeGenitals(p)}</p>
+            <div className="text-[12px] font-medium dim mt-3 mb-1">Feet</div>
             <FeetArt person={p} />
-            <p className="font-prose text-[14px] leading-relaxed mt-2">{describeFeet(p)}</p>
-            {mobility(p).level ? <p className="text-[12.5px] mt-2" style={{ color: "var(--warn)" }}>Mobility: {mobility(p).note}.</p> : null}
+            <p className="font-prose text-[15px] leading-relaxed mt-2">{describeFeet(p)}</p>
+            {mobility(p).level ? <p className="text-[13px] mt-2" style={{ color: "var(--warn)" }}>Mobility: {mobility(p).note}.</p> : null}
           </Card>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {[["height", `${p.body.height_cm}cm`], ["weight", `${p.body.weight_kg}kg`], ["build", buildOf(p.body.weight) === "slim" && p.body.muscle > 25 ? "strong" : buildOf(p.body.weight)],
@@ -475,18 +475,18 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               ...(p.body.vagina !== null ? [["pussy", `${p.body.vagina} · ${vaginaWord(p.body.vagina, p.body.hymen)}`], ["clit / labia", `${p.body.clit} / ${p.body.labia}`]] : []),
               ["anus", `${p.body.anus} · ${anusWord(p.body.anus)}`], ["feet", `EU ${feetOf(p).size}${feetOf(p).heels_clipped ? " · clipped" : ""}`]].map(([k, v]) => (
               <div key={k} className="card-2 px-3 py-2">
-                <div className="text-[10.5px] uppercase tracking-wider dim">{k}</div>
-                <div className="text-[13px] font-mono">{v}</div>
+                <div className="text-[12px] font-medium dim">{k}</div>
+                <div className="text-[14px] font-mono">{v}</div>
               </div>
             ))}
           </div>
           {p.body.marks.length ? (
-            <Section title="Marks"><Card><ul className="text-[12.5px] mid space-y-1">{p.body.marks.map((m, i) => <li key={i}>{m.what}, {m.where} (wk {m.week})</li>)}</ul></Card></Section>
+            <Section title="Marks"><Card><ul className="text-[13px] mid space-y-1">{p.body.marks.map((m, i) => <li key={i}>{m.what}, {m.where} (wk {m.week})</li>)}</ul></Card></Section>
           ) : null}
           <Section title="What she is wearing">
             <Card>
-              <div className="text-[13px]">{p.clothes}{p.collar && p.collar !== "none" && p.collar !== "no collar" ? `, ${p.collar}` : ""}{p.shoes && p.shoes !== "none" && p.shoes !== "barefoot" ? `, ${p.shoes}` : ""}{p.legwear && p.legwear !== "bare legs" ? `, ${p.legwear}` : ""}</div>
-              <div className="text-[11.5px] dim mt-1">
+              <div className="text-[14px]">{p.clothes}{p.collar && p.collar !== "none" && p.collar !== "no collar" ? `, ${p.collar}` : ""}{p.shoes && p.shoes !== "none" && p.shoes !== "barefoot" ? `, ${p.shoes}` : ""}{p.legwear && p.legwear !== "bare legs" ? `, ${p.legwear}` : ""}</div>
+              <div className="text-[12px] dim mt-1">
                 {[p.clothes, p.collar, p.shoes].map((n) => GARMENT_BY_NAME[n]).filter(Boolean).map((g) => (
                   `${g!.name}: ×${g!.appeal.toFixed(2)} on what she earns${g!.relaxation ? `, ${g!.relaxation > 0 ? "easier" : "harder"} on her` : ""}`
                 )).join(" · ")}
@@ -500,8 +500,8 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               {MODIFICATIONS.map((m) => (
                 <div key={m.id} className="card-2 p-3 flex items-center gap-3">
                   <div className="flex-1">
-                    <div className="text-[13px]">{m.name}</div>
-                    <div className="text-[11px] dim font-mono">¤{m.cost} · {m.where}{m.resented > 3 ? " · she will not forgive this quickly" : ""}</div>
+                    <div className="text-[14px]">{m.name}</div>
+                    <div className="text-[12px] dim font-mono">¤{m.cost} · {m.where}{m.resented > 3 ? " · she will not forgive this quickly" : ""}</div>
                   </div>
                   <Button size="sm" disabled={save.arcology.cash < m.cost}
                     onClick={() => mutate((s) => {
@@ -524,8 +524,8 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               {PROCEDURES.map((proc) => (
                 <div key={proc.id} className="card-2 p-3 flex items-center gap-3">
                   <div className="flex-1">
-                    <div className="text-[13px]">{proc.name}</div>
-                    <div className="text-[11px] dim font-mono">
+                    <div className="text-[14px]">{proc.name}</div>
+                    <div className="text-[12px] dim font-mono">
                       <Money n={-proc.cost} /> · {Math.max(0, Math.round(proc.recovery * skill.medicine(save)))}w recovery · {Math.round(proc.toll * skill.medicine(save))} health
                     </div>
                   </div>
@@ -554,7 +554,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       {tab === "work" && !mine && (
         <div className="space-y-4">
           {isMinor(p) ? (
-            <Card className="text-[12px] mid">
+            <Card className="text-[13px] mid">
               {p.name} is {p.age}. Rest, the nursery, the schoolroom and medical care are the whole list
               of things she can be assigned to. The gate is in the engine, not in this dropdown,
               and a standing order cannot route around it either.
@@ -575,16 +575,16 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
           {p.assignment === "be an idol" || (p.idol && p.idol.fans > 0) ? (
             <Card>
               <div className="flex items-baseline gap-2">
-                <span className="text-[13.5px]">Idol</span>
-                <span className="font-mono text-[13px]">{(p.idol?.fans ?? 0).toLocaleString()} fans</span>
-                <span className="text-[11px] dim">peak {(p.idol?.peak ?? 0).toLocaleString()} · {p.idol?.weeks ?? 0} weeks</span>
+                <span className="text-[14px]">Idol</span>
+                <span className="font-mono text-[14px]">{(p.idol?.fans ?? 0).toLocaleString()} fans</span>
+                <span className="text-[12px] dim">peak {(p.idol?.peak ?? 0).toLocaleString()} · {p.idol?.weeks ?? 0} weeks</span>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {(Object.keys(IDOL_IMAGES) as IdolImage[]).map((k) => (
-                  <button key={k} title={IDOL_IMAGES[k]} className={cx("chip !text-[12px]", (p.idol?.image ?? "sweet") === k && "on")} onClick={() => mutate((s) => { idolOf(s.people[id]).image = k; })}>{k}</button>
+                  <button key={k} title={IDOL_IMAGES[k]} className={cx("chip !text-[13px]", (p.idol?.image ?? "sweet") === k && "on")} onClick={() => mutate((s) => { idolOf(s.people[id]).image = k; })}>{k}</button>
                 ))}
               </div>
-              <div className="text-[11.5px] dim mt-1.5">{IDOL_IMAGES[p.idol?.image ?? "sweet"]}</div>
+              <div className="text-[12px] dim mt-1.5">{IDOL_IMAGES[p.idol?.image ?? "sweet"]}</div>
             </Card>
           ) : null}
           <Field label="Facility" hint="A facility overrides the assignment above with its own work.">
@@ -634,7 +634,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
                   <input type="range" min={0} max={3} value={p.health.aphrodisiacs} onChange={(e) => mutate((s) => { s.people[id].health.aphrodisiacs = Number(e.target.value) as 0 | 1 | 2 | 3; })} />
                 </Field>
               </div>
-              <div className="text-[10.5px] uppercase tracking-wider dim mt-2 mb-1">Growth drugs and hormones</div>
+              <div className="text-[12px] font-medium dim mt-2 mb-1">Growth drugs and hormones</div>
               <div className="flex flex-wrap gap-2 mb-2">
                 {DRUGS.filter((d) => !(d.hyper && save.content?.hyper === false)).map((d) => {
                   const on = p.health.drugs.includes(d.id);
@@ -648,7 +648,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
                 })}
               </div>
               {p.health.drugs.length ? (
-                <ul className="text-[11.5px] mid mb-2 space-y-0.5">
+                <ul className="text-[12px] mid mb-2 space-y-0.5">
                   {p.health.drugs.map((x) => <li key={x}><span className="hi">{x}</span>: {DRUGS.find((d) => d.id === x)?.note}</li>)}
                 </ul>
               ) : null}
@@ -664,7 +664,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
 
           <Section title="Money">
             <Card>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[13px]">
                 <div><div className="dim">last week</div><Money n={p.economics.income_last_week} /></div>
                 <div><div className="dim">upkeep</div><Money n={-p.economics.upkeep_last_week} /></div>
                 <div><div className="dim">lifetime</div><Money n={p.economics.income_lifetime - p.economics.upkeep_lifetime} sign /></div>
@@ -691,38 +691,38 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       {tab === "history" && (
         <div className="space-y-4">
           <Card>
-            <div className="text-[12.5px] mid space-y-1">
+            <div className="text-[13px] mid space-y-1">
               <div><span className="dim">was</span> a {p.origin.career}</div>
               <div><span className="dim">how</span> {p.origin.background}</div>
               <div><span className="dim">acquired</span> week {p.origin.acquired_week}</div>
             </div>
-            {p.persona.background ? <p className="font-prose text-[14px] leading-relaxed mt-3">{p.persona.background}</p> : null}
+            {p.persona.background ? <p className="font-prose text-[15px] leading-relaxed mt-3">{p.persona.background}</p> : null}
           </Card>
           {p.persona.portrait ? (
             <Section title="Who she is">
-              <Card>{p.persona.portrait.split(/\n\s*\n/).map((x, i) => <p key={i} className="font-prose text-[14px] leading-relaxed mt-2 first:mt-0">{x}</p>)}</Card>
+              <Card>{p.persona.portrait.split(/\n\s*\n/).map((x, i) => <p key={i} className="font-prose text-[15px] leading-relaxed mt-2 first:mt-0">{x}</p>)}</Card>
             </Section>
           ) : null}
           {p.persona.voice?.example_lines?.length ? (
             <Section title="How she sounds">
-              <Card><ul className="font-prose text-[14px] space-y-1.5">{p.persona.voice.example_lines.map((l, i) => <li key={i}>&ldquo;{l}&rdquo;</li>)}</ul></Card>
+              <Card><ul className="font-prose text-[15px] space-y-1.5">{p.persona.voice.example_lines.map((l, i) => <li key={i}>&ldquo;{l}&rdquo;</li>)}</ul></Card>
             </Section>
           ) : null}
           <Section title="Memories">
-            {mem?.digest ? <Card><div className="text-[10.5px] uppercase tracking-wider dim mb-1">Her time here, in short</div><p className="font-prose text-[14px] leading-relaxed">{mem.digest}</p></Card> : null}
+            {mem?.digest ? <Card><div className="text-[12px] font-medium dim mb-1">Her time here, in short</div><p className="font-prose text-[15px] leading-relaxed">{mem.digest}</p></Card> : null}
             {mem?.episodic.length ? <Condense id={id} /> : null}
             {mem?.episodic.length ? (
               <div className="space-y-1.5">
                 {[...mem.episodic].sort((a, b) => b.week - a.week).slice(0, 14).map((m) => (
                   <div key={m.id} className="card-2 px-3 py-2 flex gap-3 items-baseline">
-                    <span className="font-mono text-[11px] dim shrink-0">wk {m.week}</span>
-                    <span className="text-[12.5px] flex-1" style={{ opacity: 0.4 + m.decay * 0.6 }}>{m.content}</span>
-                    <span className="text-[10.5px] dim shrink-0">{m.charge}{m.core ? " · core" : ""}</span>
-                    <button className="text-[11px] dim underline shrink-0" title="Correct what she remembers, and she'll remember it this way from now on" onClick={() => {
+                    <span className="font-mono text-[12px] dim shrink-0">wk {m.week}</span>
+                    <span className="text-[13px] flex-1" style={{ opacity: 0.4 + m.decay * 0.6 }}>{m.content}</span>
+                    <span className="text-[12px] dim shrink-0">{m.charge}{m.core ? " · core" : ""}</span>
+                    <button className="text-[12px] dim underline shrink-0" title="Correct what she remembers, and she'll remember it this way from now on" onClick={() => {
                       const t = window.prompt("What she remembers:", m.content);
                       if (t && t.trim() && t.trim() !== m.content) mutate((s) => { const x = s.memory[id]?.episodic.find((e) => e.id === m.id); if (x) x.content = t.trim(); });
                     }}>edit</button>
-                    <button className="text-[11px] dim underline shrink-0" title="She forgets this, and it won't come up in scenes again" onClick={() => mutate((s) => { const pm = s.memory[id]; if (pm) pm.episodic = pm.episodic.filter((e) => e.id !== m.id); })}>forget</button>
+                    <button className="text-[12px] dim underline shrink-0" title="She forgets this, and it won't come up in scenes again" onClick={() => mutate((s) => { const pm = s.memory[id]; if (pm) pm.episodic = pm.episodic.filter((e) => e.id !== m.id); })}>forget</button>
                   </div>
                 ))}
               </div>
@@ -730,7 +730,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
           </Section>
           {mem?.beliefs.length ? (
             <Section title="Beliefs">
-              <Card><ul className="font-prose text-[14px] space-y-1.5">{mem.beliefs.map((b, i) => <li key={i}>&ldquo;{b.text}&rdquo; <span className="dim text-[11px] font-sans">({b.strength})</span></li>)}</ul></Card>
+              <Card><ul className="font-prose text-[15px] space-y-1.5">{mem.beliefs.map((b, i) => <li key={i}>&ldquo;{b.text}&rdquo; <span className="dim text-[12px] font-sans">({b.strength})</span></li>)}</ul></Card>
             </Section>
           ) : null}
           {together && save.people[together] ? (
@@ -742,9 +742,9 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               <div className="space-y-1.5">
                 {save.edges.filter((e) => e.from === id).sort((a, b) => Math.abs(b.warmth) - Math.abs(a.warmth)).slice(0, 8).map((e) => (
                   <div key={e.to} className="card-2 px-3 py-2 flex items-center gap-3">
-                    <span className="text-[12.5px] flex-1">{save.people[e.to]?.name ?? e.to}{e.roles.length ? `, ${e.roles.join(", ")}` : ""}</span>
+                    <span className="text-[13px] flex-1">{save.people[e.to]?.name ?? e.to}{e.roles.length ? `, ${e.roles.join(", ")}` : ""}</span>
                     <div className="w-20"><Meter value={e.warmth} range={[-100, 100]} showValue={false} /></div>
-                    <span className="text-[11px] dim font-mono w-8 text-right">{Math.round(e.warmth)}</span>
+                    <span className="text-[12px] dim font-mono w-8 text-right">{Math.round(e.warmth)}</span>
                     {save.people[e.to] && (save.people[e.to].status === "owned" || save.people[e.to].status === "indentured") && save.people[e.to].age >= 5 && p.age >= 5
                       ? <button className="btn btn-sm btn-ghost !px-2" title="Call them both in" onClick={() => setTogether(e.to)}>both</button> : null}
                   </div>
@@ -766,7 +766,7 @@ function AllowanceRow({ id }: { id: string }) {
   if (p.status !== "owned" && p.status !== "indentured") return null;
   const set = (n: number) => { mutate((s) => { setAllowance(s.people[id], n); }); setDraft(n ? String(n) : ""); };
   return (
-    <div className="mt-3 pt-3 border-t text-[12px]" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+    <div className="mt-3 pt-3 border-t text-[13px]" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="dim">allowance a week, hers to spend</span>
         <input className="!w-28" inputMode="numeric" value={draft} placeholder="0" onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))} />
@@ -795,7 +795,7 @@ function Condense({ id }: { id: string }) {
     setBusy(false);
   };
   return (
-    <div className="flex items-center gap-2 text-[11.5px] dim my-1.5">
+    <div className="flex items-center gap-2 text-[12px] dim my-1.5">
       <span>{mem.episodic.length} memories, about {memoryTokens(mem).toLocaleString()} tokens{mem.condensed_week !== undefined ? `, last condensed week ${mem.condensed_week}` : ""}</span>
       {modelsAvailable() ? <button className="underline" disabled={busy} title="One quick model call that merges and trims her older memories. Core memories and the last few weeks are kept as they are" onClick={() => void go()}>{busy ? "condensing…" : "condense"}</button> : null}
       {note ? <span>{note}</span> : null}
@@ -811,17 +811,17 @@ function StoryWith({ id }: { id: string }) {
   const p = save.people[id];
   const story = running(save).find((x) => x.seed.people?.includes(id));
   if (!p) return null;
-  if (story) return <div><div className="text-[11px] uppercase tracking-wider dim mb-1.5">Her story</div><SagaCard id={story.id} /></div>;
+  if (story) return <div><div className="text-[12px] font-medium dim mb-1.5">Her story</div><SagaCard id={story.id} /></div>;
   if (!open) return <Button size="sm" kind="ghost" onClick={() => setOpen(true)}>Start a story with {p.name.split(" ")[0]}</Button>;
   return (
     <Card>
-      <div className="text-[12.5px] mid mb-2">What should it be about? Say it your way, or leave it empty and the game builds it from what's going on with her. It branches on what you choose, chapter by chapter, and you can start it over or steer it whenever you like.</div>
+      <div className="text-[13px] mid mb-2">What should it be about? Say it your way, or leave it empty and the game builds it from what's going on with her. It branches on what you choose, chapter by chapter, and you can start it over or steer it whenever you like.</div>
       <textarea className="w-full min-h-[70px]" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={`e.g. ${p.name.split(" ")[0]} catches the eye of a rich regular at the club, and he wants to buy her`} />
       <div className="flex gap-2 mt-2">
         <Button size="sm" kind="primary" onClick={() => { mutate((s) => { storyWith(s, id, idea); }); setOpen(false); setIdea(""); }}>Start it</Button>
         <Button size="sm" kind="ghost" onClick={() => setOpen(false)}>Never mind</Button>
       </div>
-      {!modelsAvailable() ? <div className="text-[11.5px] dim mt-2">Stories are written by the model, so you'll need one set up in Settings to begin it.</div> : null}
+      {!modelsAvailable() ? <div className="text-[12px] dim mt-2">Stories are written by the model, so you'll need one set up in Settings to begin it.</div> : null}
     </Card>
   );
 }

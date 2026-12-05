@@ -39,7 +39,7 @@ export default function Surgery({ id }: { id: string }) {
     <>
       {said ? (
         <Card className="mb-4">
-          <div className="text-[13px] mb-1.5">{said.line}</div>
+          <div className="text-[14px] mb-1.5">{said.line}</div>
           <p className="font-prose text-[15px] leading-relaxed">{said.reaction}</p>
           {said.ok ? <Reaction key={said.key} seed={{ person: id, title: `After the ${said.proc?.toLowerCase()}`, source: "surgery", you: `You have her put under for: ${said.proc}.`, happened: `${said.line} ${said.reaction}` }} /> : null}
           <Button size="sm" kind="ghost" className="mt-2" onClick={() => setSaid(null)}>done</Button>
@@ -47,35 +47,35 @@ export default function Surgery({ id }: { id: string }) {
       ) : null}
 
       {theatreLevel(save) < 2 ? (
-        <div className="text-[11.5px] dim mb-3">Some procedures need the Clinic expanded to level 2.</div>
+        <div className="text-[12px] dim mb-3">Some procedures need the Clinic expanded to level 2.</div>
       ) : null}
       {GROUPS.map((g) => {
         const mine = rows.filter((r) => r.proc.group === g.id);
         if (!mine.length) return null;
         return (
           <Section key={g.id} title={g.label}>
-            <div className="text-[11.5px] dim mb-2">{g.note}</div>
+            <div className="text-[12px] dim mb-2">{g.note}</div>
             <div className="grid gap-2 sm:grid-cols-2">
               {mine.map(({ proc, blocked, felt }) => (
                 <Card key={proc.id} className="py-3">
                   <div className="flex items-start gap-2">
                     <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px]">{proc.name}</div>
-                      <div className="font-prose text-[12.5px] dim">{proc.what}</div>
+                      <div className="text-[14px]">{proc.name}</div>
+                      <div className="font-prose text-[13px] dim">{proc.what}</div>
                     </div>
-                    <div className="text-right shrink-0 text-[11px] dim">
+                    <div className="text-right shrink-0 text-[12px] dim">
                       <div>¤{priceOf(save, proc).toLocaleString()}</div>
                       <div>{proc.recovery ? `${proc.recovery}w down` : "no recovery"}</div>
                     </div>
                   </div>
-                  <div className="text-[11.5px] mt-2" style={{
+                  <div className="text-[12px] mt-2" style={{
                     color: felt.score < -20 ? "var(--danger)" : felt.score < -6 ? "var(--warn)" : felt.score > 6 ? "var(--good)" : undefined,
                   }}>
                     {felt.score < -20 ? "She will not get over this. " : felt.score < -6 ? "She will mind. " : felt.score > 6 ? "She wants this. " : "She will be quiet about it. "}
                     <span className="dim">{felt.why}.</span>
                   </div>
                   {blocked ? (
-                    <div className="text-[11px] dim mt-2">{blocked}</div>
+                    <div className="text-[12px] dim mt-2">{blocked}</div>
                   ) : (
                     <Button size="sm" className="mt-2.5" kind={felt.score < -20 ? "danger" : undefined} onClick={() => {
                       let out: ReturnType<typeof operate> = { ok: false };
@@ -102,22 +102,22 @@ function Fleshcraft({ id }: { id: string }) {
   const [line, setLine] = useState("");
   const p = save.people[id];
   if (!p) return null;
-  if (!geneLab(save)) return <Section title="Fleshcraft"><div className="text-[11.5px] dim">Buy the Gene lab upgrade on the Clinic (level 2) for real ears and tails, scales, glowing eyes, milk and fertility genes, and slower ageing.</div></Section>;
+  if (!geneLab(save)) return <Section title="Fleshcraft"><div className="text-[12px] dim">Buy the Gene lab upgrade on the Clinic (level 2) for real ears and tails, scales, glowing eyes, milk and fertility genes, and slower ageing.</div></Section>;
   return (
     <Section title="Fleshcraft">
-      <div className="text-[11.5px] dim mb-2">Gene treatments. Each takes weeks and costs her some health every week. The change is permanent.</div>
+      <div className="text-[12px] dim mb-2">Gene treatments. Each takes weeks and costs her some health every week. The change is permanent.</div>
       {p.body.traits?.length ? <div className="flex flex-wrap gap-1.5 mb-2">{p.body.traits.map((t) => <span key={t} className="chip good">{t}</span>)}</div> : null}
       {p.growing?.length ? (
         <div className="space-y-1.5 mb-3">
           {p.growing.map((g) => { const f = FLESH_BY_ID[g.id]; const done = save.arcology.week - g.started; return (
             <div key={g.id} className="card-2 px-3 py-2">
-              <div className="text-[12.5px]">{f?.name} · week {done} of {g.weeks}</div>
+              <div className="text-[13px]">{f?.name} · week {done} of {g.weeks}</div>
               <div className="meter mt-1"><div style={{ width: `${Math.min(100, (done / g.weeks) * 100)}%`, background: "var(--accent)" }} /></div>
             </div>
           ); })}
         </div>
       ) : null}
-      {line ? <Card className="mb-3"><p className="font-prose text-[14.5px] leading-relaxed">{line}</p></Card> : null}
+      {line ? <Card className="mb-3"><p className="font-prose text-[15px] leading-relaxed">{line}</p></Card> : null}
       <div className="grid gap-2 sm:grid-cols-2">
         {FLESH.map((f) => {
           const why = canGrow(save, p, f);
@@ -126,15 +126,15 @@ function Fleshcraft({ id }: { id: string }) {
             <Card key={f.id} className="py-3">
               <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13.5px]">{f.name}</div>
-                  <div className="font-prose text-[12.5px] dim">{f.what}</div>
+                  <div className="text-[14px]">{f.name}</div>
+                  <div className="font-prose text-[13px] dim">{f.what}</div>
                 </div>
-                <div className="text-right shrink-0 text-[11px] dim"><div>¤{f.cost.toLocaleString()}</div><div>{f.weeks} weeks</div></div>
+                <div className="text-right shrink-0 text-[12px] dim"><div>¤{f.cost.toLocaleString()}</div><div>{f.weeks} weeks</div></div>
               </div>
-              <div className="text-[11.5px] mt-1.5" style={{ color: felt <= -4 ? "var(--danger)" : felt < 0 ? "var(--warn)" : felt > 2 ? "var(--good)" : undefined }}>
+              <div className="text-[12px] mt-1.5" style={{ color: felt <= -4 ? "var(--danger)" : felt < 0 ? "var(--warn)" : felt > 2 ? "var(--good)" : undefined }}>
                 {felt <= -4 ? "She'll be frightened of it." : felt < 0 ? "She won't like it." : felt > 2 ? "She wants it." : "She won't mind much."}
               </div>
-              {why ? <div className="text-[11px] dim mt-2">{why}</div> : (
+              {why ? <div className="text-[12px] dim mt-2">{why}</div> : (
                 <Button size="sm" className="mt-2" onClick={() => { let out = { ok: false, line: "" }; mutate((s) => { out = startGrowing(s, s.people[id], f.id); }); setLine(out.line); }}>start it</Button>
               )}
             </Card>

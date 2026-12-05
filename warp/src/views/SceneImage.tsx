@@ -17,7 +17,7 @@ export default function SceneImage({ src, className, painting, note }: { src?: s
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open]);
-  if (!src) return painting ? <div className={cx("flex items-center gap-2 dim text-[12px] my-2", className)}><Loader2 size={13} className="animate-spin" /> {note || "painting it"}</div> : null;
+  if (!src) return painting ? <div className={cx("flex items-center gap-2 dim text-[13px] my-2", className)}><Loader2 size={13} className="animate-spin" /> {note || "painting it"}</div> : null;
   return (
     <>
       <button type="button" className={cx("block w-full my-3 cursor-zoom-in", className)} onClick={() => setOpen(true)} aria-label="Show the picture full size">

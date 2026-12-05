@@ -28,9 +28,9 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
   const color = tone === "good" ? "var(--good)" : tone === "bad" ? "var(--danger)" : tone === "warn" ? "var(--warn)" : "var(--text-hi)";
   return (
     <div className="card-2 px-3 py-2.5">
-      <div className="text-[10.5px] uppercase tracking-[.09em] dim">{label}</div>
+      <div className="text-[12px] font-medium dim">{label}</div>
       <div className="font-mono text-[19px] leading-tight mt-0.5" style={{ color }}>{value}</div>
-      {sub ? <div className="text-[11px] dim mt-0.5">{sub}</div> : null}
+      {sub ? <div className="text-[12px] dim mt-0.5">{sub}</div> : null}
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function Meter({ value, range = [0, 100], invert, label, showValue = true
   return (
     <div>
       {label ? (
-        <div className="flex justify-between gap-1.5 text-[11px] mb-1 min-w-0">
+        <div className="flex justify-between gap-1.5 text-[12px] mb-1 min-w-0">
           <span className="mid truncate">{label}</span>
           {showValue ? <span className="font-mono dim shrink-0">{Math.round(value)}</span> : null}
         </div>
@@ -81,13 +81,13 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <div className="mb-3">
       <label className="block mb-1.5">{label}</label>
       {children}
-      {hint ? <div className="text-[11px] dim mt-1">{hint}</div> : null}
+      {hint ? <div className="text-[12px] dim mt-1">{hint}</div> : null}
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="card p-8 text-center dim text-[13px]">{children}</div>;
+  return <div className="card p-8 text-center dim text-[14px]">{children}</div>;
 }
 
 export function Money({ n, sign }: { n: number; sign?: boolean }) {

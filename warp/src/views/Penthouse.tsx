@@ -221,9 +221,9 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       {lastReport?.problems.length ? (
         <div className="mb-4 space-y-1">
           {lastReport.problems.slice(0, 3).map((p, i) => (
-            <div key={i} className="flex gap-2 items-start text-[12.5px]"><AlertTriangle size={13} className="bad shrink-0 mt-0.5" /><span className="mid">{p}</span></div>
+            <div key={i} className="flex gap-2 items-start text-[13px]"><AlertTriangle size={13} className="bad shrink-0 mt-0.5" /><span className="mid">{p}</span></div>
           ))}
-          {lastReport.problems.length > 3 ? <button className="text-[11.5px] dim underline pl-5" onClick={() => go("report")}>{lastReport.problems.length - 3} more in the week report</button> : null}
+          {lastReport.problems.length > 3 ? <button className="text-[12px] dim underline pl-5" onClick={() => go("report")}>{lastReport.problems.length - 3} more in the week report</button> : null}
         </div>
       ) : null}
 
@@ -238,7 +238,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
         <h2 className="text-[17px] font-semibold tracking-tight">{waitingCount ? "Needs you" : "Nothing waiting"}</h2>
         {waitingCount ? <span className="count">{waitingCount}</span> : null}
         {dyn.ready ? (
-          <button className="ml-auto text-[12px] dim flex items-center gap-1" disabled={inventing} title={dyn.note} onClick={() => void makeSomething()}>
+          <button className="ml-auto text-[13px] dim flex items-center gap-1" disabled={inventing} title={dyn.note} onClick={() => void makeSomething()}>
             {inventing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {save.events.length ? "something else" : "make something happen"}
           </button>
         ) : null}
@@ -262,7 +262,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
         return (
           <Card key={t.id} className="mb-3">
             <Kicker tone="warn">{def.name} · {c.weeks} weeks</Kicker>
-            <div className="text-[14px] font-medium mb-1.5">{beat.title}</div>
+            <div className="text-[15px] font-medium mb-1.5">{beat.title}</div>
             <p className="font-prose text-[15px] leading-relaxed whitespace-pre-line mb-3">{beat.text?.(c)}</p>
             <Options options={beat.options ?? []} onPick={(o) => mutate((st) => {
               setAftermath({ line: answerThread(st, t.id, o.id).line, reactions: [], setup: beat.text?.(c), person: Object.values(t.cast)[0], others: Object.values(t.cast).slice(1), title: def.name, chose: o.label, key: Date.now() });
@@ -274,7 +274,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       {chain ? (
         <Card className="mb-3">
           <Kicker>Supplicationism · deference {Math.round(rev.deference)}</Kicker>
-          <div className="text-[14px] font-medium mb-1.5">{chain.title}</div>
+          <div className="text-[15px] font-medium mb-1.5">{chain.title}</div>
           <p className="font-prose text-[15px] leading-relaxed whitespace-pre-line mb-3">{chain.text(save, her?.name)}</p>
           <Options options={chain.options} onPick={(o) => {
             let out: { line: string; reactions: Reaction[] } = { line: "", reactions: [] };
@@ -293,7 +293,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
           <p className="font-prose text-[15px] leading-relaxed">{aftermath.line}</p>
           {aftermath.person || modelsAvailable() ? <MomentReaction key={aftermath.key} seed={{ person: aftermath.person, others: aftermath.others, title: aftermath.title ?? "Afterwards", source: "thread", setup: aftermath.setup, you: aftermath.chose, happened: aftermath.line }} /> : null}
           {aftermath.reactions.length ? (
-            <ul className="mt-3 space-y-1.5 text-[13px]">
+            <ul className="mt-3 space-y-1.5 text-[14px]">
               {aftermath.reactions.map((rx) => (
                 <li key={rx.id} className="flex gap-2">
                   <span style={{ color: rx.tone === "bad" ? "var(--danger)" : rx.tone === "good" ? "var(--good)" : rx.tone === "warning" ? "var(--warn)" : "var(--text-lo)" }}>·</span>
@@ -310,7 +310,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
 
       {governedPlaces(save).filter(({ g }) => g.letters.some((l) => !l.read)).map(({ g, p }) => (
         <Card key={`letter-${g.place}`} className="mb-3">
-          <div className="flex items-center gap-2 mb-2">{p ? <SlaveHead person={p} size={26} /> : null}<span className="text-[13px] font-medium">{p?.name}, from {g.name}</span><span className="text-[11px] dim ml-auto">week {g.letters.at(-1)!.week}</span></div>
+          <div className="flex items-center gap-2 mb-2">{p ? <SlaveHead person={p} size={26} /> : null}<span className="text-[14px] font-medium">{p?.name}, from {g.name}</span><span className="text-[12px] dim ml-auto">week {g.letters.at(-1)!.week}</span></div>
           {g.letters.at(-1)!.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed mb-2">{para}</p>)}
           <div className="flex gap-2">
             <Button size="sm" kind="primary" onClick={() => { mutate(() => { for (const l of g.letters) l.read = true; }); go("war"); }}>Call her</Button>
@@ -324,16 +324,16 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
           {o.setup ? <Setup text={o.setup} /> : null}
           <div className="player-line !mt-0 !mb-3">{o.chose}</div>
           <div className="space-y-3">
-            {o.writing || (!o.text && o.deed === undefined) ? <div className="flex items-center gap-2 dim text-[12px]"><Loader2 size={13} className="animate-spin" /> writing what happens</div> : null}
+            {o.writing || (!o.text && o.deed === undefined) ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> writing what happens</div> : null}
             {o.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed">{para}</p>)}
-            {o.facts ? <p className="text-[12px] dim">{o.facts.split(/\n\n+/)[0]}</p> : null}
+            {o.facts ? <p className="text-[13px] dim">{o.facts.split(/\n\n+/)[0]}</p> : null}
             {o.chips?.length ? <div className="flex flex-wrap gap-1">{o.chips.map((c, i) => <span key={i} className={`chip ${c.good ? "good" : "bad"}`}>{c.text}</span>)}</div> : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-2">
             {o.own && o.moment ? <MomentCard id={o.moment} className="basis-full" bare />
               : o.deed !== undefined ? null
               : o.person || modelsAvailable() ? <MomentReaction auto={!!o.auto} seed={{ person: o.person, others: o.others, title: o.chose, source: "event", setup: o.setup, you: o.chose, happened: o.text }} onOpen={(mid) => setOutcomes((xs) => xs.map((x) => (x.id === o.id ? { ...x, moment: mid } : x)))} /> : null}
-            {o.concluding ? <div className="flex items-center gap-2 dim text-[12px] mt-3 basis-full"><Loader2 size={13} className="animate-spin" /> working out what it changed</div> : null}
+            {o.concluding ? <div className="flex items-center gap-2 dim text-[13px] mt-3 basis-full"><Loader2 size={13} className="animate-spin" /> working out what it changed</div> : null}
             {o.deed ? <div className="basis-full"><DeedCard id={o.deed} /></div> : null}
             {o.deed !== undefined || (o.own && o.moment && !momentsOf(save).find((x) => x.id === o.moment)?.open)
               ? <Button size="sm" kind="primary" className="mt-3" onClick={() => dismiss(o.id)}>Close</Button>
@@ -349,17 +349,17 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
           <Card key={e.id} className="mb-3">
             {person || e.severity === "major" ? (
               <div className="flex items-center gap-2 mb-2">
-                {person ? <><SlaveHead person={person} size={26} /><span className="text-[13px] font-medium">{person.name}</span></> : null}
+                {person ? <><SlaveHead person={person} size={26} /><span className="text-[14px] font-medium">{person.name}</span></> : null}
                 {e.severity === "major" ? <span className="chip bad ml-auto"><AlertTriangle size={11} /> urgent</span> : null}
               </div>
             ) : null}
-            {e.written?.title ? <div className="text-[14px] font-medium mb-1.5">{e.written.title}</div> : null}
+            {e.written?.title ? <div className="text-[15px] font-medium mb-1.5">{e.written.title}</div> : null}
             <div className="space-y-2.5 mb-3">{e.seed.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed">{para}</p>)}</div>
             {save.empire?.about[e.kind] && modelsAvailable() ? (
-              <button className="text-[12px] acc underline mb-2" onClick={() => go("war")}>or talk to them yourself, in the War Room</button>
+              <button className="text-[13px] acc underline mb-2" onClick={() => go("war")}>or talk to them yourself, in the War Room</button>
             ) : null}
             {e.person && modelsAvailable() && !save.models.lean_mode && save.models.write_outcomes !== false ? (
-              <label className="flex items-center gap-1.5 text-[11.5px] dim mb-2 cursor-pointer">
+              <label className="flex items-center gap-1.5 text-[12px] dim mb-2 cursor-pointer">
                 <input type="checkbox" checked={!writeOff[e.id]} onChange={(ev) => setWriteOff((w) => ({ ...w, [e.id]: !ev.target.checked }))} />
                 write out what happens
               </label>
@@ -381,7 +381,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       <div className="mb-2"><OpenMoments title="Left unfinished" hide={outcomes.map((o) => o.moment).filter((x): x is string => !!x)} /></div>
 
       {!waitingCount && !outcomes.length && !aftermath ? (
-        <div className="text-[13px] dim mb-6">{dyn.ready ? "A quiet week so far." : dyn.note || "A quiet week so far."}</div>
+        <div className="text-[14px] dim mb-6">{dyn.ready ? "A quiet week so far." : dyn.note || "A quiet week so far."}</div>
       ) : null}
 
       {/* THE REST: worth a look, never urgent. Each one closes and stays closed. */}
@@ -393,8 +393,8 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
                 <button key={p.id} className="list-row" onClick={() => go("people")}>
                   <SlaveHead person={p} size={36} />
                   <div className="flex-1 min-w-0 text-left">
-                    <div className="text-[13.5px]">{p.name} <span className="dim">· {band(p.psyche)}</span></div>
-                    <div className="text-[11.5px] dim truncate">
+                    <div className="text-[14px]">{p.name} <span className="dim">· {band(p.psyche)}</span></div>
+                    <div className="text-[12px] dim truncate">
                       {[
                         p.psyche.state !== "intact" ? p.psyche.state : "",
                         r.flight_risk > 0.3 ? `flight risk ${Math.round(r.flight_risk * 100)}%` : "",
@@ -408,7 +408,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
                 </button>
               ))}
             </div>
-          ) : <div className="text-[12.5px] dim mb-2">Nobody needs you this week.</div>}
+          ) : <div className="text-[13px] dim mb-2">Nobody needs you this week.</div>}
         </Fold>
 
         {running.length ? (
@@ -419,8 +419,8 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
                 return (
                   <div key={t.id} className="list-row">
                     <div className="flex-1 min-w-0">
-                      <div className="text-[13px]">{d.name}{d.who.length ? <span className="dim"> · {d.who.join(" and ")}</span> : null}</div>
-                      <div className="text-[11.5px] dim">{d.blurb}</div>
+                      <div className="text-[14px]">{d.name}{d.who.length ? <span className="dim"> · {d.who.join(" and ")}</span> : null}</div>
+                      <div className="text-[12px] dim">{d.blurb}</div>
                     </div>
                   </div>
                 );
@@ -430,8 +430,8 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
         ) : null}
 
         {!chain && canGesture && her && rev.done.length > 0 ? (
-          <Fold id="gestures" title="In public" defaultOpen={false} right={<span className="text-[11px] dim">deference {Math.round(rev.deference)}</span>}>
-            <p className="text-[12.5px] mid mb-2">The arcology takes its cue from the last thing it saw you do. That was {Math.max(0, arc.week - (rev.last_public ?? 0))} weeks ago.</p>
+          <Fold id="gestures" title="In public" defaultOpen={false} right={<span className="text-[12px] dim">deference {Math.round(rev.deference)}</span>}>
+            <p className="text-[13px] mid mb-2">The arcology takes its cue from the last thing it saw you do. That was {Math.max(0, arc.week - (rev.last_public ?? 0))} weeks ago.</p>
             <div className="mb-2"><Options options={GESTURES.map((g) => ({ ...g, note: `${g.note}${g.rep ? ` · ${g.rep} rep` : ""}` }))} onPick={(g) => {
               let out: { line: string; reactions: Reaction[] } = { line: "", reactions: [] };
               mutate((s) => { out = doGesture(s, g.id); });
@@ -447,8 +447,8 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
             <div className="list mb-2">
               {unread.slice(-10).reverse().map((n) => (
                 <div key={n.id} className="list-row !items-baseline">
-                  <span className="text-[12.5px] flex-1" style={{ color: n.kind === "danger" ? "var(--danger)" : n.kind === "warning" ? "var(--warn)" : n.kind === "good" ? "var(--good)" : undefined }}>{n.text}</span>
-                  {n.person && save.people[n.person] ? <span className="text-[11px] dim shrink-0">{save.people[n.person].name}</span> : null}
+                  <span className="text-[13px] flex-1" style={{ color: n.kind === "danger" ? "var(--danger)" : n.kind === "warning" ? "var(--warn)" : n.kind === "good" ? "var(--good)" : undefined }}>{n.text}</span>
+                  {n.person && save.people[n.person] ? <span className="text-[12px] dim shrink-0">{save.people[n.person].name}</span> : null}
                 </div>
               ))}
             </div>
@@ -465,7 +465,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       {/* The one irreversible control, always in reach, saying what is still open. */}
       <div className="endweek">
         {running_ ? <WeekStatus started={started} onStop={stopWeek} /> : null}
-        {weekErr && !running_ ? <div className="text-[12px] bad px-3 pb-2">{weekErr}</div> : null}
+        {weekErr && !running_ ? <div className="text-[13px] bad px-3 pb-2">{weekErr}</div> : null}
         <button className="endweek-btn" onClick={runWeek} disabled={running_}>
           {running_ ? <><Loader2 size={15} className="animate-spin" /> {writing ? `Writing ${writing}` : "Running the week"}</> : (
             <>
@@ -485,13 +485,13 @@ function Fig({ label, value, bad }: { label: string; value: ReactNode; bad?: boo
   return (
     <div className="strip-cell">
       <div className="font-mono text-[15px] leading-tight" style={bad ? { color: "var(--danger)" } : undefined}>{value}</div>
-      <div className="text-[10.5px] dim mt-0.5">{label}</div>
+      <div className="text-[12px] dim mt-0.5">{label}</div>
     </div>
   );
 }
 
 function Kicker({ children, tone }: { children: ReactNode; tone?: "warn" }) {
-  return <div className={cx("text-[11px] font-medium mb-1", tone === "warn" ? "warn" : "acc")}>{children}</div>;
+  return <div className={cx("text-[12px] font-medium mb-1", tone === "warn" ? "warn" : "acc")}>{children}</div>;
 }
 
 /**
@@ -510,8 +510,8 @@ function Options<O extends { id: string; label: string; note?: string }>({ optio
     <div className="space-y-1.5">
       {options.map((o) => (
         <button key={o.id} className="choice !py-2.5" onClick={() => onPick(o)}>
-          <span className="block text-[13.5px] leading-snug">{o.label}</span>
-          {o.note ? <span className="block text-[11.5px] dim mt-0.5">{o.note}</span> : null}
+          <span className="block text-[14px] leading-snug">{o.label}</span>
+          {o.note ? <span className="block text-[12px] dim mt-0.5">{o.note}</span> : null}
         </button>
       ))}
     </div>
@@ -526,8 +526,8 @@ function Setup({ text }: { text: string }) {
   return (
     <div className="mb-3">
       {short
-        ? <p className="font-prose text-[14px] leading-relaxed dim">{text.slice(0, 200).replace(/\s+\S*$/, "")}… <button className="underline text-[12px]" onClick={() => setOpen(true)}>more</button></p>
-        : <div className="space-y-2">{text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[14px] leading-relaxed dim">{para}</p>)}</div>}
+        ? <p className="font-prose text-[15px] leading-relaxed dim">{text.slice(0, 200).replace(/\s+\S*$/, "")}… <button className="underline text-[13px]" onClick={() => setOpen(true)}>more</button></p>
+        : <div className="space-y-2">{text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed dim">{para}</p>)}</div>}
     </div>
   );
 }
@@ -544,17 +544,17 @@ function HandCard() {
   const recent = (r.overruled ?? []).slice(-3).reverse();
   return (
     <div className="card p-3 mb-4">
-      <p className="text-[13px]">{hand === "shared"
+      <p className="text-[14px]">{hand === "shared"
         ? <>{keeper.name} owns you, and lets you keep running things, though she can stop anything you do.</>
         : <>{keeper.name} runs {save.arcology.name} now. You can watch everything she does with it, but you can't change any of it.</>}</p>
       <HowSheKeepsYou />
-      {recent.length ? <ul className="mt-2 space-y-0.5 text-[12px] mid">{recent.map((x, i) => <li key={i}>· week {x.week}: {x.line}</li>)}</ul> : null}
+      {recent.length ? <ul className="mt-2 space-y-0.5 text-[13px] mid">{recent.map((x, i) => <li key={i}>· week {x.week}: {x.line}</li>)}</ul> : null}
       <div className="flex flex-wrap gap-2 mt-2">
         {hand === "locked"
           ? <Button size="sm" disabled={wait > 0} onClick={() => { let l = ""; mutate((s) => { l = askForHand(s); }); setSaid(l); }}>{wait > 0 ? `Ask her again in ${wait} week${wait === 1 ? "" : "s"}` : "Ask for a say in running things"}</Button>
           : <Button size="sm" kind="ghost" onClick={() => { let l = ""; mutate((s) => { l = giveHandUp(s); }); setSaid(l); }}>Give her all of it</Button>}
       </div>
-      {said ? <p className="text-[12.5px] mt-2 acc">{said}</p> : null}
+      {said ? <p className="text-[13px] mt-2 acc">{said}</p> : null}
     </div>
   );
 }
@@ -577,9 +577,9 @@ function HowSheKeepsYou() {
   };
   return (
     <div className="mt-2">
-      <p className="text-[12.5px] font-prose mid">{r.portrait ?? STYLE_NOTE[r.style]}</p>
+      <p className="text-[13px] font-prose mid">{r.portrait ?? STYLE_NOTE[r.style]}</p>
       {modelsAvailable() ? (!fixing
-        ? <button className="text-[11.5px] dim underline mt-1" onClick={() => setFixing(true)}>that isn't her</button>
+        ? <button className="text-[12px] dim underline mt-1" onClick={() => setFixing(true)}>that isn't her</button>
         : (
           <div className="mt-2">
             <textarea className="w-full" rows={3} placeholder="Say what's wrong with it: how she's actually treated you, what you've told her, what you are to her." value={note} onChange={(e) => setNote(e.target.value)} />
@@ -587,7 +587,7 @@ function HowSheKeepsYou() {
               <Button size="sm" kind="primary" disabled={busy} onClick={() => void go()}>{busy ? "Reading her again…" : "Read her again"}</Button>
               <Button size="sm" kind="ghost" onClick={() => setFixing(false)}>never mind</Button>
             </div>
-            {err ? <p className="text-[12px] bad mt-1">{err}</p> : null}
+            {err ? <p className="text-[13px] bad mt-1">{err}</p> : null}
           </div>
         )) : null}
     </div>
@@ -602,7 +602,7 @@ function WeekStatus({ started, onStop }: { started: number; onStop: () => void }
   const secs = (t: number) => Math.max(0, Math.round((Date.now() - t) / 1000));
   const waitLeft = c?.wait ? Math.max(0, Math.round((c.wait - Date.now()) / 1000)) : 0;
   return (
-    <div className="text-[11.5px] dim px-3 pb-1.5 flex items-center gap-2 flex-wrap">
+    <div className="text-[12px] dim px-3 pb-1.5 flex items-center gap-2 flex-wrap">
       <span>{secs(started)}s so far.</span>
       {c ? <span>{waitLeft ? `${c.model} is busy, trying again in ${waitLeft}s` : `Waiting on ${c.model} (${c.tag}) for ${secs(c.since)}s`}{c.queued ? `, ${c.queued} more queued` : ""}.</span> : <span>Working out the week.</span>}
       <button className="underline ml-auto" onClick={onStop} title="Keep the week, skip the rest of the writing">Stop writing and show me the week</button>
@@ -631,21 +631,21 @@ function WeekPlanCard() {
   if (plan && !changing) {
     return (
       <Card className="mb-3">
-        <div className="text-[11px] uppercase tracking-wider dim mb-1">Your week</div>
-        <div className="text-[13.5px]">{plan.text}</div>
-        <div className="text-[11.5px] dim mt-1">{plan.skill ? `Trains your ${skillName(plan.skill)}. ` : ""}Scenes this week know where you've been, so something may come of it. <button className="underline" onClick={() => setChanging(true)}>change</button></div>
+        <div className="text-[12px] font-medium dim mb-1">Your week</div>
+        <div className="text-[14px]">{plan.text}</div>
+        <div className="text-[12px] dim mt-1">{plan.skill ? `Trains your ${skillName(plan.skill)}. ` : ""}Scenes this week know where you've been, so something may come of it. <button className="underline" onClick={() => setChanging(true)}>change</button></div>
       </Card>
     );
   }
   const list = options ?? offlinePlans(save);
   return (
     <Card className="mb-3">
-      <div className="text-[11px] uppercase tracking-wider dim mb-1.5">What are you doing this week?</div>
+      <div className="text-[12px] font-medium dim mb-1.5">What are you doing this week?</div>
       <div className="space-y-1.5">
         {list.map((o) => (
           <button key={o.label} className="choice w-full text-left" onClick={() => { mutate((s) => { setPlan(s, o.label, "suggested", o.skill); }); setChanging(false); }}>
-            <span className="block text-[13.5px] leading-snug">{o.label}</span>
-            <span className="block text-[11.5px] dim">{[o.skill ? `trains ${skillName(o.skill)}` : "", o.what].filter(Boolean).join(" · ")}</span>
+            <span className="block text-[14px] leading-snug">{o.label}</span>
+            <span className="block text-[12px] dim">{[o.skill ? `trains ${skillName(o.skill)}` : "", o.what].filter(Boolean).join(" · ")}</span>
           </button>
         ))}
       </div>
@@ -654,7 +654,7 @@ function WeekPlanCard() {
         <Button size="sm" kind="primary" disabled={!own.trim()}>Set</Button>
       </form>
       {modelsAvailable() ? (
-        <button className="text-[11.5px] dim underline mt-1.5" disabled={busy} onClick={() => void suggest()}>{busy ? "thinking…" : options ? "three different ones" : "suggest three from who I am"}</button>
+        <button className="text-[12px] dim underline mt-1.5" disabled={busy} onClick={() => void suggest()}>{busy ? "thinking…" : options ? "three different ones" : "suggest three from who I am"}</button>
       ) : null}
     </Card>
   );

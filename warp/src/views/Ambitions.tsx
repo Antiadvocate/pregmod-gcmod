@@ -19,15 +19,15 @@ export default function Ambitions({ twists = true }: { twists?: boolean }) {
               {a.met ? <Check size={12} /> : null}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[13px]">{def.title}</span>
-              <span className="block text-[11px] dim">{a.met ? `done in week ${a.met}` : def.progress(save)}</span>
+              <span className="block text-[14px]">{def.title}</span>
+              <span className="block text-[12px] dim">{a.met ? `done in week ${a.met}` : def.progress(save)}</span>
             </span>
           </div>
         );
       })}
       {twists && run.twists.length ? (
-        <div className="text-[11.5px] dim pt-1">This run: {run.twists.map((t) => TWIST_BY_ID[t]?.name).join(", ")}. {Math.max(0, run.length - save.arcology.week)} weeks left of {run.length}.</div>
-      ) : <div className="text-[11.5px] dim pt-1">{Math.max(0, run.length - save.arcology.week)} weeks left of {run.length}.</div>}
+        <div className="text-[12px] dim pt-1">This run: {run.twists.map((t) => TWIST_BY_ID[t]?.name).join(", ")}. {Math.max(0, run.length - save.arcology.week)} weeks left of {run.length}.</div>
+      ) : <div className="text-[12px] dim pt-1">{Math.max(0, run.length - save.arcology.week)} weeks left of {run.length}.</div>}
     </div>
   );
 }

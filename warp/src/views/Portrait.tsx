@@ -55,7 +55,7 @@ export default function Portrait({ people, text = "", speaking = false, size = 7
           </div>
         ))}
       </div>
-      {label ? <div className="text-[10px] dim mt-0.5 capitalize">{[...new Set(moods)].join(" · ")}</div> : null}
+      {label ? <div className="text-[12px] dim mt-0.5 capitalize">{[...new Set(moods)].join(" · ")}</div> : null}
     </div>
   );
 }

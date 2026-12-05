@@ -77,15 +77,15 @@ export default function PassingBy() {
           <SlaveArt person={p} height={150} crop="bust" />
         </div>
         <div className="flex-1 min-w-0 pb-1">
-          <div className="text-[10.5px] uppercase tracking-wider dim mb-1">Passing by</div>
+          <div className="text-[12px] font-medium dim mb-1">Passing by</div>
           {!done ? (
             <>
-              <p className="text-[13.5px] font-prose leading-snug">{x.doing}</p>
-              {x.says ? <p className="text-[13px] font-prose mid mt-1">{x.says}</p> : null}
+              <p className="text-[14px] font-prose leading-snug">{x.doing}</p>
+              {x.says ? <p className="text-[14px] font-prose mid mt-1">{x.says}</p> : null}
             </>
           ) : (
             <>
-              <p className={done.act === "own" ? "player-line !my-0 text-[13.5px]" : "text-[13.5px] font-prose leading-snug"}>{done.text}</p>
+              <p className={done.act === "own" ? "player-line !my-0 text-[14px]" : "text-[14px] font-prose leading-snug"}>{done.text}</p>
               {done.chips.length ? <div className="flex flex-wrap gap-1 mt-1.5">{done.chips.map((c, i) => <span key={i} className={`chip ${c.good ? "good" : "bad"}`}>{c.text}</span>)}</div> : null}
             </>
           )}
@@ -94,7 +94,7 @@ export default function PassingBy() {
       </div>
       {!done ? (
         <div className="flex flex-wrap gap-1.5 mt-2.5">
-          {mayTouch ? x.acts.map((a) => <button key={a.id} className="chip" onClick={() => act(a.id)}>{a.name}</button>) : <span className="text-[11.5px] dim">{NOT_ALLOWED.others(save.people[keeper!]?.name ?? "She")}</span>}
+          {mayTouch ? x.acts.map((a) => <button key={a.id} className="chip" onClick={() => act(a.id)}>{a.name}</button>) : <span className="text-[12px] dim">{NOT_ALLOWED.others(save.people[keeper!]?.name ?? "She")}</span>}
           {mayTouch && p.id !== keeper ? <button className="chip" onClick={praise}>tell her she's doing well</button> : null}
           <button className="chip" onClick={next}>let her go</button>
           {mayTouch && modelsAvailable() ? <div className="basis-full"><AnswerOwn placeholder="or say or do something yourself" onSay={sayOwn} /></div> : null}

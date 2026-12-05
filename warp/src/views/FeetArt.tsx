@@ -551,7 +551,7 @@ function SideView({ p, g, uid }: { p: Person; g: FootGenes; uid: string }) {
 /** Graphics off in Settings: her feet in words. */
 export default function FeetArt({ person }: { person: Person }) {
   const gfx = useGraphics();
-  return gfx === "off" ? <div className="text-[12.5px] mid leading-snug p-2">{describeFeet(person)}</div> : <FeetArtDrawn person={person} />;
+  return gfx === "off" ? <div className="text-[13px] mid leading-snug p-2">{describeFeet(person)}</div> : <FeetArtDrawn person={person} />;
 }
 
 function FeetArtDrawn({ person }: { person: Person }) {
@@ -595,20 +595,20 @@ function FeetArtDrawn({ person }: { person: Person }) {
     <div className="card-2 p-3">
       <div ref={box}>
         <div className="grid grid-cols-2 gap-3 items-end">
-          <div data-view="top"><Photo v="top" /><div className={showPhoto && photos?.top ? "hidden" : ""}><TopView p={person} g={g} uid={uid} /></div><div className="text-[10.5px] dim text-center">from above</div></div>
-          <div data-view="sole"><Photo v="sole" /><div className={showPhoto && photos?.sole ? "hidden" : ""}><SoleView p={person} g={g} uid={`${uid}s`} /></div><div className="text-[10.5px] dim text-center">the sole</div></div>
+          <div data-view="top"><Photo v="top" /><div className={showPhoto && photos?.top ? "hidden" : ""}><TopView p={person} g={g} uid={uid} /></div><div className="text-[12px] dim text-center">from above</div></div>
+          <div data-view="sole"><Photo v="sole" /><div className={showPhoto && photos?.sole ? "hidden" : ""}><SoleView p={person} g={g} uid={`${uid}s`} /></div><div className="text-[12px] dim text-center">the sole</div></div>
         </div>
-        <div className="mt-2" data-view="side"><Photo v="side" /><div className={showPhoto && photos?.side ? "hidden" : ""}><SideView p={person} g={g} uid={uid} /></div><div className="text-[10.5px] dim text-center">from the inside{f.heels_clipped ? " · tendons clipped" : ""}</div></div>
+        <div className="mt-2" data-view="side"><Photo v="side" /><div className={showPhoto && photos?.side ? "hidden" : ""}><SideView p={person} g={g} uid={uid} /></div><div className="text-[12px] dim text-center">from the inside{f.heels_clipped ? " · tendons clipped" : ""}</div></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <button className="btn btn-sm" disabled={busy || !model || !hasApiKey()} title={!model ? "Choose a photo model in Settings" : undefined} onClick={() => void photograph()}>
           {busy ? "redrawing…" : photos ? "Redraw as photos again" : "Redraw as photos"}
         </button>
         {photos ? <button className="btn btn-sm btn-ghost" onClick={() => setShowPhoto((x) => !x)}>{showPhoto ? "show the drawing" : "show the photos"}</button> : null}
-        {!model ? <span className="text-[11px] dim">Choose a photo model in Settings to redraw these as photographs.</span> : photos ? <span className="text-[11px] dim">{photos.model} · week {photos.week}</span> : null}
-        {photos?.error ? <span className="text-[11px] bad w-full">{photos.error}</span> : null}
+        {!model ? <span className="text-[12px] dim">Choose a photo model in Settings to redraw these as photographs.</span> : photos ? <span className="text-[12px] dim">{photos.model} · week {photos.week}</span> : null}
+        {photos?.error ? <span className="text-[12px] bad w-full">{photos.error}</span> : null}
       </div>
-      <div className="text-[11.5px] mid mt-2 text-center">
+      <div className="text-[12px] mid mt-2 text-center">
         EU {f.size} · {cm} cm · {label} toes · {f.width ?? "average"} · {f.arch} arch · {f.soles} soles{f.toenails !== "bare" ? ` · ${f.toenails} nails` : ""}
       </div>
     </div>

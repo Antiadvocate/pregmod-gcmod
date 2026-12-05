@@ -30,8 +30,8 @@ export default function Doctrine() {
                 <Card key={id}>
                   <div className="flex items-start gap-2">
                     <div className="flex-1">
-                      <div className="text-[14px]">{d.noun}</div>
-                      <div className="font-prose text-[13px] dim mt-0.5">{d.creed}</div>
+                      <div className="text-[15px]">{d.noun}</div>
+                      <div className="font-prose text-[14px] dim mt-0.5">{d.creed}</div>
                     </div>
                     <Button size="sm" kind="ghost" onClick={() => mutate((s) => abandonDoctrine(s, id))}>drop</Button>
                   </div>
@@ -58,8 +58,8 @@ export default function Doctrine() {
                         return (
                           <div key={pol.id} className="flex items-center gap-2">
                             <div className="flex-1 min-w-0">
-                              <div className="text-[12.5px]">{pol.name}</div>
-                              <div className="text-[11px] dim">{pol.note}</div>
+                              <div className="text-[13px]">{pol.name}</div>
+                              <div className="text-[12px] dim">{pol.note}</div>
                             </div>
                             <Button size="sm" kind={on ? "primary" : undefined} disabled={!on && arc.cash < pol.cost}
                               onClick={() => mutate((s) => {
@@ -72,7 +72,7 @@ export default function Doctrine() {
                       })}
                     </div>
                   ) : null}
-                  <div className="text-[11px] dim mt-2">
+                  <div className="text-[12px] dim mt-2">
                     {d.rep > 0 ? `+${d.rep} rep/wk at full adoption. ` : ""}
                     {d.cash < 0 ? `Costs ¤${Math.abs(d.cash)}/wk. ` : d.cash > 0 ? `Earns ¤${d.cash}/wk. ` : ""}
                     {st.decoration >= 3 ? d.look : ""}
@@ -82,7 +82,7 @@ export default function Doctrine() {
             })}
           </div>
         ) : (
-          <Card><div className="text-[13px] mid">No doctrine adopted. You can hold up to four, but conflicting ones cannot coexist.</div></Card>
+          <Card><div className="text-[14px] mid">No doctrine adopted. You can hold up to four, but conflicting ones cannot coexist.</div></Card>
         )}
       </Section>
 
@@ -97,20 +97,20 @@ export default function Doctrine() {
               <Card key={d.id} className="py-3">
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13.5px]">{d.noun}</div>
-                    <div className="font-prose text-[12.5px] dim">{d.creed}</div>
+                    <div className="text-[14px]">{d.noun}</div>
+                    <div className="font-prose text-[13px] dim">{d.creed}</div>
                     {wants.length ? <div className="flex flex-wrap gap-1 mt-1.5">{wants.map((w) => <Chip key={w}>{w}</Chip>)}</div> : null}
-                    {clash.length ? <div className="text-[11px] bad mt-1.5">conflicts with {clash.map((c) => DOCTRINES.find((x) => x.id === c)?.noun).join(", ")}</div> : null}
+                    {clash.length ? <div className="text-[12px] bad mt-1.5">conflicts with {clash.map((c) => DOCTRINES.find((x) => x.id === c)?.noun).join(", ")}</div> : null}
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[11px] dim">your people</div>
-                    <div className="font-mono text-[13px]" style={{ color: mean > 0.1 ? "var(--good)" : mean < -0.1 ? "var(--danger)" : undefined }}>
+                    <div className="text-[12px] dim">your people</div>
+                    <div className="font-mono text-[14px]" style={{ color: mean > 0.1 ? "var(--good)" : mean < -0.1 ? "var(--danger)" : undefined }}>
                       {mean > 0 ? "+" : ""}{mean.toFixed(2)}
                     </div>
                   </div>
                 </div>
                 {d.earned ? (
-                  <div className="text-[11.5px] dim mt-2.5 font-prose">{d.earned}</div>
+                  <div className="text-[12px] dim mt-2.5 font-prose">{d.earned}</div>
                 ) : (
                   <Button size="sm" className="mt-2.5" disabled={!!clash.length || adopted.length >= 4}
                     onClick={() => mutate((s) => adoptDoctrine(s, d.id))}>adopt</Button>
