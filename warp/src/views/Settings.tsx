@@ -1,6 +1,6 @@
 /** SETTINGS — models, saves, and the two dials that change how the world behaves. */
 import { setLayout, setNav, useLayout } from "../lib/layout";
-import { setGraphics, useGraphics } from "../lib/graphics";
+import { setFigures, setGraphics, useFigures, useGraphics } from "../lib/graphics";
 import { liftBan } from "../engine/bans";
 import { useEffect, useState } from "react";
 import { useGame } from "../lib/game";
@@ -38,6 +38,7 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? "brass");
   const { layout, nav } = useLayout();
   const gfx = useGraphics();
+  const figures = useFigures();
   const [img, setImg] = useState<LocalImageEndpoint>(getLocalImage() ?? { url: "", backend: "comfy" });
   const [testing, setTesting] = useState("");
   const [testImg, setTestImg] = useState<string | null>(null);
@@ -275,6 +276,13 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
             ))}
           </div>
           <div className="text-[12px] dim">{gfx === "full" ? "Portraits breathe and blink, the city moves, the globe spins. Capped at 30 frames a second." : gfx === "still" ? "Portraits are drawn but hold still. No looping effects, no glass blur, and the globe only redraws when you touch it." : "No portraits or drawn art at all, just the words. The lightest it gets."}</div>
+          <div className="text-[13px] mid mb-1.5 mt-3">How people look</div>
+          <div className="segmented mb-1.5">
+            {([["3d", "3D bodies"], ["drawn", "Drawn figures"]] as const).map(([k, label]) => (
+              <button key={k} className={cx("seg", figures === k && "on")} onClick={() => setFigures(k)}>{label}</button>
+            ))}
+          </div>
+          <div className="text-[12px] dim mb-3">{figures === "3d" ? "Real 3D bodies built from each person's stats (MakeHuman, public domain): her height, weight, breasts, hips, belly, genitals, colouring and face, with her beauty score shaping the face. Drag to turn her on her own page." : "The original drawn figures, which move: they breathe, blink and react while you talk."}</div>
         </Card>
       </Section>
 

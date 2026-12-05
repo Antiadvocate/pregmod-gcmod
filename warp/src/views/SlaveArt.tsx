@@ -19,12 +19,13 @@
  * transform instead — the same matrix a hierarchy would have produced, arrived at without moving
  * anything.
  */
-import { useEffect, useState, useMemo, useRef, type ReactElement, type RefObject } from "react";
+import { lazy, Suspense, useEffect, useState, useMemo, useRef, type ReactElement, type RefObject } from "react";
 import type { Person } from "../engine/types";
 import { ART_BASE, manly, maleFrame, MAN_CROP_CM, HIPS_IN, cropFor, layersFor, styleFor, heightTransform, type Crop, type Layer } from "../lib/vectorart";
 import { frameAt, jointFor, restingPose, transformFor, STILL, type Joint, type Pose } from "../lib/rig";
 import { subscribeClock, stillWanted } from "../lib/clock";
-import { useGraphics, type Graphics } from "../lib/graphics";
+import { useFigures, useGraphics, type Graphics } from "../lib/graphics";
+import { canDraw3D } from "../lib/webgl";
 import { expressionOf, ExpressionLayer, type Moment } from "../lib/expression";
 import { blend, blinkAt, cloneFace, mouthPaths, talkAt, MOUTH_BOX, type Box, type FaceParams } from "../lib/face";
 import { MarksLayer, BeatOverlay } from "../lib/marksart";
@@ -79,8 +80,24 @@ async function loadLayer(id: string): Promise<string | null> {
 let scopeSeq = 0;
 
 /** Graphics off in Settings: her name in a box the size she'd have been, and nothing fetched or drawn. */
-export default function SlaveArt(props: Parameters<typeof SlaveArtDrawn>[0]) {
+const Figure3D = lazy(() => import("./Figure3D"));
+
+export default function SlaveArt(props: Parameters<typeof SlaveArtDrawn>[0] & { live?: boolean }) {
   const gfx = useGraphics();
+  const figures = useFigures();
+  // The 3D body, wherever a person is shown, unless the drawn figures were chosen in Settings or
+  // this device can't do WebGL. A caller that needs the drawn SVG itself (to photograph it) still
+  // gets one, kept off-screen behind the 3D figure.
+  if (gfx !== "off" && figures === "3d" && canDraw3D()) {
+    const { person, height = 260, crop = "full", className, svgRef, live } = props;
+    const fallback = <div className={className} style={{ height, width: typeof height === "number" ? undefined : "100%" }} />;
+    return (
+      <>
+        <Suspense fallback={fallback}><Figure3D person={person} height={height} crop={crop} className={className} live={live} /></Suspense>
+        {svgRef ? <div aria-hidden style={{ position: "absolute", left: -9999, top: 0, width: 300, height: 600, overflow: "hidden" }}><SlaveArtDrawn {...props} height={600} animate={false} gfx={gfx} /></div> : null}
+      </>
+    );
+  }
   if (gfx !== "off" || props.svgRef) return <SlaveArtDrawn {...props} gfx={gfx} />;
   const { person, height = 260, crop = "full", className } = props;
   const small = typeof height === "number" && height < 80;

@@ -33,6 +33,54 @@
  ],
  "proxies": [
   {
+   "id": "clothes-female_casualsuit01",
+   "kind": "clothes",
+   "name": "female_casualsuit01",
+   "verts": 2406
+  },
+  {
+   "id": "clothes-female_casualsuit02",
+   "kind": "clothes",
+   "name": "female_casualsuit02",
+   "verts": 3204
+  },
+  {
+   "id": "clothes-female_elegantsuit01",
+   "kind": "clothes",
+   "name": "female_elegantsuit01",
+   "verts": 2446
+  },
+  {
+   "id": "clothes-female_sportsuit01",
+   "kind": "clothes",
+   "name": "female_sportsuit01",
+   "verts": 1986
+  },
+  {
+   "id": "clothes-male_casualsuit01",
+   "kind": "clothes",
+   "name": "male_casualsuit01",
+   "verts": 8984
+  },
+  {
+   "id": "clothes-male_casualsuit03",
+   "kind": "clothes",
+   "name": "male_casualsuit03",
+   "verts": 2796
+  },
+  {
+   "id": "clothes-male_elegantsuit01",
+   "kind": "clothes",
+   "name": "male_elegantsuit01",
+   "verts": 8522
+  },
+  {
+   "id": "clothes-male_worksuit01",
+   "kind": "clothes",
+   "name": "male_worksuit01",
+   "verts": 4166
+  },
+  {
    "id": "hair-afro01",
    "kind": "hair",
    "name": "afro01",

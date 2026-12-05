@@ -105,7 +105,17 @@ function packProxy(kind, name, dir = path.join(SRC, kind, name), file = `${name}
   const index = r2p.length > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   // Which proxy vertex each render vertex came from, so normals can be smoothed across UV seams.
   const weld = r2p.length > 65535 ? new Uint32Array(r2p) : new Uint16Array(r2p);
-  const parts = [refs, w, off, new Float32Array(uv), index, weld];
+  // Clothes list the base vertices they cover ("delete_verts" then numbers and "a - b" ranges).
+  const del = [];
+  const at0 = clo.indexOf("delete_verts");
+  if (at0 >= 0) {
+    const toks = clo.slice(at0 + 1).join(" ").split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      if (toks[i + 1] === "-") { for (let v = +toks[i]; v <= +toks[i + 2]; v++) del.push(v); i += 2; }
+      else if (/^\d+$/.test(toks[i])) del.push(+toks[i]);
+    }
+  }
+  const parts = [refs, w, off, new Float32Array(uv), index, weld, ...(del.length ? [new Uint16Array(del)] : [])];
   const arrays = []; let pos = 0; const bufs = [];
   for (const a of parts) {
     arrays.push({ offset: pos, length: a.length, type: a.constructor.name });
@@ -116,12 +126,16 @@ function packProxy(kind, name, dir = path.join(SRC, kind, name), file = `${name}
   // Genitals are drawn in the body's skin (their UVs land on its texture), so they ship no texture.
   const mat = kind === "genitals" || kind === "body" ? "" : fs.readFileSync(path.join(dir, `${name}.mhmat`), "utf8");
   const tex = /^diffuseTexture\s+(\S+)/m.exec(mat)?.[1];
-  if (tex) webp(path.join(dir, tex), path.join(OUT, "proxies", `${id}.webp`), { grey: kind !== "eyelashes", alpha: true });
+  if (tex) webp(path.join(dir, tex), path.join(OUT, "proxies", `${id}.webp`), { grey: kind === "hair" || kind === "eyebrows", alpha: kind !== "clothes" });
   fs.writeFileSync(path.join(OUT, "proxies", `${id}.json`), JSON.stringify({ id, kind, name, scale, arrays, texture: tex ? `${id}.webp` : null }));
   return { id, kind, name, verts: r2p.length };
 }
 
 const proxies = [];
+// MakeHuman's own outfits, for women and men whose clothes cover them.
+const CLOTHES = ["female_casualsuit01", "female_casualsuit02", "female_elegantsuit01", "female_sportsuit01", "male_casualsuit01", "male_casualsuit03", "male_elegantsuit01", "male_worksuit01"];
+for (const name of CLOTHES) if (fs.existsSync(path.join(SRC, "clothes", name, `${name}.mhclo`))) proxies.push(packProxy("clothes", name));
+
 for (const kind of ["hair", "eyebrows", "eyelashes"]) {
   for (const name of fs.readdirSync(path.join(SRC, kind))) {
     if (!fs.existsSync(path.join(SRC, kind, name, `${name}.mhclo`))) continue;

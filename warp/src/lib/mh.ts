@@ -215,7 +215,7 @@ export function scatter(src: Float32Array, renderToBase: Uint16Array, out?: Floa
 
 export interface ProxyData {
   id: string;
-  kind: "hair" | "eyebrows" | "eyelashes" | "genitals" | "body";
+  kind: "hair" | "eyebrows" | "eyelashes" | "genitals" | "body" | "clothes";
   scale: Partial<Record<"x" | "y" | "z", [number, number, number]>>;
   refs: Uint16Array;
   w: Float32Array;
@@ -224,6 +224,8 @@ export interface ProxyData {
   index: Uint16Array | Uint32Array;
   /** Render vertex → proxy vertex, to smooth normals across UV seams. */
   weld?: Uint16Array | Uint32Array;
+  /** Clothes: the base vertices of her skin the garment covers, to hide so they can't show through. */
+  del?: Uint16Array;
   texture: string | null;
 }
 
@@ -243,9 +245,9 @@ export function loadProxy(id: string, base = `./mh/proxies/`): Promise<ProxyData
         fetch(`${base}${id}.bin`).then((r) => r.arrayBuffer()),
       ]);
       const C = { Float32Array, Uint16Array, Uint32Array } as const;
-      const [refs, w, off, uv, index, weld] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
+      const [refs, w, off, uv, index, weld, del] = (m.arrays as { offset: number; length: number; type: keyof typeof C }[])
         .map((a) => new C[a.type](buf, a.offset, a.length));
-      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, weld, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
+      return { id, kind: m.kind, scale: m.scale, refs, w, off, uv, index, weld, del, texture: m.texture ? `${base}${m.texture}` : null } as ProxyData;
     })();
     proxyCache.set(id, p);
   }

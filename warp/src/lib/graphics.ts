@@ -45,3 +45,23 @@ export function subscribeGraphics(f: () => void): () => void { subs.add(f); retu
 export function useGraphics(): Graphics {
   return useSyncExternalStore(subscribeGraphics, getGraphics, () => "full" as Graphics);
 }
+
+// ── how people are drawn: the 3D bodies (MakeHuman) or the drawn figures (the vector pack) ─────
+export type Figures = "3d" | "drawn";
+const FKEY = "warp-figures";
+let fmem: Figures | undefined;
+const fsubs = new Set<() => void>();
+export function getFigures(): Figures {
+  if (fmem) return fmem;
+  let v: string | null = null;
+  try { v = localStorage.getItem(FKEY); } catch { /* blocked */ }
+  return v === "drawn" ? "drawn" : "3d";
+}
+export function setFigures(v: Figures): void {
+  fmem = v;
+  try { localStorage.setItem(FKEY, v); } catch { /* blocked: it lasts the session */ }
+  fsubs.forEach((f) => f());
+}
+export function useFigures(): Figures {
+  return useSyncExternalStore((f) => { fsubs.add(f); return () => fsubs.delete(f); }, getFigures, () => "3d" as Figures);
+}
