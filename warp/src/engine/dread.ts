@@ -92,7 +92,8 @@ export function violenceDone(s: SaveState, o: { name: string; how: string; fate:
   // The share of the city that worked or lived there. A group the scene made up, in a part of the
   // city that isn't built, was still people: a gang of them, out of the poor.
   const share = struck.length ? struck.length / Math.max(1, built.length) : 0.03;
-  const n = Math.round(clamp(pop * share * (whole ? 0.8 : 0.15), whole ? 20 : 4, pop * (everywhere ? 0.7 : 0.4)));
+  // "Everyone in the city" means everyone: a few hide and live, nearly all don't.
+  const n = everywhere && whole ? Math.round(pop * 0.97) : Math.round(clamp(pop * share * (whole ? 0.8 : 0.15), whole ? 20 : 4, pop * 0.4));
   let leftToTake = lethal || o.fate === "exiled" ? n : 0;
   const taken = leftToTake;
   for (const k of ["poor", "middle", "rich"] as const) {

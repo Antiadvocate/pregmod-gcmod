@@ -44,6 +44,7 @@ import { pairFitLine } from "./fit";
 import { agendaBrief, planFilter, takePlan } from "./agenda";
 import { directionBrief } from "./direction";
 import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
+import { unhedge, untic, unrepeat } from "./unfuss";
 
 export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -526,6 +527,15 @@ export async function playMoment(
   // her. With two women talking, quotes can't be put back together safely, so only alone with her.
   if (p && !walking && speakers.length === 1) prose = unbeat(prose);
   if (p && !walking) prose = unbutton(prose, speakers.length === 1 ? speakers[0] : undefined, `${m.id}:${m.log.length}`);
+  // Her check-ins, her tics in every line, and the same gesture again (engine/unfuss).
+  if (p && !walking) {
+    prose = unhedge(prose);
+    if (speakers.length === 1) {
+      const mine = [...momentsOf(s).filter((x) => x.person === p.id && x !== m).slice(-2).flatMap((x) => x.log.filter((l) => l.role === "scene").slice(-2)), ...m.log.filter((l) => l.role === "scene").slice(-3)].map((l) => l.text);
+      prose = untic(prose, p, `${m.id}:${m.log.length}`, mine.at(-1) ?? "");
+      prose = unrepeat(prose, mine);
+    }
+  }
   // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
   const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
   for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);
