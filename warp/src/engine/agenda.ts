@@ -19,6 +19,7 @@ import { rng } from "./rng";
 import { FETISH_BY_ID, FLAW_BY_ID } from "../data/intimacy";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
 import { cowed, silenced } from "./agreements";
+import { tackLine, type TackKind } from "./tack";
 
 /** How far she sees, by her head: what she notices, and what she makes of what's said. */
 export const MIND: Record<Person["persona"]["intelligence"], string> = {
@@ -63,7 +64,7 @@ export function agendaMaterial(s: SaveState, p: Person, seed: string): string[] 
 }
 
 /** For the scene prompt: the plan to write first, and her material, and anyone else's. */
-export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }[]; agenda?: Record<string, string> }, people: Person[]): string {
+export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }[]; agenda?: Record<string, string>; tack?: Record<string, TackKind> }, people: Person[]): string {
   if (!people.length) return "";
   // A new few things every three of your lines, so a long scene isn't one note held.
   const step = Math.floor(m.log.filter((l) => l.role === "you").length / 3);
@@ -82,13 +83,14 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
       `FOR ${first.toUpperCase()}:`,
       ...stuff.map((x) => `· ${x}`),
       `· How her head works: ${MIND[p.persona.intelligence] ?? MIND.average}`,
+      m.tack?.[p.id] ? `· How she plays it this time: ${tackLine(p, m.tack[p.id], `${m.id}:${p.id}:${m.log.length}`)}` : "",
       last ? `· Last time she was after this: ${last}, and she keeps after it, unless she's got it already, or been refused outright, or something bigger has come along and pushed it out of her head.` : "",
     ].filter(Boolean).join("\n");
   });
   return `## WHAT SHE'S AFTER (decide this first)
 Start your reply with a block between <plan> and </plan>. The player never sees it. In it, one line for each of the owner's women who speaks in this reply, like this:
-NAME | WANTS: what she wants out of this exchange, which can be something the owner hasn't brought up | KEEPING BACK: what she isn't saying | NOTICED: one thing she has noticed, as far as her head reaches
-Build it from the scene and from what's below. Then write the scene with it in hand: unless her block says she's too frightened to, she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does.
+NAME | WANTS: what she wants out of this exchange, which can be something the owner hasn't brought up | KEEPING BACK: what she isn't saying | NOTICED: one thing she has noticed, as far as her head reaches | LIE: what she tells him => what's really so
+The LIE part is only there when her block below says she lies this time, and it's left off altogether when it doesn't. Build the line from the scene and from what's below, and then write the scene with it in hand: unless her block says she's too frightened to, she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does. Each block also says how she plays it this time, and that has been settled already, the way the weather has, so the scene is written with her playing it that way even where the straighter or more helpful answer would have been the easier one to write.
 
 ${blocks.join("\n\n")}`;
 }
@@ -98,8 +100,9 @@ ${blocks.join("\n\n")}`;
  * after, by id, matched on her first name. A plan cut off before it closed is dropped up to the
  * first blank line, so it never reaches the player.
  */
-export function takePlan(text: string, people: Person[]): { prose: string; wants: Record<string, string> } {
+export function takePlan(text: string, people: Person[]): { prose: string; wants: Record<string, string>; lies: Record<string, { said: string; truth: string }> } {
   const wants: Record<string, string> = {};
+  const lies: Record<string, { said: string; truth: string }> = {};
   let body = "", prose = text;
   const closed = /<plan>([\s\S]*?)<\/plan>/i.exec(text);
   if (closed) { body = closed[1]; prose = text.slice(0, closed.index) + text.slice(closed.index + closed[0].length); }
@@ -111,9 +114,12 @@ export function takePlan(text: string, people: Person[]): { prose: string; wants
     const w = /WANTS:\s*([^|]+)/i.exec(line);
     if (!w) continue;
     const who = people.find((p) => line.toLowerCase().includes(p.name.split(" ")[0].toLowerCase())) ?? (people.length === 1 ? people[0] : undefined);
-    if (who) wants[who.id] = w[1].trim().replace(/[.;,\s]+$/, "").slice(0, 200);
+    if (!who) continue;
+    wants[who.id] = w[1].trim().replace(/[.;,\s]+$/, "").slice(0, 200);
+    const l = /LIE:\s*([^|]+?)\s*(?:=>|->|→)\s*([^|]+)/i.exec(line);
+    if (l && !/^(none|n\/a|nothing|no lie|-+)\b/i.test(l[1].trim())) lies[who.id] = { said: l[1].trim(), truth: l[2].trim() };
   }
-  return { prose: prose.trim(), wants };
+  return { prose: prose.trim(), wants, lies };
 }
 
 /**

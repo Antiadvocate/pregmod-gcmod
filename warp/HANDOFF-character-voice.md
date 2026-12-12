@@ -168,3 +168,82 @@ What it says:
 - The portraits mostly come out near pace (Regina 10.9 against 7, Bruna 17 against 10) but the long-sentence ones overshoot (Adaeze 22.5 against 12). An early portrait quoted her schooling as "ten out of a hundred"; the material now gives it in words.
 
 Next, in order: measure the fumble example; run on the real save (`antioch-week-12.warp.json`) rather than the shaped four, which is where the complaint was; then try the two-call plan only if the plan block is being ignored (it isn't, in these transcripts: Bruna notices and pushes back on the questions).
+
+## Round two: the person, not the behaviour
+
+The owner's report after round one: behaviour changed but the person didn't. Every slave still sounded like a movie extra, sure of herself even when she hesitated, unable to lie or manipulate, maximally helpful, every line a beat.
+
+Reading 64 fresh baseline replies on Flash showed four things the round-one measurements could not see:
+
+1. **The staging is the sameness.** Replies are cut like film: a line, "A beat.", a look at the corner of the desk, another line, "A breath.", a third. Three to five small quotes with stage business between each, for every woman.
+2. **The narrator tips the player off.** "That's not all of it and you can both tell." "She knows you know it's not true." Nobody could lie, because the narration announced it each time.
+3. **`ANSWER IN HER OWN WAY` required it.** The rule said the first thing out of her mouth is the actual fact, and that anything she leaves out is something "the player can see her doing". That is maximal helpfulness, written into the prompt.
+4. **The model will not choose non-cooperation.** Asked for a liar it writes a visible one. Asked for an unsure woman it writes a confident sentence with a stammer.
+
+### What was built
+
+- **`engine/tack.ts`, her dealing.** Rolled once per woman from her id, conscience, temperament and intelligence: `guile` (how readily she lies and works people), `sureness`, a `bent` (the rule of ordinary cooperative talk she habitually breaks: pours, spare, drifts, vague, shades) and two `ploys` (flattery, pity, making herself useful, running down a rival, sex, playing dumb, going hurt, bargaining). On her card as prose under HOW SHE IS WITH THE TRUTH, AND WITH PEOPLE.
+- **The roll.** Each reply in a moment, the engine rolls how she plays it: plain, flat, lie, half, works, own, unsure. Weighted by her dealing and by bond, fear and resentment today. Never the same non-plain tack twice running. A cowed woman just answers. The narrator is told the roll as a settled fact in her plan block.
+- **Lies are kept.** The plan line has a `LIE: said => truth` part. When the dice said lie, it goes on `person.lies`, onto her card (so she tells it the same way again), and each week it may come out, sooner for a poor liar. The week's report says what she told you and what was so; her card then says the owner knows and she doesn't know he does.
+- **`ANSWER IN HER OWN WAY` rewritten.** She still answers first and concretely. Whether it is true is hers. The narration keeps to what the owner could see and hear.
+- **In code, after the model writes** (`unbeat`, `unbutton`): bare pause sentences are removed; quotes that were only separated by a pause are joined back into one run of talk; a narration sentence that explains her (a list of patterns in `TELL`) is removed with the narration after it in that paragraph; the short closing sentence of a longer quoted line is cut four times in five; a run of three or more fragments is joined with commas for a woman whose dial sentence is nine words or more. Answers, pleas, titles and questions are never cut. In the main narrator turn the same runs without joining quotes, since speakers can't be told apart there.
+- **`theirBusiness`.** Staging phrases that two or more other women's recent scenes share are named in the prompt as the house's, not hers.
+- **Cut-off replies.** Narration that hit the token limit (thinking had used the room) is asked again with thinking off and twice the room, streamed or not, and a reply that parsed to nothing is asked once more. The baseline had 4 empty replies in 64 and the first after-run 8.
+- **`tools/voicejudge.ts`.** Scores any voicecheck run for lines ending on a button (code), and by judge: scripted or talking, sure or unsure, forthcoming or guarded.
+
+### Measured (Flash, same four shaped women, 64 replies each, judge gemini-3.5-flash-lite)
+
+| | before | after |
+|---|---|---|
+| longer lines ending on a button | 17% | 11% |
+| reads as scripted | 48% | 35% |
+| sounds sure | 59% | 54% |
+| forthcoming | 41% | 40% |
+| attribution, voice alone | 27% | 23% |
+| distinctness (style distance between women / within) | about 1.0 | about 1.0 |
+| fragments (≤4 words) | 48% | 46% |
+| lies told and recorded | not possible | 3, all by the resentful woman |
+
+About 55 judged replies a run, so only the scripted figure and the buttons are outside noise, and not by much. The dice gave lie 3, half 4, works 2, own 7, unsure 9, flat 2 and plain 37 of 64; the four harness women happen to have rolled low guile (0.01 to 0.39).
+
+What the numbers do not show and the transcripts do: Bruna tells the owner she worked in a bookshop and was bought by a dealer (her card: university library, handed over by her family), tells him the house is run well and nobody fights, and says she isn't scared of being sold; Regina, working him by way of a rival, answers "did you eat" with Emi having taken over the rice so nothing is where it was. The unsure replies end on "That's all I got. Sorry." and "I don't have a good answer for that."
+
+### Tried and dropped
+
+**A model of her own for each woman's lines.** A second call rewrote only the quoted speech, with each woman on a different cheap model (Mistral Small, GLM Flash, Qwen Flash, Gemma) against a control where all four were rewritten by Flash. Distinctness 1.10 with their own models, 1.12 with the same model, 1.03 as written. Fragments went up to 72%. Mistral changed facts and GLM failed 14 of 16 calls. Not worth a second call per reply.
+
+### Still the same
+
+- **How they sound.** Sentence shape and word choice did not separate. Three of the four harness women have the card line "quiet, and talks in short sentences", and their dials are 7, 9 and 10 words a sentence; the rewrite experiment obeyed that harder and made them more alike. The dials are rolled too close together to tell women apart by, which is step 2 of the first round, still open.
+- **Staging.** "Arms crossed over her tits", the cold, the corner of the desk and the shifting of weight are in nearly every reply for every woman, before and after. Naming them in the prompt did not move them.
+- The roll is only in moments. The main narrator turn gets her dealing and her lies on the card and the code clean-up, but no per-turn roll.
+- A lie's "truth" is written by the model and is not checked against canon.
+
+## Round three: against the original
+
+The owner's report: the slaves either overshare or say nothing, give their biography the moment they're asked, sum themselves up in lines no person says ("That's the whole day, Master. I'm not complicated."), and the game reads as depressed about its own premise, which the original never does.
+
+`tools/likeoriginal.py` lays a voicecheck run next to the 1,591 slave lines in the original's source (every `Spoken(...)`). Against the baseline: a turn of speech ran 58 words to the original's 14, with no exclamation marks at all, a tenth of the sex words and of the pleases, four times the family-and-life-before words, and a judge called 74% of it dark and 14% bright where the original is 33% and 56%.
+
+Two causes were in the data and the prompt, not the model:
+
+- **Nothing said when she was enslaved.** Every career's `arrives` line describes a fresh arrival ("grieving the husband and home she lost"), so the narrator wrote every woman a week into it. `engine/seasoned.ts` rolls years as a slave once per woman (15% this year, 20% about a year, 30% two to four, 25% five to ten, 10% longer, bounded by her age and old job; "born to it" stays born to it) and her card says what that has made of her.
+- **The card invited the dump.** AGE AND PAST was labelled "if anyone asks, this is what she tells them". It now says it's hers to give out a little at a time, `CONVERSATION` has HER PAST COMES OUT A LITTLE AT A TIME, and `HOUSE_STYLE` has THIS IS AN ORDINARY PLACE TO THE PEOPLE IN IT.
+
+And in code: `CODA` in `engine/tack.ts` is a list of patterns for a woman summing up her own speech or describing herself. A matching sentence is removed every time unless it is the first thing in the quote; a quote that is nothing else is dropped unless a "she says" hangs off it. On the 117 replies of the first two runs it removes about 45 distinct lines and nothing that carried a fact. The blunt cut of any short last sentence went from four in five to one in two, since it was taking real content.
+
+### Measured (after3, same harness, 64 replies)
+
+| | original | before | after |
+|---|---|---|---|
+| words per turn of speech | 14 | 58 | 47 |
+| dark, all questions | 33% | 74% | 56% |
+| bright, all questions | 56% | 14% | 20% |
+| dark, everyday questions only | | 57% | 46% |
+| bright, everyday questions only | | 17% | 29% |
+| about sex or her body | 42% | 2% | 0% |
+| exclamation marks per 100 words | 1.58 | 0 | 0 |
+
+The judge is noisy: the same baseline replies scored 5% bright on one pass and 14% on another, so read differences under ten points as nothing. The harness also asks "I'm thinking of selling you" and "what's the worst thing that's happened to you here", which are dark questions, and only one of its sixteen lines is sexual. A harness that plays an ordinary week would be a fairer test and does not exist yet.
+
+Still there: fragments at 45%, sentences of six words, no exclamation marks, almost nothing sexual unless the owner starts it, and new summing-up phrasings the pattern list doesn't know ("That one's the big one."). Portraits written before this round still describe a fresh arrival until they are next rewritten; `PORTRAIT_V` was not bumped.

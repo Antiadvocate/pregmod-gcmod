@@ -11,6 +11,7 @@
  * from state — who is there, what their bodies are doing, what the action was — and the rest of the
  * pipeline runs identically. You lose the paragraph. You do not lose the game.
  */
+import { plainer } from "./tack";
 import { practiseFrom } from "./player";
 import { meet as meetFace } from "./faces";
 import { fitOf, ownerLimp, ownerSize } from "./fit";
@@ -129,7 +130,7 @@ export async function runTurn(
       maxTokens: 1200,
     });
     if (res.ok) {
-      prose = coarsen(finishLast(salvage(res.text)));
+      prose = plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
     } else {
       notes.push(`the narrator did not answer (${res.error ?? "unknown"}), so the turn stands as a stage direction`);
@@ -247,7 +248,7 @@ export async function runActTurn(
       presence: 0.3,
     });
     if (res.ok) {
-      prose = finishLast(salvage(res.text));
+      prose = plainer(finishLast(salvage(res.text)), `act:${s.turn}`);
       tokensIn = res.usage.prompt_tokens; tokensOut = res.usage.completion_tokens; cost = res.usage.cost ?? 0;
     } else notes.push(`the narrator did not answer (${res.error ?? "unknown"})`);
   }

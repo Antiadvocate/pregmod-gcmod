@@ -270,6 +270,9 @@ export interface Persona {
   temperament?: import("./speech").Temperament;
   /** How she talks, in numbers, rolled once from her id and who she is. See engine/speech. */
   speech?: import("./speech").SpeechDials;
+  /** How she is with the truth and with people: how readily she lies, how sure she is, the rule of
+   *  ordinary talk she breaks, how she works people. Rolled once. See engine/tack. */
+  dealing?: import("./tack").Dealing;
 }
 
 /** Trained capability. 0–100 each; the old game's three-tier bands are read off these. */
@@ -462,6 +465,8 @@ export interface Person {
     background: string;     // how they ended up here, one line
     acquired_week: number;
     acquired_how: string;
+    /** Years a slave before this owner; −1 born to it. Rolled once. See engine/seasoned. */
+    slave_years?: number;
   };
   body: Body;
   psyche: Psyche;
@@ -527,6 +532,8 @@ export interface Person {
   hero?: string;
   /** What you told her about how you are to be treated, and (when she owns you) her rules for you. See engine/agreements. */
   agreements?: import("./agreements").Agreement[];
+  /** Things she's told the owner that aren't so, and whether each has come out. See engine/tack. */
+  lies?: import("./tack").Lie[];
   /** How she is with particular people, other slaves or anyone outside, kept between scenes. See engine/manner. */
   manner?: import("./manner").Manner[];
   /** The last thing she did wrong, for the week and for punishing. See engine/compliance. */
