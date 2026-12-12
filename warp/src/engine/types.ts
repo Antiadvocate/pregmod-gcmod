@@ -921,6 +921,8 @@ export interface PendingEvent {
 }
 
 export interface SaveState {
+  /** The city as somewhere: where you are, what's happened, who it happened to. See engine/town. */
+  town?: import("./town/types").TownState;
   /** The one direction the narrator steers the world toward, and how far it has got. See engine/direction. */
   direction?: import("./direction").WorldDirection;
   /** What your slaves may do with each other and themselves. See engine/houserules. */
