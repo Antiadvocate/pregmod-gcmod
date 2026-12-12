@@ -218,3 +218,32 @@ What the numbers do not show and the transcripts do: Bruna tells the owner she w
 - **Staging.** "Arms crossed over her tits", the cold, the corner of the desk and the shifting of weight are in nearly every reply for every woman, before and after. Naming them in the prompt did not move them.
 - The roll is only in moments. The main narrator turn gets her dealing and her lies on the card and the code clean-up, but no per-turn roll.
 - A lie's "truth" is written by the model and is not checked against canon.
+
+## Round three: against the original
+
+The owner's report: the slaves either overshare or say nothing, give their biography the moment they're asked, sum themselves up in lines no person says ("That's the whole day, Master. I'm not complicated."), and the game reads as depressed about its own premise, which the original never does.
+
+`tools/likeoriginal.py` lays a voicecheck run next to the 1,591 slave lines in the original's source (every `Spoken(...)`). Against the baseline: a turn of speech ran 58 words to the original's 14, with no exclamation marks at all, a tenth of the sex words and of the pleases, four times the family-and-life-before words, and a judge called 74% of it dark and 14% bright where the original is 33% and 56%.
+
+Two causes were in the data and the prompt, not the model:
+
+- **Nothing said when she was enslaved.** Every career's `arrives` line describes a fresh arrival ("grieving the husband and home she lost"), so the narrator wrote every woman a week into it. `engine/seasoned.ts` rolls years as a slave once per woman (15% this year, 20% about a year, 30% two to four, 25% five to ten, 10% longer, bounded by her age and old job; "born to it" stays born to it) and her card says what that has made of her.
+- **The card invited the dump.** AGE AND PAST was labelled "if anyone asks, this is what she tells them". It now says it's hers to give out a little at a time, `CONVERSATION` has HER PAST COMES OUT A LITTLE AT A TIME, and `HOUSE_STYLE` has THIS IS AN ORDINARY PLACE TO THE PEOPLE IN IT.
+
+And in code: `CODA` in `engine/tack.ts` is a list of patterns for a woman summing up her own speech or describing herself. A matching sentence is removed every time unless it is the first thing in the quote; a quote that is nothing else is dropped unless a "she says" hangs off it. On the 117 replies of the first two runs it removes about 45 distinct lines and nothing that carried a fact. The blunt cut of any short last sentence went from four in five to one in two, since it was taking real content.
+
+### Measured (after3, same harness, 64 replies)
+
+| | original | before | after |
+|---|---|---|---|
+| words per turn of speech | 14 | 58 | 47 |
+| dark, all questions | 33% | 74% | 56% |
+| bright, all questions | 56% | 14% | 20% |
+| dark, everyday questions only | | 57% | 46% |
+| bright, everyday questions only | | 17% | 29% |
+| about sex or her body | 42% | 2% | 0% |
+| exclamation marks per 100 words | 1.58 | 0 | 0 |
+
+The judge is noisy: the same baseline replies scored 5% bright on one pass and 14% on another, so read differences under ten points as nothing. The harness also asks "I'm thinking of selling you" and "what's the worst thing that's happened to you here", which are dark questions, and only one of its sixteen lines is sexual. A harness that plays an ordinary week would be a fairer test and does not exist yet.
+
+Still there: fragments at 45%, sentences of six words, no exclamation marks, almost nothing sexual unless the owner starts it, and new summing-up phrasings the pattern list doesn't know ("That one's the big one."). Portraits written before this round still describe a fresh arrival until they are next rewritten; `PORTRAIT_V` was not bumped.
