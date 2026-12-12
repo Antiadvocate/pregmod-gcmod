@@ -240,14 +240,41 @@ const wordsIn = (t: string) => t.split(/\s+/).filter((w) => /[a-z]/i.test(w)).le
 /** A quote's sentences, each with the punctuation and space that followed it. */
 const cut = (q: string) => q.match(/[^.!?…]+(?:[.!?…]+["'’)]*\s*|$)/g)?.filter((x) => x.trim()) ?? [q];
 /** Lines that are the point of the reply however short they are: an answer, a plea, a title. */
-const KEEP = /\b(master|mistress|sir|ma'am|owner|please|sorry|yes|no|okay|thank)\b|\?/i;
+const KEEP = /\b(master|mistress|sir|ma'am|owner|please|sorry|yes|no|okay|thank|know|sure|maybe|you|fuck\w*)\b|\?/i;
+
+/**
+ * A character summing up her own speech, or describing herself to the person she's talking to:
+ * "That's the whole day." "I'm not complicated." "That's all I'm asking." "Nothing to tell." "You
+ * asked straight, so I'm telling you straight." No person says these. They are the model closing
+ * a paragraph, put inside her quotation marks, and they come off every time, wherever in the line
+ * they fall, as long as something of what she said is left.
+ */
+const TITLE = `(?:,? (?:master|mistress|sir|ma'am))?`;
+const CODA: RegExp[] = [
+  new RegExp(`^(?:so,? |and |but |i mean,? |anyway,? |really,? |honestly,? )?(?:that's|that is|it's|it is|this is) (?:it|all|that|everything|(?:just |about )?(?:the|my) (?:whole|entire|only) [\\w' ]{2,24}|the (?:thing|story|truth|answer|point|long and short of it)|all (?:i|there|it|of it)\\b[^.!?]{0,40}|what i (?:want|wanted|think|know|do|did|am|mean|have|got)\\b[^.!?]{0,30}|how (?:i|it) (?:do|am|is|was|works|goes)\\b[^.!?]{0,20}|who i am|why|just how it is)${TITLE}[.!…]*$`, "i"),
+  new RegExp(`^(?:so,? |and |i mean,? |honestly,? )?i'?m (?:not (?:complicated|difficult|asking (?:for )?(?:much|a lot|anything)|hard to (?:please|understand|read))|(?:just )?(?:a )?(?:simple|easy)(?: girl| woman| person)?|not (?:a |that )?(?:complicated|difficult) (?:girl|woman|person))${TITLE}[.!…]*$`, "i"),
+  new RegExp(`^(?:there'?s |there is )?(?:nothing|not much|nothing much)(?: more| else)? to (?:tell|say|it|add)${TITLE}[.!…]*$`, "i"),
+  /^(?:is )?that what you want(?:ed)? to (?:hear|know)[^.!?]{0,12}\??$/i,
+  /^you asked\b[^.!?]{0,60}\b(?:so i'?m telling|so i told|so i'?m saying|so i said|so i answered|so that'?s)\b[^.!?]{0,40}[.!…]*$/i,
+  new RegExp(`^(?:so|and),? (?:yeah|yes|there|that's that|there it is|there you (?:go|are|have it))${TITLE}[.!…]*$`, "i"),
+  new RegExp(`^that'?s (?:who|why|where|when|what|how)${TITLE}[.!…]*$`, "i"),
+  // "That's the short version." "That was the week." "That's who I miss." "That's today."
+  new RegExp(`^(?:so,? |and |but |honestly,? )?that(?:'s| is| was) (?:(?:the|my)(?: [\\w']+){1,4}(?:, [\\w' ]{2,14})?|today|me|us|(?:who|what|where|why|how) (?:i|you)(?:'d)? (?:want|wanted|miss|grew up|mean|meant|do|did|said|think|thought|am|asked|know|got|have)\\b[^.!?]{0,14})${TITLE}[.!…]*$`, "i"),
+  new RegExp(`^(?:it's |it is )?just (?:the |a |one )?[\\w']+${TITLE}[.!…]*$`, "i"),
+  /^nothing (?:clever|fancy|special|big|much)\b[^.!?]{0,15}[.!…]*$/i,
+  /^so,? now you know\b[^.!?]{0,20}[.!…]*$/i,
+  /^so[.…]+$/i,
+  /^is that (?:all|what) you want(?:ed)?\b[^?]{0,20}\?$/i,
+  new RegExp(`^(?:no bullshit|simple as that|nothing more|nothing else|end of story|that'?s the lot|that'?s me)${TITLE}[.!…]*$`, "i"),
+];
+const coda = (x: string) => { const t = x.trim().replace(/["”]+$/, ""); return CODA.some((re) => re.test(t)); };
 
 /**
  * WHAT A MODEL DOES AT THE END OF A LINE. It says the thing, and then it says a short second thing
  * that sums the first one up or turns it over: "It's a ride." "That's all it ever was." Every
  * character does it, because it's the model's own sense of a line being finished, and no
  * instruction moves it; the lines come out sounding like beats in a script. A person stops when
- * she's said the thing. So the short closing sentence is taken off here, most of the time, and a
+ * she's said the thing. So the short closing sentence is taken off here, half the time (the ones that are plainly her summing herself up go every time, above), and a
  * run of clipped fragments in the mouth of a woman who doesn't talk that way is joined back up
  * into the one sentence it would have been. Only quoted speech is touched, an answer or a plea or
  * a question is never cut, and what's left always still says what she said.
@@ -259,14 +286,27 @@ export function unbutton(prose: string, p: Person | undefined, seed: string): st
   const proper = new Set([...body.matchAll(/[a-z,;]\s+([A-Z][a-z']+)/g)].map((x) => x[1]));
   const long = p ? dialsOf(p).sentence >= 9 : false;
   let i = 0;
-  const done = body.replace(/(["“])([^"”]{1,800})(["”])/g, (_all, open: string, q: string, close: string) => {
+  const done = body.replace(/(["“])([^"”]{1,800})(["”])/g, (all: string, open: string, q: string, close: string, offset: number, whole: string) => {
     const r = rng(`${seed}:button:${i++}`);
     let parts = cut(q);
+    // Her own summing-up of what she just said, wherever it falls. Never the whole of a line.
+    // A whole quote that's nothing else, after she's already spoken, goes altogether, unless a
+    // "she says" hangs off it.
+    if (i > 1 && parts.every(coda) && /[.!?…]\s*$/.test(q) && !/^\s*,?\s*(?:she|he|they|[A-Z][a-z]+) (?:says|adds|mutters|murmurs|whispers|tells|finishes|goes on)\b/.test(whole.slice(offset + all.length, offset + all.length + 40))) return "\u0000";
+    if (parts.length >= 2) {
+      const kept = parts.filter((x, k) => k === 0 || !coda(x));
+      if (kept.length && kept.length < parts.length) {
+        const comma = /,\s*$/.test(parts[parts.length - 1]) && !/,\s*$/.test(kept[kept.length - 1]);
+        kept[kept.length - 1] = kept[kept.length - 1].trimEnd();
+        if (comma && /\.$/.test(kept[kept.length - 1])) kept[kept.length - 1] = kept[kept.length - 1].slice(0, -1) + ",";
+        parts = kept;
+      }
+    }
     // The button: two or more sentences, the last one short and a good deal shorter than the one before.
     if (parts.length >= 2) {
       const last = parts[parts.length - 1], prev = parts[parts.length - 2];
       const n = wordsIn(last), before = wordsIn(prev);
-      if (n >= 1 && n <= 6 && before >= n + 3 && wordsIn(q) >= 12 && !KEEP.test(last) && r() < 0.8) {
+      if (n >= 1 && n <= 6 && before >= n + 3 && wordsIn(q) >= 12 && !KEEP.test(last) && r() < 0.5) {
         const tail = /,\s*$/.test(last) ? "," : "";
         parts = parts.slice(0, -1);
         const end = parts.length - 1;
@@ -300,7 +340,9 @@ export function unbutton(prose: string, p: Person | undefined, seed: string): st
     }
     return open + parts.join("") + close;
   });
-  return done + rest;
+  // Where a quote was dropped: close the gap, and lose a paragraph that held nothing else.
+  const tidy = done.split(/\n\s*\n/).map((x) => x.replace(/\s*\u0000\s*/g, " ").trim()).filter(Boolean).join("\n\n");
+  return tidy + (rest && !rest.startsWith("\n") ? "\n\n" : "") + rest;
 }
 
 /* ── the film cut, taken out in code ───────────────────────────────────────────────────────── */

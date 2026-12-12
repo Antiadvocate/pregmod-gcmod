@@ -68,7 +68,7 @@ s.arcology.week = week0;
 const many = (text: string, p?: typeof her) => Array.from({ length: 40 }, (_, i) => unbutton(text, p, `b${i}`));
 const quip = `She shrugs. "You had the car and I didn't make it all the way here on a bike. It's a ride."`;
 const cutN = many(quip).filter((x) => !x.includes("It's a ride")).length;
-check("the neat last line comes off most of the time, not always", cutN >= 24 && cutN < 40 && many(quip).every((x) => x.includes("It's a ride") || x.endsWith("on a bike.\"")), cutN);
+check("the neat last line comes off about half the time", cutN >= 10 && cutN <= 30 && many(quip).every((x) => x.includes("It's a ride") || x.endsWith("on a bike.\"")), cutN);
 check("an answer, a plea, a title or a question is never cut", many(`"I was in the kitchen all morning with the others. Yes, Master."`).every((x) => x.includes("Yes, Master.")) && many(`"I don't know where she went after the bell rang. Do you?"`).every((x) => x.includes("Do you?")));
 check("the comma before 'she says' survives the cut", many(`"I had the keys the whole time I was down there in the dark. Nobody asked," she says.`).some((x) => x.includes(`in the dark," she says.`)));
 check("a one-sentence line, the narration and the options are left alone", unbutton(`He nods. It's done.\n\n"Fine."\n\nOPTIONS:\n- "Good. Go."`, undefined, "z") === `He nods. It's done.\n\n"Fine."\n\nOPTIONS:\n- "Good. Go."`);
@@ -102,3 +102,29 @@ for (const x of [a, b]) {
 const mine = momentsOf(s).find((x) => x.id === openMoment(s, { person: c.id, title: "With her", source: "encounter", happened: "You send for her.", ready: true }))!;
 check("staging two other women already share is named as theirs", /WHAT THE OTHER WOMEN DO/.test(theirBusiness(s, c, mine)) && /arms crossed/.test(theirBusiness(s, c, mine)), theirBusiness(s, c, mine));
 check("the narrator's own closing line goes too", unbeat(`"Yokohama, Master. A flat over a laundry."\n\nShe stops there. That's it. She looks at the window.`) === `"Yokohama, Master. A flat over a laundry."\n\nShe looks at the window.`, unbeat(`"Yokohama, Master. A flat over a laundry."\n\nShe stops there. That's it. She looks at the window.`));
+
+/* ── her own summing-up ────────────────────────────────────────────────────────────────────── */
+
+const day = `"I'd eat something sitting down. Then I'd find a bench in the sun and stay there. That's it. That's the whole day, Master. I'm not complicated."`;
+check("a line summing herself up goes every time, wherever it falls", many(day).every((x) => x === `"I'd eat something sitting down. Then I'd find a bench in the sun and stay there."`), many(day)[0]);
+check("the ones the model reaches for most all go", ["That's all I'm asking.", "Nothing to tell.", "That's the short version.", "That's who I miss.", "So yeah.", "That's the confession, no charge.", "You asked straight, so I'm telling you straight, no bullshit.", "That was the week.", "Is that what you wanted to hear?"]
+  .every((c) => unbutton(`"I counted the sheets twice and came up one short again. ${c}"`, undefined, "c") === `"I counted the sheets twice and came up one short again."`));
+check("but never when it's all she said, or what she said first", unbutton(`"That's it."`, undefined, "c") === `"That's it."` && unbutton(`"That's the one. The grey one with the torn ear, by the door."`, undefined, "c").startsWith(`"That's the one.`));
+check("a real sentence that only starts the same way stays", unbutton(`"The club was on the corner by the tailor's shop. That's where I learned the pole, the year I turned nineteen."`, undefined, "c").includes("learned the pole") && unbutton(`"I asked about the van and the price. That's not what I wanted to ask."`, undefined, "c").includes("not what I wanted"));
+const alone = unbutton(`"I woke up late and missed the bell."\n\nShe shrugs. "That's all it was."\n\nShe looks at the floor.`, undefined, "c");
+check("a quote that's nothing else goes, and the paragraph keeps what she did", alone === `"I woke up late and missed the bell."\n\nShe shrugs.\n\nShe looks at the floor.`, alone);
+check("unless a 'she says' hangs off it", unbutton(`"I woke up late."\n\n"That's all," she says.`, undefined, "c").includes(`"That's all," she says.`));
+
+/* ── how long she's been a slave ───────────────────────────────────────────────────────────── */
+
+const { yearsOf, seasonedLine } = await import("../src/engine/seasoned.ts");
+const big = newGame({ seed: "seasoned", starting_slaves: 12 } as never);
+const all = Object.values(big.people).filter((p) => p.status === "owned" && p.age >= 18);
+const ys = all.map((p) => yearsOf(p));
+check("most of a household has been owned for years, and it's rolled once", ys.filter((y) => y >= 2 || y < 0).length >= all.length / 3 && all.every((p, i) => yearsOf(p) === ys[i] && p.origin.slave_years === ys[i]), ys);
+check("nobody was a slave before she was old enough to have had her old job", all.every((p) => yearsOf(p) <= Math.max(0, p.age - 18)), all.map((p) => [p.age, yearsOf(p)]));
+const old = all[0]; old.origin.slave_years = 8;
+const fresh = all[1]; fresh.origin.slave_years = 0; fresh.origin.acquired_week = big.arcology.week;
+const born = all[2]; born.origin.slave_years = -1;
+check("her card says what the years have made of her", /about eight years/.test(personCard(big, old)) && /old hand/.test(seasonedLine(big, old)) && /free woman until a few months ago/.test(seasonedLine(big, fresh)) && /all her life/.test(seasonedLine(big, born)));
+check("the past is hers to give a little at a time, and the place is ordinary to the people in it", /a little at a time/.test(personCard(big, old)) && /HER PAST COMES OUT A LITTLE AT A TIME/.test((await import("../src/engine/prompts.ts")).CONVERSATION) && /ORDINARY PLACE/.test((await import("../src/engine/prompts.ts")).HOUSE_STYLE));

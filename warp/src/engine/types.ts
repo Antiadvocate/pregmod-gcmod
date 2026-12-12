@@ -465,6 +465,8 @@ export interface Person {
     background: string;     // how they ended up here, one line
     acquired_week: number;
     acquired_how: string;
+    /** Years a slave before this owner; −1 born to it. Rolled once. See engine/seasoned. */
+    slave_years?: number;
   };
   body: Body;
   psyche: Psyche;
