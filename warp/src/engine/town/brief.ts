@@ -24,7 +24,7 @@ const ago = (s: SaveState, e: TownEvent) => {
   const w = clockOf(s).week - e.week;
   return w <= 0 ? "this week" : w === 1 ? "last week" : `${w} weeks ago`;
 };
-const pron = (r: Resident) => (r.sex === "man" ? { she: "he", her: "his", herself: "himself" } : { she: "she", her: "her", herself: "herself" });
+const pron = (r: Resident) => (r.sex === "man" ? { she: "he", her: "his", herself: "himself", him: "him" } : { she: "she", her: "her", herself: "herself", him: "her" });
 
 function standing(r: Resident): string {
   return r.status === "slave" ? "somebody else's slave" : r.cls === "rich" ? "a citizen with money" : r.cls === "poor" ? "a citizen without much" : "a citizen";
@@ -32,12 +32,12 @@ function standing(r: Resident): string {
 
 const TIE: Record<string, (n: string, g: ReturnType<typeof pron>) => string> = {
   kin: (n) => `${n} is family`,
-  spouse: (n) => `${n} is married to them`,
-  lover: (n) => `${n} is the one they're sleeping with`,
+  spouse: (n, g) => `${n} is married to ${g.him}`,
+  lover: (n, g) => `${n} is the one ${g.she}'s sleeping with`,
   friend: (n) => `${n} is a friend`,
-  rival: (n) => `${n} is someone they can't stand and would like to see come off worse`,
-  owes: (n) => `there's money owed between them and ${n}`,
-  workmate: (n) => `${n} works alongside them`,
+  rival: (n, g) => `${n} is someone ${g.she} can't stand and would like to see come off worse`,
+  owes: (n, g) => `there's money owed between ${g.him} and ${n}`,
+  workmate: (n, g) => `${n} works alongside ${g.him}`,
   neighbour: (n) => `${n} lives next door`,
 };
 
@@ -50,7 +50,7 @@ export function residentCard(s: SaveState, r: Resident): string {
   const nosy = r.nosy > 0.66 ? `${g.she} knows everybody's business on this street and enjoys passing it on` : r.nosy < 0.33 ? `${g.she} minds ${g.her} own business and expects other people to mind theirs` : `${g.she} hears most of what goes on round here without going looking for it`;
   const honest = r.honest > 0.66 ? `what ${g.she} tells you is generally how it was` : r.honest < 0.33 ? `${g.she} tells a thing the way that suits ${g.herself}, and leaves out whatever doesn't` : `${g.she} tells the truth when there's nothing to lose by it`;
   const toward = f?.toward == null ? "" : f.toward >= 30 ? ` ${g.she[0].toUpperCase() + g.she.slice(1)} thinks well of the player from the last time they spoke, and is glad to be stopped.` : f.toward <= -30 ? ` ${g.she[0].toUpperCase() + g.she.slice(1)} has no reason to like the player after the last time, and is careful and unwilling because of it.` : "";
-  const met = f?.met != null ? `The player has spoken to ${g.her === "his" ? "him" : "her"} before, in week ${f.met}, and ${g.she} remembers it.` : `The player has never spoken to ${g.her === "his" ? "him" : "her"} before, and ${g.she} knows who the player is the way everyone in the arcology does, by sight and by what's said.`;
+  const met = f?.met != null && f.met < clockOf(s).week ? `The player has spoken to ${g.her === "his" ? "him" : "her"} before, in week ${f.met}, and ${g.she} remembers it.` : `The player has never spoken to ${g.her === "his" ? "him" : "her"} before, and ${g.she} knows who the player is the way everyone in the arcology does, by sight and by what's said.`;
   const ties = tiesOf(s, r.id).slice(0, 5).map((t) => (TIE[t.kind] ?? TIE.friend)(nameOf(s, t.to), g)).join("; ");
   const notes = (f?.notes ?? []).map((n) => `· ${n}`).join("\n");
   const knows = knownBy(s, r.id, 4).map((e) => `· ${e.text} (${ago(s, e)}${e.who.includes(r.id) ? `, and ${g.she} was part of it` : e.seen.includes(r.id) ? `, and ${g.she} saw it happen` : `, which ${g.she} was told about`})`).join("\n");
@@ -74,7 +74,7 @@ export function townBrief(s: SaveState, spotId: string, withId?: string): string
   const district = DISTRICT_BY_KIND[spot.district_kind]?.name ?? "the arcology";
   const st = townOf(s).spots[spot.id];
   const out: string[] = [];
-  out.push(`## EXACTLY WHERE THIS IS\n${spot.name}, in ${district.replace(/^The /, "the ")}: ${spot.look}${/[.!?]$/.test(spot.look) ? "" : "."} It's ${here?.when ?? "the middle of the day"}.${here?.mood ? ` The place is ${here.mood}, and anyone walking in can tell.` : ""}${st?.shut && st.shut.until > clockOf(s).week ? ` It's shut at the moment: ${st.shut.why}.` : ""}`);
+  out.push(`## EXACTLY WHERE THIS IS\n${spot.name}, in ${/^the /i.test(district) ? district.replace(/^The /, "the ") : `the ${district.toLowerCase()}`}: ${spot.look}${/[.!?]$/.test(spot.look) ? "" : "."} It's ${here?.when ?? "the middle of the day"}.${here?.mood ? ` The place is ${here.mood}, and anyone walking in can tell.` : ""}${st?.shut && st.shut.until > clockOf(s).week ? ` It's shut at the moment: ${st.shut.why}.` : ""}`);
   const others = (here?.here ?? []).filter((p) => p.id !== withId).slice(0, 7);
   if (others.length) {
     out.push(`## WHO IS HERE RIGHT NOW\nThese are real people of this city with names and homes and jobs, and the same ones will be here at the same hour next week, so when the scene needs somebody in the background or somebody to speak, use one of these by name and keep them doing what it says they're doing until the player gives them a reason to stop.\n${others.map((p) => {
