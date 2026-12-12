@@ -75,7 +75,7 @@ import { applyDeed, deedsBrief, tickDeeds, weeksAgo } from "../src/engine/deeds.
     follow: { due: s.arcology.week + 2, situation: "Two weeks on, she brings it up.", options: [{ label: "Listen", effect: "kindness" }, { label: "Leave it", effect: "nothing" }] } };
   applyDeed(s, d);
   tickDeeds(s);
-  check("an old sequel is retired at once", d.follow.fired === true && !s.events.some((e) => e.id === "echo-deed-later"));
+  check("an old sequel is retired at once", (d.follow as { fired?: boolean }).fired === true && !s.events.some((e) => e.id === "echo-deed-later"));
   s.arcology.week += 2;
   tickDeeds(s);
   check("and never comes up", !s.events.some((e) => e.id === "echo-deed-later"));
