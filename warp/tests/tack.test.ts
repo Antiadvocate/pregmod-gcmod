@@ -101,3 +101,4 @@ for (const x of [a, b]) {
 }
 const mine = momentsOf(s).find((x) => x.id === openMoment(s, { person: c.id, title: "With her", source: "encounter", happened: "You send for her.", ready: true }))!;
 check("staging two other women already share is named as theirs", /WHAT THE OTHER WOMEN DO/.test(theirBusiness(s, c, mine)) && /arms crossed/.test(theirBusiness(s, c, mine)), theirBusiness(s, c, mine));
+check("the narrator's own closing line goes too", unbeat(`"Yokohama, Master. A flat over a laundry."\n\nShe stops there. That's it. She looks at the window.`) === `"Yokohama, Master. A flat over a laundry."\n\nShe looks at the window.`, unbeat(`"Yokohama, Master. A flat over a laundry."\n\nShe stops there. That's it. She looks at the window.`));

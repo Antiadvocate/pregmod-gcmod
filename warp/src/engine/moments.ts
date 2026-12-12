@@ -467,6 +467,11 @@ export async function playMoment(
   };
   let { prose, cast, options, wants: firstWants, lies } = parse(res.text);
   wants = firstWants;
+  // Only the hidden plan came back, or nothing: ask once more instead of showing an empty reply.
+  if (!prose.trim()) {
+    const again = await ask();
+    if (again.ok && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
+  }
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
   const inScene = [p, ...others].filter((x): x is Person => !!x);

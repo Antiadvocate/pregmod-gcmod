@@ -306,9 +306,9 @@ export function unbutton(prose: string, p: Person | undefined, seed: string): st
 /* ── the film cut, taken out in code ───────────────────────────────────────────────────────── */
 
 /** A sentence that is nothing but a pause: the stage direction a script puts between two lines. */
-const BEAT = /^(?:then,? )?(?:a|another|one|half a)\s+(?:\w+\s+)?(?:beat|pause|breath|silence|second|moment)\b[^.!?"]{0,45}[.…]+$|^(?:she|he)(?:'s| is| goes| stays| falls)? (?:quiet|silent)\b[^.!?"]{0,30}[.…]+$|^(?:she|he) (?:stops|waits|pauses)[.…]+$/i;
+const BEAT = /^(?:then,? )?(?:a|another|one|half a)\s+(?:\w+\s+)?(?:beat|pause|breath|silence|second|moment)\b[^.!?"]{0,45}[.…]+$|^(?:she|he)(?:'s| is| goes| stays| falls)? (?:quiet|silent)\b[^.!?"]{0,30}[.…]+$|^(?:she|he) (?:stops|waits|pauses)(?: there)?[.…]+$|^that'?s (?:it|all)[.…]+$/i;
 /** The narrator stepping in to tell the player what's going on behind her face. */
-const TELL = /\byou can (?:see|tell|hear|watch) (?:her|that|she|it|how|the|what)\b|\byou(?: can)? both (?:know|tell)\b|\b(?:she|and) knows? (?:that )?you know\b|\b(?:it|which|that)(?:'s| is|'s not| isn't| is not) (?:a lie|not true|untrue|true enough)\b|\bnot going to pretend\b|\bbefore she(?:'s| has) (?:thought|decided)\b|\bcosts her something\b|\bthat's not all of it\b|\bthe lie (?:comes|sits|lands|is)\b|\bshe(?:'s| is) lying\b/i;
+const TELL = /\byou can (?:see|tell|hear|watch) (?:her|that|she|it|how|the|what)\b|\byou(?: can)? both (?:know|tell)\b|\b(?:she|and) knows? (?:that )?you know\b|\b(?:it|which|that)(?:'s| is|'s not| isn't| is not) (?:a lie|not true|untrue|true enough)\b|\bnot going to pretend\b|\bbefore she(?:'s| has) (?:thought|decided)\b|\bcosts her something\b|\bthat's not all of it\b|\bthe lie (?:comes|sits|lands|is)\b|\bshe(?:'s| is) lying\b|\b(?:first|only) honest thing\b/i;
 
 /**
  * HOW A MODEL STAGES A CONVERSATION. It cuts it like a film: a line, a beat, a look at the corner

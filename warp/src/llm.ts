@@ -330,7 +330,9 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
     // silently, so cards never grew. Ask once more with thinking switched off.
     // A JSON answer cut off at the limit is no better than none, so that is asked again too, with
     // twice the room.
-    const cutOff = (j: typeof json) => j?.choices?.[0]?.finish_reason === "length" && (opts.json || !String(j?.choices?.[0]?.message?.content ?? "").trim());
+    // Narration cut off at the limit is asked again as well: the thinking had eaten the room, and what
+    // came back was a scene that stopped mid-sentence, or only the hidden plan and no scene at all.
+    const cutOff = (j: typeof json) => j?.choices?.[0]?.finish_reason === "length" && (opts.json || opts.narration || !String(j?.choices?.[0]?.message?.content ?? "").trim());
     for (let tries = 0; cutOff(json) && !t.local && tries < 2; tries++) {
       body.reasoning = { enabled: false };
       body.max_tokens = Math.min(16000, Number(body.max_tokens) * 2);
@@ -346,29 +348,43 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
   }
 
   // streaming
-  const reader = res.body?.getReader();
-  if (!reader) throw new Error("no stream body");
-  const dec = new TextDecoder();
-  let buf = "", full = "", usage: Usage = { prompt_tokens: 0, completion_tokens: 0 };
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    alive();
-    buf += dec.decode(value, { stream: true });
-    const lines = buf.split("\n");
-    buf = lines.pop() ?? "";
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const payload = trimmed.slice(5).trim();
-      if (payload === "[DONE]") continue;
-      try {
-        const j = JSON.parse(payload);
-        const delta = j?.choices?.[0]?.delta?.content;
-        if (delta) { full += delta; opts.onDelta!(delta); }
-        if (j?.usage) usage = usageOf(j.usage);
-      } catch { /* keep-alive comment or partial frame */ }
+  let full = "", usage: Usage = { prompt_tokens: 0, completion_tokens: 0 };
+  const read = async (r: Response): Promise<string> => {
+    const reader = r.body?.getReader();
+    if (!reader) throw new Error("no stream body");
+    const dec = new TextDecoder();
+    let buf = "", finish = "";
+    full = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      alive();
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          const j = JSON.parse(payload);
+          const delta = j?.choices?.[0]?.delta?.content;
+          if (delta) { full += delta; opts.onDelta!(delta); }
+          if (j?.choices?.[0]?.finish_reason) finish = String(j.choices[0].finish_reason);
+          if (j?.usage) usage = usageOf(j.usage);
+        } catch { /* keep-alive comment or partial frame */ }
+      }
     }
+    return finish;
+  };
+  // Narration that ran out of room (the thinking ate it) is asked once more with the thinking off
+  // and twice the room, the same as the unstreamed path does.
+  if ((await read(res)) === "length" && opts.narration && !t.local) {
+    body.reasoning = { enabled: false };
+    body.max_tokens = Math.min(16000, Number(body.max_tokens) * 2);
+    const again = await send();
+    if (again.ok) { opts.onReset?.(); await read(again); }
   }
   return { ok: true, text: stripThinking(full), model: opts.model, usage };
 }
