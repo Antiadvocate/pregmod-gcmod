@@ -5,7 +5,7 @@
  * shown is asked of the town layer on each render; the only state kept here is which row is open,
  * the last walk's one-line note, and the scene you stopped to open.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGame } from "../lib/game";
 import { Button, Card, Fold, Section } from "../lib/ui";
 import { cityOf } from "../engine/city";
@@ -14,6 +14,7 @@ import type { Spot, TownEvent } from "../engine/town/types";
 import { spotById, spotsIn, minutesBetween } from "../engine/town/spots";
 import { findWho, findable, hereSpot, lookAround, moveTo, waitHere } from "../engine/town/presence";
 import { startTownScene } from "../engine/town/brief";
+import { seedTown } from "../engine/town/incidents";
 import { eventsAbout, knownBy } from "../engine/town/ledger";
 import { clockOf } from "../engine/town/schedule";
 import { folkPeek, nameOf, residentById, tiesOf } from "../engine/town/residents";
@@ -39,6 +40,8 @@ const clockHM = (time: string) => /(\d{2}):(\d{2})/.exec(time)?.slice(1, 3).join
 
 export default function Town() {
   const { save, mutate, rev } = useGame();
+  // A city nothing has happened in yet gets a little recent history the first time you go down to it.
+  useEffect(() => { if (!save.town?.events.length) mutate((s) => { seedTown(s); }); }, []);
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [scene, setScene] = useState<string | null>(null);
