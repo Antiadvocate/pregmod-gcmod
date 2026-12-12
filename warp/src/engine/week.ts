@@ -100,6 +100,7 @@ import { tickCitizens } from "./citizens";
 import { tickPlan } from "./yourweek";
 import { tickDirection } from "./direction";
 import { liesOut } from "./tack";
+import { tickTown } from "./town/incidents";
 
 // The woman who holds your collar is free, but she still lives here: her body, her mind and her memory keep going.
 const alive = (s: SaveState): Person[] => Object.values(s.people).filter((p) => inHousehold(s, p));
@@ -381,6 +382,8 @@ export function endWeek(s: SaveState): WeekReport {
   for (const l of tickFew(s)) push(l.text, l.tone, l.weight, l.person);
   // What she told you that wasn't so, coming out (engine/tack).
   for (const l of liesOut(s)) push(l.text, "bad", 7, l.person);
+  // The city's own week: a few things happen to people who live in it, and word of them moves on.
+  lines.push(...tickTown(s));
   for (const l of tickMarriage(s)) push(l.text, l.tone, l.weight, l.person);
   for (const l of tickStory(s)) push(l.text, l.tone, l.weight);
   lines.push(...tickRun(s));

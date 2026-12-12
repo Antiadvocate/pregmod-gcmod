@@ -49,7 +49,7 @@ export default function City() {
   return (
     <>
       {/* THE PLACE. Sticky on a phone so it stays as an anchor while the list below scrolls. */}
-      <div className="sticky top-0 z-10 -mx-4 sm:mx-0 mb-3 sm:mb-4 sm:rounded-xl overflow-hidden"
+      <div className={`${tab === "streets" ? "" : "sticky top-0 z-10 "}-mx-4 sm:mx-0 mb-3 sm:mb-4 sm:rounded-xl overflow-hidden`}
         style={{ background: "var(--bg)" }}>
         {view === "above"
           ? <IsoCity onPick={(id) => { setPicked(id); setNote(null); }} selected={picked} />
