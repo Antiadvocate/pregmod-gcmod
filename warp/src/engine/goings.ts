@@ -40,6 +40,7 @@ import { betweenEvents, forcedAllowed, rulesLine, sexBetween } from "./houserule
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
+import { dreadFact } from "./dread";
 
 export interface Going {
   /** Cooldown key: the same pair, or the same woman and the same kind, sits out a few weeks. */
@@ -137,7 +138,8 @@ export function goingsCandidates(s: SaveState): Going[] {
       ...ties.slice(0, 3).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
       ...ties.slice(0, 3).flatMap((t) => ownerWordOn(s, t.face.name).map((x) => `What the owner did about ${t.face.name}, which still stands: ${x}. If he told them to stop or keep away, they do, or if they come back it's tense and it costs them, never business as usual.`)),
       ...talk.map((r) => `People are saying: ${r.content}`),
-    ];
+      dreadFact(s, p.name),
+    ].filter(Boolean);
     let w = 1.2 + (where.privacy === "public" ? 1.6 : where.withYou ? 0 : 0.6) + Math.min(1.5, ties.length * 0.8) + (talk.length ? 1 : 0);
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
     if (w > 0) out.push({ key: `out:${p.id}`, kind: "outside", main: p, facts, weight: w });
@@ -164,7 +166,8 @@ export function goingsCandidates(s: SaveState): Going[] {
         `This event is about how that lands on ${p.name} and the people around her, where she works or lives or in her life outside. That could be fear, damage, opportunity, people blaming her or wanting something from her because of whose she is, or a person from her life caught up in it.`,
         where.withYou ? `Her place is with the owner (${p.assignment}).` : `She works ${inPlace(where.name)}.`,
         ...ties.slice(0, 2).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
-      ],
+        dreadFact(s, p.name),
+      ].filter(Boolean),
     });
   }
   return out;
@@ -199,9 +202,9 @@ How to build it:
 - Start from THE FACTS. They're true, and they're why it's happening now. Build it out of them, the people's natures, how they feel about each other, where they are, and this week.
 - It happens in the same world as everything else. Tie it into WHAT ELSE IS GOING ON and THIS WEEK where it fits, so people know what the owner did and what happened to the city. It's on their minds, it changes what they want, and it can be the reason the event happens. Mix threads rather than following one on its own.
 - It's NOT a continuation of her recent goings-on (listed under HER RECENT GOINGS-ON). Pick a different subject, a different place and different people. Someone the owner told to stop or keep away doesn't carry on as if nothing was said.
-- It happens somewhere real, like where she works, somewhere in the house, or on the concourse. Say where.
+- It happens somewhere real that already exists, like where her card says she works, a room of the house, or a district the city has actually built, which you can see in THE CITY. Say where. She has the job her card gives her and no other, so nobody in it has given her an office, a desk, a new post or a line of people coming to her, and nobody files forms or complaints with her or with any office, registry, department or procedure the owner hasn't set up.
 - ${NOT_PAPERWORK}
-- This is an adult game and sex is most of what happens between people in it. Something is actually happening, with a shape, and more often than not it's sexual, like a customer who gets rough, a coworker or her boss with his hands on her, a crowd gathering to watch, or a client who wants her for a whole night. Between two of the owner's own women, only what BETWEEN THEM below allows. It can also be a quarrel, a favour, a dare, a secret found out or a competition, but it doesn't have to stay clean. Their fetishes, bodies and what they're into (on their cards) decide what it is. Write the sex as plainly as the rest. It's not a mood and it's not a status report.
+- Something is actually happening, with a shape, and it comes out of who these people are and what is going on in the city this week: a quarrel, a favour asked, money owed, a theft, a secret found out, a dare, a rivalry, a job going wrong, someone wanting something from her because of whose she is, someone frightened of what the owner did, and sometimes sex, when the people's natures, their fetishes and the house rules take it there. Most weeks nobody touches her, because she belongs to the owner and the whole city knows what that means. Between two of the owner's own women, only what BETWEEN THEM below allows. When it is sex, write it as plainly as the rest.
 - People act as their place allows. A slave is a slave to the owner (see THE POWER BETWEEN YOU on her card), and outsiders know who the owner is.
 - An outsider in it who has no name yet gets a name and one detail, and goes under "cast". The owner's own women are never outsiders and never go under "cast", and an outsider never has the name of one of them. Everyone is eighteen or older.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner can step in, with their words in their own voices, short and plain.

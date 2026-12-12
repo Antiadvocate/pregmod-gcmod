@@ -34,7 +34,7 @@ import { findFace, meet } from "./faces";
 import { note, tie } from "./others";
 import { addWays, dropWays } from "./ways";
 import { RECORD_RULES, soundsLikeAnalysis } from "./style";
-import { hasHeat } from "./chronicle";
+import { violenceDone } from "./dread";
 import { isBanned } from "./bans";
 import { lockedUp } from "./whereabouts";
 import { deathsFrom } from "./deaths";
@@ -278,14 +278,11 @@ export const CONSEQUENCE_SYSTEM = `You read a finished scene from Free Cities, a
  "ways":["0 to 2 lines about a way the player and SHE do things together that this scene set up, confirmed or repeated, like a ritual, how they talk to each other, what she calls him or what always happens, written so a later scene can keep it, for example 'he talks to her soles, never her face, and she answers through them'. Only what the player wanted or went along with: if he complained about it, punished her for it or ordered the opposite, it is NOT a way. If he said how it should go instead, write that. Leave it empty if the scene didn't settle anything"],
  "ways_end":["lines copied from HOW YOU TWO DO THINGS on her card that the player rejected in this scene, by complaining about it, punishing her for it, or ordering or saying the opposite. Empty if none"],
  "outsiders":[{"name":"full name of someone in the scene who is neither the player nor one of the player's slaves, and who mattered in it","what":"what they do, in a few words","remembers":"one sentence from their side of what happened, with the player as 'the owner'","toward":"warmer|colder|same, toward the owner after this","likes":"something the scene showed they like, or empty","dislikes":"something the scene showed they can't stand, or empty","tie":{"with":"name of one of the player's slaves, or 'the owner'","what":"what they are to them now, if that formed or changed in the scene, like her husband, her regular, or someone who owes the owner ¤20,000, or empty"}}],
- "dealt_with":[{"name":"full name of someone who is NOT the player's slave","fate":"dead|ruined|exiled|jailed|bought","how":"one plain sentence saying who did it and how"}],
- "follow_up":{"weeks":2,"situation":"3-6 sentences in the present tense about a moment that many weeks later which happens BECAUSE of this scene. It isn't a summary of how people feel. It's somebody named, in the room with the player, doing and saying something in their own voice. End where the player has to decide","options":[{"label":"what the player does, 2-8 words","effect":"one EFFECT id","value":"optional"}]}}
+ "dealt_with":[{"name":"full name of someone who is NOT the player's slave","fate":"dead|ruined|exiled|jailed|bought","how":"one plain sentence saying who did it and how"}]}
 
-In the scene and in the player's lines, "you" and "PLAYER" are the owner. Owners here sometimes kneel to their slaves and serve them, so never swap who served whom. Submissive is not subservient. An owner who kneels at her feet, lets her fuck or use him, or gives her his body is bottomed, and he still owns her. owner_submitted is only for handing her authority outside sex. Tag only what actually happened. The TAGS are about HER, the woman the scene is with. Anything the player did to anyone else in the room goes in sold or threatened, never in her tags. owner_enslaved means the player really gave themself to her. A player who says she does NOT own them is saying the opposite, so that is never owner_enslaved. Tag the player's actions, not what they considered. dealt_with is for people outside the household whom the player had killed, ruined, thrown out, locked up or paid off, whether it happened during the scene or was ordered then and agreed to by someone there who can do it, like a guard, a governor, the security chief or a slave sent to do it. The owner's orders get carried out, so an order agreed to counts as done. A threat, a wish or a "maybe" is not dealt_with. Empty if none. public is true only if citizens, guests or other slaves saw it, or will obviously hear about it. Write the summary, the memory and the follow-up in plain crude words (cock, pussy, ass, cum, fuck, piss and so on), never in euphemisms or flowery phrasing. The follow-up has to come out of this scene in particular, and it needs 3 or 4 different options, one of them a way to back out. This is a porn game, so the follow-up carries a sexual charge: sex, her body, a kink, or power used on someone's body. If nothing sexual could come of this scene, leave follow_up out.
+In the scene and in the player's lines, "you" and "PLAYER" are the owner. Owners here sometimes kneel to their slaves and serve them, so never swap who served whom. Submissive is not subservient. An owner who kneels at her feet, lets her fuck or use him, or gives her his body is bottomed, and he still owns her. owner_submitted is only for handing her authority outside sex. Tag only what actually happened. The TAGS are about HER, the woman the scene is with. Anything the player did to anyone else in the room goes in sold or threatened, never in her tags. owner_enslaved means the player really gave themself to her. A player who says she does NOT own them is saying the opposite, so that is never owner_enslaved. Tag the player's actions, not what they considered. dealt_with is for people outside the household whom the player had killed, ruined, thrown out, locked up or paid off, whether it happened during the scene or was ordered then and agreed to by someone there who can do it, like a guard, a governor, the security chief or a slave sent to do it. The owner's orders get carried out, so an order agreed to counts as done. A threat, a wish or a "maybe" is not dealt_with. Empty if none. public is true only if citizens, guests or other slaves saw it, or will obviously hear about it. Write the summary and the memory in plain words, and when the scene had sex in it, in plain crude words (cock, pussy, ass, cum, fuck, piss and so on) rather than euphemisms or flowery phrasing. The lasting_fact is only ever something the scene made true about people or places that already exist in the game, such as who is dead, who was told what, or what the owner ordered, and never a new office, form, procedure, department or business that the scene happened to mention in passing.
 
-${RECORD_RULES}
-
-Each turn of the game is a week. The follow-up happens "weeks" weeks after the scene (1 to 8), not straight after it. The scene is over. The people in it have gone back to their lives, and what happened has had that long to settle. Write where things stand THEN: what it changed, what she has done about it since, what people have said. Set it somewhere and at a time that fits that later day. Don't drag it back into the scene's room, into the middle of the act, or onto the same night. The one exception is a scene that sets something up for the very next day, like a promise for tomorrow morning, an appointment or a hangover. Only then do you use "weeks":0 and write it as the next day.`;
+${RECORD_RULES}`;
 
 /** For reading the consequences: everything the player said (that's what the deed is made of),
  *  and the prose only from the last few beats. */
@@ -395,14 +392,9 @@ export async function concludeMoment(s: SaveState, m: Moment, opts?: { offline?:
     effects: [], source: m.source, where: m.walk,
     fact: r.lasting_fact && !inventsLaw(s, String(r.lasting_fact)) && !soundsLikeAnalysis(String(r.lasting_fact)) ? String(r.lasting_fact).slice(0, 240) : undefined,
   };
-  const fu = r.follow_up;
-  const options = (fu?.options ?? []).filter((o) => o?.label && o.effect && DYNAMIC_EFFECTS[String(o.effect)]).slice(0, 4)
-    .map((o) => ({ label: String(o.label).slice(0, 70), effect: String(o.effect), value: o.value }));
-  // 0 is the next day and comes up now; otherwise a week is a turn, and it waits that long.
-  const wait = Number(fu?.weeks);
-  // A follow-up with nothing sexual in it is how a stolen cake became a month of cake: each one was
-  // played, concluded and wrote the next. Only one with heat in it comes back.
-  if (fu?.situation && options.length >= 2 && hasHeat(String(fu.situation))) deed.follow = { due: s.arcology.week + clamp(Number.isFinite(wait) ? Math.round(wait) : 2, 0, 8), situation: String(fu.situation).slice(0, 900), options };
+  // Nothing is scheduled to come back. What a scene changed lives in the world (the dead stay dead,
+  // the order stands, people remember), and later events are written from that as it is then, not
+  // from a sequel this scene wrote for a future it couldn't see.
 
   if (offered) deed.collar = "offered";
   applyDeed(s, deed, r.her_memory);
@@ -414,7 +406,6 @@ export async function concludeMoment(s: SaveState, m: Moment, opts?: { offline?:
   if (p && Array.isArray(r.ways)) for (const w of addWays(s, p, r.ways.map(String))) deed.effects.push(`between you now: ${w}`);
   if (offered) deed.effects.push(`${p!.name} is holding out a collar for you`);
   m.concluded = deed.id;
-  if (deed.follow && deed.follow.due <= s.arcology.week) fireFollow(s, deed);
   return deed;
 }
 
@@ -469,6 +460,7 @@ function dealtWith(s: SaveState, deed: Deed, r: Read): string[] {
     if (!name || !fate || byName(s, name) || isOwnerName(s, name)) continue;
     if (deed.person && s.people[deed.person]?.name.toLowerCase().includes(name.toLowerCase())) continue;
     out.push(...settle(s, name, fate, String(x?.how ?? deed.summary).slice(0, 200)));
+    out.push(...violenceDone(s, { name, fate, how: String(x?.how ?? deed.summary), public: deed.public, said: deed.summary }));
   }
   return out;
 }
@@ -517,8 +509,6 @@ export function acceptCollar(s: SaveState, deedId: string, keepHand = false): st
   }
   const st = s.story;
   if (st) { st.flags.deed_owner_enslaved = Number(st.flags.deed_owner_enslaved ?? 0) + 1; st.flags.deed_owner_enslaved_who = p.id; }
-  const e = DEED_TAGS.owner_enslaved.echo!;
-  if (!d.follow || d.follow.fired) d.follow = { due: s.arcology.week + e.after[0], situation: e.situation(s, d, p), options: e.options };
   refresh(p, s.memory[p.id]);
   d.effects = d.effects.filter((x) => !/holding out a collar/.test(x)).concat(out);
   return out;
@@ -593,16 +583,6 @@ export function applyDeed(s: SaveState, deed: Deed, herMemory?: string): void {
   if (st) for (const t of deed.tags) { st.flags[`deed_${t}`] = Number(st.flags[`deed_${t}`] ?? 0) + 1; if (p) st.flags[`deed_${t}_who`] = p.id; }
   if (st) { st.log.push({ week: s.arcology.week, arc: "deed", title: p ? `With ${p.name}` : "A scene", chose: deed.tags.map((t) => DEED_TAGS[t]?.label).filter(Boolean).join("; ") || "it ended", text: deed.summary }); if (st.log.length > 200) st.log.shift(); }
 
-  // Something comes of it later, if the model didn't already say what.
-  if (!deed.follow) {
-    const t = deed.tags.find((x) => DEED_TAGS[x]?.echo);
-    const e = t ? DEED_TAGS[t].echo! : undefined;
-    if (e) {
-      const span = e.after[1] - e.after[0];
-      deed.follow = { due: s.arcology.week + e.after[0] + (deedsOf(s).length % (span + 1)), situation: e.situation(s, deed, p), options: e.options };
-    }
-  }
-  if (deed.follow) { const n = deed.follow.due - s.arcology.week; out.push(n <= 0 ? "something comes of this the next day" : `something will come of this in ${n} week${n === 1 ? "" : "s"}`); }
   if (p) refresh(p, s.memory[p.id]);
   deed.effects = out;
   deedsOf(s).push(deed);
@@ -614,41 +594,12 @@ export function tickDeeds(s: SaveState): { text: string; person?: string }[] {
   const out: { text: string; person?: string }[] = [];
   // A collar nobody answered for a fortnight is put away again.
   for (const d of deedsOf(s)) if (d.collar === "offered" && s.arcology.week - d.week >= 2) refuseCollar(s, d.id);
-  for (const d of deedsOf(s)) {
-    const f = d.follow;
-    if (!f || f.fired || f.due > s.arcology.week) continue;
-    // Written before she was locked up, it has her somewhere she can't be now: the corridor in her
-    // heels, waiting at your door with a glass poured. It waits until she's let out, and if she's
-    // still in there two months on, the moment it was about has passed.
-    const her = d.person ? s.people[d.person] : undefined;
-    if (her && lockedUp(her) && !/\b(cell|cells|cellblock|bars|locked|lock|storeroom|cot)\b/i.test(f.situation)) {
-      if (s.arcology.week - f.due >= 8) f.fired = true;
-      continue;
-    }
-    if (fireFollow(s, d)) out.push({ text: `What you did in week ${d.week} comes back: ${d.summary}`, person: d.person });
-  }
+  // Follow-ups written by older versions are retired unplayed: they were sequels written before
+  // everything that has happened since.
+  for (const d of deedsOf(s)) if (d.follow && !d.follow.fired) d.follow.fired = true;
   return out;
 }
 
-/** Put a deed's follow-up on the table as an event. False if she's gone and it no longer can be. */
-function fireFollow(s: SaveState, d: Deed): boolean {
-  const f = d.follow;
-  if (!f || f.fired) return false;
-  f.fired = true;
-  if (isBanned(s, f.situation)) return false;
-  const p = d.person ? s.people[d.person] : undefined;
-  // She has to still be here for it to be about her.
-  if (d.person && (!p || (p.status !== "owned" && p.status !== "indentured" && p.status !== "free"))) return false;
-  s.events.push({
-    id: `echo-${d.id}`, kind: "dynamic", person: d.person,
-    seed: f.situation,
-    // The effect notes are instructions for the model ("value is the amount, negative to spend"),
-    // not words for the player; the label says what you do.
-    options: f.options.map((o, i) => ({ id: `d${i}:${o.effect}:${o.value ?? ""}`, label: o.label })),
-    week: s.arcology.week, severity: d.tags.includes("owner_enslaved") || d.tags.includes("cruelty") ? "major" : "notable",
-  });
-  return true;
-}
 
 /** How long ago, in the game's weeks: each turn is one. */
 export function weeksAgo(week: number, now: number): string {

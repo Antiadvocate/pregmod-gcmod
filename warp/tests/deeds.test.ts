@@ -29,7 +29,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
   check("the story counts it", Number(s.story!.flags["deed_owner_enslaved"]) === 1);
   check("the narrator is told", digest(s).includes("YOUR REPUTATION AND PAST DEEDS") && personCard(s, her).includes("SHE OWNS YOU"));
   check("she remembers it", s.memory[her.id].episodic.some((e) => e.week === s.arcology.week && e.core));
-  check("something is scheduled to come of it", !!d?.follow && d.follow.due > s.arcology.week);
+  check("nothing is scheduled to come of it", !d?.follow);
   let echoed = false, collar = false;
   for (let w = 0; w < 8; w++) {
     endWeek(s);
@@ -37,7 +37,7 @@ import { digest, personCard } from "../src/engine/prompts.ts";
     if (s.story!.arcs["w_collar"]) collar = true;
     s.story!.pending = undefined;
   }
-  check("it comes back as an event", echoed);
+  check("it doesn't come back on a timer", !echoed);
   check("and as a story", collar, Object.keys(s.story!.arcs));
   const again = await concludeMoment(s, m);
   check("a scene only counts once", again?.id === d?.id && deedsOf(s).length === 1);

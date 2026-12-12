@@ -188,7 +188,7 @@ export function householdLine(s: SaveState): string {
 }
 
 /** Keeps character scenes focused on interpersonal drama and kink rather than dry accounting. */
-export const NOT_PAPERWORK = `SKIP THE PAPERWORK. This is an adult game about bodies and sex and wanting things and power over people, and the accounting and office management that keep an arcology running happen offscreen, where nobody has to read about them, so ledgers and budgets and invoices, rent, supply chains, contracts and rotas stay out of the scene. Even when a woman works at a desk all day, the scene is about her, about what she wants and what she's afraid of, and about what happens between the two of you while she's there.`;
+export const NOT_PAPERWORK = `SKIP THE PAPERWORK, AND KEEP TO THE ARCOLOGY THAT EXISTS. The accounting and office management that keep an arcology running happen offscreen, where nobody has to read about them, so ledgers and budgets and invoices, rent, supply chains, contracts and rotas stay out of the scene. The places, jobs and duties in a scene are the ones the game already has, the rooms of the house and the districts the owner has built and the work each woman's card gives her, because whatever the narrator makes up in passing, a form or a complaint desk or a new office with a queue at its door, becomes something the game believes in and keeps bringing back. Even when a woman works at a desk all day, the scene is about her, about what she wants and what she's afraid of, and about what happens between the two of you while she's there.`;
 
 export const CONVERSATION = `GUIDELINES FOR SCENES AND DIALOGUE.
 

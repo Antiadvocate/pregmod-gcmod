@@ -12,6 +12,7 @@ import "./town-ledger.test.ts";
 import "./town-residents.test.ts";
 import "./town-schedule.test.ts";
 import "./town-incidents.test.ts";
+import "./dread.test.ts";
 import "./kernel.test.ts";
 import "./world.test.ts";
 import "./intimacy.test.ts";

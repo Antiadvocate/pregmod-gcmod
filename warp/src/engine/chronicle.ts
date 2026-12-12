@@ -85,7 +85,9 @@ export function hotHooks(s: SaveState, keys: string[]): ChronicleEntry[] {
     const text = `${e.hook ?? ""} ${e.text}`;
     // A thread about someone already killed, ruined, thrown out or dropped is over.
     if (gone.some((n) => new RegExp(`\\b${n}\\b`, "i").test(e.hook ?? ""))) return false;
-    return hasHeat(text) && !isBanned(s, text);
+    // A thread is picked up while it is fresh or not at all: one that is weeks old has been
+    // overtaken by everything since, and carrying it on regardless is a story demanding its sequel.
+    return s.arcology.week - e.week <= 3 && !isBanned(s, text);
   });
 }
 

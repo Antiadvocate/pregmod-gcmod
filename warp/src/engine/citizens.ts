@@ -21,6 +21,7 @@ import type { SaveState } from "./types";
 import type { Ledger } from "./economy";
 import { clamp } from "./psyche";
 import { cityOf, cityYield } from "./city";
+import { tickDread } from "./dread";
 
 export type Klass = "poor" | "middle" | "rich";
 export const KLASSES: Klass[] = ["poor", "middle", "rich"];
@@ -156,7 +157,10 @@ export function tickCitizens(s: SaveState, led: Ledger): { text: string; tone: "
   const want: Record<Klass, number> = { poor: 0, middle: 0, rich: 0 };
   for (const k of KLASSES) want[k] = Math.max(0, pull[k] * clamp(1 - Math.max(0, c.tax[k] - TOLERANCE[k] * 0.5) * 2, 0, 1.3) * (1 + (TOLERANCE[k] - c.tax[k]) * 0.8));
   const wanting = KLASSES.reduce((n, k) => n + want[k], 0);
-  const through = Math.min(room, Math.round(wanting * gate));
+  // A city afraid of its owner draws fewer people, and loses some of the ones it has (engine/dread).
+  const fear = tickDread(s);
+  if (fear.reason) reasons.push(fear.reason);
+  const through = Math.min(room, Math.round(wanting * gate * fear.arrive));
   const turnedAway = c.border === "closed" ? Math.round(wanting * (1 - gate)) : 0;
   const arrived: Record<Klass, number> = { poor: 0, middle: 0, rich: 0 };
   if (wanting > 0 && through > 0) {
@@ -173,6 +177,7 @@ export function tickCitizens(s: SaveState, led: Ledger): { text: string; tone: "
     let rate = Math.max(0, c.tax[k] - TOLERANCE[k]) * 0.35 + 0.004;
     if (k === "rich" && arc.crime > 50) rate += (arc.crime - 50) / 500;
     if (k === "middle" && poor / Math.max(1, pop) > 0.4) rate += 0.01;
+    rate += fear.leave * (k === "rich" ? 1.5 : k === "middle" ? 1.2 : 0.8);
     left[k] = Math.min(c[k], Math.round(c[k] * rate));
     if (c.tax[k] > TOLERANCE[k] && left[k] > 2) reasons.push(`${left[k]} of the ${k} left over the ${Math.round(c.tax[k] * 100)}% tax`);
   }

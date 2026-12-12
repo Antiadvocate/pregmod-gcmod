@@ -18,6 +18,7 @@ import type { Face } from "./faces";
 import { findFace } from "./faceid";
 import { arcDef, PERSONAL_ROLES } from "./story";
 import { dominion, forces, powers } from "./power";
+import { dreadLine, violenceDone } from "./dread";
 
 // Kept off ./faces on purpose: faces pulls in the sagas, and the sagas' prompts need to be built
 // after the house style they quote, which a cycle through here would break.
@@ -177,6 +178,9 @@ export function settledBrief(s: SaveState, n = 12): string {
 
 /** How much weight the owner carries, in words, for anyone deciding how to approach them. */
 export function weightBrief(s: SaveState): string {
+  return [weightBase(s), dreadLine(s)].filter(Boolean).join("\n\n");
+}
+function weightBase(s: SaveState): string {
   const a = s.arcology;
   const mine = forces(s).total;
   const ps = powers(s);
@@ -209,5 +213,5 @@ export function orderDealt(s: SaveState, name: string, fate: Fate): string[] {
     jailed: `Your security took ${first} from home and put them in a cell under the arcology`,
     bought: `You paid ${first} ¤${BUY_OFF.toLocaleString()}, and they do what you tell them now`,
   }[fate];
-  return settle(s, name, fate, how);
+  return [...settle(s, name, fate, how), ...violenceDone(s, { name, fate, how, public: fate === "dead" && s.arcology.security < 50 })];
 }
