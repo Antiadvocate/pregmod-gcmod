@@ -37,6 +37,7 @@ import { concludeMoment } from "./deeds";
 import { captureInstructions } from "./agreements";
 import { captureAllowance } from "./allowance";
 import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
+import { townBrief } from "./town/brief";
 import { whereLine, type Whereabouts } from "./whereabouts";
 import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
@@ -90,6 +91,9 @@ export interface Moment {
   unexpanded?: boolean;
   /** A walk through the city: which place. See engine/walk. */
   walk?: string;
+  /** The town spot a walk is standing in, and the resident it's with (engine/town/brief). */
+  spot?: string;
+  with?: string;
   /** How many lines at the top came from the game rather than the model: the situation, what you
    *  chose, what came of it. They are already on screen when it's played in place under an event. */
   seeded?: number;
@@ -417,6 +421,7 @@ export async function playMoment(
     weightBrief(s),
     ownedBrief(s),
     walking ? walkContext(s, m.walk) : "",
+    walking && m.spot ? townBrief(s, m.spot, m.with) : "",
     city ? cityContext(s) : "",
     card ? `## ${walking ? "WITH THE PLAYER" : "THE SLAVE"}\n${card}` : "",
     m.where ? whereLine(m.where, m.where.summoned) : "",
