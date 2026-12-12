@@ -42,6 +42,7 @@ import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
 import { agendaBrief, planFilter, takePlan } from "./agenda";
 import { directionBrief } from "./direction";
+import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
 
 export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -72,6 +73,8 @@ export interface Moment {
   drift?: string;
   /** What each woman in it was last after, by id, from the plan the narrator writes first. See engine/agenda. */
   agenda?: Record<string, string>;
+  /** How each woman in it played her last reply, by id, so she doesn't play two the same way running. See engine/tack. */
+  tack?: Record<string, TackKind>;
   /** Picked back up after it ended: where the next ending starts reading from, so what the first
    *  ending already counted isn't counted twice. */
   from?: number;
@@ -166,10 +169,10 @@ function repeatedPhrases(text: string): string[] {
  *  "the gold band", "dimples and all", "the bell down". Only the narration counts: what people say
  *  is the plot, and naming it would stop the story. A phrase counts once per reply, and two of the
  *  last three replies is enough to name it. Names are left alone. */
-export function propsAgain(replies: string[], names: string[] = []): string[] {
+export function propsAgain(replies: string[], names: string[] = [], last = 3): string[] {
   const skip = new Set(names.flatMap((n) => n.toLowerCase().split(/\s+/)));
   const count = new Map<string, number>();
-  for (const text of replies.slice(-3)) {
+  for (const text of replies.slice(-last)) {
     const told = text.replace(/["“][^"”]*["”]/g, " | ");
     const w = told.toLowerCase().replace(/[^a-zà-ÿ'| ]+/g, " ").split(/\s+/).filter(Boolean);
     const seen = new Set<string>();
@@ -192,6 +195,25 @@ export function againLine(s: SaveState, m: Moment, skip: string[] = []): string 
   const names = [s.player.name ?? "", ...(m.person ? [s.people[m.person]?.name ?? ""] : []), ...(m.others ?? []).map((id) => s.people[id]?.name ?? "")];
   const props = propsAgain(m.log.filter((l) => l.role === "scene").map((l) => l.text), names).filter((k) => !skip.some((x) => x.includes(k)));
   return props.length ? `## ALREADY USED IN THIS SCENE\nThese have come up in more than one of the last few replies already, so even where a card mentions them, leave them out of this one and let the scene move on to something new.\n${props.map((k) => `"${k}"`).join(", ")}` : "";
+}
+
+/**
+ * What the other women of the house have been doing with their hands and feet and eyes in their own
+ * scenes lately. A model stages every woman the same way (the same crossed arms, the same shifting
+ * of weight, the same glance at the same corner of the desk), and that's most of why they read as
+ * extras. Whatever two or more of the others have already done is named, as theirs.
+ */
+export function theirBusiness(s: SaveState, p: Person, m: Moment): string {
+  const week = s.arcology.week;
+  const by = new Map<string, string[]>();
+  for (const x of momentsOf(s)) {
+    if (x === m || !x.person || x.person === p.id || week - x.updated > 3) continue;
+    by.set(x.person, [...(by.get(x.person) ?? []), ...x.log.filter((l) => l.role === "scene").slice(-3).map((l) => l.text)].slice(-6));
+  }
+  if (by.size < 2) return "";
+  const names = Object.values(s.people).map((x) => x.name).concat(s.player.name ?? "");
+  const shared = propsAgain([...by.values()].map((v) => v.join("\n")), names, by.size);
+  return shared.length ? `## WHAT THE OTHER WOMEN DO\nThese all turned up in other women's scenes lately, more than one woman's, so by now they belong to the house in general and to nobody in particular, and what she does with her own hands and her feet and her eyes in this reply is something else, out of her own card and whatever she happens to be in the middle of.\n${shared.map((k) => `"${k}"`).join(", ")}` : "";
 }
 
 export function overused(s: SaveState, p: Person, m: Moment): string {
@@ -375,10 +397,13 @@ export async function playMoment(
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
   const card = p ? personCard(s, p, reply ?? m.title) : "";
+  const theirs = p && !walking ? theirBusiness(s, p, m) : "";
   const city = !p && !walking;
   const others = (m.others ?? []).map((id) => s.people[id]).filter(Boolean) as Person[];
   // The women of the house who can speak in it: each decides what she's after before the prose.
   const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
+  // How each of them plays this reply is rolled here, by the engine, and told to the narrator as fact.
+  if (speakers.length) m.tack = Object.fromEntries(speakers.map((x) => [x.id, rollTack(x, `${m.id}:${x.id}:${m.log.length}`, m.tack?.[x.id])]));
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
   const user = [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -408,6 +433,7 @@ export async function playMoment(
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
     worn,
+    theirs,
     stockLine(s),
     REGISTER_TAIL,
   ].filter(Boolean).join("\n\n");
@@ -437,9 +463,9 @@ export async function playMoment(
     const planned = takePlan(salvage(text), speakers);
     const { prose: uncast, cast } = parseCast(planned.prose);
     const { prose: raw, options } = splitOptions(uncast);
-    return { prose: coarsen(finishLast(raw || uncast.trim())), cast, options, wants: planned.wants };
+    return { prose: coarsen(finishLast(raw || uncast.trim())), cast, options, wants: planned.wants, lies: planned.lies };
   };
-  let { prose, cast, options, wants: firstWants } = parse(res.text);
+  let { prose, cast, options, wants: firstWants, lies } = parse(res.text);
   wants = firstWants;
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
@@ -452,7 +478,7 @@ export async function playMoment(
     if (again.ok) {
       const next = parse(again.text);
       const left = continuitySlips(s, next.prose, inScene);
-      if (left.length <= slips.length) { res = again; ({ prose, cast, options } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
+      if (left.length <= slips.length) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
@@ -463,7 +489,7 @@ export async function playMoment(
     const again = await ask(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
-      if (!orderMissed(reply, next.prose) || orderMissed(reply, prose) === orderMissed(reply, next.prose)) { res = again; ({ prose, cast, options } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      if (!orderMissed(reply, next.prose) || orderMissed(reply, prose) === orderMissed(reply, next.prose)) { res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // Her voice, checked in code instead of asked for in the prompt (engine/speech): sentences at
@@ -479,10 +505,17 @@ export async function playMoment(
     if (again.ok) {
       const next = parse(again.text);
       const gap = (t: string) => dialGap(measure(spoken(t)), liveDials(p));
-      if (!voiceMiss(p, spoken(next.prose), housemates) || gap(next.prose) < gap(prose)) { res = again; ({ prose, cast, options } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      if (!voiceMiss(p, spoken(next.prose), housemates) || gap(next.prose) < gap(prose)) { res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
+  // A lie only counts when the dice said she lied: the plan sometimes fills the slot in regardless.
+  for (const x of speakers) if (m.tack?.[x.id] === "lie" && lies[x.id]) recordLie(s, x, lies[x.id].said, lies[x.id].truth);
+  // The neat last line taken off what she says, in code, since asking for it does nothing (engine/tack).
+  // And the film cut with it: the bare pauses, speech chopped into beats, the narrator explaining
+  // her. With two women talking, quotes can't be put back together safely, so only alone with her.
+  if (p && !walking && speakers.length === 1) prose = unbeat(prose);
+  if (p && !walking) prose = unbutton(prose, speakers.length === 1 ? speakers[0] : undefined, `${m.id}:${m.log.length}`);
   // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
   const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
   for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);

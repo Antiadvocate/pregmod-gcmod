@@ -62,7 +62,8 @@ g.fetch = async (url: string, init: { body: string }) => {
 
 const { setApiKey } = await import("../src/config.ts");
 const { newGame } = await import("../src/engine/state.ts");
-const { openMoment, playMoment, closeMoment } = await import("../src/engine/moments.ts");
+const { openMoment, playMoment, closeMoment, momentsOf } = await import("../src/engine/moments.ts");
+const { dealingOf } = await import("../src/engine/tack.ts");
 const { registerOf } = await import("../src/engine/voice.ts");
 const { growPersona } = await import("../src/engine/growth.ts");
 const { writePortrait, proseSentence } = await import("../src/engine/likeness.ts");
@@ -99,7 +100,7 @@ const SWEAR = /\b(fuck\w*|shit\w*|cunt\w*|cock\w*|dick\w*|ass(hole)?|bitch\w*|da
 /** The small words stylometry tells writers apart by. */
 const FUNCTION = "i me my you your it the a and but so because that this just not no yes what if then like when all was is do don't can't i'm it's there they".split(" ");
 
-interface Reply { who: string; name: string; register: string; session: number; you: string; prose: string; quotes: string[]; guessed?: string; voiceGuess?: string; /** She raised something of her own the player didn't ask about. */ agenda?: boolean }
+interface Reply { who: string; name: string; register: string; session: number; you: string; prose: string; quotes: string[]; guessed?: string; voiceGuess?: string; /** She raised something of her own the player didn't ask about. */ agenda?: boolean; /** How the dice had her play it (engine/tack). */ tack?: string }
 
 function lengthStats(rs: Reply[]) {
   const qs = rs.flatMap((r) => r.quotes), ws = qs.flatMap(sentences).map((x) => words(x).length);
@@ -206,7 +207,7 @@ for (let k = 0; k < SESSIONS; k++) {
     for (const line of SESSION_LINES[k]) {
       const r = await playMoment(s, id, line);
       if (!r.ok) { console.error(`  ${her.name}: ${r.error}`); break; }
-      all.push({ who: her.id, name: her.name, register: registerOf(her), session: k, you: line, prose: r.prose, quotes: quotes(r.prose) });
+      all.push({ who: her.id, name: her.name, register: registerOf(her), session: k, you: line, prose: r.prose, quotes: quotes(r.prose), tack: momentsOf(s).find((x) => x.id === id)?.tack?.[her.id] });
       process.stdout.write(".");
     }
     closeMoment(s, id);
@@ -326,16 +327,17 @@ const out: string[] = [
 const head = out.length;
 for (const p of women) {
   out.push(`## ${p.name}`, "");
+  { const n = dealingOf(p); out.push(`_With the truth: ${n.bent}, guile ${n.guile}, sureness ${n.sureness}, works people by ${n.ploys.join(" or ")}._`, "", ...(p.lies ?? []).map((l) => `- lied: ${l.said} → really: ${l.truth}`), ""); }
   if (p.persona.portrait) out.push(`_Portrait (sentences of ${proseSentence(p.persona.portrait)} words; her dial ${liveDials(p).sentence}):_`, "", p.persona.portrait, "", ...(p.persona.anecdotes ?? []).map((a) => `- ${a}`), "");
   for (let k = 0; k < SESSIONS; k++) {
     out.push(`### Conversation ${k + 1}`, "");
     for (const r of all.filter((x) => x.who === p.id && x.session === k)) {
-      out.push(`**You:** ${r.you}${r.guessed && r.guessed !== r.who ? ` _(judge thought: ${s.people[r.guessed]?.name.split(" ")[0]})_` : ""}`, "", body(r.prose).trim(), "");
+      out.push(`**You:** ${r.you}${r.tack && r.tack !== "plain" ? ` _(she plays it: ${r.tack})_` : ""}${r.guessed && r.guessed !== r.who ? ` _(judge thought: ${s.people[r.guessed]?.name.split(" ")[0]})_` : ""}`, "", body(r.prose).trim(), "");
     }
   }
 }
 mkdirSync(OUT, { recursive: true });
 writeFileSync(`${OUT}/${LABEL}.md`, out.join("\n"));
-writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify({ model: MODEL, judge: JUDGE, per, within, house, agenda: agendaShare(ag), nearest: nearest.map((x) => ({ who: x.p.name, own: x.own, nearest: x.best.q.name })), replies: all }, null, 1));
+writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify({ model: MODEL, judge: JUDGE, per, within, house, agenda: agendaShare(ag), nearest: nearest.map((x) => ({ who: x.p.name, own: x.own, nearest: x.best.q.name })), lies: women.map((p) => ({ who: p.name, lies: p.lies ?? [] })), replies: all }, null, 1));
 if (judgeFails.length) console.error(`judge failed ${judgeFails.length}×, e.g. ${judgeFails.slice(0, 3).join(" | ")}`);
 console.log(out.slice(0, head).join("\n"), `\n→ ${OUT}/${LABEL}.md`);
