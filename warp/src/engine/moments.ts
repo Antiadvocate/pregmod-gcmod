@@ -11,6 +11,7 @@
  * thing to say.
  */
 import { continuitySlips } from "./continuity";
+import { freeAddress, unclearSlips } from "./unclear";
 import { practiseFrom } from "./player";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { forcesBrief } from "./arms";
@@ -484,14 +485,18 @@ export async function playMoment(
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
   const inScene = [p, ...others].filter((x): x is Person => !!x);
-  let slips = continuitySlips(s, prose, inScene);
+  // And whether the owner can follow it: one or two people answering him, and nothing talked about
+  // as though he'd already been told what it was (engine/unclear).
+  const before = `${transcript(m)}\n${reply ?? ""}`;
+  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length)];
+  let slips = slipsIn(prose);
   if (slips.length) {
     shown = "";
     opts?.onReset?.();
-    const again = await ask(`## CONTINUITY\nYour last draft broke facts the game keeps. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
+    const again = await ask(`## CONTINUITY\nYour last draft broke facts the game keeps, or couldn't be followed. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
     if (again.ok) {
       const next = parse(again.text);
-      const left = continuitySlips(s, next.prose, inScene);
+      const left = slipsIn(next.prose);
       if (left.length <= slips.length) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
@@ -530,6 +535,8 @@ export async function playMoment(
   // her. With two women talking, quotes can't be put back together safely, so only alone with her.
   if (p && !walking && speakers.length === 1) prose = unbeat(prose);
   if (p && !walking) prose = unbutton(prose, speakers.length === 1 ? speakers[0] : undefined, `${m.id}:${m.log.length}`);
+  // Citizens on the street call him sir, not Master (engine/unclear).
+  if (walking || city) prose = freeAddress(prose, s.player.address ?? "Master", s.player.pronouns, Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => x.name.split(" ")[0]));
   // Her check-ins, her tics in every line, and the same gesture again (engine/unfuss).
   if (p && !walking) {
     prose = unhedge(prose);

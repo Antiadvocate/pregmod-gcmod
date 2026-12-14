@@ -20,6 +20,7 @@ import { bigLately } from "./goings";
 import { residentsOf, around } from "./town/residents";
 import { spotById } from "./town/spots";
 import { rng } from "./rng";
+import { unclearSlips } from "./unclear";
 import { isBanned } from "./bans";
 import { file, note, partIn } from "./others";
 
@@ -40,6 +41,7 @@ const CITY_SYSTEM = `You write one event for Free Cities, an adult text game abo
 - Name only the people under WHO, and only use the ones it needs. Everyone else stays unnamed, a neighbour, a crowd, a shopkeeper.
 - They live in the world described under THE WORLD THEY ALL GREW UP IN and know the owner on sight and whose city this is, and they act like it.
 - ${NOT_PAPERWORK}
+- Tell it the way the original game tells its events: the narrator says plainly what happened, to whom, where, and what it did to them, so the owner could follow it without having read anything else. If someone speaks, it's one person, saying what they mean in whole sentences, the way they'd tell somebody who wasn't there.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner could step in, though often the owner only hears about it.
 
 Then give three different choices for the owner, each with an effect from EFFECT IDS. At least one of them leaves it alone.
@@ -54,12 +56,13 @@ export async function generateCityStory(s: SaveState, snapshot = ""): Promise<Pe
   if (!modelsAvailable() || s.models.lean_mode) return null;
   const week = s.arcology.week;
   if (s.events.some((e) => e.id === `city-${week}`)) return null;
-  const big = bigLately(s);
+  // Only what happened here: a revolt in somebody else's arcology on the news isn't the city's story.
+  const big = bigLately(s, { news: false });
   if (!big.length) return null;
   const pool = residentsOf(s).filter((r) => around(s, r.id));
   if (pool.length < 2) return null;
   const r = rng(`city:${week}:${big[0]}`);
-  const who = [...pool].sort(() => r() - 0.5).slice(0, 4);
+  const who = [...pool].sort(() => r() - 0.5).slice(0, 2);
   const res = await call({ narration: true, tag: "city",
     system: CITY_SYSTEM,
     user: [
@@ -85,6 +88,8 @@ export async function generateCityStory(s: SaveState, snapshot = ""): Promise<Pe
   if (isBanned(s, `${out.title ?? ""} ${situation}`)) return null;
   // One of the owner's own turned up after all: this isn't the place for her.
   if (Object.values(s.people).some((p) => (p.status === "owned" || p.status === "indentured") && new RegExp(`\\b${p.name.split(" ")[0]}\\b`).test(situation))) return null;
+  // Something the owner can't follow isn't worth showing him (engine/unclear).
+  if (unclearSlips(situation, big.join(" "), 1).length) return null;
   const kept = out.options.filter((o) => o?.label && o.effect && CITY_EFFECTS[String(o.effect)]).slice(0, 4);
   if (kept.length < 2) return null;
   const options = kept.map((o, i) => ({ id: `c${i}:${o.effect}:${String(o.value ?? "").replace(/:/g, " ")}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
