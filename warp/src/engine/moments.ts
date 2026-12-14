@@ -488,7 +488,7 @@ export async function playMoment(
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${transcript(m)}\n${reply ?? ""}`;
-  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length)];
+  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, user)];
   let slips = slipsIn(prose);
   if (slips.length) {
     shown = "";

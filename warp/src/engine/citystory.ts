@@ -63,9 +63,10 @@ export async function generateCityStory(s: SaveState, snapshot = ""): Promise<Pe
   if (pool.length < 2) return null;
   const r = rng(`city:${week}:${big[0]}`);
   const who = [...pool].sort(() => r() - 0.5).slice(0, 2);
+  let given = "";
   const res = await call({ narration: true, tag: "city",
     system: CITY_SYSTEM,
-    user: [
+    user: (given = [
       snapshot,
       weightBrief(s),
       cityPicture(s),
@@ -74,7 +75,7 @@ export async function generateCityStory(s: SaveState, snapshot = ""): Promise<Pe
       `## EFFECT IDS\n${Object.entries(CITY_EFFECTS).map(([k, v]) => `${k}: ${v}`).join("\n")}`,
       PLAIN_RULES,
       REGISTER_TAIL,
-    ].filter(Boolean).join("\n\n"),
+    ].filter(Boolean).join("\n\n")),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -89,7 +90,7 @@ export async function generateCityStory(s: SaveState, snapshot = ""): Promise<Pe
   // One of the owner's own turned up after all: this isn't the place for her.
   if (Object.values(s.people).some((p) => (p.status === "owned" || p.status === "indentured") && new RegExp(`\\b${p.name.split(" ")[0]}\\b`).test(situation))) return null;
   // Something the owner can't follow isn't worth showing him (engine/unclear).
-  if (unclearSlips(situation, big.join(" "), 1).length) return null;
+  if (unclearSlips(situation, big.join(" "), 1, given).length) return null;
   const kept = out.options.filter((o) => o?.label && o.effect && CITY_EFFECTS[String(o.effect)]).slice(0, 4);
   if (kept.length < 2) return null;
   const options = kept.map((o, i) => ({ id: `c${i}:${o.effect}:${String(o.value ?? "").replace(/:/g, " ")}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
