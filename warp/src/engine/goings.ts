@@ -41,6 +41,7 @@ import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
 import { dreadFact } from "./dread";
+import { unclearSlips } from "./unclear";
 import { knownLine } from "./fates";
 import { historyBrief } from "./history";
 import { whereIs, whoIsAt } from "./town/schedule";
@@ -75,11 +76,11 @@ function ownerWordOn(s: SaveState, name: string): string[] {
 }
 
 /** The big things lately: what the owner did in public, and what happened to the city. */
-export function bigLately(s: SaveState): string[] {
+export function bigLately(s: SaveState, o: { news?: boolean } = {}): string[] {
   const week = s.arcology.week;
   const out: string[] = [];
   for (const d of s.deeds ?? []) if (d.public && week - d.week <= 2) out.push(d.summary);
-  for (const h of s.world?.headlines ?? []) if (week - h.week <= 1) out.push(h.text);
+  if (o.news !== false) for (const h of s.world?.headlines ?? []) if (week - h.week <= 1) out.push(h.text);
   for (const r of s.reports ?? []) if (week - r.week <= 1) for (const l of r.lines) if (l.weight >= 8 && !l.person) out.push(l.text.split(/\n/)[0]);
   return [...new Set(out)].slice(0, 3);
 }
@@ -320,6 +321,8 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   const week = s.arcology.week;
   const situation = String(out.situation).slice(0, 2400);
   if (isBanned(s, `${out.title ?? ""} ${situation} ${out.hook ?? ""}`)) return null;
+  // One he couldn't follow without asking what half of it meant doesn't come up (engine/unclear).
+  if (unclearSlips(situation, people.map((x) => x.name).join(" "), people.length).length) return null;
   // Whoever the model brought in goes on file, tied to her, so they can turn up again.
   for (const c of (Array.isArray(out.cast) ? out.cast : []).slice(0, 2)) {
     const name = String(c?.name ?? "").trim();
