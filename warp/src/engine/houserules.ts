@@ -14,6 +14,7 @@
  * (engine/goings), the stock events, and every scene prompt, which is told the rules so the
  * narrator doesn't have one girl take another when that isn't allowed.
  */
+import { FETISH_BY_ID } from "../data/intimacy";
 import type { Person, SaveState } from "./types";
 import { getEdge } from "./social";
 import { clamp } from "./psyche";
@@ -157,21 +158,34 @@ export function weeklyRelease(s: SaveState, p: Person): void {
   p.psyche.arousal = clamp(p.psyche.arousal - off, 0, 100);
 }
 
+/** Her strongest fetish at 50 or over, and how hard it pulls: 0 at 50, 1 at 100, more past it. */
+export function fetishPull(p: Person): { name: string; note: string; strength: number; pull: number } | undefined {
+  const top = [...(p.persona.fetishes ?? [])].filter((f) => f.name !== "none" && f.strength >= 50).sort((a, b) => b.strength - a.strength)[0];
+  if (!top) return undefined;
+  const def = FETISH_BY_ID[top.name];
+  return { name: def?.name ?? top.name, note: def?.note ?? "", strength: top.strength, pull: clamp((top.strength - 50) / 50, 0, 1.4) };
+}
+
 /**
  * HER BODY. How likely she is to make a move on the owner this time, 0–1. Arousal and appetite push
- * it; being allowed nobody but the owner pushes it harder (he's the only place it can go), and so
- * does being kept in her room or her work; fear holds it back but doesn't stop it when she's wound
- * up enough. Rolled by the engine per reply, so it happens without anyone asking for it.
+ * it, and a fetish of 50 or more pushes it whatever her arousal, harder the stronger it is, because
+ * she needs it and has nobody else to get it from. Being allowed nobody but the owner pushes it
+ * harder still, and so does being kept in her room; trusting him makes her bolder; fear holds it back
+ * but doesn't stop it when she's wound up enough. Rolled by the engine per reply, so it happens
+ * without anyone asking for it.
  */
 export function urgeOf(s: SaveState, p: Person): number {
   const r = rulesFor(s, p);
   const arousal = clamp((p.psyche.arousal ?? 0) / 100, 0, 1);
   const appetite = clamp((p.psyche.libido ?? 50) / 100, 0, 1);
-  let u = Math.max(0, arousal - 0.3) * 1.1 + appetite * 0.15;
+  const kink = fetishPull(p)?.pull ?? 0;
+  let u = Math.max(0, arousal - 0.3) * 1.1 + appetite * 0.15 + kink * 0.4;
   if (r.release === "you") u *= 1.3;
   if (contactOf(s, p) === "none") u *= 1.25;
   if (r.mobility === "kept") u *= 1.15;
-  if (scared(p)) u *= arousal >= 0.7 ? 0.6 : 0.25;
+  const trust = p.bond?.read?.trust ?? 0;
+  if (scared(p)) u *= arousal >= 0.7 || kink >= 0.9 ? 0.6 : 0.25;
+  else u *= trust >= 40 ? 1.2 : trust <= -20 ? 0.7 : 1;
   if (r.speech === "silent") u *= 0.8;
   return clamp(u, 0, 0.85);
 }
@@ -180,9 +194,21 @@ export function urgeOf(s: SaveState, p: Person): number {
 export function urgeLine(s: SaveState, p: Person): string {
   const first = p.name.split(" ")[0];
   const r = rulesFor(s, p);
-  const only = contactOf(s, p) === "none" && r.release === "you" ? ", and the owner is the only one she's allowed to do anything about it with" : "";
+  const only = contactOf(s, p) === "none" && r.release === "you";
+  const close = r.speech !== "free"
+    ? "Her rule about speaking still holds, so all of it is in what she does and how she does it rather than in anything she says out loud."
+    : "None of it is said outright, because she'd far rather he took the hint than make her come out and ask for it.";
+  const k = fetishPull(p);
+  if (k) {
+    const how = k.strength >= 95
+      ? "She can hardly leave it alone, and she pushes it about as far as she dares while still making it look as if she isn't pushing at all, coming back to it, setting it up, leaving him every chance to take her up on it."
+      : k.strength >= 70
+        ? "She keeps circling back to it, finding a reason to bring it near him, a question or a little arrangement of things that points at it, without ever quite asking."
+        : "It's one sideways move, a question about it asked a bit strangely, or a hint she could pass off as nothing if he doesn't pick it up.";
+    return `${first} wants what her fetish is for, ${k.name} (${k.strength}): ${k.note} ${only ? "The owner is the only one she's allowed to get it from, so somewhere in this reply she angles for it with him" : "Somewhere in this reply she angles for it with the owner"}, subtly and without seeming too eager or too direct, the way someone fishes for a thing she's a little embarrassed to want, ${scared(p) ? "nervously, because she's frightened of him, but she still does it" : "in her own manner"}. ${how} ${close}`;
+  }
   const how = scared(p)
     ? "It's a nervous, careful move because she's frightened of him, a hand that stops halfway, her body pressed against him a moment too long, a whispered question, but she makes it."
     : "She makes it the way she does everything, as boldly or as shyly as she is: a hand where it shouldn't be, her body against his, asking for it straight out, getting down on her knees.";
-  return `${first} is turned on right now${only}, so somewhere in this reply she makes a move on the owner herself, without being told to. ${how}${r.speech !== "free" ? " Her rule about speaking still holds, so the move is in what she does more than in what she says." : ""}`;
+  return `${first} is turned on right now${only ? ", and the owner is the only one she's allowed to do anything about it with" : ""}, so somewhere in this reply she makes a move on the owner herself, without being told to. ${how} ${r.speech !== "free" ? close : "Nobody asked her to, and she does it anyway, because she wants to and he's the one she wants it from."}`;
 }

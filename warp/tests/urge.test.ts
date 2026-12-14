@@ -30,7 +30,7 @@ a.psyche.arousal = 90;
 check("the line has her make the move herself, nervously when scared", /makes a move on the owner herself/.test(urgeLine(s, a)) && /nervous/.test(urgeLine(s, a)));
 a.psyche.relaxation = 3;
 a.rules = { speech: "silent" };
-check("under a speech rule the move is in what she does", /what she does more than in what she says/.test(urgeLine(s, a)));
+check("under a speech rule the move is in what she does", /in what she does and how she does it rather than in anything she says/.test(urgeLine(s, a)));
 check("and her own time has it in it", goingsCandidates(s).some((g) => g.main === a && g.kind === "pursuit" && g.facts.some((f) => /wound up/.test(f))));
 
 // What everyone knows.
@@ -58,3 +58,23 @@ check("nobody gets conjured to fill the scene", /no guard, drone or passer-by tu
 rulesOf(s).mobility = "free";
 const w2 = whereFact(s, a, 2, "t2");
 check("free, she's wherever her day puts her", !!w2 && !/kept to her room/.test(w2), w2);
+
+// Her fetish, when it's strong, sends her to him for it, sideways, harder the stronger it is.
+{
+  const s3 = newGame({ seed: "kink", starting_slaves: 1 } as never);
+  const [k] = Object.values(s3.people).filter((x) => x.status === "owned");
+  k.assignment = "house servant";
+  k.psyche.arousal = 10; k.psyche.relaxation = 3;
+  k.persona.fetishes = [{ name: "masochist", strength: 30, known: false }];
+  const mild = urgeOf(s3, k);
+  k.persona.fetishes = [{ name: "masochist", strength: 75, known: false }];
+  const strong = urgeOf(s3, k);
+  k.persona.fetishes = [{ name: "masochist", strength: 105, known: false }];
+  const para = urgeOf(s3, k);
+  check("a fetish over 50 sends her after it even when she isn't aroused, and harder the stronger it is", mild < 0.2 && strong > mild + 0.15 && para > strong, { mild, strong, para });
+  const line = urgeLine(s3, k);
+  check("she angles for it subtly, by name, with no one else to get it from", /masochist/.test(line) && /subtly and without seeming too eager or too direct/.test(line) && /hardly leave it alone/.test(line), line);
+  k.persona.fetishes = [{ name: "masochist", strength: 60, known: false }];
+  check("at 60 it's one sideways move", /one sideways move/.test(urgeLine(s3, k)));
+  check("and her own time has it in it", goingsCandidates(s3).some((g) => g.main === k && g.kind === "pursuit" && g.facts.some((f) => /Her fetish is masochist at 60/.test(f))));
+}
