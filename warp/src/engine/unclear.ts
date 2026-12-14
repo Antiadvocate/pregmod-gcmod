@@ -21,7 +21,10 @@ money price cash news feeds feed
 cup glass bottle drink food water coffee tea bread
 head face eyes eye hand hands arm arms leg legs mouth lips hair back neck shoulder shoulders knees knee feet foot skin chest breasts body
 way sea coast ship ships boat boats old new
-word words man men woman women girl girls boy lucky fifth fourth third second sixth tenth top bottom middle side front lot kind sort`.split(/\s+/).filter(Boolean));
+word words man men woman women girl girls boy lucky fifth fourth third second sixth tenth top bottom middle side front lot kind sort wrong right`.split(/\s+/).filter(Boolean));
+
+/** The kinds of thing a story gets invented around: places, outfits, posts and plant. */
+const INSTITUTION = new RegExp(`^(?:${"office|department|registry|bureau|agency|authority|board|council|committee|union|guild|ministry|tribunal|clinic|hospital|ward|infirmary|records|archive|depot|warehouse|yard|plant|station|substation|pump|mains|reactor|grid|generator|laundry|canteen|mess|barracks|armou?ry|brig|lockup|supervisor|manager|foreman|overseer|administrator|director|inspector|chief|captain|commander|sergeant|lieutenant|school|academy|university|church|chapel|temple|bank|exchange|ring|wing|annex|sector|quarter|hub|terminal|port|harbou?r|shaft|vault|garage|workshop|factory|mill|foundry|refinery|farm|hydroponics|greenhouse|switchboard|feed|network|line|shift|crew|gang|syndicate|cartel|firm|company|corporation|consortium|club|bar|brothel|arcade|spa|gym|pens|kennels|dormitory|dorm|hostel|checkpoint|gate|border"})s?$`);
 
 /** The quoted speech in a passage, in double quotes or in single ones used as quotes. */
 export function quotesOf(prose: string): string[] {
@@ -48,7 +51,7 @@ export function speakersOf(prose: string): string[] {
   return [...who];
 }
 
-const ADJ = new Set("new old big little other same whole first last next main real only bloody whole".split(" "));
+const ADJ = new Set("new old big little other same whole first last next main real only bloody whole wrong right".split(" "));
 
 /** Things spoken about as "the X" that nothing before has named, in the order they come. */
 export function unnamedRefs(prose: string, before: string): string[] {
@@ -76,7 +79,13 @@ export function unclearSlips(prose: string, before: string, room = 1, given = ""
   // anything in this arcology. "The pumps" a whole stairwell complained about, that nothing had.
   if (given) {
     const lower = given.toLowerCase();
-    const made = unnamedRefs(prose, before).filter((r) => !lower.includes(r.split(" ").at(-1)!.toLowerCase().replace(/s$/, "")));
+    // A thing on a shelf needs no account; a place, an outfit, a post or a machine big enough to run
+    // a story on does, and so does anything with a capital letter.
+    const made = unnamedRefs(prose, before).filter((r) => {
+      const head = r.split(" ").at(-1)!;
+      if (!/^[A-Z]/.test(head) && !INSTITUTION.test(head.toLowerCase())) return false;
+      return !lower.includes(head.toLowerCase().replace(/s$/, ""));
+    });
     if (made.length) out.push(`Nothing in this arcology is ${made.join(" or ")}; the game has no such thing, so nobody talks about it, and whatever they were saying about it goes. People talk about what's actually here, what's in the scene and what the owner has been told.`);
   }
   const who = speakersOf(prose);

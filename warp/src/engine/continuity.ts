@@ -44,7 +44,7 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
   const out: string[] = [];
   const solo = people.length === 1;
   // Clothes on a woman who's naked: "this washed-out blouse" on a slave whose card says no clothing.
-  const GARMENT = "blouse|shirt|t-shirt|dress|skirt|trousers|jeans|slacks|top|bra|panties|knickers|underwear|uniform|jacket|coat|sweater|jumper|cardigan|robe|gown|towel|apron|stockings|tights|socks|shoes|boots|heels|slippers|sleeves?|collar of her|hem|neckline|buttons?|pockets?|lapels?";
+  const GARMENT = "silks?|satin|lingerie|corset|leotard|bikini|kimono|sari|smock|overalls|scrubs|hoodie|vest|shorts|leggings|blouse|shirt|t-shirt|dress|skirt|trousers|jeans|slacks|top|bra|panties|knickers|underwear|uniform|jacket|coat|sweater|jumper|cardigan|robe|gown|towel|apron|stockings|tights|socks|shoes|boots|heels|slippers|sleeves?|collar of her|hem|neckline|buttons?|pockets?|lapels?";
   for (const p of people) {
     if (!/^(no clothing|naked|nude|nothing)/i.test(p.clothes ?? "")) continue;
     const first = esc(p.name.split(" ")[0]);
