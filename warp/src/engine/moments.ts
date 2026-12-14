@@ -97,6 +97,8 @@ export interface Moment {
   /** The town spot a walk is standing in, and the resident it's with (engine/town/brief). */
   spot?: string;
   with?: string;
+  /** The log length when she last made a move on him by herself (engine/houserules urge), so it isn't every line. */
+  urged?: number;
   /** How many lines at the top came from the game rather than the model: the situation, what you
    *  chose, what came of it. They are already on screen when it's played in place under an event. */
   seeded?: number;
@@ -403,7 +405,7 @@ export async function playMoment(
   if (m.drift && p && !walking) beats.push(m.drift);
   // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
   // up sitting on her hands: when the roll comes up she makes the move on him herself.
-  if (p && !walking && (p.status === "owned" || p.status === "indentured") && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) beats.push(urgeLine(s, p));
+  if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p)); m.urged = m.log.length; }
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
   const card = p ? personCard(s, p, reply ?? m.title) : "";
