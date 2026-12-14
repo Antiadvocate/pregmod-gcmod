@@ -532,6 +532,8 @@ export interface Person {
   hero?: string;
   /** What you told her about how you are to be treated, and (when she owns you) her rules for you. See engine/agreements. */
   agreements?: import("./agreements").Agreement[];
+  /** Her own rules where they differ from the house rules (engine/houserules). */
+  rules?: import("./houserules").PersonRules;
   /** Things she's told the owner that aren't so, and whether each has come out. See engine/tack. */
   lies?: import("./tack").Lie[];
   /** How she is with particular people, other slaves or anyone outside, kept between scenes. See engine/manner. */
@@ -921,6 +923,10 @@ export interface PendingEvent {
 }
 
 export interface SaveState {
+  /** The city as somewhere: where you are, what's happened, who it happened to. See engine/town. */
+  /** How afraid the city is of the owner, and of what (engine/dread). */
+  dread?: import("./dread").Dread;
+  town?: import("./town/types").TownState;
   /** The one direction the narrator steers the world toward, and how far it has got. See engine/direction. */
   direction?: import("./direction").WorldDirection;
   /** What your slaves may do with each other and themselves. See engine/houserules. */

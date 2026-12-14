@@ -69,6 +69,12 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
       out.push(`${p.name} is blind and sees nothing at all, so rather than looking at people or watching them or meeting anybody's eyes, she knows what's going on by touch and sound and smell.`);
     }
   }
+  // Years in an arcology that's weeks old: a guard with "eleven years on these decks" in week five.
+  const weeks = Math.max(1, s.arcology.week);
+  const PLACE = `(?:on these decks|on this deck|on this level|on this ring|here|in (?:this|the) (?:arcology|city|tower|place)|in ${esc(s.arcology.name)})`;
+  const SPAN = `(?:${AGE_NUM}|${ONES.slice(2, 10).join("|")}|a|an|a couple of|a few|several|many)\\s+(?:years?|decades?)`;
+  const claim = new RegExp(`\\b(?:been|lived|worked|served|spent)\\s+(?:here\\s+)?(?:for\\s+)?${SPAN}\\s+${PLACE}|\\b${SPAN}\\s+${PLACE}|\\b(?:been|lived|worked)\\s+${PLACE}\\s+(?:for\\s+)?(?:years|${SPAN})`, "i");
+  if (weeks < 52 && claim.test(prose)) out.push(`${s.arcology.name} is only ${weeks} week${weeks === 1 ? "" : "s"} old, so nobody in it has been here for years. Whoever said that has been here ${weeks} week${weeks === 1 ? "" : "s"} at most and talks about it that way.`);
   for (const f of Object.values(s.faces ?? {})) {
     if (!f.fate && !f.banned) continue;
     const short = shortName(f.name);

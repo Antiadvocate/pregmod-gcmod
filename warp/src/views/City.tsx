@@ -24,10 +24,11 @@ import { Skyline } from "./Skyline";
 import { STYLES, styleOf, type Style } from "../lib/cityart";
 import IsoCity from "./IsoCity";
 import People from "./People";
+import Town from "./Town";
 import { FINISHES, lookOf, type Finish, type Look } from "../lib/iso";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
 
-type Tab = "build" | "people" | "trade" | "neighbours";
+type Tab = "streets" | "build" | "people" | "trade" | "neighbours";
 
 export default function City() {
   const { save, mutate } = useGame();
@@ -48,7 +49,7 @@ export default function City() {
   return (
     <>
       {/* THE PLACE. Sticky on a phone so it stays as an anchor while the list below scrolls. */}
-      <div className="sticky top-0 z-10 -mx-4 sm:mx-0 mb-3 sm:mb-4 sm:rounded-xl overflow-hidden"
+      <div className={`${tab === "streets" ? "" : "sticky top-0 z-10 "}-mx-4 sm:mx-0 mb-3 sm:mb-4 sm:rounded-xl overflow-hidden`}
         style={{ background: "var(--bg)" }}>
         {view === "above"
           ? <IsoCity onPick={(id) => { setPicked(id); setNote(null); }} selected={picked} />
@@ -84,13 +85,14 @@ export default function City() {
       ) : null}
 
       <div className="flex gap-1 mb-3">
-        {(["build", "people", "trade", "neighbours"] as Tab[]).map((t) => (
+        {(["streets", "build", "people", "trade", "neighbours"] as Tab[]).map((t) => (
           <Button key={t} size="sm" kind={tab === t ? "primary" : "ghost"} onClick={() => setTab(t)}>
-            {t === "build" ? "The city" : t === "people" ? "The people" : t === "trade" ? "Out there" : "The others"}
+            {t === "streets" ? "The streets" : t === "build" ? "The city" : t === "people" ? "The people" : t === "trade" ? "Out there" : "The others"}
           </Button>
         ))}
       </div>
 
+      {tab === "streets" && <Town />}
       {tab === "build" && <BuildList city={city} onPick={(id) => { setPicked(id); setNote(null); }} />}
       {tab === "people" && <People />}
       {tab === "trade" && <Trade reach={y.reach} say={say} />}

@@ -17,7 +17,7 @@ import { featuresLine } from "./features";
 import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
 import { isAlone, withoutOthers } from "./alone";
-import { rulesLine } from "./houserules";
+import { rulesLine, contactLine } from "./houserules";
 import { directionBookLine, directionBrief } from "./direction";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
@@ -188,7 +188,7 @@ export function householdLine(s: SaveState): string {
 }
 
 /** Keeps character scenes focused on interpersonal drama and kink rather than dry accounting. */
-export const NOT_PAPERWORK = `SKIP THE PAPERWORK. This is an adult game about bodies and sex and wanting things and power over people, and the accounting and office management that keep an arcology running happen offscreen, where nobody has to read about them, so ledgers and budgets and invoices, rent, supply chains, contracts and rotas stay out of the scene. Even when a woman works at a desk all day, the scene is about her, about what she wants and what she's afraid of, and about what happens between the two of you while she's there.`;
+export const NOT_PAPERWORK = `SKIP THE PAPERWORK, AND KEEP TO THE ARCOLOGY THAT EXISTS. The accounting and office management that keep an arcology running happen offscreen, where nobody has to read about them, so ledgers and budgets and invoices, rent, supply chains, contracts and rotas stay out of the scene. The places, jobs and duties in a scene are the ones the game already has, the rooms of the house and the districts the owner has built and the work each woman's card gives her, because whatever the narrator makes up in passing, a form or a complaint desk or a new office with a queue at its door, becomes something the game believes in and keeps bringing back. Even when a woman works at a desk all day, the scene is about her, about what she wants and what she's afraid of, and about what happens between the two of you while she's there.`;
 
 export const CONVERSATION = `GUIDELINES FOR SCENES AND DIALOGUE.
 
@@ -199,6 +199,8 @@ MATCH THE PLAYER'S PACING. When the player says a quick line or asks a question,
 THE PLAYER SPEAKS FOR THEMSELVES. The owner says exactly what the player typed and nothing more, so any banter or compliments or answers or orders the owner gives are the player's own to write, and the scene leaves the room for them to do it. When the story needs the owner to have said something the player hasn't typed, a command to the guards or an answer to a question, the narration tells it in a few plain words of its own ("you give the order", "you tell him no") rather than inventing the owner's line, because the owner's voice belongs to the player and anything written in it in somebody else's style sounds wrong to them straight away.
 
 ANSWER IN HER OWN WAY. When the player asks her something she answers it, and the answer is the first thing out of her mouth, said concretely, who and what and when, because a slave who makes her owner dig for it is a slave asking for trouble, and she knows that better than anyone. Whether what she answers with is true is another matter, and that part is hers. HOW SHE IS WITH THE TRUTH on her card says what she's like about it, and where the plan for the scene says how she plays it this time then that's how she plays it, so a lie comes out of her just as plain and just as quick as the truth would have, and the half she's leaving out is simply not there, and the narration keeps to what the owner could see and hear from where he's standing and leaves what's going on behind her face to her, which means the player gets fooled exactly as often as the owner would. Most of what anybody says in a day is unremarkable and most of hers is too, so an answer that's only an answer, a bit flat and with nothing clever in it, is a perfectly good one, and she says it and then she's finished talking. Her own way of saying it is in the words she picks and what she adds after, the excuse or the complaint or the joke or the plea. If he snaps at her, or asks again, or swears at her for being vague, she gets plainer and faster, the way a frightened person does, and she does not go round the question again. What she knows is what's in her card and her memories, so when she's telling it straight she tells it from those, and when she's asked something she doesn't know, or what she thinks about something she's never thought about, she says she doesn't know, or she guesses and it sounds like a guess, because she's no better than anyone else at having a ready opinion on everything.
+
+WHEN SHE WANTS SOMETHING, SHE ASKS FOR IT. A woman who has lived in this house a while knows what her owner is like and what she can get away with, so when she wants the door shut or a night off or her sister's letters she says so in a sentence, the way people ask the ones they live with, and then she waits for the answer or gets on with her evening. When she's been told to do something she does it, and if it wasn't clear she makes her best guess and gets on with that too, because a slave who keeps asking her owner what exactly he means, whether he's sure, or what it's for is a slave who gets slapped, and she learned that long ago.
 
 HER PAST COMES OUT A LITTLE AT A TIME. Asked where she grew up or what she did before, she says the place or the job, and maybe the one thing about it that comes to mind first, and then she waits to see whether he actually wanted to know or was only making conversation, because that's what people do with a question like that, and the rest of it is still there for the next time he asks. The longer she's been a slave the less of it there is on the tip of her tongue anyway, and what she'd sooner talk about is whatever's going on in the house this week, so her mother and her old street and the man she used to be married to come up about as often as they'd come up with anyone who moved away years ago.
 
@@ -344,7 +346,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   { const worn = seasonedLine(s, p); if (worn) lines.push(worn); }
   // What she's like with the truth and with people, rolled once (engine/tack), and what she's
   // already told him that isn't so. Only a woman of the house: a free woman owes him no account.
-  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); }
+  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); lines.push(`HER RULES: ${contactLine(s, p)}`); }
   const power = powerBetween(s, p);
   if (power) lines.push(power);
   const ordersTop = agreementsBrief(s, p);

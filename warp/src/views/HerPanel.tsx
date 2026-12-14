@@ -17,6 +17,7 @@ import { AskList } from "./AskCard";
 import { runTurn } from "../engine/turn";
 import { modelsAvailable } from "../config";
 import { MannerCard, StandingOrders } from "./StandingOrders";
+import { HerRules } from "./HouseRules";
 import { FREE_HOW, freeHer, freeLine, type FreeHow } from "../engine/freed";
 import { KILL_HOW, killHer, type KillHow } from "../engine/execute";
 import RoomCard from "./RoomCard";
@@ -68,6 +69,7 @@ export default function HerPanel({ id }: { id: string }) {
           <Talk who={p.name} log={g.talk} send={(t) => speakToGovernor(save, g.place, t)} ideas={["How's my city?", "Tell me what you've done there.", "Come home for a week."]} />
         </Card>
       ); })() : null}
+      <HerRules person={id} />
       <StandingOrders person={id} />
       <MannerCard person={id} />
       {p.governs ? null : <RoomCard id={id} />}

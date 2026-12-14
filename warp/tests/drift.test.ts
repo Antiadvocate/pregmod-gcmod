@@ -46,13 +46,13 @@ import { hasHeat, hotHooks } from "../src/engine/chronicle.ts";
   nice.persona.core_traits = ["gentle with the new girls"];
   check("a gentle woman keeps her gentleness", !unsoften(kind, nice) && nice.persona.core_traits[0] === "gentle with the new girls");
 
-  // Threads without heat aren't carried on.
+  // A thread is offered while it is fresh, whatever it is about; an old one has been overtaken.
   check("a cake isn't a thread, a cage is", !hasHeat("Ashley keeps a list of what she owes for the cake") && hasHeat("she keeps the key to his cage"));
   s.chronicle = [
     { keys: [her.id], title: "Cake", text: "She stole a cake.", hook: "She says she'll steal again and has a list.", week: s.arcology.week, life: 6 },
-    { keys: [her.id], title: "Key", text: "She took his key.", hook: "She wants him locked and kneeling tomorrow.", week: s.arcology.week, life: 6 },
+    { keys: [her.id], title: "Key", text: "She took his key.", hook: "She wants him locked and kneeling tomorrow.", week: s.arcology.week - 6, life: 6 },
   ] as never;
-  check("only the thread with heat in it is offered to the event writer", hotHooks(s, [her.id]).map((h) => h.title).join() === "Key");
+  check("only the fresh thread is offered to the event writer", hotHooks(s, [her.id]).map((h) => h.title).join() === "Cake", hotHooks(s, [her.id]).map((h) => h.title));
 }
 
 // The slave-speech examples use her title for him, not a hard-coded "Master".

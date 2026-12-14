@@ -70,13 +70,13 @@ import { applyDeed, deedsBrief, tickDeeds, weeksAgo } from "../src/engine/deeds.
   applyDeed(s, { id: "deed-test", week: s.arcology.week - 2, person: her.id, summary: `You swam with ${her.name} at the pool.`, tags: [], public: false, witnesses: [], effects: [], source: "test" });
   check("the narrator is told how long ago it was", deedsBrief(s, her.id).includes("2 weeks ago"), deedsBrief(s, her.id));
 
-  // A follow-up comes up when it's due, and not before.
+  // Nothing a scene wrote comes back on a timer: a waiting sequel from an older save is retired unplayed.
   const d = { id: "deed-later", week: s.arcology.week, person: her.id, summary: "x", tags: [], public: false, witnesses: [], effects: [], source: "test",
     follow: { due: s.arcology.week + 2, situation: "Two weeks on, she brings it up.", options: [{ label: "Listen", effect: "kindness" }, { label: "Leave it", effect: "nothing" }] } };
   applyDeed(s, d);
   tickDeeds(s);
-  check("a follow-up waits its weeks", !s.events.some((e) => e.id === "echo-deed-later"));
+  check("an old sequel is retired at once", (d.follow as { fired?: boolean }).fired === true && !s.events.some((e) => e.id === "echo-deed-later"));
   s.arcology.week += 2;
   tickDeeds(s);
-  check("and then comes up", s.events.some((e) => e.id === "echo-deed-later"));
+  check("and never comes up", !s.events.some((e) => e.id === "echo-deed-later"));
 }

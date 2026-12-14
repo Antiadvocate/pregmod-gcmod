@@ -37,12 +37,14 @@ import { concludeMoment } from "./deeds";
 import { captureInstructions } from "./agreements";
 import { captureAllowance } from "./allowance";
 import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
+import { townBrief } from "./town/brief";
 import { whereLine, type Whereabouts } from "./whereabouts";
-import { rulesLine } from "./houserules";
+import { rulesLine, urgeLine, urgeOf } from "./houserules";
 import { pairFitLine } from "./fit";
 import { agendaBrief, planFilter, takePlan } from "./agenda";
 import { directionBrief } from "./direction";
 import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
+import { unhedge, untic, unrepeat } from "./unfuss";
 
 export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -90,6 +92,9 @@ export interface Moment {
   unexpanded?: boolean;
   /** A walk through the city: which place. See engine/walk. */
   walk?: string;
+  /** The town spot a walk is standing in, and the resident it's with (engine/town/brief). */
+  spot?: string;
+  with?: string;
   /** How many lines at the top came from the game rather than the model: the situation, what you
    *  chose, what came of it. They are already on screen when it's played in place under an event. */
   seeded?: number;
@@ -394,6 +399,9 @@ export async function playMoment(
   const slip = p && !walking ? slipBeat(p, `${m.id}:${m.log.length}`) : "";
   if (slip) beats.push(slip);
   if (m.drift && p && !walking) beats.push(m.drift);
+  // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
+  // up sitting on her hands: when the roll comes up she makes the move on him herself.
+  if (p && !walking && (p.status === "owned" || p.status === "indentured") && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) beats.push(urgeLine(s, p));
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
   const card = p ? personCard(s, p, reply ?? m.title) : "";
@@ -417,6 +425,7 @@ export async function playMoment(
     weightBrief(s),
     ownedBrief(s),
     walking ? walkContext(s, m.walk) : "",
+    walking && m.spot ? townBrief(s, m.spot, m.with) : "",
     city ? cityContext(s) : "",
     card ? `## ${walking ? "WITH THE PLAYER" : "THE SLAVE"}\n${card}` : "",
     m.where ? whereLine(m.where, m.where.summoned) : "",
@@ -521,6 +530,15 @@ export async function playMoment(
   // her. With two women talking, quotes can't be put back together safely, so only alone with her.
   if (p && !walking && speakers.length === 1) prose = unbeat(prose);
   if (p && !walking) prose = unbutton(prose, speakers.length === 1 ? speakers[0] : undefined, `${m.id}:${m.log.length}`);
+  // Her check-ins, her tics in every line, and the same gesture again (engine/unfuss).
+  if (p && !walking) {
+    prose = unhedge(prose);
+    if (speakers.length === 1) {
+      const mine = [...momentsOf(s).filter((x) => x.person === p.id && x !== m).slice(-2).flatMap((x) => x.log.filter((l) => l.role === "scene").slice(-2)), ...m.log.filter((l) => l.role === "scene").slice(-3)].map((l) => l.text);
+      prose = untic(prose, p, `${m.id}:${m.log.length}`, mine.at(-1) ?? "");
+      prose = unrepeat(prose, mine);
+    }
+  }
   // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
   const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
   for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);

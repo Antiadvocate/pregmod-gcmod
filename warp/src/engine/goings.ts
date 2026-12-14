@@ -36,10 +36,16 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, forcedAllowed, rulesLine, sexBetween } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, wearingLine } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
+import { dreadFact } from "./dread";
+import { knownLine } from "./fates";
+import { whereIs, whoIsAt } from "./town/schedule";
+import { spotById } from "./town/spots";
+import { nameOf } from "./town/residents";
+import type { Block } from "./town/types";
 
 export interface Going {
   /** Cooldown key: the same pair, or the same woman and the same kind, sits out a few weeks. */
@@ -137,9 +143,15 @@ export function goingsCandidates(s: SaveState): Going[] {
       ...ties.slice(0, 3).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
       ...ties.slice(0, 3).flatMap((t) => ownerWordOn(s, t.face.name).map((x) => `What the owner did about ${t.face.name}, which still stands: ${x}. If he told them to stop or keep away, they do, or if they come back it's tense and it costs them, never business as usual.`)),
       ...talk.map((r) => `People are saying: ${r.content}`),
-    ];
+      dreadFact(s, p.name),
+      contactLine(s, p),
+      wearingLine(p),
+      whereFact(s, p, 2, `out:${p.id}:${week}`),
+    ].filter(Boolean);
     let w = 1.2 + (where.privacy === "public" ? 1.6 : where.withYou ? 0 : 0.6) + Math.min(1.5, ties.length * 0.8) + (talk.length ? 1 : 0);
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
+    // Her life among people outside the house is only a thing when she's allowed one.
+    if (contactOf(s, p) === "none") w = 0;
     if (w > 0) out.push({ key: `out:${p.id}`, kind: "outside", main: p, facts, weight: w });
 
     // What she does with her own time, when someone else gets mixed up in it.
@@ -151,7 +163,11 @@ export function goingsCandidates(s: SaveState): Going[] {
       facts: [
         does.length ? `What she does with her own time, the part this is about: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
-        `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
+        contactOf(s, p) === "none" ? `It's something she does on her own time, alone, or with the owner when the owner comes across it${betweenEvents(s) ? ", or with another of the owner's women" : ""}.` : `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
+        contactLine(s, p),
+        wearingLine(p),
+        whereFact(s, p, 4, `own:${p.id}:${week}`),
+        urgeOf(s, p) >= 0.45 ? `She's wound up and has been for a while, and what she does with her own time this week has that in it, alone or, if he comes by, with the owner.` : "",
       ].filter(Boolean),
     });
 
@@ -164,17 +180,41 @@ export function goingsCandidates(s: SaveState): Going[] {
         `This event is about how that lands on ${p.name} and the people around her, where she works or lives or in her life outside. That could be fear, damage, opportunity, people blaming her or wanting something from her because of whose she is, or a person from her life caught up in it.`,
         where.withYou ? `Her place is with the owner (${p.assignment}).` : `She works ${inPlace(where.name)}.`,
         ...ties.slice(0, 2).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
-      ],
+        dreadFact(s, p.name),
+        contactLine(s, p),
+        wearingLine(p),
+        whereFact(s, p, 3, `fallout:${p.id}:${week}`),
+      ].filter(Boolean),
     });
   }
   return out;
+}
+
+/**
+ * WHERE SHE IS. The walls around the event, from the town's own schedule: the room or place she's in
+ * at that hour (her own room when she's kept to it), and who else the schedule puts there, so the
+ * writer can't conjure a guard or a stranger to fill the scene. Only these people and the owner can
+ * be in it; anyone else has to come in through a door, and only if the rules let them near her.
+ */
+export function whereFact(s: SaveState, p: Person, block: Block, key: string): string {
+  const week = s.arcology.week;
+  const day = rng(`${key}:day`).int(0, 6);
+  const at = whereIs(s, p.id, { week, day, block });
+  const kept = rulesFor(s, p).mobility === "kept";
+  const spotId = kept ? (spotById(s, "room-her_room") ? "room-her_room" : at?.spot) : at?.spot;
+  const spot = spotId ? spotById(s, spotId) : undefined;
+  if (!spot) return "";
+  const others = whoIsAt(s, spot.id, { week, day, block }).filter((x) => x.id !== p.id).slice(0, 6).map((x) => `${nameOf(s, x.id)} (${x.doing})`);
+  const when = ["the small hours", "the morning", "midday", "the afternoon", "the evening", "late at night"][block];
+  return `WHERE SHE IS when this happens: ${spot.name} in ${when}${kept ? ", because she's kept to her room and can't leave it" : ""}, which is ${spot.look}${at && !kept ? `, ${at.doing}` : ""}. ${others.length ? `The only other people there are ${others.join(", ")}` : "Nobody else is there"}, and the owner can be there if this is about him. Nobody else is in it, so no guard, drone or passer-by turns up to give her someone to talk to.`;
 }
 
 /** This week's one or two, by how live they are, nobody's twice and nothing that came up lately. */
 export function pickGoings(s: SaveState): Going[] {
   const week = s.arcology.week;
   const log = s.event_log ?? {};
-  const pool = goingsCandidates(s).filter((g) => week - (log[`going:${g.key}`] ?? -99) >= COOLDOWN);
+  // A woman new to the house has nothing going on yet but being new: no events in her first two weeks.
+  const pool = goingsCandidates(s).filter((g) => week - (log[`going:${g.key}`] ?? -99) >= COOLDOWN && !settlingIn(s, g.main) && !(g.other && settlingIn(s, g.other)));
   if (!pool.length) return [];
   const r = rng(`goings:${s.arcology.name}:${week}`);
   const busy = new Set(s.events.filter((e) => e.week === week).flatMap((e) => [e.person, e.other]).filter(Boolean));
@@ -199,9 +239,9 @@ How to build it:
 - Start from THE FACTS. They're true, and they're why it's happening now. Build it out of them, the people's natures, how they feel about each other, where they are, and this week.
 - It happens in the same world as everything else. Tie it into WHAT ELSE IS GOING ON and THIS WEEK where it fits, so people know what the owner did and what happened to the city. It's on their minds, it changes what they want, and it can be the reason the event happens. Mix threads rather than following one on its own.
 - It's NOT a continuation of her recent goings-on (listed under HER RECENT GOINGS-ON). Pick a different subject, a different place and different people. Someone the owner told to stop or keep away doesn't carry on as if nothing was said.
-- It happens somewhere real, like where she works, somewhere in the house, or on the concourse. Say where.
+- It happens somewhere real that already exists, like where her card says she works, a room of the house, or a district the city has actually built, which you can see in THE CITY. Say where. She has the job her card gives her and no other, so nobody in it has given her an office, a desk, a new post or a line of people coming to her, and nobody files forms or complaints with her or with any office, registry, department or procedure the owner hasn't set up.
 - ${NOT_PAPERWORK}
-- This is an adult game and sex is most of what happens between people in it. Something is actually happening, with a shape, and more often than not it's sexual, like a customer who gets rough, a coworker or her boss with his hands on her, a crowd gathering to watch, or a client who wants her for a whole night. Between two of the owner's own women, only what BETWEEN THEM below allows. It can also be a quarrel, a favour, a dare, a secret found out or a competition, but it doesn't have to stay clean. Their fetishes, bodies and what they're into (on their cards) decide what it is. Write the sex as plainly as the rest. It's not a mood and it's not a status report.
+- Something is actually happening, with a shape, and it comes out of who these people are and what is going on in the city this week: a quarrel, a favour asked, money owed, a theft, a secret found out, a dare, a rivalry, a job going wrong, someone wanting something from her because of whose she is, someone frightened of what the owner did, and sometimes sex, when the people's natures, their fetishes and the house rules take it there. What she's allowed with people outside the household is in THE FACTS, and it decides what can happen, so when she isn't allowed to talk to anyone or be touched the event is about her own time, the other women as the house rules allow, or someone outside keeping a careful distance, and anything sexual in it is with whoever THE FACTS say. Between two of the owner's own women, only what BETWEEN THEM below allows. When it is sex, write it as plainly as the rest.
 - People act as their place allows. A slave is a slave to the owner (see THE POWER BETWEEN YOU on her card), and outsiders know who the owner is.
 - An outsider in it who has no name yet gets a name and one detail, and goes under "cast". The owner's own women are never outsiders and never go under "cast", and an outsider never has the name of one of them. Everyone is eighteen or older.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner can step in, with their words in their own voices, short and plain.
@@ -233,6 +273,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       castBrief(s, g.facts.join("\n")),
       chronicleBrief(s, people.map((p) => p.id), 6),
       cityPicture(s),
+      knownLine(s),
       aroundBrief(s),
       directionBrief(s, "event", `going:${g.key}`),
       recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nThis one is about something else.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",
@@ -253,6 +294,10 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   if (!res.ok) return null;
   const out = parseJson<{ title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number; toward?: number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[]; sign?: string }>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options)) return null;
+  // She isn't allowed anyone outside the house, so an event that put an outsider with her is thrown
+  // away, not played: no event is better than one that breaks the owner's rule for her.
+  const named = (out.cast ?? []).filter((c) => c?.name && !people.some((x) => x.name.split(" ")[0].toLowerCase() === String(c.name).split(" ")[0].toLowerCase()));
+  if (people.some((x) => contactOf(s, x) === "none") && named.length) return null;
   const known = (id: string) => !!DYNAMIC_EFFECTS[id] || (!!g.other && !!PAIR_EFFECTS[id]);
   const on = (x?: string) => (g.other && (x === "other" || x === "both") ? x : "main");
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);

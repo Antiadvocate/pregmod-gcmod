@@ -18,6 +18,7 @@ import type { Face } from "./faces";
 import { findFace } from "./faceid";
 import { arcDef, PERSONAL_ROLES } from "./story";
 import { dominion, forces, powers } from "./power";
+import { dreadLine, violenceDone } from "./dread";
 
 // Kept off ./faces on purpose: faces pulls in the sagas, and the sagas' prompts need to be built
 // after the house style they quote, which a cycle through here would break.
@@ -177,6 +178,16 @@ export function settledBrief(s: SaveState, n = 12): string {
 
 /** How much weight the owner carries, in words, for anyone deciding how to approach them. */
 export function weightBrief(s: SaveState): string {
+  return [weightBase(s), knownLine(s), dreadLine(s)].filter(Boolean).join("\n\n");
+}
+
+/** Plain facts nobody in the arcology gets wrong: how old the place is, whose it is, who keeps to whom. */
+export function knownLine(s: SaveState): string {
+  const w = Math.max(1, s.arcology.week);
+  const age = w === 1 ? "a week" : w < 9 ? `${w} weeks` : `about ${Math.round(w / 4.3)} months`;
+  return `WHAT EVERYONE IN ${s.arcology.name.toUpperCase()} KNOWS: the arcology is ${age} old, because it opened when the owner took it, so every citizen, guard, worker and slave in it has been here ${age} at the very most and talks about the place that way, with nobody having years on these decks. The owner owns it and runs it, and everyone in it knows the owner on sight and knows whose city they live in, and the owner's own slaves know better than anyone that the man who owns them owns the arcology too. Guards, drones, patrols and staff keep to their posts and have nothing to do with the owner's slaves, who don't talk to them either, so they come into a scene only when the owner calls for them.`;
+}
+function weightBase(s: SaveState): string {
   const a = s.arcology;
   const mine = forces(s).total;
   const ps = powers(s);
@@ -209,5 +220,5 @@ export function orderDealt(s: SaveState, name: string, fate: Fate): string[] {
     jailed: `Your security took ${first} from home and put them in a cell under the arcology`,
     bought: `You paid ${first} ¤${BUY_OFF.toLocaleString()}, and they do what you tell them now`,
   }[fate];
-  return settle(s, name, fate, how);
+  return [...settle(s, name, fate, how), ...violenceDone(s, { name, fate, how, public: fate === "dead" && s.arcology.security < 50 })];
 }
