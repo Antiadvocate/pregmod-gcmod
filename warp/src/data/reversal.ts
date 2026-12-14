@@ -158,9 +158,9 @@ He's not the first person to want this, you suspect, only the first one rich eno
     title: "The paperwork",
     text: (s, her = "she") => `The slave registry in ${s.arcology.name} has processed twelve thousand transfers of ownership, and not one of them before today has gone both ways at once.
 
-The clerk reads your filing twice and then calls her supervisor, and the two of them stand at the counter arguing in low voices about whether a document saying you own ${her} and ${her} owns you is invalid or merely unusual.
+The arcology's AI reads your filing twice, flags it, and runs it against every rule in the registry for the better part of an hour while it works out whether a document saying you own ${her} and ${her} owns you is invalid or merely unusual.
 
-In the end they settle on unusual, and they file it at 3:40 that afternoon and hand you a copy with both your names on it, printed the same size.`,
+In the end it settles on unusual, and it files it at 3:40 that afternoon and prints you a copy with both your names on it, printed the same size.`,
     options: [
       { id: "file", label: "File it", note: "you can still sell her, because that's on the paper too" },
       { id: "onesided", label: "File only her ownership of you", note: "gives up your right to sell her" },
@@ -279,7 +279,7 @@ Then he asks after ${her} by name, quite politely, and sits back to wait for you
     week: 69,
     needs_deference: 85,
     title: "They come for it",
-    text: (s) => `Last month it was paperwork, and last week the Association held a vote whose result somehow never reached you, and yesterday your security chief caught two men on the freight level who had no business there and fake papers to prove it. This morning the elevators to the residential ring stopped working, and the concourse cameras are going dark one floor at a time.
+    text: (s) => `Last month it was paperwork, and last week the Association held a vote whose result somehow never reached you, and yesterday your security units caught two men on the freight level who had no business there and fake papers to prove it. This morning the elevators to the residential ring stopped working, and the concourse cameras are going dark one floor at a time.
 
 Nobody is going to storm ${s.arcology.name}. They're going to take it over the usual way, by getting enough of the right people inside it to switch sides at once.
 

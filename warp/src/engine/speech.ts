@@ -63,7 +63,7 @@ export interface SpeechDials {
 
 export const SPEECH_V = 1;
 
-const LANGUAGE: Record<string, string> = {
+export const LANGUAGE: Record<string, string> = {
   Japanese: "Japanese", Chinese: "Mandarin", Russian: "Russian", Brazilian: "Portuguese", Egyptian: "Arabic",
   German: "German", Indian: "Hindi", Mexican: "Spanish", French: "French", Ukrainian: "Ukrainian", Filipina: "Tagalog",
   Vietnamese: "Vietnamese", Ethiopian: "Amharic", Italian: "Italian",

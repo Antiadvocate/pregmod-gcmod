@@ -61,10 +61,11 @@ const full = build((i) => 1 + (i % 4));
     return sp.district === r.id.slice(2, r.id.lastIndexOf("-")) && sp.kind !== "room";
   }));
   check("the spire's people never live in a tower room", list.every((r) => spotById(full, r.home)!.kind !== "room"));
-  check("a good share are slaves and a good share women", (() => {
-    const sl = list.filter((r) => r.status === "slave").length / list.length, w = list.filter((r) => r.sex === "woman").length / list.length;
-    return sl > 0.1 && sl < 0.45 && w > 0.4 && w < 0.7;
+  check("nobody in the town is a slave, and a good share are women", (() => {
+    const w = list.filter((r) => r.sex === "woman").length / list.length;
+    return list.every((r) => r.status === "citizen") && w > 0.4 && w < 0.7;
   })());
+  check("nobody works as a guard, clerk or official", !list.some((r) => /\b(?:guard|sentry|sergeant|corporal|constable|records clerk|customs|turnkey|usher|watchman|checks papers|stamps)\b/.test(r.job)), list.filter((r) => /guard|sentry|sergeant|constable|customs/.test(r.job)).map((r) => r.job));
   check("names, jobs and looks are filled in plain words", list.every((r) => r.name.includes(" ") && r.job.length > 5 && !/[;{}]/.test(r.job + r.look) && words(r.look) >= 6 && words(r.look) <= 12), list.filter((r) => words(r.look) < 6 || words(r.look) > 12).slice(0, 3).map((r) => r.look));
   check("temper, nosy and honest are 0-1", list.every((r) => [r.temper, r.nosy, r.honest].every((x) => x >= 0 && x <= 1)));
   check("home venues house people", livingAt(full, list[0].home).some((r) => r.id === list[0].id));

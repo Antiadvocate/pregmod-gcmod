@@ -22,6 +22,7 @@
  *
  * Without a model, each of these returns nothing and the game's own text stands.
  */
+import { fromLine } from "./origins";
 import { purgeBanned } from "./bans";
 import { hasPending, oneEach } from "./pending";
 import { toWrite, writeNext } from "./saga";
@@ -584,7 +585,7 @@ export async function writeEnding(s: SaveState): Promise<boolean> {
     .sort((a, b) => (romanceRank(b) - romanceRank(a)) || (b.economics.weeks_owned - a.economics.weeks_owned)).slice(0, 8);
   const cards = people.map((p) => {
     const r = read(p, s.memory[p.id]);
-    return `· ${p.name}, ${p.age}, ${p.origin.nationality}, who was a ${p.origin.career} once, and whose status now is ${p.status}${p.exit_note ? ` (${p.exit_note})` : ""}, and she stands as ${romanceOf(p).standing} to the owner, with devotion at ${r.devotion} and trust at ${r.trust}, ${Math.round(r.fragility * 100)}% of it fear. ${p.governs ? `She's been given ${governorshipOf(s, p.governs)?.name} to govern for the owner. ` : ""}Her job is ${p.assignment}, and by nature she's ${p.persona.core_traits.slice(0, 2).map((t) => t.replace(/[.;]\s*$/, "")).join(", and ")}.`;
+    return `· ${p.name}, ${p.age}, from ${fromLine(s, p)}, who was a ${p.origin.career} once, and whose status now is ${p.status}${p.exit_note ? ` (${p.exit_note})` : ""}, and she stands as ${romanceOf(p).standing} to the owner, with devotion at ${r.devotion} and trust at ${r.trust}, ${Math.round(r.fragility * 100)}% of it fear. ${p.governs ? `She's been given ${governorshipOf(s, p.governs)?.name} to govern for the owner. ` : ""}Her job is ${p.assignment}, and by nature she's ${p.persona.core_traits.slice(0, 2).map((t) => t.replace(/[.;]\s*$/, "")).join(", and ")}.`;
   });
   const gov = activeGovernors(s).map((g) => `· ${g.name}, governed by ${s.people[g.person]?.name}: ${g.doctrines.map((d) => DOCTRINE_BY_ID[d]?.noun ?? d).join(", ")}, prosperity ${Math.round(g.prosperity)}.`);
   const events = chronicleOf(s).filter((e, i, xs) => e.week >= 0 && (i >= xs.length - 40 || /war|governor|deal|married|freed|died|sold/i.test(e.text))).slice(-60);

@@ -48,7 +48,7 @@ const club: ArcDef = {
   beats: {
     closing: {
       title: "The strip club is closing",
-      text: (c) => `There's been a strip club on the promenade since before you owned ${c.arcology}, the old-fashioned kind with free women dancing for tips and a bar along one wall and a bouncer on the door, and it simply can't compete any more, because the slave-staffed clubs don't pay any wages at all and the girls in them do a great deal more than dance. So the owner is closing at the end of the week.
+      text: (c) => `There's been a strip club on the promenade since before you owned ${c.arcology}, the old-fashioned kind with free women dancing for tips and a long bar down one wall, and it simply can't compete any more, because the slave-staffed clubs don't pay any wages at all and the girls in them do a great deal more than dance. So the owner is closing at the end of the week.
 
 That leaves eleven dancers about to be out of work, most of them with rent due on apartments in your arcology and nothing much saved, and a couple of them have come up to the penthouse to ask what you mean to do about it, since it's your arcology, as they put it, and it was your market that did this to them.`,
       options: [
@@ -165,21 +165,21 @@ const militia: ArcDef = {
       title: "Every owner is arming",
       text: (c) => `A small arcology on the other side of the sea was taken last month by a gang of raiders who simply walked in through the service entrances, and they hung the owner's body from the top of the spire for everyone to see, and ever since then every owner in the Free Cities has been buying guns.
 
-Your security chief would like you to do something too, and the way your chief sees it there are two ways to go about it, which are to arm your citizens and train them up as a militia, or to buy a fleet of armed security drones that answer to you and nobody else.`,
+The arcology's systems have been flagging the same weaknesses every night since, and the AI lays out the two ways you could answer them, which are to let your citizens buy into the defense by sponsoring a civic fleet of security units of their own, or to buy a fleet of armed security drones that answer to you and nobody else.`,
       options: [
-        { id: "militia", label: "Found a citizen militia", note: "costs ¤8,000, and the citizens will feel it's their arcology too",
+        { id: "militia", label: "Found a civic fleet the citizens sponsor", note: "costs ¤8,000, and the citizens will feel it's their arcology too",
           need: cash(8000),
           run: (c) => { c.cash(-8000); c.set("plot_militia", true); c.security(8); c.standing(1);
-            return { text: `You open an armory in the lower levels and invite any citizen who wants to learn to shoot, and nine hundred of them sign up in the first week, so that on weekend mornings you can hear them drilling in the parking levels, shouting and stamping and enjoying themselves enormously.`, end: "you founded a citizen militia" }; } },
-        { id: "drones", label: "Buy security drones", note: "costs ¤12,000, and they're loyal only to you",
+            return { text: `You open a civic depot in the lower levels where any citizen can put money toward a security unit, and nine hundred of them sign up in the first week, so that on weekend mornings whole families come down to the parking levels to watch the units they paid for run through their drills, painting names on the hulls and enjoying themselves enormously.`, end: "you founded a civic fleet of security units" }; } },
+        { id: "drones", label: "Buy security drones", note: "costs ¤12,000, and they answer only to you",
           need: cash(12000),
           run: (c) => { c.cash(-12000); c.set("plot_drones", true); c.security(12);
             return { text: `The drones arrive in crates and your engineers spend a week installing their charging racks along the ceilings of the main concourses, and now wherever your citizens happen to look up there's one hanging there over them, watching them go about their day.`, end: "you bought security drones" }; } },
         { id: "both", label: "Both", note: "¤20,000", need: cash(20000),
           run: (c) => { c.cash(-20000); c.set("plot_militia", true); c.set("plot_drones", true); c.security(18);
-            return { text: `You do both, so the citizens drill with their new rifles in the parking levels on weekend mornings while the drones hang from the ceiling above them and watch them do it.`, end: "you armed your citizens and bought drones" }; } },
+            return { text: `You do both, so the citizens' sponsored units run their drills in the parking levels on weekend mornings while the drones hang from the ceiling above them and watch the families who come down to see it.`, end: "you built a civic fleet and bought drones" }; } },
         { id: "neither", label: "Neither",
-          run: (c) => ({ text: `You decide ${c.arcology} is secure enough as it is, and your security chief doesn't argue the point, though you notice it being written down, presumably so it can be shown to someone later.`, end: "you didn't arm the arcology" }) },
+          run: (c) => ({ text: `You decide ${c.arcology} is secure enough as it is, and the AI doesn't argue the point, though you notice it logging your decision alongside its own assessment, where anyone who looks later will find the two side by side.`, end: "you didn't arm the arcology" }) },
       ],
     },
   },
@@ -188,25 +188,25 @@ Your security chief would like you to do something too, and the way your chief s
 /* ── week 31: the mercenaries ───────────────────────────────────────────────────────────────── */
 
 const mercs: ArcDef = {
-  id: "p_mercs", title: "The Mercenaries", kind: "plot", at: 31, cast: ["captain"],
+  id: "p_mercs", title: "The Leased Machines", kind: "plot", at: 31, cast: ["captain"],
   start: "offer",
   beats: {
     offer: {
       title: "A Free City has been sacked",
       text: (c) => `It's happened again, and this time to a real city: an Old World army crossed the border and sacked a Free City two hundred kilometers down the coast, and the owners there are all dead or fled, and their slaves have been driven away in trucks.
 
-The mercenary company that was meant to defend the place didn't get paid in time and pulled out the day before, and now its commander, ${c.full("captain")}, is in ${c.arcology} with three hundred soldiers and all their gear, looking for a permanent contract. ${c.He("captain")} wants a barracks in your arcology and a monthly fee, and makes no bones about having learned to ask for the money up front.`,
+The company of combat machines that was leased to defend the place wasn't paid for in time, so its broker had it shut down and shipped out the day before, and now the broker, ${c.full("captain")}, is in ${c.arcology} with three hundred machines crated up on the docks, looking for a permanent contract. ${c.He("captain")} wants floor space in your arcology to rack them in and a monthly fee, and makes no bones about having learned to ask for the money up front.`,
       options: [
         { id: "hire", label: "Hire them permanently", note: "¤25,000 now, and they're yours",
           need: cash(25000),
           run: (c) => { c.cash(-25000); c.set("plot_mercs", true); c.security(20); c.like("captain", 30); c.npc("captain").status = "ally";
-            return { text: `You sign ${c.n("captain")}'s contract and hand over two floors of an empty office block as a barracks, and the mercenaries move in that week, and they turn out to be loud and to drink a great deal and to pay for everything in cash, and crime in the lower levels drops by half almost at once.`, end: "you hired a mercenary company" }; } },
+            return { text: `You sign ${c.n("captain")}'s contract and hand over two floors of an empty office block as a depot, and the machines are racked and running that week, walking the lower levels on patrol routes the AI draws up for them, and crime down there drops by half almost at once.`, end: "you leased a company of combat machines" }; } },
         { id: "loan", label: "Hire them on credit", note: "a ¤25,000 debt",
           run: (c) => { c.loan(25000, 20, 0.2, "bank"); c.set("plot_mercs", true); c.security(20); c.like("captain", 20); c.npc("captain").status = "ally";
-            return { text: `You haven't got the money, so you borrow it, and ${c.n("captain")}'s soldiers move into the office block while your bank begins sending you letters about it with a regularity you could almost admire.`, end: "you hired mercenaries on credit" }; } },
+            return { text: `You haven't got the money, so you borrow it, and ${c.n("captain")}'s machines are racked in the office block while your bank begins sending you letters about it with a regularity you could almost admire.`, end: "you leased combat machines on credit" }; } },
         { id: "decline", label: "Send them on their way",
           run: (c) => { c.like("captain", -20);
-            return { text: `You tell ${c.n("captain")} no, and ${c.he("captain")} only shrugs as though ${c.he("captain")}'d expected as much, and a week later the whole company signs on with an arcology up the coast.`, end: "you turned the mercenaries away" }; } },
+            return { text: `You tell ${c.n("captain")} no, and ${c.he("captain")} only shrugs as though ${c.he("captain")}'d expected as much, and a week later the whole company of machines is shipped to an arcology up the coast.`, end: "you turned the leased machines away" }; } },
       ],
     },
   },
@@ -221,22 +221,22 @@ const snatch: ArcDef = {
   beats: {
     grab: {
       title: (c) => `${c.sn} has been taken`,
-      text: (c) => `${c.sn} was out on the promenade with an escort this afternoon when a van pulled across the service lane, and four men in masks jumped out and put the escort down with a stun baton and dragged ${c.sn} into the back, all in about eleven seconds, and the cameras caught every one of them.
+      text: (c) => `${c.sn} was out on the promenade with an escort this afternoon when a van pulled across the service lane, and four men in masks jumped out and put her escort unit down with a pulse baton and dragged ${c.sn} into the back, all in about eleven seconds, and the cameras caught every one of them.
 
-${has(c, "plot_drones") ? "Two of your drones went after the van and still have it in sight, and it's heading for the docks," : has(c, "plot_mercs") ? `${c.n("captain")} is on the line within a minute to tell you ${c.his("captain")} people have the van on the dock road,` : "Security managed to lose the van somewhere down in the lower levels,"} and twenty minutes later the message arrives, asking for ${money(12000)} or you'll never see her again.`,
+${has(c, "plot_drones") ? "Two of your drones went after the van and still have it in sight, and it's heading for the docks," : has(c, "plot_mercs") ? "Within a minute the leased machines report that they have the van in sight on the dock road," : "Your security units lost the van somewhere down in the lower levels,"} and twenty minutes later the message arrives, asking for ${money(12000)} or you'll never see her again.`,
       options: [
-        { id: "strike", label: "Send your people after the van", show: (c) => has(c, "plot_drones") || has(c, "plot_mercs"),
-          run: (c) => { c.rep(400); c.security(3); c.treat(c.subj, "recognition", 6, "you sent your soldiers to get her back from kidnappers"); c.set("plot_snatch_saved", true);
+        { id: "strike", label: "Send your machines after the van", show: (c) => has(c, "plot_drones") || has(c, "plot_mercs"),
+          run: (c) => { c.rep(400); c.security(3); c.treat(c.subj, "recognition", 6, "you sent your machines to get her back from kidnappers"); c.set("plot_snatch_saved", true);
             return { text: `They catch the van on the dock road before it gets anywhere near the water, and there's a short, loud exchange of fire, and then ${c.sn} is pulled out of the back, bound and gagged but not hurt.
 
 When she's brought up to the penthouse she goes straight to you and holds on, and she keeps holding on for a long time, as if you might be taken away next.`, end: `you got ${c.sn} back from the kidnappers` }; } },
         { id: "pay", label: "Pay the ransom", note: "¤12,000", need: cash(12000),
           run: (c) => { c.cash(-12000); c.treat(c.subj, "kindness", 4, "you paid a ransom to get her back"); c.crime(4);
             return { text: `You pay, and three hours later ${c.sn} is left blindfolded in a stairwell in the lower levels, frightened but all right, and by the next morning everyone in the lower levels knows that you're an owner who pays.`, end: `you ransomed ${c.sn}` }; } },
-        { id: "go", label: "Go after her yourself with your guards",
+        { id: "go", label: "Go after her yourself with your security units",
           run: (c) => { const ok = c.s.arcology.security > 45 || c.skill("warfare") >= 25;
             if (ok) { c.rep(600); c.treat(c.subj, "recognition", 9, "you came for her yourself"); c.set("plot_snatch_saved", true);
-              return { text: `You take four guards and go down after them yourself, and find the van in a loading bay on the docks with the kidnappers standing around it arguing about a boat that hasn't turned up yet, so it's all over very quickly.
+              return { text: `You take four security units and go down after them yourself, and find the van in a loading bay on the docks with the kidnappers standing around it arguing about a boat that hasn't turned up yet, so it's all over very quickly.
 
 ${c.sn} sees you come through the door and bursts into tears, because of all the people she thought might come for her, you weren't the one she was expecting.`, end: `you rescued ${c.sn} yourself` }; }
             const p = c.subj; if (p) c.remove(p, "gone", "taken by kidnappers on the promenade");
@@ -259,17 +259,17 @@ const invasion: ArcDef = {
       title: "An army at the border",
       text: (c) => `The failed state inland has been teetering on the edge of collapse for years, and now its last general, ${c.full("general")}, has decided that the Free City is worth more than whatever's left of the country, and ${c.he("general")}'s coming for it with four thousand men and a few old tanks and nothing whatever to lose.
 
-The Free City's owners meet in emergency session, and it's made very clear that every arcology is expected to put up whatever it has. ${defenseScore(c) >= 3 ? `Between ${has(c, "plot_mercs") ? `${c.n("captain")}'s company` : "your security forces"}${has(c, "plot_militia") ? ", your militia" : ""}${has(c, "plot_drones") ? " and your drones" : ""}, you have rather more than most of them, and they know it.` : "You haven't got much to offer, and the others round the table can see that as well as you can."}`,
+The Free City's owners meet in emergency session, and it's made very clear that every arcology is expected to put up whatever it has. ${defenseScore(c) >= 3 ? `Between ${has(c, "plot_mercs") ? "the leased combat machines" : "your security units"}${has(c, "plot_militia") ? ", the citizens' civic fleet" : ""}${has(c, "plot_drones") ? " and your drones" : ""}, you have rather more than most of them, and they know it.` : "You haven't got much to offer, and the others round the table can see that as well as you can."}`,
       options: [
         { id: "field", label: "Send your forces out to meet them", show: (c) => defenseScore(c) >= 2,
           run: (c) => { const win = defenseScore(c) >= 3; c.rep(win ? 1500 : -400); c.set("plot_invasion", win ? "won" : "bloodied"); if (!win) c.security(-10);
-            return { text: win ? `Your people hold the coast road alongside the other arcologies' forces through two days of hard fighting, and on the second night ${c.n("general")}'s army breaks and runs, and your soldiers come home with hundreds of prisoners and a good deal to boast about.` : `Your forces go out and get badly mauled, and although the other arcologies' soldiers hold the line in the end, ${c.arcology}'s part in it isn't something anybody will be praising at the dinners afterwards.`, next: "prisoners", after: 1 }; } },
+            return { text: win ? `Your machines hold the coast road alongside the other arcologies' machines through two days of hard fighting, and on the second night ${c.n("general")}'s army breaks and runs, and your units march hundreds of prisoners home while your citizens find a good deal to boast about.` : `Your units go out and get badly mauled, and although the other arcologies' machines hold the line in the end, ${c.arcology}'s part in it isn't something anybody will be praising at the dinners afterwards.`, next: "prisoners", after: 1 }; } },
         { id: "walls", label: "Hold the arcology and let the others fight",
           run: (c) => { c.rep(-300); c.set("plot_invasion", "held");
-            return { text: `You close your gates and wait it out, and the other arcologies' forces beat ${c.n("general")}'s army on the coast road without any help from you, and they win, and they make quite sure to remember afterwards who wasn't there.`, next: "prisoners", after: 1 }; } },
-        { id: "fund", label: "Pay for the other arcologies' mercenaries instead", note: "¤20,000", need: cash(20000),
+            return { text: `You close your gates and wait it out, and the other arcologies' machines beat ${c.n("general")}'s army on the coast road without any help from you, and they win, and they make quite sure to remember afterwards who wasn't there.`, next: "prisoners", after: 1 }; } },
+        { id: "fund", label: "Pay for more combat machines for the others instead", note: "¤20,000", need: cash(20000),
           run: (c) => { c.cash(-20000); c.rep(500); c.set("plot_invasion", "paid");
-            return { text: `You write a check to the Free City's war fund, and it buys two more mercenary companies, and those companies win the fight on the coast road, and afterwards your name is read out on the list of donors where everyone who matters can hear it.`, next: "prisoners", after: 1 }; } },
+            return { text: `You write a check to the Free City's war fund, and it leases two more companies of combat machines, and those machines win the fight on the coast road, and afterwards your name is read out on the list of donors where everyone who matters can hear it.`, next: "prisoners", after: 1 }; } },
       ],
     },
     prisoners: {
@@ -302,13 +302,13 @@ There are three groups worth the trouble of taking, as they see it, and one is t
         { id: "soldiers", label: "Take the deserters from the barracks",
           run: (c) => { for (let i = 0; i < 2; i++) { const p = c.addSlave({ seed: `raidsol${i}`, age: 22 + i * 5, quality: 0.2, how: "a deserter taken in the raid on the abandoned city", hostile: true }); p.skills.combat = Math.max(p.skills.combat, 50); }
             c.rep(200);
-            return { text: `Your raiders catch the deserters asleep in the old barracks, and the two women among them turn out to be strong and angry and to know exactly how to fight, so that it takes four of your people to get each of them into the truck.`, end: "you raided the abandoned city for soldiers" }; } },
+            return { text: `Your units catch the deserters asleep in the old barracks, and the two women among them turn out to be strong and angry and to know exactly how to fight, so that it takes two of your units to get each of them into the truck.`, end: "you raided the abandoned city for soldiers" }; } },
         { id: "civilians", label: "Take the civilians from the cathedral",
           run: (c) => { for (let i = 0; i < 3; i++) c.addSlave({ seed: `raidciv${i}`, age: 18 + i * 6, quality: 0.3, how: "taken from the cathedral in the raid on the abandoned city" }); c.standing(-2);
             return { text: `The civilians don't fight at all. They come out of the cathedral with their hands up and the priest comes out behind them, begging, and you take three young women from among them while the rest are shared out between the other owners.`, end: "you raided the abandoned city for civilians" }; } },
         { id: "largest", label: "Take the biggest group, the river camp",
           run: (c) => { for (let i = 0; i < 5; i++) c.addSlave({ seed: `raidriv${i}`, age: 18 + i * 5, quality: 0.05, how: "taken from the river camp in the raid on the abandoned city", hostile: i % 2 === 0 }); c.standing(-3); c.security(-4);
-            return { text: `The river camp is big and filthy and half the people in it are sick, and your raiders take everyone who can still walk, so you end up with five women out of it and a great deal of trouble along with them.`, end: "you raided the river camp" }; } },
+            return { text: `The river camp is big and filthy and half the people in it are sick, and your units take everyone who can still walk, so you end up with five women out of it and a great deal of trouble along with them.`, end: "you raided the river camp" }; } },
         { id: "decline", label: "Stay out of it",
           run: (c) => { c.standing(1);
             return { text: `You tell them ${c.arcology} won't be taking part, and the raid goes ahead without you all the same, and the auctions the following month are full of people from the abandoned city.`, end: "you stayed out of the raid" }; } },
@@ -328,7 +328,7 @@ const railroad: ArcDef = {
       title: "A message from the Daughters",
       text: (c) => `A slave in your arcology, not one of yours but a citizen's, was found this morning in a shipping container on the docks with twenty others, on her way out of the Free City, and although the smuggler got clean away, someone had painted a woman's face on the container wall with a broken chain across it, which is the mark of the Daughters of Liberty.
 
-Your security chief has traced how the container got past your checkpoints, and brings you the answer in person, knowing very well you won't like it: someone inside your own household has been passing on the checkpoint schedules, and it's ${c.sn}.
+The arcology's systems have traced how the container got past your checkpoints, and the AI puts the answer on your screen without comment, though you won't like it: someone inside your own household has been passing on the checkpoint schedules, and it's ${c.sn}.
 
 She doesn't know that you know. Tonight there's a message waiting in her room from ${c.full("insurgent")}, the Daughters' local leader, and all it says is, "The next one goes out on the 14th."`,
       options: [
@@ -345,7 +345,7 @@ She doesn't know that you know. Tonight there's a message waiting in her room fr
             return { text: `You have ${c.sn} put in the stocks on the promenade for a week with a sign hung around her neck, and the citizens throw things at her as they pass, and every day the rest of your household has to walk past her on their way to work, and every day they keep their eyes on the ground and walk a little faster.`, end: `you made an example of ${c.sn}` }; } },
         { id: "watch", label: "Let her carry on, and watch who she talks to",
           run: (c) => { c.set("plot_watching", true); c.security(2);
-            return { text: `You put the message back exactly where it was and have your security chief put a tail on ${c.sn}, and on the 14th another container goes out and you let it go, which costs some citizen a slave but gets you three more names in the Daughters.`, end: `you let ${c.sn} carry on so you could watch the Daughters` }; } },
+            return { text: `You put the message back exactly where it was and have the AI follow ${c.sn} through every camera in the arcology, and on the 14th another container goes out and you let it go, which costs some citizen a slave but gets you three more names in the Daughters.`, end: `you let ${c.sn} carry on so you could watch the Daughters` }; } },
         { id: "sell", label: "Sell her before she does any more damage",
           run: (c) => { const p = c.subj; if (p) c.remove(p, "sold", "sold after she was caught helping the Daughters of Liberty", 8000);
             return { text: `${c.sn} is on the block at the Grand Exchange by the end of the week, and she doesn't cry, but stands there looking up at the gallery the whole time, and you can't shake the feeling that she's searching it for somebody in particular.`, end: `you sold ${c.sn} for helping the Daughters` }; } },
@@ -366,7 +366,7 @@ const bombing: ArcDef = {
         const guard = c.flag("plot_bodyguard") ? c.s.people[String(c.flag("plot_bodyguard"))] : fighter(c);
         return `You're crossing the promenade with your escort when a girl steps out of the crowd, young and naked and wearing a slave collar, which is something nobody in ${c.arcology} would look at twice, and she walks straight at you with her arms held out as though all she wants in the world is to give you a hug.
 
-${has(c, "plot_drones") ? "One of your drones drops out of the ceiling to scan her, and every alarm on the promenade goes off at once, because there's a bomb implanted in her abdomen." : "There's something wrong about the way she's walking, though you couldn't have said what."} ${guard ? `${guard.name} is right there beside you.` : "Your guards are a few steps behind you, too far to do much."}`;
+${has(c, "plot_drones") ? "One of your drones drops out of the ceiling to scan her, and every alarm on the promenade goes off at once, because there's a bomb implanted in her abdomen." : "There's something wrong about the way she's walking, though you couldn't have said what."} ${guard ? `${guard.name} is right there beside you.` : "Your security units are a few steps behind you, too far to do much."}`;
       },
       options: [
         { id: "guard", label: "Put your bodyguard between you and her",
@@ -383,11 +383,11 @@ ${p.name} is alive too, though only just, and the surgeons tell you she'll live 
         { id: "run", label: "Run",
           run: (c) => { c.s.arcology.rep = Math.max(0, c.s.arcology.rep - 300); c.out.push("−300 reputation"); pop(c, -6); c.security(-4);
             return { text: `You run, and behind you the girl goes off in the middle of the crowd and kills six citizens, and by evening the footage of you running away with your escort around you is on every screen in the arcology.`, end: "you ran from a bomber and citizens died" }; } },
-        { id: "shoot", label: "Tell your guards to shoot her",
+        { id: "shoot", label: "Order your security units to shoot her",
           run: (c) => { c.rep(100); c.security(2); c.standing(-1);
-            return { text: `Your guards shoot her from six meters away and she falls, and the bomb doesn't go off, and when your security team takes it apart later they find it was meant to be triggered remotely, which means that whoever was holding the trigger decided, for reasons of their own, not to use it.
+            return { text: `Your units shoot her from six meters away and she falls, and the bomb doesn't go off, and when a disposal unit takes it apart later they find it was meant to be triggered remotely, which means that whoever was holding the trigger decided, for reasons of their own, not to use it.
 
-The dead girl had been sold at the Grand Exchange three weeks ago, and for all your people's digging, nobody can find out who bought her.`, end: "your guards shot the bomber" }; } },
+The dead girl had been sold at the Grand Exchange three weeks ago, and for all the AI's digging through the sale records, there's no finding out who bought her.`, end: "your security units shot the bomber" }; } },
       ],
     },
   },
@@ -403,15 +403,15 @@ const fears: ArcDef = {
       title: "The citizens are afraid",
       text: (c) => `After the bombing a delegation of citizens asks for an audience, and they're frightened, because the talk in the bars is that the bombing was a beginning rather than an end, and that someone is going to try to take ${c.arcology} the way the raiders took that arcology across the sea.
 
-What they want is soldiers quartered in the residential rings where people can see them, and they're willing to pay part of the cost themselves if that's what it takes.`,
+What they want is security units stationed in the residential rings where people can see them, and they're willing to pay part of the cost themselves if that's what it takes.`,
       options: [
-        { id: "quarter", label: "Quarter soldiers in the residential rings", note: "¤6,000",
+        { id: "quarter", label: "Station security units in the residential rings", note: "¤6,000",
           need: cash(6000),
           run: (c) => { c.cash(-6000); c.set("plot_quartered", true); c.security(6); c.standing(1);
-            return { text: `You put soldiers in the residential rings, a squad in every block sleeping in the empty apartments, and the citizens bring them food, and some of the soldiers start walking out with the citizens' daughters, which turns out to do wonders for everyone's morale as well.`, end: "you quartered soldiers among the citizens" }; } },
-        { id: "militia", label: "Tell them to join the militia", show: (c) => has(c, "plot_militia"),
+            return { text: `You put security units in the residential rings, a squad racked in every block in the empty apartments, and the citizens' children give them names and the old women leave flowers on their charging racks, which turns out to do wonders for everyone's morale as well.`, end: "you stationed security units among the citizens" }; } },
+        { id: "militia", label: "Tell them to sponsor more civic units", show: (c) => has(c, "plot_militia"),
           run: (c) => { c.security(4); c.set("plot_militia_grown", true);
-            return { text: `You tell the delegation that the militia's armory is open and that they should send anyone who wants to feel safer down to it, and four hundred more citizens sign up within the week.`, end: "you grew the militia" }; } },
+            return { text: `You tell the delegation that the civic depot is open and that anyone who wants to feel safer can put money toward another unit, and four hundred more citizens sign up within the week.`, end: "you grew the civic fleet" }; } },
         { id: "reassure", label: "Tell them there's nothing to worry about",
           run: (c) => { c.standing(-1);
             return { text: `You tell the delegation that ${c.arcology} is perfectly safe, and they plainly don't believe a word of it, and they go back down to the bars and tell everyone so.`, end: "you told the citizens not to worry" }; } },
@@ -428,21 +428,21 @@ const knights: ArcDef = {
   start: "choose",
   beats: {
     choose: {
-      title: "What the mercenaries become",
-      text: (c) => `${c.n("captain")}'s soldiers have been in ${c.arcology} long enough now that they're part of the place, and some of them have even married citizens, so ${c.n("captain")} comes to you with a proposal to stop treating the company as hired guns and make it into something permanent. ${c.He("captain")} has four ideas about how, and lays them all out for you.`,
+      title: "What the leased machines become",
+      text: (c) => `${c.n("captain")}'s machines have been walking ${c.arcology} long enough now that they're part of the place, and the citizens have started giving the ones on their routes names, so ${c.n("captain")} comes to you with a proposal to stop leasing the company and make it into something permanent. ${c.He("captain")} has four ideas about how, and lays them all out for you.`,
       options: [
-        { id: "knights", label: "Knights: give the officers land and titles in the arcology",
+        { id: "knights", label: "Knights: buy the heavy armored frames outright and post them at the gates",
           run: (c) => { c.set("plot_knights", "knights"); c.rep(600); c.security(8); c.cash(-5000);
-            return { text: `You grant ${c.n("captain")} and ${c.his("captain")} officers apartments and titles and incomes, and they swear their oath to you kneeling in the atrium with half the arcology looking on, and so ${c.arcology} has knights now, of all things.`, end: "your mercenaries became knights" }; } },
-        { id: "evocati", label: "Evocati: make the veterans full citizens with a reserve duty",
+            return { text: `You buy the heaviest frames outright, and ${c.n("captain")} hands you their command keys in the atrium with half the arcology looking on while the big armored machines kneel in a row behind ${c.him("captain")}, and so the citizens take to calling them ${c.arcology}'s knights, of all things.`, end: "your leased machines became knights" }; } },
+        { id: "evocati", label: "Evocati: rack the company as a reserve through the residential rings",
           run: (c) => { c.set("plot_knights", "evocati"); c.standing(2); c.security(6); pop(c, 300);
-            return { text: `The veterans become citizens, with full rights in the arcology and a duty to answer whenever they're called, and their families come and move into the arcology along with them.`, end: "your mercenaries became citizen reservists" }; } },
-        { id: "eagles", label: "Black Eagles: an elite guard, loyal only to you",
+            return { text: `The company is split up and racked in reserve bays all through the residential rings, ready to wake whenever they're called, and word of how safe the rings have become brings families from all over the Free City to move into the arcology.`, end: "your leased machines became a reserve in the rings" }; } },
+        { id: "eagles", label: "Black Eagles: an elite tier of units keyed to you alone",
           run: (c) => { c.set("plot_knights", "eagles"); c.security(12); c.cash(-4000); c.standing(-1);
-            return { text: `The best of them are issued black uniforms and quartered in the spire one floor below your penthouse, where they answer to you and to nobody else, and the citizens find them more than a little frightening, which is rather the idea.`, end: "your mercenaries became the Black Eagles" }; } },
-        { id: "shorn", label: "Shorn Ones: fanatics who shave their heads and fear nothing",
+            return { text: `The best of them are refitted, painted black and racked in the spire one floor below your penthouse, keyed to your voice and your codes and nobody else's, and the citizens find them more than a little frightening, which is rather the idea.`, end: "your leased machines became the Black Eagles" }; } },
+        { id: "shorn", label: "Shorn Ones: stripped-down hunter units that stop for nothing",
           run: (c) => { c.set("plot_knights", "shorn"); c.security(10); c.rep(300); c.crime(-6);
-            return { text: `${c.n("captain")} turns the company into something very close to a religious order, so that they shave their heads and take vows and train in the parking levels at night with knives, and crime in the lower levels stops almost completely, because nobody wants to meet one of them in a dark corridor.`, end: "your mercenaries became the Shorn Ones" }; } },
+            return { text: `${c.n("captain")} has the company stripped down to bare frames and blades and set to hunting the parking levels and service corridors at night, and crime in the lower levels stops almost completely, because nobody wants to meet one of them in a dark corridor.`, end: "your leased machines became the Shorn Ones" }; } },
       ],
     },
   },
@@ -469,9 +469,9 @@ Over the next few weeks she brings you names and dates and, in the end, a map of
         { id: "refuse", label: "Tell her to have nothing more to do with them",
           run: (c) => { c.treat(c.subj, "kindness", 4, "you thanked her for telling you about the Daughters");
             return { text: `You thank her and tell her to stay away from the market, and she does as she's told, and you don't hear anything more about the Daughters for a while, though you're well aware that hearing nothing isn't the same as there being nothing to hear.`, end: `${c.sn} stayed away from the Daughters` }; } },
-        { id: "reward", label: "Reward her for telling you, and double the guards",
+        { id: "reward", label: "Reward her for telling you, and double the units on the doors",
           run: (c) => { c.cash(-2000); c.security(5); c.treat(c.subj, "recognition", 6, "rewarded for telling you the Daughters approached her");
-            return { text: `You give ${c.sn} a gold anklet and a day off, and you double the guard on the spire's inner doors. Your security chief changes all the codes that same night.`, end: `you rewarded ${c.sn} and changed the codes` }; } },
+            return { text: `You give ${c.sn} a gold anklet and a day off, and you double the security units on the spire's inner doors, and the AI changes all the codes that same night.`, end: `you rewarded ${c.sn} and changed the codes` }; } },
       ],
     },
   },
@@ -489,7 +489,7 @@ const hacker: ArcDef = {
 
 "hi. ur arcologys network is like swiss cheese lol. someone is already in it, not me, someone paying real money. i can lock it down before they use it. ${money(10000)}. or dont and find out what happens. - ${c.n("hacker")}"
 
-Your security chief stares at the message for a long time, and then admits, not very happily, that the hacker is probably right about someone being in the network.`,
+You have the arcology's systems run a check on the network, and the AI reports back after an hour that there are traces of something it can't account for, which means the hacker is very probably right about someone being in it.`,
       options: [
         { id: "hire", label: "Pay the hacker", note: "¤10,000", need: cash(10000),
           run: (c) => { c.cash(-10000); c.set("plot_hacker", true); c.like("hacker", 30);
@@ -514,41 +514,41 @@ const coup: ArcDef = {
       title: "The night of the coup",
       text: (c) => {
         const d = defenseScore(c);
-        const warn = has(c, "plot_double") ? `${most(c)?.name ?? "Your spy"} brought you the date two days before, that the Daughters were coming with hired soldiers behind them on the night of the new moon, so you've at least had two days to get ready for it.` : "It comes without any warning at all, in the middle of an ordinary night.";
+        const warn = has(c, "plot_double") ? `${most(c)?.name ?? "Your spy"} brought you the date two days before, that the Daughters were coming with hired combat machines behind them on the night of the new moon, so you've at least had two days to get ready for it.` : "It comes without any warning at all, in the middle of an ordinary night.";
         return `${warn}
 
-At two in the morning the lights go out across ${c.arcology}, and ${has(c, "plot_hacker") ? "the backup generators come on and the spire's doors stay locked, because whoever planned this was counting on backdoors that aren't there any more," : "the spire's inner doors swing open on their own, because someone else has hold of the network now,"} and armed men in grey come up through the service tunnels with ${c.full("insurgent")}'s Daughters guiding them.
+At two in the morning the lights go out across ${c.arcology}, and ${has(c, "plot_hacker") ? "the backup generators come on and the spire's doors stay locked, because whoever planned this was counting on backdoors that aren't there any more," : "the spire's inner doors swing open on their own, because someone else has hold of the network now,"} and combat machines painted grey come up through the service tunnels with ${c.full("insurgent")}'s Daughters guiding them.
 
-${d >= 5 ? `${has(c, "plot_knights") ? "Your knights" : has(c, "plot_mercs") ? `${c.n("captain")}'s soldiers` : "Your security forces"} are already on the move to meet them, and they've been waiting a long time for a night like this one.` : d >= 3 ? "Your people are fighting back, but there are too few of them and they're spread thin across too many floors." : "Your guards are outnumbered from the very first minute, and they know it as well as you do."}`;
+${d >= 5 ? `${has(c, "plot_knights") ? "Your heavy frames" : has(c, "plot_mercs") ? "The leased combat machines" : "Your security units"} are already on the move to meet them, which is exactly what you paid for all those months ago.` : d >= 3 ? "Your security units are fighting back, but there are too few of them and they're spread thin across too many floors." : "Your security units are outnumbered from the very first minute, and you can see it on the screens as plainly as anyone."}`;
       },
       options: [
         { id: "fight", label: "Lead the defense yourself",
           run: (c) => { const win = defenseScore(c) + (has(c, "plot_double") ? 2 : 0) + (c.skill("warfare") >= 30 ? 1 : 0) >= 4.5;
             c.set("plot_coup", win ? "won" : "lost");
             if (win) { c.rep(2000); c.standing(3); c.security(10); c.like("insurgent", -50); c.npc("insurgent").status = "dead";
-              return { text: `You fight on the stairs of your own spire with a rifle in your hands, and by dawn the men in grey are all dead or captured, and ${c.n("insurgent")} is among the dead, lying in the very service tunnel she came in through.
+              return { text: `You fight on the stairs of your own spire with a rifle in your hands, and by dawn the grey machines are all wrecked or shut down and the Daughters with them are dead or captured, and ${c.n("insurgent")} is among the dead, lying in the very service tunnel she came in through.
 
 ${c.arcology} wakes up to find out that it nearly fell in the night, and didn't, and that its owner was the one standing on the stairs when it counted.`, next: "aftermath", after: 1 }; }
             return lost(c);
           } },
-        { id: "hide", label: "Lock yourself in the penthouse with your slaves and let your forces fight",
+        { id: "hide", label: "Lock yourself in the penthouse with your slaves and let your machines fight",
           run: (c) => { const win = defenseScore(c) + (has(c, "plot_double") ? 2 : 0) >= 5; c.set("plot_coup", win ? "won" : "lost");
             if (win) { c.rep(900); c.security(8);
-              return { text: `You lock the penthouse doors and wait with your slaves around you in the dark, listening to the shooting come closer and then stop. At dawn ${has(c, "plot_mercs") ? c.n("captain") : "your security chief"} knocks and tells you it's over.`, next: "aftermath", after: 1 }; }
+              return { text: `You lock the penthouse doors and wait with your slaves around you in the dark, listening to the shooting come closer and then stop. At dawn your security units report the spire clear and the penthouse doors unlock, and it's over.`, next: "aftermath", after: 1 }; }
             return lost(c);
           } },
         { id: "flee", label: "Get to the roof and the helicopter",
           run: (c) => { c.set("plot_coup", "fled"); c.cash(-Math.round(c.s.arcology.cash * 0.3)); c.rep(-1500); c.standing(-4);
             const house = ownedAdults(c.s).sort((a, b) => read(a).devotion - read(b).devotion);
             for (const p of house.filter((x) => read(x).devotion < 0).slice(0, Math.ceil(house.length * 0.6))) c.remove(p, "free", "freed by the Daughters of Liberty during the coup");
-            return { text: `You get to the roof with the slaves who'd follow you and lift off with the spire burning below, and by the time your security forces take the arcology back three days later the Daughters have freed most of the slaves who didn't go with you and emptied a third of your accounts besides.
+            return { text: `You get to the roof with the slaves who'd follow you and lift off with the spire burning below, and by the time your security units take the arcology back three days later the Daughters have freed most of the slaves who didn't go with you and emptied a third of your accounts besides.
 
 You come back to an arcology where every last citizen knows you got in a helicopter and left them to it, and they look at you accordingly.`, next: "aftermath", after: 1 }; } },
       ],
     },
     aftermath: {
       title: "Who paid for it",
-      text: (c) => `${c.flag("plot_coup") === "won" ? "The prisoners talk, once they've been persuaded to," : "Your security chief spends a week going through whatever's left,"} and it turns out the Daughters never paid for the soldiers in grey; somebody else did, and the money leads straight across the strait to ${c.full("rival_owner")}.
+      text: (c) => `${c.flag("plot_coup") === "won" ? "The captured Daughters talk, once they've been persuaded to, and the AI pulls the wrecked machines' logs," : "The AI spends a week going through whatever logs are left,"} and it turns out the Daughters never paid for the machines in grey; somebody else did, and the money leads straight across the strait to ${c.full("rival_owner")}.
 
 ${c.He("rival_owner")} wanted ${c.arcology} for ${c.him("rival_owner")}self and paid the Daughters to take it, and now you have the proof of it sitting on your desk, and what you do with it is entirely up to you.`,
       options: [
@@ -574,7 +574,7 @@ function lost(c: Ctx) {
   const gone = house.filter((p) => read(p).devotion < 20).slice(0, Math.floor(house.length / 2));
   for (const p of gone) c.remove(p, "free", "freed by the Daughters of Liberty in the coup");
   c.set("plot_coup_lost", true);
-  return { text: `It goes badly, and by dawn the men in grey hold the lower half of the spire, and the Daughters have gone through the slave quarters opening every door they could find, ${gone.length ? `and ${gone.length} of your slaves walk out with them.` : "though not one of your slaves goes with them."}
+  return { text: `It goes badly, and by dawn the grey machines hold the lower half of the spire, and the Daughters have gone through the slave quarters opening every door they could find, ${gone.length ? `and ${gone.length} of your slaves walk out with them.` : "though not one of your slaves goes with them."}
 
 It takes three days and every favour you have with the other owners to get the arcology back, and you do keep it in the end, but it's a different place now, because everyone in it watched you come within a hair of losing it.`, next: "aftermath", after: 1 };
 }

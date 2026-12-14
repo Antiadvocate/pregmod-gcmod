@@ -11,6 +11,7 @@
  * deliberate: a channel where you can ask a woman what she thinks without it becoming an event is
  * a different and much more useful thing than another scene, and the genre has never had one.
  */
+import { fromLine } from "./origins";
 import { powerBetween } from "./self";
 import { mannerLines } from "./manner";
 import { genomeBrief } from "./genome";
@@ -59,7 +60,7 @@ export async function askHer(s: SaveState, personId: string, question: string): 
   const res = await call({
     system: `${SYSTEM}\n\n${FC_VOICE}`,
     user: [
-      `YOU ARE: ${p.name}${p.surname ? " " + p.surname : ""}, ${p.age}, ${p.origin.nationality}. You were a ${p.origin.career}. ${p.origin.background}`,
+      `YOU ARE: ${p.name}${p.surname ? " " + p.surname : ""}, ${p.age}, from ${fromLine(undefined, p)}. You were a ${p.origin.career}. ${p.origin.background}`,
       `YOUR BODY, described the way others see it: ${p.body.appearance_facts} ${describeGenitals(p)} ${describeFeet(p)}`,
       `YOUR VOICE: ${p.persona.speech_pattern}`,
       p.persona.voice?.example_lines?.length ? `THINGS ONLY YOU WOULD SAY: ${p.persona.voice.example_lines.map((l) => `"${l}"`).join(" ")}` : "",

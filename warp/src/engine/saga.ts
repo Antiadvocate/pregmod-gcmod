@@ -22,6 +22,7 @@
  * your own answer instead of choosing one). Without a model, sagas don't start, and the written
  * arcs carry the story alone.
  */
+import { fromOf } from "./origins";
 import type { Person, SaveState } from "./types";
 import type { Treatment } from "./obedience";
 import { rng } from "./rng";
@@ -613,7 +614,7 @@ export function apply(s: SaveState, x: Saga, ch: Chapter, o: SagaOption): { outc
 export function arcologyBrief(s: SaveState): string {
   const a = s.arcology;
   const laws = lawsLine(s);
-  const household = owned(s).slice(0, 12).map((p) => { const r = read(p); return `${p.name} (${p.age}, ${p.origin.nationality ?? p.origin.race}, ${r.label}, devotion ${Math.round(r.devotion)}, fear ${Math.round(p.bond.fear)}, resentment ${Math.round(p.bond.resentment)}${p.assignment ? `, ${p.assignment}` : ""})`; });
+  const household = owned(s).slice(0, 12).map((p) => { const r = read(p); return `${p.name} (${p.age}, from ${fromOf(s, p)}, ${r.label}, devotion ${Math.round(r.devotion)}, fear ${Math.round(p.bond.fear)}, resentment ${Math.round(p.bond.resentment)}${p.assignment ? `, ${p.assignment}` : ""})`; });
   const neighbours = a.neighbours.map((n) => `${n.name} to the ${n.direction} (${n.attitude >= 30 ? "friendly" : n.attitude <= -30 ? "hostile" : "wary"})`);
   return [
     `THE ARCOLOGY: ${a.name}, in week ${a.week}, and the owner of it is YOU, the player${s.player.name && s.player.name !== "you" ? ` (named ${s.player.name})` : ""}, whom people call ${s.player.address || "Master"}; the owner is the reader, written as "you" all the way through, rather than a character in the cast. As things stand there's cash of ¤${Math.round(a.cash).toLocaleString()}, reputation ${Math.round(a.rep).toLocaleString()}, the city's opinion ${a.public_standing >= 3 ? "good" : a.public_standing <= -3 ? "poor" : "mixed"}, prosperity ${Math.round(a.prosperity)}, crime ${Math.round(a.crime)}, security ${Math.round(a.security)}, ${a.population.toLocaleString()} citizens.${s.player.owned_by ? ` The player wears the collar of ${s.people[s.player.owned_by]?.name ?? "a slave"}.` : ""}`,

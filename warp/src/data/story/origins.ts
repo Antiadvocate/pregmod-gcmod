@@ -45,8 +45,8 @@ export const ORIGINS: Origin[] = [
   {
     id: "raider",
     name: "The Raider",
-    pitch: "You took it with sixty men and a cargo ship. The last owner got away.",
-    start: "Little money, a mercenary company that expects to be paid, strong security, and the old owner's household, who hate you.",
+    pitch: "You took it with sixty leased combat machines and a cargo ship, and the last owner got away on a yacht before you ever reached the penthouse.",
+    start: "Little money, a leased company of combat machines whose broker expects to be paid, strong security, and the old owner's household, who hate you.",
     setup: (s) => {
       s.arcology.cash = 32000;
       s.arcology.rep = 300;
@@ -254,7 +254,7 @@ Then ${c.he("creditor")} sends a note, handwritten on good paper, and all it say
               return { text: `The Association moves a good deal faster than you'd expected, and ${c.n("creditor")}'s accounts are frozen by Wednesday, and by the end of the month she's standing on a block in the Grand Exchange to cover what she owes. You buy her cheap, which she's furious about, though not half as furious as she is about who it was that bought her.`, end: "the creditor was ruined, and ended up yours" };
             }
             return { text: `The Association moves a good deal faster than you'd expected, and ${c.n("creditor")}'s accounts are frozen by Wednesday and he's gone by the weekend, on a yacht going south, people say. Your father's debt goes with him, and nobody at the Association seems much inclined to chase it.`, end: "the creditor was ruined and fled" }; } },
-        { id: "kill", label: "Have it dealt with. Permanently.", need: (c) => (c.s.arcology.security >= 55 || c.s.arcology.mercenaries.hired ? null : "needs security 55 or mercenaries"),
+        { id: "kill", label: "Have it dealt with. Permanently.", need: (c) => (c.s.arcology.security >= 55 || c.s.arcology.mercenaries.hired ? null : "needs security 55 or leased combat machines"),
           run: (c) => { c.set("heir_debt", 0); c.npc("creditor").status = "dead"; c.crime(5); c.rep(-150); c.household("coercion", 2, "the house heard what happened to the creditor");
             return { text: `It happens on a service stair at two in the morning, and it's in the news by breakfast, though nobody ever asks you about it directly. The debt dies with ${c.him("creditor")}, and your citizens are noticeably more afraid of you now, which has its uses.`, end: "the creditor was killed" }; } },
         { id: "sign", label: "Sign the building over", note: "the game goes on, but you answer to someone now",
@@ -294,27 +294,27 @@ const raider: ArcDef = {
   start: "pay",
   beats: {
     pay: {
-      title: "The men want paying",
-      text: (c) => `${c.full("captain")} finds you on the observation deck with the sun coming up. ${c.He("captain")} took this building at your side four months ago and hasn't slept a full night since, and it shows.
+      title: "The broker wants paying",
+      text: (c) => `${c.full("captain")} finds you on the observation deck with the sun coming up. ${c.He("captain")} leased you the machines you took this building with four months ago, came along on the cargo ship to see ${c.his("captain")} investment work, and hasn't slept a full night since, and it shows.
 
-"The lads want paying," ${c.he("captain")} says, without much preamble. "They were promised a city, and so far what they've had is a city's worth of paperwork."
+"My backers want paying," ${c.he("captain")} says, without much preamble. "They were promised a share of a city, and so far what they've had is a city's worth of paperwork."
 
 Out past the breakwater a white yacht sits at anchor where everyone can see it, and ${c.full("deposed")} has been broadcasting from it all week that you're a pirate, that the registry is void, and that ${c.he("deposed")}'ll be home by summer.
 
 Downstairs, ${c.sn}, who was one of ${c.n("deposed")}'s women and is yours now, is scrubbing the floor where the fighting was worst, as she has every single day for four months.`,
       options: [
-        { id: "bonus", label: "Pay them a bonus out of what's left", note: "¤15,000", need: cash(15000),
+        { id: "bonus", label: "Pay the backers a bonus out of what's left", note: "¤15,000", need: cash(15000),
           run: (c) => { c.cash(-15000); c.like("captain", 15); c.s.arcology.mercenaries.loyalty += 10;
-            return { text: `${c.n("captain")} counts it out to the men himself, on the concourse, where the citizens can watch it happen. It buys you a month of loyalty from the company, and a good deal of goodwill in the bars on the lower levels besides.`.replace("himself", c.he("captain") === "he" ? "himself" : "herself"), next: "envoy", after: 3 }; } },
-        { id: "shares", label: "Promise them shares in the building",
+            return { text: `${c.n("captain")} wires it on to the backers himself, from a terminal on the concourse where the citizens can watch it happen. It buys you a month of full maintenance on the machines from the company, and a good deal of goodwill in the bars on the lower levels besides, where word goes round that the new owner pays what he owes.`.replace("himself", c.he("captain") === "he" ? "himself" : "herself"), next: "envoy", after: 3 }; } },
+        { id: "shares", label: "Promise the backers shares in the building",
           run: (c) => { c.set("raider_shares", true); c.like("captain", 8);
             return { text: `"Shares," ${c.n("captain")} says, rolling the word round like ${c.he("captain")}'s tasting it. "They'll like that, I should think, but they won't like it at all if the shares never pay out, and they'll remember who promised them."`, next: "envoy", after: 3 }; } },
-        { id: "loot", label: "Let them take their pick of the old household for a week",
-          run: (c) => { c.like("captain", 18); c.household("cruelty", 5, "given to the mercenaries for a week"); c.set("raider_loot", true); c.rumor(`the new owner gave ${c.n("deposed")}'s women to the soldiers`, -1);
-            return { text: `The men cheer when ${c.n("captain")} tells them, and for a week the mercenaries use the old household's slaves however they like, every night, while you let it happen. When it's over ${c.sn} goes back to scrubbing the same patch of floor, and the others are terrified of you in a way no amount of shouting would ever have managed.`, next: "envoy", after: 3 }; } },
+        { id: "loot", label: "Let the backers take their pick of the old household for a week",
+          run: (c) => { c.like("captain", 18); c.household("cruelty", 5, "given to the broker's backers for a week"); c.set("raider_loot", true); c.rumor(`the new owner gave ${c.n("deposed")}'s women to his creditors`, -1);
+            return { text: `The backers are delighted when ${c.n("captain")} tells them, and they come over on the ferry, and for a week they use the old household's slaves however they like, every night, while you let it happen. When it's over ${c.sn} goes back to scrubbing the same patch of floor, and the others are terrified of you in a way no amount of shouting would ever have managed.`, next: "envoy", after: 3 }; } },
         { id: "wait", label: "\"They'll be paid when the building pays.\"",
           run: (c) => { c.like("captain", -12); c.set("raider_mutter", true);
-            return { text: `${c.n("captain")} doesn't argue with you, or say anything much at all, and you'd honestly have preferred the argument. ${c.He("captain")} just goes back downstairs, and by that evening some of the men have walked off the job.`, next: "envoy", after: 3 }; } },
+            return { text: `${c.n("captain")} doesn't argue with you, or say anything much at all, and you'd honestly have preferred the argument. ${c.He("captain")} just goes back downstairs, and by that evening a dozen of the leased machines have been recalled to ${c.his("captain")} depot for what the paperwork calls maintenance.`, next: "envoy", after: 3 }; } },
       ],
     },
     envoy: {
@@ -333,7 +333,7 @@ ${c.sn} is standing just behind you with a tray, and she's terrified, and she's 
             return { text: `The envoy closes the folder without any fuss, as though she'd expected nothing else, and says, "${c.He("deposed")} thought you'd say that." When she's gone ${c.sn} thanks you, quietly, and it's the first time she's ever spoken to you without being spoken to first.`, next: "night", after: 7 }; } },
         { id: "hold", label: "Keep the envoy too", note: "she's worth something, and she knows things",
           run: (c) => { const p = c.addSlave({ seed: "envoy", age: 29, quality: 0.5, how: `came as ${c.full("deposed")}'s envoy and was kept`, hostile: true }); c.set("raider_envoy", p.id); c.like("deposed", -35);
-            return { text: `Your men take her folder and her coat and her shoes, and she doesn't scream, which you find you rather respect. ${p.name}, it turns out, has been ${c.n("deposed")}'s lawyer for six years and knows exactly how many guns are on that yacht.`, next: "squeeze", after: 1 }; } },
+            return { text: `Your security units take her folder and her coat and her shoes, and she doesn't scream, which you find you rather respect. ${p.name}, it turns out, has been ${c.n("deposed")}'s lawyer for six years and knows exactly how many guns are on that yacht.`, next: "squeeze", after: 1 }; } },
       ],
     },
     squeeze: {
@@ -347,10 +347,10 @@ ${c.sn} is standing just behind you with a tray, and she's terrified, and she's 
       options: [
         { id: "deal", label: "Offer her a good place in the house for the truth",
           run: (c) => { const e = c.s.people[String(c.flag("raider_envoy"))]; c.treat(e, "promise_kept", 6, "offered a real place for the truth"); c.set("raider_plan", true);
-            return { text: `She thinks about it for a long time, and then she tells you everything, which is that forty hired men and a fishing fleet out of Ardent are going to come on the night of the next new moon, through the freight doors on the industrial level. "He's never once kept a promise to me," she says, "so let's see whether you do."`, next: "night", after: 5 }; } },
+            return { text: `She thinks about it for a long time, and then she tells you everything, which is that forty hired combat machines and a fishing fleet out of Ardent are going to come on the night of the next new moon, through the freight doors on the industrial level. "He's never once kept a promise to me," she says, "so let's see whether you do."`, next: "night", after: 5 }; } },
         { id: "break", label: "Break her until she talks", note: "ugly, and it works",
           run: (c) => { const e = c.s.people[String(c.flag("raider_envoy"))]; if (e) { resolveAct(c.s, e, "discipline"); resolveAct(c.s, e, "restraint"); } c.treat(e, "cruelty", 8, "made to talk"); c.set("raider_plan", true);
-            return { text: `You tie her down and whip her until she talks, and it takes most of the night. By the end she's sobbing out everything, the forty men and the fishing fleet and the freight doors and the new moon, and afterwards she's terrified of you in a way she's never going to get over.`, next: "night", after: 5 }; } },
+            return { text: `You tie her down and whip her until she talks, and it takes most of the night. By the end she's sobbing out everything, the forty machines and the fishing fleet and the freight doors and the new moon, and afterwards she's terrified of you in a way she's never going to get over.`, next: "night", after: 5 }; } },
         { id: "use", label: "Send her back to him with a false plan", need: skill("hacking", 25),
           run: (c) => { const e = c.s.people[String(c.flag("raider_envoy"))]; if (e) c.remove(e, "gone", "sent back to the yacht carrying a lie"); c.set("raider_plan", true); c.set("raider_trap", true);
             return { text: `You let her overhear exactly what you want ${c.n("deposed")} to hear, and then you let her escape, which she manages very convincingly. When they come, they'll come exactly where you're waiting for them.`, next: "night", after: 5 }; } },
@@ -360,26 +360,26 @@ ${c.sn} is standing just behind you with a tray, and she's terrified, and she's 
       title: "The night they come back",
       text: (c) => `${c.flag("raider_plan") ? "You knew it was coming, and you've been waiting up for it. " : ""}At two in the morning the freight doors on the industrial level blow inward, and the lights go out across four floors at once.
 
-${c.n("captain")}'s voice comes over the radio, perfectly calm. "Fishing boats, thirty or forty men, and ${c.n("deposed")}'s with them, because I can hear ${c.him("deposed")} shouting from here." There's a pause, and something goes off in the background, and then: "Your call, and I'd make it quickly if I were you."`,
+Your security units report in at once, and the arcology's systems put it all up on the screens in front of you: fishing boats, thirty or forty hired machines coming in through the doors, and ${c.n("deposed")} with them, shouting orders from the lead boat where the external cameras can pick ${c.him("deposed")} out. Something goes off on the industrial level, the feed from it cuts out, and the AI waits on your orders.`,
       options: [
         { id: "fight", label: "Meet them at the doors", note: (c) => `your strength ${Math.round(strength(c))}`,
           run: (c) => {
             const won = strength(c) >= 85 || !!c.flag("raider_trap");
             if (won) { c.npc("deposed").status = "owned"; c.like("captain", 10); c.rep(500); c.standing(2);
-              return { text: `It's all over by four, because ${c.n("deposed")}'s men were expecting a sleeping building and found yours wide awake. ${c.flag("raider_trap") ? "They came exactly where you'd told them to come, straight into your guns. " : ""}${c.n("captain")} brings ${c.n("deposed")} up to the penthouse in cable ties, with ${c.his("deposed")} good coat torn at the shoulder.`, next: "fate", after: 0 }; }
+              return { text: `It's all over by four, because ${c.n("deposed")}'s machines were sent in for a sleeping building and found yours wide awake. ${c.flag("raider_trap") ? "They came exactly where you'd told them to come, straight into your guns. " : ""}Your security units bring ${c.n("deposed")} up to the penthouse in cable ties, with ${c.his("deposed")} good coat torn at the shoulder.`, next: "fate", after: 0 }; }
             c.cash(-20000); c.s.arcology.ownership = Math.max(5, c.s.arcology.ownership - 10); c.out.push("−10% ownership");
             const lost = ownedAdults(c.s).slice(0, 2); for (const p of lost) c.remove(p, "gone", `taken in ${c.full("deposed")}'s raid`);
-            return { text: `You hold the penthouse, but you lose three floors below it, and by dawn ${c.n("deposed")}'s men have pulled back to the boats with whatever they could carry, and some of what they carried was yours. The yacht is still out there at anchor, and everyone in the building can see it from the windows.`, next: "second", after: 6 };
+            return { text: `You hold the penthouse, but you lose three floors below it, and by dawn ${c.n("deposed")}'s machines have pulled back to the boats with whatever they could carry, and some of what they carried was yours. The yacht is still out there at anchor, and everyone in the building can see it from the windows.`, next: "second", after: 6 };
           } },
-        { id: "bribe", label: (c) => `Buy off ${c.his("deposed")} mercenaries on the radio`, note: "¤25,000", need: (c) => cash(25000)(c) ?? skill("trading", 30)(c),
+        { id: "bribe", label: (c) => `Buy off the broker who leased ${c.him("deposed")} the machines`, note: "¤25,000", need: (c) => cash(25000)(c) ?? skill("trading", 30)(c),
           run: (c) => { c.cash(-25000); c.npc("deposed").status = "owned"; c.rep(300);
-            return { text: `You find their frequency and name a number, and there's a long silence, and then a lot of shouting, and then the shooting stops. They hand ${c.n("deposed")} over at the freight doors like a parcel that's been delivered to the wrong address.`, next: "fate", after: 0 }; } },
-        { id: "captain", label: "\"You handle it, Captain.\"", note: "how much does the captain like you?",
+            return { text: `You find the broker who leased ${c.n("deposed")} the machines and name a number, and there's a long silence on the line, and then the shooting stops. The machines march ${c.n("deposed")} to the freight doors and hand ${c.him("deposed")} over like a parcel that's been delivered to the wrong address.`, next: "fate", after: 0 }; } },
+        { id: "captain", label: "Let the broker run the fight from his end", note: "how much does the broker like you?",
           run: (c) => {
             if (c.npc("captain").disposition >= 10) { c.npc("deposed").status = "owned"; c.like("captain", 10);
-              return { text: `"On it," comes the answer, and you listen to it happen over the radio, which is fast and brutal and works. At half past three ${c.n("captain")} comes back on and says, "Got ${c.him("deposed")}," sounding rather pleased about it.`, next: "fate", after: 0 }; }
-            c.npc("captain").status = "gone"; c.s.arcology.mercenaries = { hired: false, strength: 0, loyalty: 0, upkeep: 0 }; c.s.arcology.security = Math.max(10, c.s.arcology.security - 30); c.out.push("your mercenaries are gone");
-            return { text: `There's a long pause on the radio. "Tell you what," ${c.n("captain")} says at last, "you handle it," and the channel goes dead. By morning ${c.n("captain")} and ${c.his("captain")} men are gone, and so is ${c.n("deposed")}'s raid, because the two of them took each other's money and left together, and you still have the arcology, though only just.`, next: "second", after: 6 };
+              return { text: `"On it," comes the answer, and ${c.n("captain")} takes the leased machines over from ${c.his("captain")} end of the line, and you watch it happen on the screens, which is fast and brutal and works. At half past three ${c.n("captain")} comes back on and says, "Got ${c.him("deposed")}," sounding rather pleased about it.`, next: "fate", after: 0 }; }
+            c.npc("captain").status = "gone"; c.s.arcology.mercenaries = { hired: false, strength: 0, loyalty: 0, upkeep: 0 }; c.s.arcology.security = Math.max(10, c.s.arcology.security - 30); c.out.push("your leased machines are gone");
+            return { text: `There's a long pause on the line. "Tell you what," ${c.n("captain")} says at last, "you handle it," and the channel goes dead. By morning ${c.n("captain")} has recalled every machine ${c.he("captain")} leased you and gone, and so is ${c.n("deposed")}'s raid, because the two of them took each other's money and left together, and you still have the arcology, though only just.`, next: "second", after: 6 };
           } },
       ],
     },
@@ -389,7 +389,7 @@ ${c.n("captain")}'s voice comes over the radio, perfectly calm. "Fishing boats, 
       options: [
         { id: "sink", label: "Put it on the bottom of the harbour", need: (c) => (c.s.arcology.security >= 50 ? null : "needs security 50"),
           run: (c) => { c.npc("deposed").status = "dead"; c.rep(200); c.standing(-1); c.crime(3);
-            return { text: `Your divers plant a limpet mine in the night, and the yacht goes down with its lights still on and ${c.n("deposed")} still aboard, and that's the end of the interviews.`, end: "you sank the old owner with his yacht" }; } },
+            return { text: `An underwater drone plants a limpet mine in the night, and the yacht goes down with its lights still on and ${c.n("deposed")} still aboard, and that's the end of the interviews.`, end: "you sank the old owner with his yacht" }; } },
         { id: "buy", label: (c) => `Buy out ${c.his("deposed")} claim`, note: "¤40,000", need: cash(40000),
           run: (c) => { c.cash(-40000); c.npc("deposed").status = "gone"; c.like("deposed", 30); c.rep(150);
             return { text: `Lawyers meet on neutral ground, and ${c.n("deposed")} signs a quitclaim for forty thousand and a promise never to sail within sight of the breakwater again. The yacht leaves on the evening tide, and nobody in the building is sorry to see it go.`, end: "you bought out the old owner's claim" }; } },
@@ -454,13 +454,13 @@ ${c.He("old_owner")} sees you, and raises ${c.his("old_owner")} glass just sligh
       title: "A courier with an envelope",
       text: (c) => `A courier brings an envelope to your office and won't leave it with anyone but you.
 
-Inside is a photocopy of your indenture, with your old name on it and your old photograph, from when you were younger and thinner and frightened all the time, and a registry stamp from ${c.arcology}'s own office that nobody ever voided when you bought your way out, because nobody ever thought they'd need to.
+Inside is a photocopy of your indenture, with your old name on it and your old photograph, from when you were younger and thinner and frightened all the time, and a stamp from ${c.arcology}'s own registry that was never voided when you bought your way out, because nobody ever thought it would need to be, and the arcology's systems still carry it, mirrored into the Association's shared registry along with everything else.
 
 Clipped to it is a card in ${c.n("old_owner")}'s handwriting, which says *For your files; I kept the original.*`,
       options: [
-        { id: "void", label: "Pay the registrar to void it quietly", note: "¤25,000", need: cash(25000),
+        { id: "void", label: "Pay to have it purged from the Association's registry quietly", note: "¤25,000", need: cash(25000),
           run: (c) => { c.cash(-25000); c.set("climber_void", true);
-            return { text: `The registrar takes your money without comment, and it's quite clear she's done this sort of thing before. The record disappears, and although the original is still sitting in ${c.n("old_owner")}'s safe, in ${c.arcology} it no longer means anything at all.`, next: "claim", after: 4 }; } },
+            return { text: `The fee clears without a single query, which tells you it's been paid for this sort of thing before, and the AI purges the local copy the same hour. The record disappears, and although the original is still sitting in ${c.n("old_owner")}'s safe, in ${c.arcology} it no longer means anything at all.`, next: "claim", after: 4 }; } },
         { id: "hack", label: "Erase it from the registry yourself", need: skill("hacking", 30),
           run: (c) => { c.set("climber_void", true); c.set("climber_hacked", true);
             return { text: `It takes a night and most of a pot of coffee, and when you're done there's no record anywhere in ${c.arcology} that you were ever a slave.`, next: "claim", after: 4 }; } },
@@ -476,17 +476,17 @@ Clipped to it is a card in ${c.n("old_owner")}'s handwriting, which says *For yo
       title: "A claim of ownership",
       text: (c) => c.flag("climber_void")
         ? `${c.n("old_owner")}'s lawyer files a claim of ownership against you anyway, and it's thrown out within a day, because there's nothing left to claim. But it's in the papers all the same, and now everyone in the Association knows what you used to be.`
-        : `The registrar calls you personally, which is never a good sign. "Someone has filed a claim of ownership," she says, "on you, with a valid original, and I'm obliged to act on it in thirty days unless it's contested."
+        : `The arcology's registry flags it at the top of the morning's reports, which is never a good sign: someone has filed a claim of ownership on you, with a valid original, and under the Association's rules the registry is bound to act on it in thirty days unless it's contested.
 
 ${c.n("old_owner")}, meanwhile, has sent you flowers, with a card that doesn't say anything at all.`,
       options: [
         { id: "own", label: "Say it in public before they can", show: (c) => !!c.flag("climber_void"),
           run: (c) => { c.rep(200); c.standing(2); c.household("recognition", 4, "you told the city what you used to be"); c.hope(6); c.like("old_owner", -10);
             return { text: `You give a short interview on the concourse and answer every question straight: yes, you were a slave, yes, for six years, and yes, you own the building now. Your slaves see it on the screens in the dormitory, and ${c.subj?.name ?? "one of them"} comes and asks you that night whether it's true, and you tell her it is.`, next: "end", after: 2 }; } },
-        { id: "court", label: "Contest it in the registry court", show: (c) => !c.flag("climber_void"), note: "¤15,000 in lawyers", need: cash(15000),
+        { id: "court", label: "Contest it in the registry's arbitration", show: (c) => !c.flag("climber_void"), note: "¤15,000 in lawyers", need: cash(15000),
           run: (c) => { c.cash(-15000); const household = ownedAdults(c.s); const devoted = household.filter((p) => read(p).devotion > 25).length;
             if (devoted >= Math.ceil(household.length / 2)) { c.rep(150); c.like("old_owner", -20);
-              return { text: `Your household testifies, one after another, and each of them tells the court how you run your house. The judge rules that a person who owns an arcology is self-evidently not property, and ${c.n("old_owner")} is left to pay the costs.`, next: "end", after: 2 }; }
+              return { text: `Your household testifies, one after another, and each of them tells the arbitration hearing how you run your house, and the registry's ruling comes back that a person who owns an arcology is self-evidently not property, and ${c.n("old_owner")} is left to pay the costs.`, next: "end", after: 2 }; }
             c.rep(-200);
             return { text: `You win in the end, but only on a technicality, after a week of hearings in which your household is asked, under oath, what you're like to them. Not many of them had anything good to say, and everyone in the Association heard every word of it.`, next: "end", after: 2 }; } },
         { id: "night", label: (c) => `Give ${c.him("old_owner")} the night ${c.he("old_owner")} asked for`, show: (c) => !c.flag("climber_void") && !!c.flag("climber_called"), note: "and get the original",
@@ -713,7 +713,7 @@ ${hit ? `"Good," ${c.n("chair")} says, "better than good, in fact, and the board
             return { text: `${c.n("chair")} is surprised, and doesn't quite manage to hide it, but the fund sells, and the arcology is yours.`, end: "you bought the building out from under the fund" }; } },
         { id: "fight", label: "Refuse to hand over and dare them to remove you", show: (c) => !q2hit(c), need: (c) => (c.s.arcology.security >= 50 ? null : "needs security 50"),
           run: (c) => { c.npc("chair").disposition = -60; c.rep(-200); c.standing(1); c.set("inv_seized", true);
-            return { text: `The replacement arrives on Friday with two lawyers and is met at the lift by your guards, and they all go straight back down again. The fund can sue you if it likes, but your arcology doesn't recognize their courts, and your citizens are enjoying the drama enormously.`, end: "you seized the building from the fund that owned it" }; } },
+            return { text: `The replacement arrives on Friday with two lawyers and is met at the lift by your security units, and they all go straight back down again. The fund can sue you if it likes, but your arcology doesn't recognize their courts, and your citizens are enjoying the drama enormously.`, end: "you seized the building from the fund that owned it" }; } },
         { id: "go", label: "Go quietly", show: (c) => !q2hit(c), note: "you stay as the owner's manager, and the fund takes a cut",
           run: (c) => { c.s.arcology.ownership = Math.max(1, c.s.arcology.ownership - 15); c.out.push("−15% ownership"); c.like("chair", 10);
             return { text: `The replacement turns out to be a nervous man called Gerald who knows nothing whatsoever about slaves, and within a month he's asking you to run the place for him. You do, for a smaller cut than before, which is the part that stings.`, end: "the fund took more of the building, and you run it for them" }; } },

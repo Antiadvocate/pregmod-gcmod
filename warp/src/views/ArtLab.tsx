@@ -5,6 +5,7 @@
  * of them unusual written under her. It's where the drawing is judged: you can't see whether a
  * body reads as hers, or whether skin looks like skin, at the size of a roster card.
  */
+import { fromOf } from "../engine/origins";
 import { useState } from "react";
 import { generatePerson } from "../engine/generate";
 import { feetOf } from "../engine/genitals";
@@ -51,7 +52,7 @@ export default function ArtLab() {
               <SlaveArt person={p} height={560} crop="full" animate={false} />
               <div style={{ width: 150 }}>
                 <SlaveArt person={p} height={150} crop="face" animate={false} />
-                <div style={{ fontSize: 11, marginTop: 6, lineHeight: 1.35 }}>{p.name}, {p.age}, {p.origin.nationality}. {p.body.appearance_facts}</div>
+                <div style={{ fontSize: 11, marginTop: 6, lineHeight: 1.35 }}>{p.name}, {p.age}, from {fromOf(undefined, p)}. {p.body.appearance_facts}</div>
               </div>
             </div>
           </div>

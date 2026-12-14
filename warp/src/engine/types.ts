@@ -467,6 +467,12 @@ export interface Person {
     acquired_how: string;
     /** Years a slave before this owner; −1 born to it. Rolled once. See engine/seasoned. */
     slave_years?: number;
+    /** Where she's from in the world as it is now: an Old World region or a Free City, never a
+     *  country that's gone. `nationality` stays behind the scenes for her name, face and language.
+     *  Rolled once (engine/origins). */
+    from?: string;
+    /** How she came out of it. */
+    how?: "war" | "escapee" | "refugee";
   };
   body: Body;
   psyche: Psyche;
@@ -933,6 +939,8 @@ export interface SaveState {
   direction?: import("./direction").WorldDirection;
   /** What your slaves may do with each other and themselves. See engine/houserules. */
   slave_rules?: import("./houserules").SlaveRules;
+  /** Whether free citizens may come to the owner with offers, complaints and petitions. Closed unless he opens it. */
+  citizen_access?: "closed" | "open";
   /** What has already happened, so the next thing can grow out of it. See engine/chronicle. */
   chronicle?: import("./chronicle").ChronicleEntry[];
   /** Rulers of the other powers, and what you've said to each other. See engine/diplomacy. */

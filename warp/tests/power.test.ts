@@ -119,7 +119,7 @@ import { defensesOf } from "../src/engine/battles.ts";
   s.arcology.security = 100;
   const f = forcesBrief(s);
   check("the forces brief names the real arsenal, counted", /six armoured brigades/.test(f) && /eight attack drone squadrons/.test(f) && /three special forces teams/.test(f) && /four missile batteries/.test(f), f);
-  check("and the security force, the walls and the robot guards", /security force so thick/.test(f) && /blast gates/.test(f) && /ROBOT GUARDS/.test(f), f);
+  check("and the security force, the walls and the robot guards", /security machines so thick/.test(f) && /blast gates/.test(f) && /ROBOT GUARDS/.test(f), f);
   check("the event writers' picture of the city carries it", /THE OWNER'S FORCES/.test(cityPicture(s)));
   check("unless the scene already has it", !/THE OWNER'S FORCES/.test(cityPicture(s, { forces: false })));
   empireOf(s).arsenal = {};

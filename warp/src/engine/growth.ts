@@ -16,6 +16,7 @@
  * relationship you actually have, a short history of how she got here, and the one thing about her
  * nobody else has. The old card is replaced, not added to. One model call each, a woman at a time.
  */
+import { fromLine } from "./origins";
 import { speechLine } from "./speech";
 import type { Person, SaveState } from "./types";
 import { call, parseJson } from "../llm";
@@ -114,7 +115,7 @@ function brief(s: SaveState, p: Person): string {
   const bed = inBed(p);
   return [
     `## WHO SHE WAS WHEN SHE ARRIVED (week ${p.origin.acquired_week})`,
-    `${p.name}, ${p.age}, ${p.origin.nationality}, was a ${p.origin.career}. ${p.persona.background}`,
+    `${p.name}, ${p.age}, from ${fromLine(undefined, p)}, was a ${p.origin.career}. ${p.persona.background}`,
     `Her traits back then were these, ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}, and she talked like this: ${p.persona.speech_pattern}.${p.persona.speech_own ? " The player set how she talks themselves, so keep to it exactly, and write her voice and her lines to match it." : ""} ${v?.diction ?? ""} The habits she had back then, the little things she did without thinking about them, were ${(v?.tics ?? []).join(", ") || "none in particular"}.`,
     p.persona.life_history ? `This is who she'd become the last time she was read, in week ${p.persona.grown_week}: ${p.persona.life_history}` : "",
     `## HER BODY NOW\n${p.body.appearance_facts} ${featureFacts(p)}\nBetween her legs: ${describeGenitals(p)}\nHer feet: ${describeFeet(p)}${p.body.traits?.length ? `\nWhat's been altered: ${p.body.traits.join(", ")}` : ""}`,

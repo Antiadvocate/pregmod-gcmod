@@ -11,6 +11,7 @@
  */
 import type { Person, SaveState } from "./types";
 import { rng } from "./rng";
+import { fromLine, tongueOf } from "./origins";
 
 export interface Lore {
   /** Years since the old world came apart. */
@@ -44,7 +45,7 @@ const BEFORE = [
 const FATES = [
   "the government there fell in the collapse and never came back, so its cities are run by whoever has the guns and the big ones are half empty",
   "it went under in the flood years, so its coastal cities are drowned and its inland cities are camps",
-  "it still calls itself a country, but it's a hungry, policed shell, and the people who can get out leave on boats and never go back",
+  "a strongman holds what's left of it with soldiers and hunger, and the people who can get out leave on boats and never go back",
   "it burned in the wars, and what's left of it is ruins, militias and roads full of people walking somewhere else",
   "famine emptied it, so its cities still stand but most of the people who lived in them are dead, gone or sold",
 ];
@@ -60,7 +61,7 @@ export function loreOf(s: SaveState): Lore {
   return lore;
 }
 
-/** What became of the place a person comes from, the same for everyone from there. */
+/** What became of an Old World region, the same for everyone from there. */
 export function homeFate(s: SaveState, nationality: string): string {
   const lore = loreOf(s);
   const key = nationality.trim();
@@ -80,11 +81,15 @@ export function historyBrief(s: SaveState): string {
   ].join("\n");
 }
 
-/** Where she comes from and what's left of it, for her card. */
+/** Where she comes from and what's left of it, for her card. Never a country: those are gone. */
 export function homeLine(s: SaveState, p: Person): string {
-  const nat = p.origin?.nationality;
-  if (!nat) return "";
-  return `WHERE SHE COMES FROM: she's ${nat}, and what became of her homeland is that ${homeFate(s, nat)}. Any town she names from there is part of that, so she talks about it as it is now, ruined, emptied or out of reach, and she knows there's no going back to it.`;
+  if (!p.origin) return "";
+  const from = fromLine(s, p);
+  const tongue = tongueOf(p);
+  const lang = tongue ? ` Her first language is ${tongue}, which is most of what's left of where her people came from.` : "";
+  if (/Free City/.test(from)) return `WHERE SHE COMES FROM: ${from}. It's still standing, a Free City like this one, and she won't be going back to it.${lang}`;
+  const region = from.replace(/,.*$/, "");
+  return `WHERE SHE COMES FROM: ${from}. What ${region} is like now is that ${homeFate(s, region)}. The countries that used to be there are gone, so she talks about where she's from by the name it has now, and any town she remembers from before is ruined, emptied or out of reach, with no going back to it.${lang}`;
 }
 
 /** What one of the owner's own knows about her place in it. */

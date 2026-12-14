@@ -70,14 +70,14 @@ But nobody on the outer rings is going to die in this storm, and every one of th
         const prepared = c.flag("shutters") || c.flag("sea_wall");
         return `The storm hits at night, and the wind is so loud even inside the spire that nobody sleeps, and by morning the outer rings look like a war zone. ${prepared ? "The shutters held on most of the blocks, though, and most of the damage is only cosmetic." : c.flag("storm_sandbags") ? "The sandbags kept the docks dry, but the housing blocks took a terrible beating." : "Whole walls of cladding have been torn off the housing blocks, the docks are flooded, and the shops on the commercial row are full of seawater."}
 
-At dawn your security chief calls to tell you that a section of the outer ring has collapsed with people trapped under it, and that at the same time the docks are flooding and the warehouse holding this month's imports is going under.
+At dawn the arcology's systems flag two emergencies at once, because a section of the outer ring has collapsed with people trapped under it, and at the same time the docks are flooding and the warehouse holding this month's imports is going under.
 
-Your crews can only be in one of those places, and your chief needs you to say which one it's going to be.`;
+Your crews and your security units can only be in one of those places, and the AI is waiting on you to say which one it's going to be.`;
       },
       options: [
         { id: "people", label: "Send everyone to dig out the trapped citizens",
           run: (c) => { const loss = c.flag("shutters") ? 3000 : 12000; c.cash(-loss); c.standing(3); c.rep(400); pop(c, -20);
-            return { text: `Your crews dig for eleven hours and pull out forty-one people alive and nine dead, and the footage of your security teams carrying children out of the rubble plays on every screen in the region.
+            return { text: `Your crews dig for eleven hours and pull out forty-one people alive and nine dead, and the footage of your security units carrying children out of the rubble plays on every screen in the region.
 
 Meanwhile the warehouse floods to the rafters, and ${money(loss)} of imports are ruined by the time anyone gets round to it.`, next: "aftermath", after: 1 }; } },
         { id: "cargo", label: "Save the warehouse, and let the trapped citizens wait",
@@ -156,22 +156,22 @@ The citizens don't notice any difference at all, which was rather the whole poin
     riot: {
       title: "At the pumps",
       text: (c) => c.flag("drought_bought")
-        ? `The water barges saved you, but the heat still hasn't broken, and across the strait ${c.n("rival_owner")}'s citizens are rioting over water, and some of them have taken to rowing across to your docks to buy it on the black market, so your security chief would like to know what you want done about them.
+        ? `The water barges saved you, but the heat still hasn't broken, and across the strait ${c.n("rival_owner")}'s citizens are rioting over water, and some of them have taken to rowing across to your docks to buy it on the black market, and your security units are waiting on your orders about what's to be done with them.
 
 And in the middle of all that, one of your slaves, ${c.sn}, has been caught selling water out of the dairy tanks to the people in the boats.`
         : `A crowd has gathered at the public pumps on the lower levels, and it's turning ugly, because someone has been spreading the story that the penthouse uses more water than the whole outer ring put together, which, if you're honest, isn't very far from the truth.
 
-And right in the middle of it, your security team catches one of your own slaves, ${c.sn}, carrying buckets of water out of the dairy to the families waiting at the pumps.`,
+And right in the middle of it, your security units catch one of your own slaves, ${c.sn}, carrying buckets of water out of the dairy to the families waiting at the pumps.`,
       options: [
         { id: "punish", label: "Punish her publicly for stealing water",
           run: (c) => { if (c.subj) { resolveAct(c.s, c.subj, "discipline"); c.treat(c.subj, "cruelty", 8, "punished in public for giving water away"); } c.household("coercion", 3, "saw her punished for the water"); c.standing(-1); c.crime(-3);
             return { text: `You have ${c.sn} whipped at the pumps in front of the crowd as a thief, and the crowd goes quiet and breaks up and drifts away, and by dinner your slaves have all heard about it, and every one of them understands exactly what it means for them.`, next: "fix", after: 2 }; } },
         { id: "reward", label: "Let her keep doing it, officially",
           run: (c) => { c.treat(c.subj, "recognition", 8, "allowed to carry water to the families at the pumps"); c.cash(-3000); c.standing(3); c.crime(-2);
-            return { text: `You tell your security team to let her go, and then you make it official, so that ${c.sn} and two others carry water from the penthouse reserve down to the pumps every morning, and although it costs you, the crowd at the pumps breaks up and people on the lower levels start talking about you rather differently.`, next: "fix", after: 2 }; } },
+            return { text: `You order your security units to let her go, and then you make it official, so that ${c.sn} and two others carry water from the penthouse reserve down to the pumps every morning, and although it costs you, the crowd at the pumps breaks up and people on the lower levels start talking about you rather differently.`, next: "fix", after: 2 }; } },
         { id: "police", label: "Break up the crowd", need: secure(40),
           run: (c) => { c.security(2); c.standing(-3); c.crime(4); c.treat(c.subj, "coercion", 4, "caught stealing water");
-            return { text: `Your security teams clear the pumps with batons, and nobody dies, but plenty of people get hurt and the footage goes all round the arcology, and ${c.sn} is taken back upstairs and locked in her room for a week to think about it.`, next: "fix", after: 2 }; } },
+            return { text: `Your security units clear the pumps with batons, and nobody dies, but plenty of people get hurt and the footage goes all round the arcology, and ${c.sn} is taken back upstairs and locked in her room for a week to think about it.`, next: "fix", after: 2 }; } },
       ],
     },
     fix: {
@@ -215,7 +215,7 @@ A woman rows over to your docks under a white sheet and says her name is ${c.ful
       options: [
         { id: "citizens", label: "Take them in as citizens", note: "a lot more people, and more crime at first",
           run: (c) => { pop(c, 1400); c.crime(8); c.standing(2); c.like("refugee", 30); c.set("boats_citizens", true); c.cash(-6000);
-            return { text: `You let them land, and it takes three days to process them all with your security teams stretched thin the whole time, and you house them in the emptiest blocks of the outer ring and put them to work.
+            return { text: `You let them land, and it takes three days to process them all, with the AI logging every name and your security units stretched thin the whole time, and you house them in the emptiest blocks of the outer ring and put them to work.
 
 The first few weeks are rough, with crime going up and the established citizens complaining about it in the bars, but three thousand people who owe you everything they have is not at all a bad thing to have about the place.`, next: "settling", after: 3 }; } },
         { id: "enslave", label: "Take them in as slaves", note: "the whole flotilla goes to the pens",
@@ -223,18 +223,18 @@ The first few weeks are rough, with crime going up and the established citizens 
             for (let i = 0; i < 3; i++) c.addSlave({ seed: `boat${c.week}:${i}`, age: 19 + i * 6, quality: 0.1 + i * 0.1, how: `came on the refugee boats from ${regionName(c, "boats_region")} and was enslaved on the dock`, hostile: true });
             c.addSlave({ seed: `boatleader${c.week}`, name: c.full("refugee"), age: 34, quality: 0.3, how: "spoke for the refugee flotilla, and was enslaved with the rest of them", hostile: true }); c.npc("refugee").status = "owned";
             c.rumor("the owner enslaved the whole refugee flotilla", -1);
-            return { text: `You let them land, and your security teams collar every one of them right there on the dock, and most are processed and sold on through the market for ${money(30000)} all told, while you keep the best few for yourself, and ${c.n("refugee")} along with them.
+            return { text: `You let them land, and your security units collar every one of them right there on the dock, and most are processed and sold on through the market for ${money(30000)} all told, while you keep the best few for yourself, and ${c.n("refugee")} along with them.
 
 She doesn't fight when they put the collar on her; she just looks at you the whole time they're doing it. Back in ${regionName(c, "boats_region")}, the story of what happens to people who land at ${c.arcology} is going to be told for years.`, next: "echo", after: 5 }; } },
         { id: "some", label: "Take only the young women, and send the rest on",
           run: (c) => { c.set("boats_some", true); c.like("refugee", -30); c.rep(-100); c.standing(-1);
             for (let i = 0; i < 2; i++) c.addSlave({ seed: `boatgirl${c.week}:${i}`, age: 19 + i * 3, quality: 0.3, how: "was taken off the refugee boats while her family was sent on", hostile: i === 0 });
-            return { text: `Your security teams go from boat to boat taking off the young women, and you tell the rest of them to go and find somewhere else, and there's screaming on the dock as the families are pulled apart.
+            return { text: `Your security units go from boat to boat taking off the young women, and you tell the rest of them to go and find somewhere else, and there's screaming on the dock as the families are pulled apart.
 
 ${c.n("refugee")} is still standing on the dock when the flotilla turns north again, and she stays there watching it go and makes no move to get back into her boat.`, next: "echo", after: 5 }; } },
         { id: "refuse", label: "Turn them away",
           run: (c) => { c.set("boats_refused", true); c.like("refugee", -40); for (const n of c.s.arcology.neighbours) n.attitude = clamp(n.attitude - 5, -100, 100);
-            return { text: `Your harbor patrols escort the flotilla back out to sea, and by nightfall it's gone south toward ${c.s.arcology.neighbours[0]?.name ?? "the next arcology down the coast"}, which will now have to deal with it instead, and your neighbors are not going to thank you for that.`, end: "you turned the refugee boats away" }; } },
+            return { text: `Your harbor drones escort the flotilla back out to sea, and by nightfall it's gone south toward ${c.s.arcology.neighbours[0]?.name ?? "the next arcology down the coast"}, which will now have to deal with it instead, and your neighbors are not going to thank you for that.`, end: "you turned the refugee boats away" }; } },
       ],
     },
     settling: {
@@ -258,7 +258,7 @@ ${c.n("refugee")} comes to see you with two requests, which are a school for the
       title: "Someone came looking",
       text: (c) => `A man has come over to ${c.arcology} on the ferry from ${regionName(c, "boats_region")} and has been asking questions on the docks about the boats that landed here, and showing people photographs.
 
-Your security chief has him in a back room now, and he's harmless enough on his own, but he's been talking to people on the concourse, and at least one of your slaves from the boats, ${household(c).find((p) => /refugee|boats/.test(p.origin.acquired_how))?.name ?? "one of the women"}, has heard that her brother is in the arcology looking for her.`,
+Your security units are holding him in a back room now, and he's harmless enough on his own, but he's been talking to people on the concourse, and at least one of your slaves from the boats, ${household(c).find((p) => /refugee|boats/.test(p.origin.acquired_how))?.name ?? "one of the women"}, has heard that her brother is in the arcology looking for her.`,
       options: [
         { id: "sell", label: "Sell her back to him", note: "whatever he can pay",
           run: (c) => { const p = household(c).find((x) => /refugee|boats/.test(x.origin.acquired_how)); if (p) c.remove(p, "free", "bought back by her brother", 4000); c.hope(5);
@@ -296,17 +296,17 @@ const liberty: ArcDef = {
   beats: {
     leaflets: {
       title: "Leaflets",
-      text: (c) => `Your security chief brings you a leaflet that turned up in the servants' laundry, cheaply printed, with a crude drawing of a broken collar on it and the words "THE DAUGHTERS OF LIBERTY — NO MORE MASTERS."
+      text: (c) => `The arcology's systems flag a leaflet that turned up in the servants' laundry, and the AI puts a scan of it on your screen, cheaply printed, with a crude drawing of a broken collar on it and the words "THE DAUGHTERS OF LIBERTY — NO MORE MASTERS."
 
-The Daughters of Liberty are an anti-slavery group from the Old World who've bombed slave markets in three Free Cities already, and they do their recruiting among slaves and among the poor. ${c.flag("boats_enslaved") ? "Your security chief thinks the flotilla you enslaved was what set it off, because some of the new slaves had family who went on to end up with the Daughters." : "Your security chief thinks they've been sitting quietly in the arcology for months, waiting for their moment."}
+The Daughters of Liberty are an anti-slavery group from the Old World who've bombed slave markets in three Free Cities already, and they do their recruiting among slaves and among the poor. ${c.flag("boats_enslaved") ? "The AI's records suggest the flotilla you enslaved was what set it off, because some of the new slaves had family who went on to end up with the Daughters." : "The AI's records suggest they've been sitting quietly in the arcology for months, waiting for their moment."}
 
 There are more of the leaflets in the dormitories, too, which means somebody in your own household is passing them around.`,
       options: [
         { id: "search", label: "Search the household and find out who", note: "everyone is questioned",
           run: (c) => { c.household("coercion", 3, "questioned about the Daughters of Liberty"); c.set("lib_searched", true); c.security(3);
-            return { text: `Your security teams take the dormitories apart and question every slave in them, and nobody admits to anything, but they're all frightened half to death by the end of it, and the leaflets stop turning up.
+            return { text: `Your security units take the dormitories apart and question every slave in them, and nobody admits to anything, but they're all frightened half to death by the end of it, and the leaflets stop turning up.
 
-Your security chief isn't satisfied, though, and tells you that whoever it is has only gone quiet for a while, and that in her experience quiet is not at all the same thing as gone.`, next: "bomb", after: 3 }; } },
+The AI's assessment, though, is that whoever it is has only gone quiet for a while, and you know well enough yourself that quiet is not at all the same thing as gone.`, next: "bomb", after: 3 }; } },
         { id: "watch", label: "Leave them in place and watch who picks them up", need: (c) => (c.skill("hacking") >= 20 || c.s.arcology.security >= 40 ? null : "needs hacking 20 or security 40"),
           run: (c) => { c.set("lib_watched", true); c.security(2);
             return { text: `You have cameras put into the laundry and the dormitories and let the leaflets go on circulating as if nobody had noticed, and within a week you know exactly which slave is passing them around and who it is she's been meeting on the lower levels.`, next: "bomb", after: 3 }; } },
@@ -321,13 +321,13 @@ Your security chief isn't satisfied, though, and tells you that whoever it is ha
 
 The Daughters of Liberty claim it within the hour in a message broadcast on every screen in the arcology, read out by a woman in a mask who calls herself ${c.n("insurgent")}. "Every master is a target," she says, "and every slave in ${c.arcology} has sisters outside, and we are coming for you."
 
-${c.flag("lib_watched") ? "Your cameras caught the slave who planted it, so you know who she is and exactly where she is right now." : c.flag("lib_soft") ? "Your own household is badly shaken, and several of your slaves come to you of their own accord to tell you they had nothing to do with it." : "Your security chief, when you ask, has to admit to having no idea at all who planted it."}`,
+${c.flag("lib_watched") ? "Your cameras caught the slave who planted it, so you know who she is and exactly where she is right now." : c.flag("lib_soft") ? "Your own household is badly shaken, and several of your slaves come to you of their own accord to tell you they had nothing to do with it." : "The arcology's systems, when you ask, have no record at all of who planted it."}`,
       options: [
         { id: "crackdown", label: "Lock down the arcology and hunt them", need: secure(45),
           run: (c) => { c.security(5); c.crime(-8); c.standing(-2); c.prosperity(-3); c.set("lib_crackdown", true);
-            return { text: `You close the arcology for three days while your security teams go through it floor by floor, searching citizens in the street and arresting anyone who argues, and by the end of it you have eleven suspects in the cellblock and a very frightened population.
+            return { text: `You close the arcology for three days while your security units go through it floor by floor, searching citizens in the street and arresting anyone who argues, and by the end of it you have eleven suspects in the cellblock and a very frightened population.
 
-${c.n("insurgent")} isn't among the eleven, though, and wherever she's gone to ground, your people haven't found it.`, next: "cell", after: 2 }; } },
+${c.n("insurgent")} isn't among the eleven, though, and wherever she's gone to ground, your units haven't found it.`, next: "cell", after: 2 }; } },
         { id: "arrest_slave", label: "Arrest the slave who planted it", show: (c) => !!c.flag("lib_watched"),
           pick: { label: "Who did the cameras catch", filter: (p) => read(p).devotion < 30 },
           run: (c, p) => { if (!p) return { text: "" }; p.assignment = "be confined in the cellblock"; c.treat(p, "cruelty", 10, "arrested for the Daughters of Liberty bombing"); c.set("lib_informant", p.id); c.security(4);
@@ -342,55 +342,55 @@ ${c.n("insurgent")} isn't among the eleven, though, and wherever she's gone to g
     },
     cell: {
       title: (c) => `${c.n("insurgent")}`,
-      text: (c) => `${c.flag("lib_informant") || c.flag("lib_reward") ? "You know where they are now," : "Your security chief finally finds them after weeks of searching,"} and the Daughters' cell in ${c.arcology} turns out to be five people living in a disused pump room on the lower levels, three escaped slaves and a citizen who used to work the docks and their leader, ${c.full("insurgent")}.
+      text: (c) => `${c.flag("lib_informant") || c.flag("lib_reward") ? "You know where they are now," : "The arcology's systems finally find them after weeks of searching,"} and the Daughters' cell in ${c.arcology} turns out to be five people living in a disused pump room on the lower levels, three escaped slaves and a citizen who used to work the docks and their leader, ${c.full("insurgent")}.
 
 She's in her thirties, with a scar across her throat and a slave brand on her shoulder that somebody once tried to burn off, because she was a slave in a Free City herself, once, before she got away.
 
-Your security teams have the pump room surrounded, and they're waiting on your word before they do anything.`,
+Your security units have the pump room surrounded, and they're holding there until you give the order.`,
       options: [
         { id: "storm", label: "Storm it", need: secure(40),
           run: (c) => { c.security(3); c.crime(-10);
             if (c.s.arcology.security >= 60) { const p = c.addSlave({ seed: "insurgent", name: c.full("insurgent"), age: 34, quality: 0.5, how: "led the Daughters of Liberty in your arcology, and was captured", hostile: true }); c.npc("insurgent").status = "owned"; c.npc("insurgent").person = p.id; p.skills.combat = 60;
-              return { text: `Your security teams go in with gas and stun batons, and two of the Daughters die fighting, but ${c.n("insurgent")} is taken alive, bleeding from the head, and brought up to your office in cuffs.
+              return { text: `Your security units go in with gas and stun batons, and two of the Daughters die fighting, but ${c.n("insurgent")} is taken alive, bleeding from the head, and brought up to your office in cuffs.
 
 She spits at you, and the collar goes on her all the same, and so the most wanted woman in the region is now a slave in your household, which is going to do your reputation no harm at all among the other owners.`, end: "you captured the leader of the Daughters of Liberty" }; }
             c.npc("insurgent").status = "gone"; c.standing(-1);
-            return { text: `Your security teams go in and it goes badly, because the Daughters set off a charge in the pump room that kills two of your guards and all five of the insurgents with them, or at least everyone assumes it was all five, since nobody can identify what's left of ${c.n("insurgent")}.`, end: "the Daughters' cell was destroyed" }; } },
+            return { text: `Your security units go in and it goes badly, because the Daughters set off a charge in the pump room that wrecks two of your units and kills all five of the insurgents with them, or at least everyone assumes it was all five, since nobody can identify what's left of ${c.n("insurgent")}.`, end: "the Daughters' cell was destroyed" }; } },
         { id: "talk", label: "Go in alone and talk to her",
           run: (c) => { c.like("insurgent", 20); c.set("lib_talked", true);
             const kind = household(c).reduce((n, p) => n + read(p).devotion, 0) / Math.max(1, household(c).length) > 30;
             if (kind) { c.npc("insurgent").status = "gone"; c.standing(2);
               return { text: `You walk into the pump room with your hands open, and ${c.n("insurgent")} keeps a gun on you the whole time you're talking, and what you tell her is to go and ask your slaves for herself what their lives are like.
 
-So she does, talking to three of them over two days right under your guards' noses, and at the end of it she takes her people and leaves ${c.arcology} on the evening ferry. "There are worse places than yours," she tells you on her way out, "and I'll be busy with those for a good while yet."`, end: "the Daughters of Liberty left your arcology alone" }; }
+So she does, talking to three of them over two days right under your security units' sensors, and at the end of it she takes her people and leaves ${c.arcology} on the evening ferry. "There are worse places than yours," she tells you on her way out, "and I'll be busy with those for a good while yet."`, end: "the Daughters of Liberty left your arcology alone" }; }
             c.household("coercion", 2, "the Daughters' leader walked out free");
             return { text: `You walk into the pump room and talk, and ${c.n("insurgent")} hears you out and then tells you that she's spoken to your slaves already and knows exactly what your house is like, and she lets you walk out again unharmed before she and her people vanish back into the lower levels.
 
-Your security chief is quite certain they'll be back, and that when they come it'll be for you.`, next: "strike", after: 6 }; } },
-        { id: "wait", label: "Leave them be, and double the guard on the penthouse",
+The AI's assessment is that they'll be back, and that when they come it'll be for you.`, next: "strike", after: 6 }; } },
+        { id: "wait", label: "Leave them be, and double the units on the penthouse",
           run: (c) => { c.security(4); c.cash(-6000);
-            return { text: `You leave the pump room alone and double your personal guard instead, and for a while it feels almost like a truce, though your security chief keeps reminding you that the Daughters have never once in their history kept one.`, next: "strike", after: 5 }; } },
+            return { text: `You leave the pump room alone and double the security units around the penthouse instead, and for a while it feels almost like a truce, though the AI's threat reports keep reminding you that the Daughters have never once in their history kept one.`, next: "strike", after: 5 }; } },
       ],
     },
     strike: {
       title: "They come for you",
-      text: (c) => `At three in the morning the lights in the penthouse go out, and your guards report shooting on the service stairs, because the Daughters of Liberty are in the building and they're coming up.
+      text: (c) => `At three in the morning the lights in the penthouse go out, and your security units report shooting on the service stairs, because the Daughters of Liberty are in the building and they're coming up.
 
 Your household is awake and panicking in the dormitories, and some of them are going to be offered their freedom tonight by women with guns, and you honestly don't know which of them will take it.`,
       options: [
         { id: "fight", label: "Hold the penthouse", note: (c) => `your security is ${Math.round(c.s.arcology.security)}, and your slaves' loyalty matters`,
           run: (c) => { const loyal = household(c).filter((p) => read(p).devotion > 25).length; const strength = c.s.arcology.security + loyal * 6 + (c.s.arcology.mercenaries.hired ? 30 : 0);
             if (strength >= 80) { c.npc("insurgent").status = "dead"; c.standing(3); c.rep(500); c.hope(-2);
-              return { text: `The attack breaks on the stairs, where your guards hold, and some of your own slaves pile furniture against the service doors and refuse to open them, and ${c.n("insurgent")} is killed on the fourteenth floor landing.
+              return { text: `The attack breaks on the stairs, where your security units hold, and some of your own slaves pile furniture against the service doors and refuse to open them, and ${c.n("insurgent")} is killed on the fourteenth floor landing.
 
 In the morning you walk past the dormitories to see who stayed, and it turns out that almost every one of them did.`, end: "you beat off the Daughters' attack" }; }
             const lost = household(c).filter((p) => read(p).devotion < 10).slice(0, 3); for (const p of lost) c.remove(p, "gone", "escaped with the Daughters of Liberty"); c.cash(-15000); c.standing(-2);
             return { text: `You hold the penthouse, though only just, and by dawn the Daughters are gone, and so are ${lost.length ? lost.map((p) => p.name).join(", ") : "none of your slaves, somehow"}, and the service levels are wrecked from top to bottom.
 
 ${c.n("insurgent")} leaves a message on your desk for you to find, and all it says is, "They chose."`, end: "the Daughters freed some of your slaves" }; } },
-        { id: "run", label: "Get to the panic room and let security deal with it",
+        { id: "run", label: "Get to the panic room and let your security units deal with it",
           run: (c) => { const lost = household(c).filter((p) => read(p).devotion < 25).slice(0, 4); for (const p of lost) c.remove(p, "gone", "left with the Daughters of Liberty"); c.standing(-3);
-            return { text: `You spend the night behind a steel door, and by the time security clears the building the Daughters have gone and taken ${lost.length} of your slaves with them, and by lunchtime everybody in the arcology knows you hid.`, end: "you hid while the Daughters raided your household" }; } },
+            return { text: `You spend the night behind a steel door, and by the time your security units clear the building the Daughters have gone and taken ${lost.length} of your slaves with them, and by lunchtime everybody in the arcology knows you hid.`, end: "you hid while the Daughters raided your household" }; } },
       ],
     },
   },
@@ -532,13 +532,13 @@ const war: ArcDef = {
         if (reg && !c.flag("war_region")) c.set("war_region", reg.name);
         return `The war in ${regionName(c, "war_region")} is filling up the slave markets, and a broker has come to ${c.arcology} with a whole shipload of prisoners of war, soldiers and officers' wives and a few nurses, sold off by whichever side won their last battle.
 
-Quite separately, a general on one side of the war, ${c.full("general")}, has sent an envoy, because ${c.he("general")} wants to buy weapons and hire mercenaries, and ${c.he("general")}'s paying in gold.`;
+Quite separately, a general on one side of the war, ${c.full("general")}, has sent an envoy, because ${c.he("general")} wants to buy weapons and lease combat machines, and ${c.he("general")}'s paying in gold.`;
       },
       options: [
         { id: "buy", label: "Buy some of the captives", note: "costs ¤12,000 for strong, hostile slaves", need: cash(12000),
           run: (c) => { c.cash(-12000); for (let i = 0; i < 2; i++) { const p = c.addSlave({ seed: `pow${c.week}:${i}`, age: 22 + i * 5, quality: 0.3, how: `taken prisoner in the war in ${regionName(c, "war_region")} and sold`, hostile: true }); p.skills.combat = 45 + i * 10; p.body.muscle = 40; }
             return { text: `You pick out two women from the captives, a soldier and a sergeant, both of them strong and both of them furious, and they'll take a great deal of breaking, but once they're broken they'll make fine guards or pit fighters.`, next: "general", after: 2 }; } },
-        { id: "arms", label: "Sell the general weapons", note: "brings in ¤25,000, but makes enemies", need: (c) => (c.s.arcology.policies["arms_trade"] || c.s.arcology.mercenaries.hired ? null : "needs the arms trade policy or mercenaries"),
+        { id: "arms", label: "Sell the general weapons", note: "brings in ¤25,000, but makes enemies", need: (c) => (c.s.arcology.policies["arms_trade"] || c.s.arcology.mercenaries.hired ? null : "needs the arms trade policy or leased combat machines"),
           run: (c) => { c.cash(25000); c.like("general", 25); c.set("war_armed", true); c.rep(-200);
             return { text: `You sell ${c.n("general")} two containers of rifles and ammunition through a middleman, and the gold arrives that same day, and sooner or later the other side of the war is going to find out who armed their enemy.`, next: "general", after: 2 }; } },
         { id: "neutral", label: "Stay out of it",
@@ -548,7 +548,7 @@ Quite separately, a general on one side of the war, ${c.full("general")}, has se
     general: {
       title: (c) => `${c.n("general")} wants more`,
       text: (c) => c.flag("war_armed")
-        ? `${c.n("general")} won the battle your weapons were meant for, and now ${c.he("general")} wants more, which means another shipment and your mercenaries on loan for a month, and in exchange ${c.he("general")}'s offering you the pick of the prisoners from the city ${c.he("general")} has just taken, the old governor's daughters among them.`
+        ? `${c.n("general")} won the battle your weapons were meant for, and now ${c.he("general")} wants more, which means another shipment and your leased combat machines on loan for a month, and in exchange ${c.he("general")}'s offering you the pick of the prisoners from the city ${c.he("general")} has just taken, the old governor's daughters among them.`
         : `${c.n("general")} has lost a battle and is on the run, and has turned up at your docks with a fortune in gold and a dozen bodyguards, asking you for asylum, while the other side is already demanding that you hand ${c.him("general")} over to them.`,
       options: [
         { id: "deal", label: "Take the deal", show: (c) => !!c.flag("war_armed"),
@@ -607,17 +607,17 @@ const smog: ArcDef = {
       title: "Citizens march on the Works",
       text: (c) => `The smog from your industrial blocks has been hanging over the lower levels for weeks, with the children coughing and the clinic full of asthma cases, and today a few hundred citizens are marching on the Works in masks, carrying signs they've made themselves.
 
-Your foremen want to know whether they ought to shut the gates, and your accountant would just like to remind you, gently, how much money the Works bring in.`,
+Your foremen want to know whether they ought to shut the gates, and the AI has already put up a figure beside the request, showing you how much money the Works bring in.`,
       options: [
         { id: "scrubbers", label: "Fit air scrubbers to the Works", note: "costs ¤22,000, and pollution falls for good", need: cash(22000),
           run: (c) => { c.cash(-22000); project(c, "scrubbers", "air scrubbers cut your pollution"); const w = worldOf(c.s); w.pollution = Math.max(0, w.pollution - 25); c.standing(3);
             return { text: `You go out to the gates yourself and tell the marchers that scrubbers are going in, and they're installed within the month, and the air on the lower levels starts to clear.`, end: "you cleaned up the air" }; } },
         { id: "cut", label: "Cut production at the Works", note: "less income, but cleaner air",
           run: (c) => { const w = worldOf(c.s); w.pollution = Math.max(0, w.pollution - 20); c.prosperity(-3); c.standing(2); c.cash(-4000);
-            return { text: `You cut the Works to half shifts, and the smog thins out and the marchers go home, and your industrial income drops by about as much as your accountant warned you it would.`, end: "you cut production at the Works" }; } },
+            return { text: `You cut the Works to half shifts, and the smog thins out and the marchers go home, and your industrial income drops by about as much as the AI's projections warned you it would.`, end: "you cut production at the Works" }; } },
         { id: "disperse", label: "Disperse the march", need: secure(35),
           run: (c) => { c.standing(-3); c.crime(3); c.security(2);
-            return { text: `Your security teams break up the march with batons and pepper spray, and the Works keep running, and the citizens keep coughing, only now they're angry as well.`, end: "you broke up the smog protest" }; } },
+            return { text: `Your security units break up the march with batons and pepper spray, and the Works keep running, and the citizens keep coughing, only now they're angry as well.`, end: "you broke up the smog protest" }; } },
         { id: "masks", label: "Hand out free masks and change nothing", note: "¤2,000", need: cash(2000),
           run: (c) => { c.cash(-2000); c.standing(-1);
             return { text: `You hand out ten thousand masks, and the marchers take them, and they understand perfectly well what you're telling them by it.`, end: "you handed out masks" }; } },

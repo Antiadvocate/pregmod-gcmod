@@ -66,16 +66,16 @@ export const EVENTS: EventDef[] = [
     candidates: (s) => owned(s).filter((p) => read(p).flight_risk > 0.3).map((person) => ({ person })),
     // A border wall round the platform is a wall to climb: fewer of them try.
     weight: (s, c) => read(c.person!).flight_risk * 14 * ((s.city?.districts ?? []).some((d) => d.kind === "wall" && d.level > 0) ? 0.6 : 1),
-    seed: (_s, c) => `Security caught ${c.person!.name} at a service door on the industrial level at four in the morning, with a bag of stolen food and a keycard she shouldn't have had. She was trying to escape.\n\nShe's sitting in your security office now, handcuffed to a chair. She won't look at anyone, and she's shaking.`,
+    seed: (_s, c) => `Your security units caught ${c.person!.name} at a service door on the industrial level at four in the morning, with a bag of stolen food and a keycard she shouldn't have had. She was trying to escape.\n\nShe's sitting in the security room now, handcuffed to a chair with a unit standing over her. She won't look at anyone, and she's shaking.`,
     options: [
       { id: "cell", label: "The cellblock", note: "she'll obey out of fear, and never forget it",
-        resolve: (s, _e, p) => { applyTreatment(p!, { kind: "coercion", size: 7, why: "caught at the door" }, s.arcology.week); p!.psyche.relaxation = clamp(p!.psyche.relaxation - 3, -10, 10); startRumor(s, `${p!.name} tried to run and went to the cells`, { about: p!.id, salience: 7 }); return `You have ${p!.name} taken to the cellblock and locked in a bare cell for a week. The guards know what to do with runaways. She's kept awake, fed through the bars, and made to understand exactly what happens to slaves who run.\n\nWhen she comes out, she's very quiet and very obedient. She's also never going to trust you.`; } },
+        resolve: (s, _e, p) => { applyTreatment(p!, { kind: "coercion", size: 7, why: "caught at the door" }, s.arcology.week); p!.psyche.relaxation = clamp(p!.psyche.relaxation - 3, -10, 10); startRumor(s, `${p!.name} tried to run and went to the cells`, { about: p!.id, salience: 7 }); return `You have ${p!.name} taken to the cellblock and locked in a bare cell for a week. The security units have a standing routine for runaways, and they run it without being told, so she's kept awake, fed through the bars, and made to understand exactly what happens to slaves who run.\n\nWhen she comes out, she's very quiet and very obedient. She's also never going to trust you.`; } },
       { id: "ask", label: "Ask her what she was doing", note: "costs nothing but your time",
         resolve: (s, _e, p) => { applyTreatment(p!, { kind: "recognition", size: 4, why: "asked instead of punished" }, s.arcology.week); p!.bond.hope = clamp(p!.bond.hope + 10, 0, 100); return `You sit down across from ${p!.name} and ask her why. It takes a while, but she tells you that she's frightened, she misses home, and one of the kitchen staff told her there was a boat.\n\nYou believe about half of it. But she wasn't punished, and she noticed.`; } },
       { id: "sell", label: "Sell her before she manages it",
         resolve: (s, _e, p) => { p!.status = "sold"; p!.exit_week = s.arcology.week; p!.exit_note = "sold after an escape attempt"; s.arcology.cash += 800; startRumor(s, `${p!.name} was sold the same week she tried to run`, { salience: 8 }); return `You don't want a runaway in the house. ${p!.name} is sold to a broker by Thursday, at a loss, with "escape risk" written on her papers.\n\nYour other slaves see her taken away, and draw their own conclusions.`; } },
       { id: "ignore", label: "Do nothing and see what she does next",
-        resolve: (s, _e, p) => { p!.bond.hope = clamp(p!.bond.hope + 4, 0, 100); p!.bond.resentment = clamp(p!.bond.resentment - 3, 0, 100); return `You tell security to take off the cuffs and send her back to the dormitory, and that's all, nothing else happens to her.\n\n${p!.name} spends the next few days flinching at every footstep, waiting for the punishment that never comes, and by the end of the week she's thoroughly confused and a little less sure than she was that she needs to run at all.`; } },
+        resolve: (s, _e, p) => { p!.bond.hope = clamp(p!.bond.hope + 4, 0, 100); p!.bond.resentment = clamp(p!.bond.resentment - 3, 0, 100); return `You order the security units to take off the cuffs and send her back to the dormitory, and that's all, nothing else happens to her.\n\n${p!.name} spends the next few days flinching at every footstep, waiting for the punishment that never comes, and by the end of the week she's thoroughly confused and a little less sure than she was that she needs to run at all.`; } },
     ],
   },
   {
@@ -158,11 +158,11 @@ export const EVENTS: EventDef[] = [
     id: "citizens_unhappy", severity: "notable", endogenous: false,
     candidates: (s) => (s.arcology.crime > 40 || s.arcology.prosperity < 45 ? [{}] : []),
     weight: (s) => 3 + s.arcology.crime / 12,
-    seed: (s) => `An angry crowd of several hundred people gathered on the commercial level tonight, shouting about crime and prices, and somebody threw a bottle through a shop window.\n\nIt isn't a riot yet, but with crime at ${s.arcology.crime | 0} and not enough security to go round, it could easily become one, and your security chief is standing in your office wanting to know what you'd like done about it.`,
+    seed: (s) => `An angry crowd of several hundred people gathered on the commercial level tonight, shouting about crime and prices, and somebody threw a bottle through a shop window.\n\nIt isn't a riot yet, but with crime at ${s.arcology.crime | 0} and not enough security to go round, it could easily become one, and the arcology's systems have flagged it to you and are waiting on your orders.`,
     options: [
-      { id: "security", label: "Put more watch on the floor", resolve: (s) => { s.arcology.cash -= 6000; s.arcology.security = clamp(s.arcology.security + 12, 0, 100); s.arcology.crime = clamp(s.arcology.crime - 10, 0, 100); return `You pay six thousand in overtime and flood the commercial level with security. The crowd thins out once it's surrounded by guards, and by morning things are calm.\n\nThe extra patrols stay, and crime starts falling.`; } },
+      { id: "security", label: "Put more watch on the floor", resolve: (s) => { s.arcology.cash -= 6000; s.arcology.security = clamp(s.arcology.security + 12, 0, 100); s.arcology.crime = clamp(s.arcology.crime - 10, 0, 100); return `You pay six thousand to bring reserve units out of storage and flood the commercial level with them, and the crowd thins out once it's surrounded by security units, and by morning things are calm.\n\nThe extra units stay on their routes, and crime starts falling.`; } },
       { id: "spend", label: "Buy them off", resolve: (s) => { s.arcology.cash -= 10000; s.arcology.rep += 400; s.arcology.crime = clamp(s.arcology.crime - 6, 0, 100); return `You announce a festival for the weekend, with free food and drink on the concourse, and it costs you ten thousand.\n\nIt works. Nobody riots at a party, and your reputation gets a boost.`; } },
-      { id: "hard", label: "Make an example", resolve: (s) => { s.arcology.crime = clamp(s.arcology.crime - 18, 0, 100); s.arcology.rep -= 300; s.arcology.public_standing = clamp(s.arcology.public_standing - 2, -10, 10); return `Your security teams pick out the ringleaders and have them flogged on the concourse the next morning in front of everyone.\n\nThe arcology goes very quiet after that, and crime drops sharply, and so does your standing with the citizens, who know now exactly what you'll do to them and like you a good deal less for knowing it.`; } },
+      { id: "hard", label: "Make an example", resolve: (s) => { s.arcology.crime = clamp(s.arcology.crime - 18, 0, 100); s.arcology.rep -= 300; s.arcology.public_standing = clamp(s.arcology.public_standing - 2, -10, 10); return `Your security units pick out the ringleaders and have them flogged on the concourse the next morning in front of everyone.\n\nThe arcology goes very quiet after that, and crime drops sharply, and so does your standing with the citizens, who know now exactly what you'll do to them and like you a good deal less for knowing it.`; } },
     ],
   },
   {
@@ -289,11 +289,11 @@ export const EVENTS: EventDef[] = [
     id: "mercenary_offer", severity: "minor", endogenous: false,
     candidates: (s) => (!s.arcology.mercenaries.hired && s.arcology.cash > 25000 ? [{}] : []),
     weight: (s) => (s.arcology.security < 40 ? 5 : 2),
-    seed: () => `A mercenary company is looking for work, sixty soldiers, armed and experienced, and their captain is a scarred woman who's very upfront about the price and rather cagey about their last job.\n\nThey'd make your arcology a great deal harder to raid, if you can stomach having them about.`,
+    seed: () => `A broker is offering a company of combat machines for lease, sixty units, armed and battle-tested, and she's very upfront about the price and rather cagey about where the machines were last deployed and why they came back with fresh welds on them.\n\nThey'd make your arcology a great deal harder to raid, if you can stomach the cost of keeping them maintained.`,
     options: [
-      { id: "hire", label: "Take them on", note: "¤22,000 up front, which is under the usual rate",
-        resolve: (s) => { s.arcology.cash -= 22000; s.arcology.mercenaries = { hired: true, strength: 50, loyalty: 55, upkeep: 3500 }; s.arcology.security = clamp(s.arcology.security + 18, 0, 100); return `You hire them, and they move into the freight level the same day, and within a week they're running patrols and drilling on the concourse.\n\nYour citizens feel safer for it, and your neighbors notice it too, which was rather the point.`; } },
-      { id: "pass", label: "Pass", resolve: () => `You pass. The company goes east, to an arcology that could afford them.` },
+      { id: "hire", label: "Lease them", note: "¤22,000 up front, which is under the usual rate",
+        resolve: (s) => { s.arcology.cash -= 22000; s.arcology.mercenaries = { hired: true, strength: 50, loyalty: 55, upkeep: 3500 }; s.arcology.security = clamp(s.arcology.security + 18, 0, 100); return `You sign the lease, and the machines are racked on the freight level the same day, and within a week they're walking patrol routes the AI draws up for them and running their drills on the concourse.\n\nYour citizens feel safer for it, and your neighbors notice it too, which was rather the point.`; } },
+      { id: "pass", label: "Pass", resolve: () => `You pass, and the broker ships the machines east, to an arcology that could afford them.` },
     ],
   },
   {
@@ -374,7 +374,7 @@ export const EVENTS: EventDef[] = [
     id: "heat_collapse", severity: "notable", endogenous: false,
     candidates: (s) => (s.world && ["heatwave", "hot"].includes(s.world.weather.kind) ? owned(s).filter((p) => p.assignment === "whore" || p.assignment === "public servant").map((person) => ({ person })) : []),
     weight: () => 9,
-    seed: (_s, c) => `${c.person!.name} collapsed on the concourse this afternoon, in the heat, in the middle of servicing a customer. Security carried her to the clinic with a dangerously high temperature.\n\nThe other girls working the streets are asking whether they have to keep working in this weather.`,
+    seed: (_s, c) => `${c.person!.name} collapsed on the concourse this afternoon, in the heat, in the middle of servicing a customer. Your security units carried her to the clinic with a dangerously high temperature.\n\nThe other girls working the streets are asking whether they have to keep working in this weather.`,
     options: [
       { id: "indoors", label: "Bring all the street girls indoors until the heat breaks", note: "less income this week",
         resolve: (s, _e, p) => { s.arcology.cash -= 2500; for (const x of owned(s).filter((q) => q.assignment === "whore" || q.assignment === "public servant")) applyTreatment(x, { kind: "kindness", size: 3, why: "brought in out of the heat" }, s.arcology.week); p!.health.health = clamp(p!.health.health + 5, -100, 100); return `You bring every girl working the streets inside until the heatwave breaks, and you lose a week of street income for it, about twenty-five hundred.\n\n${p!.name} recovers in the clinic, and the street girls are grateful, and tell each other so in the dormitory at night.`; } },
@@ -416,7 +416,7 @@ export const EVENTS: EventDef[] = [
     id: "storm_shelter", severity: "notable", endogenous: false,
     candidates: (s) => (s.world && ["storm", "superstorm"].includes(s.world.weather.kind) ? [{}] : []),
     weight: () => 6,
-    seed: () => `The storm has knocked out power to the lower residential blocks. Families are huddled in the dark with no heat and no water pumps, and a crowd has gathered at the doors to the spire, asking to be let in until the power's back.\n\nYour security chief says the spire's generators could run the lower blocks too, if you're willing to pay for the fuel.`,
+    seed: () => `The storm has knocked out power to the lower residential blocks. Families are huddled in the dark with no heat and no water pumps, and a crowd has gathered at the doors to the spire, asking to be let in until the power's back.\n\nThe arcology's systems report that the spire's generators could run the lower blocks too, if you're willing to pay for the fuel.`,
     options: [
       { id: "fuel", label: "Run the generators for the lower blocks", note: "¤3,000",
         resolve: (s) => { s.arcology.cash -= 3000; s.arcology.public_standing = clamp(s.arcology.public_standing + 1, -10, 10); s.arcology.rep += 150; return `You pay for the fuel and switch the lower blocks onto the spire's generators. The lights come back on within the hour, and the crowd at the doors goes home.\n\nThe lower blocks remember who kept their lights on.`; } },
@@ -468,7 +468,18 @@ const BUSINESS = new Set([
 ]);
 const PERSONAL = new Set(["gx_turned", "sys_leased_abuse"]);
 export const isBusiness = (kind: string) => !PERSONAL.has(kind) && (BUSINESS.has(kind) || /^(gx_|corp_|sys_)/.test(kind));
+/**
+ * CITIZENS AT THE DOOR — events where free people come to the owner wanting something: a complaint
+ * signed on a housing floor, an offer for one of his slaves, a petition, a case before the court.
+ * The arcology starts closed to them, and they only come once the owner lets them (s.citizen_access).
+ */
+const CITIZEN_ASKS = new Set(["citizen_wants_her", "civic_modesty", "law_praise", "law_protest"]);
+/** District events where nobody comes to the owner: the AI or the machines bring them up. */
+const NOT_ASKED = new Set(["dl_civic_clerk", "dl_docks_textiles", "dl_barracks_firmware", "dl_arena_grudge", "dl_dairy_record", "dl_power_blackout", "dl_wall_gate"]);
+export const isCitizenAsk = (kind: string) => CITIZEN_ASKS.has(kind) || (/^(dl_|court_|cz_)/.test(kind) && !NOT_ASKED.has(kind));
+export const citizensOpen = (s: SaveState) => s.citizen_access === "open";
 export function businessAllowed(s: SaveState, kind: string): boolean {
+  if (isCitizenAsk(kind) && (!citizensOpen(s) || s.arcology.week - (s.event_log?.["citizens:last"] ?? -99) < 3)) return false;
   if (!isBusiness(kind)) return true;
   const set = s.business_events ?? "off";
   return set === "on" || (set === "some" && s.arcology.week - (s.event_log?.["business:last"] ?? -99) >= 4);
@@ -479,6 +490,7 @@ export function fireEvent(s: SaveState, id: string, c: { person?: Person; facili
   const def = EVENT_BY_ID[id];
   if (!def || s.events.some((e) => e.kind === id) || !businessAllowed(s, id)) return null;
   if (isBusiness(id)) (s.event_log ??= {})["business:last"] = s.arcology.week;
+  if (isCitizenAsk(id)) (s.event_log ??= {})["citizens:last"] = s.arcology.week;
   const e: PendingEvent = {
     id: `e${s.arcology.week}-${id}`, kind: id, person: c.person?.id, facility: c.facility,
     seed: def.seed(s, c), options: def.options.map((o) => ({ id: o.id, label: o.label, note: o.note })),
@@ -542,6 +554,7 @@ export function selectEvents(s: SaveState, opts: { writer?: boolean } = {}): Pen
     const choice = r.weighted(pickFrom, (x) => x.w);
     used.add(choice.def.id);
     if (isBusiness(choice.def.id)) recent["business:last"] = s.arcology.week;
+    if (isCitizenAsk(choice.def.id)) recent["citizens:last"] = s.arcology.week;
     recent[choice.c.person ? `${choice.def.id}:${choice.c.person.id}` : choice.def.id] = s.arcology.week;
     out.push({
       id: `e${s.arcology.week}-${choice.def.id}`,

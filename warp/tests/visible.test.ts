@@ -1,6 +1,6 @@
 import { check } from "./harness";
 import { newGame } from "../src/engine/state";
-import { inventedSlips, purgeInvented, visibleWorld } from "../src/engine/visible";
+import { inventedSlips, humanForces, purgeInvented, visibleWorld } from "../src/engine/visible";
 import { continuitySlips } from "../src/engine/continuity";
 
 const s = newGame({ seed: "visible", starting_slaves: 1 } as never);
@@ -16,7 +16,10 @@ check("a slave nobody owns, who talks, is called made up", slips.some((x) => /sl
 check("so are decks and levels the arcology hasn't got", slips.some((x) => /no Level Four or Six/.test(x)), slips);
 check("his own slave talking is fine", !inventedSlips(s, `${first} looks up. "Yes, Master."`, "", [first]).length);
 check("so is a comparison", !inventedSlips(s, `She takes you in like a man reading out a list.\n\n"Kind of a lot at once," she says.`, "", [first]).length);
-check("and a guard he called", !inventedSlips(s, `A guard comes up the stairs.\n\n"Sir," he says.`, "", [first]).length);
+check("a security unit that comes and says nothing is fine", !inventedSlips(s, `A security unit comes up the stairs and stops by the door.\n\n"Out," you tell ${first}.`, "", [first]).length);
+check("a guard who talks is called a machine that can't", inventedSlips(s, `A guard comes up the stairs.\n\n"Sir," he says.`, "", [first]).some((x) => /security machines/.test(x)));
+check("guards with faces and moods are caught", !!humanForces(`The guard at the lift grins at her and says something to the other guard about lunch.`));
+check("machines doing their work aren't", !humanForces(`Two security units stand at the lift, and the guard drones overhead turn to follow her.`));
 check("the residents on the streets are people the game has", visibleWorld(s).names.size > Object.keys(s.people).length);
 
 // Every event the model wrote passes the gate before the player sees it.

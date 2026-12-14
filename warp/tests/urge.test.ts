@@ -38,7 +38,7 @@ s.arcology.week = 5;
 const k = knownLine(s);
 check("the arcology's age is known, in weeks", /is 5 weeks old/.test(k) && /has been here 5 weeks at the very most/.test(k), k);
 check("everyone knows the owner owns it, his slaves best of all", /owns it and runs it/.test(k) && /owns the arcology too/.test(k));
-check("guards keep to their posts and away from his slaves", /keep to their posts and have nothing to do with the owner's slaves/.test(k));
+check("guards keep to their posts and away from his slaves", /security machines keep to their posts, have nothing to do with the owner's slaves/.test(k));
 check("it goes in everywhere the weight of things does", weightBrief(s).includes("WHAT EVERYONE IN"));
 
 // Eleven years on these decks, in week five.

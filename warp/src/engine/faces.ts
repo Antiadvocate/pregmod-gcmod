@@ -17,6 +17,7 @@
  * Pruning: someone seen once and not again for twelve weeks is forgotten; anyone not seen for a
  * year is too, unless the story still has them. At most 80 are kept.
  */
+import { LANGUAGE } from "./speech";
 import type { Person, SaveState } from "./types";
 import { generatePerson } from "./generate";
 import { NATIONS } from "../data/people";
@@ -73,7 +74,7 @@ const NATION_NAMES = NATIONS.map((n) => n.name);
 export function nationFrom(text?: string): string | undefined {
   if (!text) return undefined;
   const t = text.toLowerCase();
-  return NATION_NAMES.find((n) => t.includes(n.toLowerCase())) ?? (/filipin/.test(t) ? "Filipina" : undefined);
+  return NATION_NAMES.find((n) => t.includes(n.toLowerCase())) ?? (/filipin/.test(t) ? "Filipina" : undefined) ?? Object.entries(LANGUAGE).find(([, lang]) => t.includes(lang.toLowerCase()))?.[0];
 }
 
 /** A stored face as a person the art can draw. Same face every time: everything comes from the record. */
@@ -241,10 +242,10 @@ export function castBrief(s: SaveState, text: string): string {
   const recent = knownFaces(s).filter((f) => f.seen > 0).sort((a, b) => b.last - a.last).slice(0, 6);
   const list = [...new Map([...named, ...recent].map((f) => [f.name, f])).values()].slice(0, 10);
   const fate = (f: Face) => (f.fate ? ` [${f.fate.fate === "dead" ? "DEAD" : f.fate.fate === "bought" ? "BOUGHT OFF" : f.fate.fate === "exiled" ? "DRIVEN OUT" : f.fate.fate.toUpperCase()} since week ${f.fate.week}: ${f.fate.how}]` : "");
-  const line = (f: Face) => `· [${giveId(s, f)}] ${f.name}${fate(f)} — ${f.pronoun}, about ${f.age}${f.nation ? `, ${f.nation}` : ""}${f.skin ? `, ${f.skin} skin` : ""}${f.hair ? `, ${f.hair} hair${f.hair_style ? ` (${f.hair_style})` : ""}` : ""}${f.eyes ? `, ${f.eyes} eyes` : ""}${f.detail ? `; ${f.detail}` : ""}${(f.aliases ?? []).length ? `. Also called ${f.aliases!.join(", ")}, the same person` : ""}${record(s, f)}`;
+  const line = (f: Face) => `· [${giveId(s, f)}] ${f.name}${fate(f)} — ${f.pronoun}, about ${f.age}${f.nation ? `, first language ${LANGUAGE[f.nation] ?? f.nation}` : ""}${f.skin ? `, ${f.skin} skin` : ""}${f.hair ? `, ${f.hair} hair${f.hair_style ? ` (${f.hair_style})` : ""}` : ""}${f.eyes ? `, ${f.eyes} eyes` : ""}${f.detail ? `; ${f.detail}` : ""}${(f.aliases ?? []).length ? `, and known as well as ${f.aliases!.join(" or ")}, which are only other names people use for this same person` : ""}${record(s, f)}`;
   return [
     list.length ? `## PEOPLE THE PLAYER HAS MET\nThey aren't the player's people. Each has an id in brackets, and that id is who they are. If one of them appears, it's that same person, with this name and look. Someone marked DEAD can't appear at all.\n${list.map(line).join("\n")}` : "",
-    `## CAST LINES\nAfter the options, add one line for each person in the scene who is not the player and not one of the player's slaves, and who speaks or acts, in this form. CAST: full name | she or he | age | nationality | skin | hair colour, style | eye colour | one visible detail. For someone already met, put their id in front of the name, like "CAST: f-3k9q2 Yvette Charron | ...". Give anyone new a full name whose first name nobody on file has, alive or dead, and that none of the player's slaves has. Leave out crowds nobody would name.`,
+    `## CAST LINES\nAfter the options, add one line for each person in the scene who is not the player and not one of the player's slaves, and who speaks or acts, in this form. CAST: full name | she or he | age | first language | skin | hair colour, style | eye colour | one visible detail. For someone already met, put their id in front of the name, like "CAST: f-3k9q2 Yvette Charron | ...". Give anyone new a full name whose first name nobody on file has, alive or dead, and that none of the player's slaves has. Leave out crowds nobody would name.`,
   ].filter(Boolean).join("\n\n");
 }
 
