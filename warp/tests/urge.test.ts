@@ -47,7 +47,7 @@ check("years on these decks is caught", slips(`"I've been on these decks eleven 
 check("so is years here and decades in the city", slips(`He's worked here for years, she thinks.`).length > 0 && slips(`"Two decades in this city, and I've never seen it."`).some((x) => /weeks old/.test(x)));
 check("years somewhere else isn't", !slips(`"I spent eleven years on the boats before I came."`).some((x) => /weeks old/.test(x)));
 s.arcology.week = 60;
-check("once the arcology is old enough, it isn't caught", !slips(`"I've been on these decks a few years," Bruno says.`).some((x) => /weeks old/.test(x)));
+check("once the arcology is old enough, it isn't caught", !slips(`"I've been on these decks a year," Bruno says.`).some((x) => /weeks old/.test(x)));
 s.arcology.week = 5;
 
 // The walls around an event.

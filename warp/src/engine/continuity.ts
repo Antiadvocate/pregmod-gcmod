@@ -69,12 +69,22 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
       out.push(`${p.name} is blind and sees nothing at all, so rather than looking at people or watching them or meeting anybody's eyes, she knows what's going on by touch and sound and smell.`);
     }
   }
-  // Years in an arcology that's weeks old: a guard with "eleven years on these decks" in week five.
+  // Time in an arcology longer than it has stood: a guard with "eleven years on these decks" in
+  // week five, a clerk "three months in this city" in week six.
   const weeks = Math.max(1, s.arcology.week);
   const PLACE = `(?:on these decks|on this deck|on this level|on this ring|here|in (?:this|the) (?:arcology|city|tower|place)|in ${esc(s.arcology.name)})`;
-  const SPAN = `(?:${AGE_NUM}|${ONES.slice(2, 10).join("|")}|a|an|a couple of|a few|several|many)\\s+(?:years?|decades?)`;
-  const claim = new RegExp(`\\b(?:been|lived|worked|served|spent)\\s+(?:here\\s+)?(?:for\\s+)?${SPAN}\\s+${PLACE}|\\b${SPAN}\\s+${PLACE}|\\b(?:been|lived|worked)\\s+${PLACE}\\s+(?:for\\s+)?(?:years|${SPAN})`, "i");
-  if (weeks < 52 && claim.test(prose)) out.push(`${s.arcology.name} is only ${weeks} week${weeks === 1 ? "" : "s"} old, so nobody in it has been here for years. Whoever said that has been here ${weeks} week${weeks === 1 ? "" : "s"} at most and talks about it that way.`);
+  const NUM = `(${AGE_NUM}|${ONES.slice(1, 10).join("|")}|a|an|a couple of|a few|several|many)`;
+  const UNIT = `(years?|decades?|months?)`;
+  const spans = [
+    new RegExp(`\\b(?:been|lived|worked|served|spent)\\s+(?:here\\s+)?(?:for\\s+)?${NUM}\\s+${UNIT}\\s+${PLACE}`, "gi"),
+    new RegExp(`\\b${NUM}\\s+${UNIT}\\s+${PLACE}`, "gi"),
+    new RegExp(`\\b(?:been|lived|worked)\\s+${PLACE}\\s+(?:for\\s+)?${NUM}\\s+${UNIT}`, "gi"),
+    new RegExp(`\\b(?:been|lived|worked)\\s+${PLACE}\\s+(?:for\\s+)?()(years)\\b`, "gi"),
+  ];
+  const howMany = (x: string) => { const w = x.toLowerCase(); if (!w) return 2; if (w === "a" || w === "an") return 1; if (w === "a couple of") return 2; if (w === "a few" || w === "several") return 3; if (w === "many") return 5; return ageOf(w) ?? 2; };
+  const PER: Record<string, number> = { year: 52, decade: 520, month: 4.3 };
+  const claimed = Math.max(0, ...spans.flatMap((re) => [...prose.matchAll(re)].map((m) => howMany(m[1]) * PER[m[2].toLowerCase().replace(/s$/, "")])));
+  if (claimed > weeks + 2) out.push(`${s.arcology.name} is only ${weeks} week${weeks === 1 ? "" : "s"} old, so nobody in it has been here longer than that. Whoever said they had has been here ${weeks} week${weeks === 1 ? "" : "s"} at most and talks about it that way.`);
   for (const f of Object.values(s.faces ?? {})) {
     if (!f.fate && !f.banned) continue;
     const short = shortName(f.name);
