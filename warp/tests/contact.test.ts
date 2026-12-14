@@ -1,0 +1,24 @@
+import { check } from "./harness";
+import { newGame } from "../src/engine/state";
+import { contactOf, contactLine, rulesOf, rulesLine } from "../src/engine/houserules";
+import { goingsCandidates } from "../src/engine/goings";
+import { personCard } from "../src/engine/prompts";
+
+const s = newGame({ seed: "contact", starting_slaves: 2 } as never);
+const [a, b] = Object.values(s.people).filter((x) => x.status === "owned");
+a.assignment = "house servant";
+b.assignment = "whore";
+check("by default nobody outside the household talks to or touches her", rulesOf(s).outsiders === "none" && contactOf(s, a) === "none");
+check("a whore's work is being used, whatever the rule", contactOf(s, b) === "touch");
+check("her card says so", /isn't allowed to talk to or touch anyone outside/.test(personCard(s, a)) && /with the owner, and nobody else/.test(contactLine(s, a)), contactLine(s, a));
+check("the whore's card says the customers and nobody else", /the customers her work puts her with/.test(contactLine(s, b)) && /nobody else outside the household does/.test(contactLine(s, b)), contactLine(s, b));
+check("the narrator's house rules say it", /doesn't talk to or touch anyone outside the household/.test(rulesLine(s)));
+const own = goingsCandidates(s).find((g) => g.key === `own:${a.id}`);
+check("her own-time event isn't somebody else getting involved", !own || (!own.facts.some((f) => /Someone else gets involved/.test(f)) && own.facts.some((f) => /isn't allowed to talk/.test(f))), own?.facts);
+const out = goingsCandidates(s).find((g) => g.key === `out:${a.id}`);
+check("her event at work is told the rule", !out || out.facts.some((f) => /isn't allowed to talk/.test(f)));
+rulesOf(s).outsiders = "touch";
+check("set to let others use them, it says so", contactOf(s, a) === "touch" && /lets others touch and use her/.test(contactLine(s, a)));
+rulesOf(s).outsiders = "talk";
+a.assignment = "be your secretary" as never;
+check("talking allowed, still nobody touches her", contactOf(s, a) === "talk" && /nobody outside it touches her/.test(contactLine(s, a)));

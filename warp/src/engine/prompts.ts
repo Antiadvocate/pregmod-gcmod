@@ -17,7 +17,7 @@ import { featuresLine } from "./features";
 import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
 import { isAlone, withoutOthers } from "./alone";
-import { rulesLine } from "./houserules";
+import { rulesLine, contactLine } from "./houserules";
 import { directionBookLine, directionBrief } from "./direction";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
@@ -346,7 +346,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   { const worn = seasonedLine(s, p); if (worn) lines.push(worn); }
   // What she's like with the truth and with people, rolled once (engine/tack), and what she's
   // already told him that isn't so. Only a woman of the house: a free woman owes him no account.
-  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); }
+  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); lines.push(`WHO SHE MAY TALK TO AND TOUCH: ${contactLine(s, p)}`); }
   const power = powerBetween(s, p);
   if (power) lines.push(power);
   const ordersTop = agreementsBrief(s, p);

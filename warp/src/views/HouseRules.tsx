@@ -11,6 +11,7 @@ const GROUPS: { key: keyof SlaveRules; title: string; note: string }[] = [
   { key: "release", title: "Release", note: "Who she may get off with. A slave who's allowed to see to herself, or to the other girls, isn't left wound up all week waiting on you." },
   { key: "consent", title: "Consent between slaves", note: "Whether one of your slaves may take another who doesn't want it. This only matters when they're allowed to fuck each other." },
   { key: "relationships", title: "Relationships between slaves", note: "What they're allowed to be to each other. Lovers need release together too." },
+  { key: "outsiders", title: "People outside the household", note: "Who else may talk to your slaves or touch them. A slave whose job is people (a whore, an idol, your secretary) goes as far as her job does, whatever this says." },
 ];
 
 export function HouseRulesPanel() {

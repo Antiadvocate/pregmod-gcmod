@@ -36,7 +36,7 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, forcedAllowed, rulesLine, sexBetween } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesLine, sexBetween } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
@@ -139,6 +139,7 @@ export function goingsCandidates(s: SaveState): Going[] {
       ...ties.slice(0, 3).flatMap((t) => ownerWordOn(s, t.face.name).map((x) => `What the owner did about ${t.face.name}, which still stands: ${x}. If he told them to stop or keep away, they do, or if they come back it's tense and it costs them, never business as usual.`)),
       ...talk.map((r) => `People are saying: ${r.content}`),
       dreadFact(s, p.name),
+      contactLine(s, p),
     ].filter(Boolean);
     let w = 1.2 + (where.privacy === "public" ? 1.6 : where.withYou ? 0 : 0.6) + Math.min(1.5, ties.length * 0.8) + (talk.length ? 1 : 0);
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
@@ -153,7 +154,8 @@ export function goingsCandidates(s: SaveState): Going[] {
       facts: [
         does.length ? `What she does with her own time, the part this is about: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
-        `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
+        contactOf(s, p) === "none" ? `It's something she does on her own time, alone, or with the owner when the owner comes across it${betweenEvents(s) ? ", or with another of the owner's women" : ""}.` : `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
+        contactLine(s, p),
       ].filter(Boolean),
     });
 
@@ -167,6 +169,7 @@ export function goingsCandidates(s: SaveState): Going[] {
         where.withYou ? `Her place is with the owner (${p.assignment}).` : `She works ${inPlace(where.name)}.`,
         ...ties.slice(0, 2).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
         dreadFact(s, p.name),
+        contactLine(s, p),
       ].filter(Boolean),
     });
   }
@@ -204,7 +207,7 @@ How to build it:
 - It's NOT a continuation of her recent goings-on (listed under HER RECENT GOINGS-ON). Pick a different subject, a different place and different people. Someone the owner told to stop or keep away doesn't carry on as if nothing was said.
 - It happens somewhere real that already exists, like where her card says she works, a room of the house, or a district the city has actually built, which you can see in THE CITY. Say where. She has the job her card gives her and no other, so nobody in it has given her an office, a desk, a new post or a line of people coming to her, and nobody files forms or complaints with her or with any office, registry, department or procedure the owner hasn't set up.
 - ${NOT_PAPERWORK}
-- Something is actually happening, with a shape, and it comes out of who these people are and what is going on in the city this week: a quarrel, a favour asked, money owed, a theft, a secret found out, a dare, a rivalry, a job going wrong, someone wanting something from her because of whose she is, someone frightened of what the owner did, and sometimes sex, when the people's natures, their fetishes and the house rules take it there. Most weeks nobody touches her, because she belongs to the owner and the whole city knows what that means. Between two of the owner's own women, only what BETWEEN THEM below allows. When it is sex, write it as plainly as the rest.
+- Something is actually happening, with a shape, and it comes out of who these people are and what is going on in the city this week: a quarrel, a favour asked, money owed, a theft, a secret found out, a dare, a rivalry, a job going wrong, someone wanting something from her because of whose she is, someone frightened of what the owner did, and sometimes sex, when the people's natures, their fetishes and the house rules take it there. What she's allowed with people outside the household is in THE FACTS, and it decides what can happen, so when she isn't allowed to talk to anyone or be touched the event is about her own time, the other women as the house rules allow, or someone outside keeping a careful distance, and anything sexual in it is with whoever THE FACTS say. Between two of the owner's own women, only what BETWEEN THEM below allows. When it is sex, write it as plainly as the rest.
 - People act as their place allows. A slave is a slave to the owner (see THE POWER BETWEEN YOU on her card), and outsiders know who the owner is.
 - An outsider in it who has no name yet gets a name and one detail, and goes under "cast". The owner's own women are never outsiders and never go under "cast", and an outsider never has the name of one of them. Everyone is eighteen or older.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner can step in, with their words in their own voices, short and plain.

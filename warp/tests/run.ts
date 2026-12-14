@@ -14,6 +14,7 @@ import "./town-schedule.test.ts";
 import "./town-incidents.test.ts";
 import "./dread.test.ts";
 import "./unfuss.test.ts";
+import "./contact.test.ts";
 import "./kernel.test.ts";
 import "./world.test.ts";
 import "./intimacy.test.ts";
