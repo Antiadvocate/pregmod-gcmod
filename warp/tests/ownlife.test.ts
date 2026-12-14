@@ -156,9 +156,12 @@ g.fetch = async (_u: string, init: { body: string }) => {
   rulesOf(s).between = "social";
   moveEdge(s.edges, a.id, b.id, { warmth: -40 });
   moveEdge(s.edges, b.id, a.id, { warmth: -35 });
+  rulesOf(s).outsiders = "talk";
   const all = goingsCandidates(s);
   check("two women who can't stand each other are something going on", all.some((x) => x.kind === "between" && [x.main.id, x.other?.id].includes(a.id) && [x.main.id, x.other?.id].includes(b.id)));
   check("so is one of yours and the people where she works", all.some((x) => x.kind === "outside"));
+  check("women new to the house have nothing going on in their first fortnight", pickGoings(s).length === 0);
+  for (const x of Object.values(s.people)) x.origin.acquired_week = s.arcology.week - 3;
   const picked = pickGoings(s);
   check("every week there's at least one", picked.length >= 1 && picked.length <= 2, picked.length);
 

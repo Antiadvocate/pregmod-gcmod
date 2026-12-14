@@ -36,7 +36,7 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesLine, sexBetween } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesLine, sexBetween, settlingIn, wearingLine } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
@@ -140,9 +140,12 @@ export function goingsCandidates(s: SaveState): Going[] {
       ...talk.map((r) => `People are saying: ${r.content}`),
       dreadFact(s, p.name),
       contactLine(s, p),
+      wearingLine(p),
     ].filter(Boolean);
     let w = 1.2 + (where.privacy === "public" ? 1.6 : where.withYou ? 0 : 0.6) + Math.min(1.5, ties.length * 0.8) + (talk.length ? 1 : 0);
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
+    // Her life among people outside the house is only a thing when she's allowed one.
+    if (contactOf(s, p) === "none") w = 0;
     if (w > 0) out.push({ key: `out:${p.id}`, kind: "outside", main: p, facts, weight: w });
 
     // What she does with her own time, when someone else gets mixed up in it.
@@ -156,6 +159,7 @@ export function goingsCandidates(s: SaveState): Going[] {
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
         contactOf(s, p) === "none" ? `It's something she does on her own time, alone, or with the owner when the owner comes across it${betweenEvents(s) ? ", or with another of the owner's women" : ""}.` : `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
         contactLine(s, p),
+        wearingLine(p),
       ].filter(Boolean),
     });
 
@@ -170,6 +174,7 @@ export function goingsCandidates(s: SaveState): Going[] {
         ...ties.slice(0, 2).map((t) => `In her life outside the house: ${t.face.name}, ${t.what}.`),
         dreadFact(s, p.name),
         contactLine(s, p),
+        wearingLine(p),
       ].filter(Boolean),
     });
   }
@@ -180,7 +185,8 @@ export function goingsCandidates(s: SaveState): Going[] {
 export function pickGoings(s: SaveState): Going[] {
   const week = s.arcology.week;
   const log = s.event_log ?? {};
-  const pool = goingsCandidates(s).filter((g) => week - (log[`going:${g.key}`] ?? -99) >= COOLDOWN);
+  // A woman new to the house has nothing going on yet but being new: no events in her first two weeks.
+  const pool = goingsCandidates(s).filter((g) => week - (log[`going:${g.key}`] ?? -99) >= COOLDOWN && !settlingIn(s, g.main) && !(g.other && settlingIn(s, g.other)));
   if (!pool.length) return [];
   const r = rng(`goings:${s.arcology.name}:${week}`);
   const busy = new Set(s.events.filter((e) => e.week === week).flatMap((e) => [e.person, e.other]).filter(Boolean));
@@ -259,6 +265,10 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   if (!res.ok) return null;
   const out = parseJson<{ title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number; toward?: number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[]; sign?: string }>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options)) return null;
+  // She isn't allowed anyone outside the house, so an event that put an outsider with her is thrown
+  // away, not played: no event is better than one that breaks the owner's rule for her.
+  const named = (out.cast ?? []).filter((c) => c?.name && !people.some((x) => x.name.split(" ")[0].toLowerCase() === String(c.name).split(" ")[0].toLowerCase()));
+  if (people.some((x) => contactOf(s, x) === "none") && named.length) return null;
   const known = (id: string) => !!DYNAMIC_EFFECTS[id] || (!!g.other && !!PAIR_EFFECTS[id]);
   const on = (x?: string) => (g.other && (x === "other" || x === "both") ? x : "main");
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);

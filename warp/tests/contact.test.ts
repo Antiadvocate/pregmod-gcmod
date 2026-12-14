@@ -1,7 +1,7 @@
 import { check } from "./harness";
 import { newGame } from "../src/engine/state";
 import { contactOf, contactLine, rulesOf, rulesLine } from "../src/engine/houserules";
-import { goingsCandidates } from "../src/engine/goings";
+import { goingsCandidates, pickGoings } from "../src/engine/goings";
 import { personCard } from "../src/engine/prompts";
 
 const s = newGame({ seed: "contact", starting_slaves: 2 } as never);
@@ -22,3 +22,21 @@ check("set to let others use them, it says so", contactOf(s, a) === "touch" && /
 rulesOf(s).outsiders = "talk";
 a.assignment = "be your secretary" as never;
 check("talking allowed, still nobody touches her", contactOf(s, a) === "talk" && /nobody outside it touches her/.test(contactLine(s, a)));
+
+// Her own rules, new women, fear, and what she has on.
+{
+  const s2 = newGame({ seed: "contact2", starting_slaves: 2 } as never);
+  const [c, d] = Object.values(s2.people).filter((x) => x.status === "owned");
+  c.assignment = "house servant"; d.assignment = "house servant";
+  c.rules = { outsiders: "touch", speech: "spoken_to" };
+  check("one slave's own rules win over the house's", contactOf(s2, c) === "touch" && contactOf(s2, d) === "none");
+  check("and her card says she only speaks when spoken to", /only when he speaks to her/.test(personCard(s2, c)) && !/only when he speaks to her/.test(personCard(s2, d)));
+  check("no event at work for a woman who may talk to nobody", !goingsCandidates(s2).some((g) => g.key === `out:${d.id}`) && goingsCandidates(s2).some((g) => g.key === `out:${c.id}`));
+  c.clothes = "no clothing" as never;
+  const own = goingsCandidates(s2).find((g) => g.main === c && g.kind === "pursuit");
+  check("an event is told she's naked", !own || own.facts.some((f) => /is naked/.test(f)), own?.facts);
+  c.psyche.relaxation = -5;
+  check("frightened, nothing sexual starts with her", /nothing sexual starts with her/.test(contactLine(s2, c)));
+  d.origin.acquired_week = s2.arcology.week;
+  check("a woman new this week has no events yet", !pickGoings(s2).some((g) => g.main === d || g.other === d));
+}

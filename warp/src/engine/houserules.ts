@@ -30,9 +30,16 @@ export interface SlaveRules {
   /** What she may do with anyone outside the household: nothing (the default), talk, or be touched.
    *  Her job can go further than this: a whore is touched by customers whatever the rule says. */
   outsiders: "none" | "talk" | "touch";
+  /** When she may speak to the owner: freely, only when spoken to, or not at all. */
+  speech: "free" | "spoken_to" | "silent";
+  /** Whether she goes where she likes in the house on her own time, or stays where she's put. */
+  mobility: "free" | "kept";
 }
 
-export const DEFAULT_RULES: SlaveRules = { between: "none", release: "you", consent: "required", relationships: "friends", outsiders: "none" };
+/** One slave's own rules, where they differ from the house's. */
+export type PersonRules = Partial<SlaveRules>;
+
+export const DEFAULT_RULES: SlaveRules = { between: "none", release: "you", consent: "required", relationships: "friends", outsiders: "none", speech: "free", mobility: "free" };
 
 export function rulesOf(s: SaveState): SlaveRules {
   const r = (s.slave_rules ??= { ...DEFAULT_RULES });
@@ -60,6 +67,8 @@ export const RULE_LABEL = {
   consent: { required: "She needs the other girl's consent", not_required: "Your slaves may take each other" },
   relationships: { forbidden: "Forbidden", friends: "Friends only", allowed: "Lovers allowed" },
   outsiders: { none: "Nobody else talks to or touches them", talk: "They may talk to people, nobody touches them", touch: "Others may touch and use them" },
+  speech: { free: "They speak freely", spoken_to: "Only when spoken to", silent: "They don't speak" },
+  mobility: { free: "They go where they like on their own time", kept: "They stay where they're put" },
 } as const;
 
 type Contact = SlaveRules["outsiders"];
@@ -70,8 +79,24 @@ const SEX_WORK = new Set(["whore", "public servant", "work in the brothel", "ser
 const PEOPLE_WORK = new Set(["be an idol", "work in an office", "recruit girls", "be your agent", "be your Head Girl", "be your secretary", "guard you", "classes"]);
 
 /** What she may do with people outside the household this week: the house rule, or further if her job takes her there. */
+/** Her rules: the house's, with hers on top. */
+export function rulesFor(s: SaveState, p: Person): SlaveRules {
+  return { ...rulesOf(s), ...(p.rules ?? {}) };
+}
+
+/** Frightened enough of the owner that she starts nothing herself. */
+export function scared(p: Person): boolean {
+  return p.psyche.relaxation <= -3 || p.psyche.state !== "intact" || p.psyche.active_states.some((x) => /fear|dread|terror|afraid|scared|panic/i.test(x));
+}
+
+/** New to the house: her first two weeks. */
+export function settlingIn(s: SaveState, p: Person): boolean {
+  const w = p.origin.acquired_week;
+  return typeof w === "number" && s.arcology.week - w < 2;
+}
+
 export function contactOf(s: SaveState, p: Person): Contact {
-  const rule = rulesOf(s).outsiders;
+  const rule = rulesFor(s, p).outsiders;
   const job: Contact = SEX_WORK.has(p.assignment) ? "touch" : PEOPLE_WORK.has(p.assignment) ? "talk" : "none";
   return RANK[job] > RANK[rule] ? job : rule;
 }
@@ -79,9 +104,9 @@ export function contactOf(s: SaveState, p: Person): Contact {
 /** For her events and her card: who she may talk to and touch, and so what can happen around her. */
 export function contactLine(s: SaveState, p: Person): string {
   const c = contactOf(s, p);
-  const r = rulesOf(s);
+  const r = rulesFor(s, p);
   const first = p.name.split(" ")[0];
-  const sexWith = ["the owner", selfRelease(s) ? "herself" : "", slaveSex(s) ? "the other slaves" : "", c === "touch" ? (SEX_WORK.has(p.assignment) ? "the customers her work puts her with" : "people outside the household") : ""].filter(Boolean);
+  const sexWith = ["the owner", r.release !== "you" ? "herself" : "", r.release === "slaves" ? "the other slaves" : "", c === "touch" ? (SEX_WORK.has(p.assignment) ? "the customers her work puts her with" : "people outside the household") : ""].filter(Boolean);
   const reach = c === "none"
     ? `${first} isn't allowed to talk to or touch anyone outside the owner's household, and everyone in the arcology who deals with the household knows it, so nobody speaks to her or lays a hand on her, and someone who tries is breaking the owner's rule and she would answer for it too if she went along with it.`
     : c === "talk"
@@ -89,7 +114,17 @@ export function contactLine(s: SaveState, p: Person): string {
       : SEX_WORK.has(p.assignment) && r.outsiders !== "touch"
         ? `${first}'s work is being used by the people it puts her with, so those people touch her, and nobody else outside the household does.`
         : `${first} may talk to people outside the household, and the owner lets others touch and use her.`;
-  return `${reach} So anything sexual in her week is with ${sexWith.length > 1 ? `${sexWith.slice(0, -1).join(", ")} or ${sexWith.at(-1)}` : sexWith[0]}, and nobody else.`;
+  const speech = r.speech === "silent" ? ` She doesn't speak to the owner at all unless he tells her to, so she answers with her body, a nod, her eyes, and says nothing.` : r.speech === "spoken_to" ? ` She speaks to the owner only when he speaks to her or asks her something, so she never starts a conversation, raises a problem or asks for anything unprompted.` : "";
+  const moves = r.mobility === "kept" ? ` On her own time she stays in her room or at her work, wherever she's been put, and doesn't wander the house.` : "";
+  const fear = scared(p) ? ` She's frightened of the owner right now, so nothing sexual starts with her, and if anything happens it's because he wants it.` : "";
+  return `${reach}${speech}${moves} So anything sexual in her week is with ${sexWith.length > 1 ? `${sexWith.slice(0, -1).join(", ")} or ${sexWith.at(-1)}` : sexWith[0]}, and nobody else.${fear}`;
+}
+
+/** What she has on, said so an event can't dress her. */
+export function wearingLine(p: Person): string {
+  const c = (p.clothes ?? "").toLowerCase();
+  if (!c || /^no clothing|naked|nude|nothing/.test(c)) return `${p.name.split(" ")[0]} is naked, as she is all the time now, so there's no shirt or dress or towel on her in it.`;
+  return `What ${p.name.split(" ")[0]} has on: ${p.clothes}.`;
 }
 
 /** For every scene and every model-written event: what's allowed between your slaves. */
@@ -102,6 +137,8 @@ export function rulesLine(s: SaveState): string {
     slaveSex(s) ? (r.consent === "required" ? "sex between slaves needs the other girl's consent, and no slave forces another" : "a slave may take another who doesn't want it, and the house allows it") : "",
     r.relationships === "forbidden" ? "there are no relationships between slaves, not even close friendships" : r.relationships === "friends" ? "slaves can be friends, but not lovers" : "slaves may be lovers",
     r.outsiders === "none" ? "a slave doesn't talk to or touch anyone outside the household unless her work needs it, and nobody outside it touches her unless her work is being used" : r.outsiders === "talk" ? "a slave may talk to people outside the household, and nobody outside it touches her unless her work is being used" : "people outside the household may touch and use the owner's slaves",
+    r.speech === "silent" ? "a slave doesn't speak to the owner unless he tells her to" : r.speech === "spoken_to" ? "a slave speaks to the owner only when he speaks to her, and never starts a conversation or asks for anything unprompted" : "",
+    r.mobility === "kept" ? "on her own time a slave stays in her room or at her work and doesn't wander the house" : "",
   ].filter(Boolean);
   return `HOUSE RULES BETWEEN SLAVES. These are the owner's own rules, and the slaves keep them, because breaking one is a real offence with real consequences, and what they say is that ${bits.join(", that ")}.`;
 }
