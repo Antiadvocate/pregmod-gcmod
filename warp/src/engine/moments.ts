@@ -12,6 +12,7 @@
  */
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
+import { inventedSlips, visibleWorld } from "./visible";
 import { practiseFrom } from "./player";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { forcesBrief } from "./arms";
@@ -488,7 +489,7 @@ export async function playMoment(
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${transcript(m)}\n${reply ?? ""}`;
-  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, user)];
+  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0]))];
   let slips = slipsIn(prose);
   if (slips.length) {
     shown = "";

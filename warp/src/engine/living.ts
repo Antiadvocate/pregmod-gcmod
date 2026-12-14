@@ -60,6 +60,7 @@ import { writeWeekProse, enrichPerson } from "./forge";
 import { generateCityStory } from "./citystory";
 import { continuitySlips } from "./continuity";
 import { unclearSlips } from "./unclear";
+import { inventedSlips, purgeInvented, visibleWorld } from "./visible";
 import { runOf } from "./run";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
 import { read, refresh } from "./obedience";
@@ -127,6 +128,17 @@ ${HOUSE_STYLE}
 
 Output ONE strict JSON object and nothing else:
 {"title":"2-5 words","situation":"the scene","choices":[{"id":"the original choice id","label":"new label"}],"extra":[{"label":"...","note":"a few plain words for the player, like \"she won't forget it\" or \"costs you ¤2,000\", and never the effect's description","effect":"effect id","value":"optional"}]}`;
+
+/** Everything one event must pass: the people in it as they are, nothing the game hasn't got. */
+function vet(s: SaveState, e: PendingEvent): string[] {
+  const cast = [e.person, e.other].map((id) => (id ? s.people[id] : undefined)).filter((x): x is Person => !!x);
+  const text = e.seed;
+  return [
+    ...continuitySlips(s, text, cast),
+    ...unclearSlips(text, "", Math.max(1, cast.length), visibleWorld(s).text),
+    ...inventedSlips(s, text, "", cast.map((p) => p.name.split(" ")[0])),
+  ];
+}
 
 /** Rewrite one pending event. Mutates it in place; returns whether it was written. */
 export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Promise<boolean> {
@@ -540,12 +552,13 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
   }
   // Anything written this week that touches a storyline the player ended goes before they see it.
   purgeBanned(s);
+  purgeInvented(s, (e) => vet(s, e));
   oneEach(s);
   // And at least one thing from the household, every week: what the one with the most reason wants,
   // however small; failing that, one of the game's own about her, written up like any other.
   if (!hasSlaveEvent(s)) {
     const w = bestWant(s);
-    if (w) { step(w.p.name); const e = await generateWant(s, w.p, w.reasons, snap); if (e) { s.events.push(e); purgeBanned(s); } }
+    if (w) { step(w.p.name); const e = await generateWant(s, w.p, w.reasons, snap); if (e) { s.events.push(e); purgeBanned(s); purgeInvented(s, (x) => vet(s, x)); } }
     let e: ReturnType<typeof ensureSlaveEvent> = null;
     try { if (!hasSlaveEvent(s)) e = ensureSlaveEvent(s); } catch (err) { console.error(err); }
     if (e) { step(s.people[e.person!]?.name ?? "her"); await writeEvent(s, e, snap); }

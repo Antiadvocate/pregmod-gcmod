@@ -18,6 +18,7 @@ import "./contact.test.ts";
 import "./urge.test.ts";
 import "./history.test.ts";
 import "./unclear.test.ts";
+import "./visible.test.ts";
 import "./kernel.test.ts";
 import "./world.test.ts";
 import "./intimacy.test.ts";
