@@ -43,6 +43,15 @@ function statedAges(prose: string, who: string, solo: boolean): number[] {
 export function continuitySlips(s: SaveState, prose: string, people: Person[]): string[] {
   const out: string[] = [];
   const solo = people.length === 1;
+  // Clothes on a woman who's naked: "this washed-out blouse" on a slave whose card says no clothing.
+  const GARMENT = "blouse|shirt|t-shirt|dress|skirt|trousers|jeans|slacks|top|bra|panties|knickers|underwear|uniform|jacket|coat|sweater|jumper|cardigan|robe|gown|towel|apron|stockings|tights|socks|shoes|boots|heels|slippers|sleeves?|collar of her|hem|neckline|buttons?|pockets?|lapels?";
+  for (const p of people) {
+    if (!/^(no clothing|naked|nude|nothing)/i.test(p.clothes ?? "")) continue;
+    const first = esc(p.name.split(" ")[0]);
+    const hers = new RegExp(`\\b(?:${solo ? "her|my|in this|in that|in a|in an|" : ""}${first}'s)\\s+(?:[a-z-]+\\s+){0,2}?(${GARMENT})\\b|\\b${solo ? "(?:she|I)" : first}\\s+(?:is |was |am |'m )?(?:wearing|dressed in|in a|in her|in my|buttons|unbuttons|tugs at|smooths)\\s+(?:[a-z-]+\\s+){0,2}?(${GARMENT})\\b`, "i");
+    const m = prose.match(hers);
+    if (m) out.push(`${p.name.split(" ")[0]} is naked and has been since the owner took her clothes away, so there's no ${m[1] ?? m[2]} on her or anything else, and she's written the way she actually is, with nothing on.`);
+  }
   for (const p of people) {
     const first = esc(p.name.split(" ")[0]);
     // In a scene with only her, "she" is her.

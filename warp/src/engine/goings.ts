@@ -42,6 +42,7 @@ import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
 import { dreadFact } from "./dread";
 import { unclearSlips } from "./unclear";
+import { continuitySlips } from "./continuity";
 import { knownLine } from "./fates";
 import { historyBrief } from "./history";
 import { whereIs, whoIsAt } from "./town/schedule";
@@ -273,9 +274,10 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   if (!modelsAvailable() || s.models.lean_mode) return null;
   const pair = Object.keys(PAIR_EFFECTS).map((k) => `${k}: ${PAIR_EFFECTS[k].note}`);
   const people = [g.main, g.other].filter((x): x is Person => !!x);
+  let given = "";
   const res = await call({ narration: true, tag: "goings",
     system: GOING_SYSTEM,
-    user: [
+    user: (given = [
       snapshot,
       `## THE PEOPLE\n${people.map((p, i) => `### ${i === 0 ? "MAIN" : "OTHER"}\n${personCard(s, p, g.facts.join(" "))}`).join("\n\n")}`,
       castBrief(s, g.facts.join("\n")),
@@ -293,7 +295,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       leanAsk(s),
       PLAIN_RULES,
       REGISTER_TAIL,
-    ].filter(Boolean).join("\n\n"),
+    ].filter(Boolean).join("\n\n")),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -322,7 +324,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   const situation = String(out.situation).slice(0, 2400);
   if (isBanned(s, `${out.title ?? ""} ${situation} ${out.hook ?? ""}`)) return null;
   // One he couldn't follow without asking what half of it meant doesn't come up (engine/unclear).
-  if (unclearSlips(situation, people.map((x) => x.name).join(" "), people.length).length) return null;
+  if (unclearSlips(situation, people.map((x) => x.name).join(" "), people.length, given).length || continuitySlips(s, situation, people).length) return null;
   // Whoever the model brought in goes on file, tied to her, so they can turn up again.
   for (const c of (Array.isArray(out.cast) ? out.cast : []).slice(0, 2)) {
     const name = String(c?.name ?? "").trim();

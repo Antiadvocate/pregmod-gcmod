@@ -70,8 +70,15 @@ export function unnamedRefs(prose: string, before: string): string[] {
  * What to put right, or nothing. `before` is everything the player has already read in this scene
  * plus what he said; `room` is how many people may properly answer him at once.
  */
-export function unclearSlips(prose: string, before: string, room = 1): string[] {
+export function unclearSlips(prose: string, before: string, room = 1, given = ""): string[] {
   const out: string[] = [];
+  // Made up: talked about as a thing that exists, and nowhere in what the writer was given, so not
+  // anything in this arcology. "The pumps" a whole stairwell complained about, that nothing had.
+  if (given) {
+    const lower = given.toLowerCase();
+    const made = unnamedRefs(prose, before).filter((r) => !lower.includes(r.split(" ").at(-1)!.toLowerCase().replace(/s$/, "")));
+    if (made.length) out.push(`Nothing in this arcology is ${made.join(" or ")}; the game has no such thing, so nobody talks about it, and whatever they were saying about it goes. People talk about what's actually here, what's in the scene and what the owner has been told.`);
+  }
   const who = speakersOf(prose);
   if (who.length > Math.max(2, room)) out.push(`${who.join(", ")} all answer at once, so the reply is a pile of separate lines the owner has to sort out. One or two of them answer him, the one he spoke to first, and the rest keep quiet, nod, or go about their business.`);
   const refs = unnamedRefs(prose, before);

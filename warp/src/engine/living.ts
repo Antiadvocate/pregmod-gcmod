@@ -58,6 +58,8 @@ import { aroundBrief, weekSnapshot } from "./snapshot";
 import { GOV_VOICE } from "./talk";
 import { writeWeekProse, enrichPerson } from "./forge";
 import { generateCityStory } from "./citystory";
+import { continuitySlips } from "./continuity";
+import { unclearSlips } from "./unclear";
 import { runOf } from "./run";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
 import { read, refresh } from "./obedience";
@@ -138,9 +140,10 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
   const def = EVENT_BY_ID[e.kind];
   const opts = def?.options ?? e.options;
   const ctx = eventContext(s, e);
+  let given = "";
   const res = await call({ narration: true, tag: "event",
     system: WRITE_SYSTEM,
-    user: [
+    user: (given = [
       snap,
       ctx.text,
       aroundBrief(s),
@@ -154,7 +157,7 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
       leanAsk(s),
       PLAIN_RULES,
       e.person ? REGISTER_TAIL : "",
-    ].filter(Boolean).join("\n\n"),
+    ].filter(Boolean).join("\n\n")),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -164,6 +167,10 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
   if (!res.ok) return false;
   const out = parseJson<{ title?: string; situation?: string; choices?: { id?: string; label?: string; toward?: number }[]; extra?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; sign?: string }>(coarsen(res.text));
   if (!out?.situation || String(out.situation).length < 40) return false;
+  // Clothes on a naked woman, or something the game doesn't have talked about as though it did:
+  // the game's own words stand instead (engine/continuity, engine/unclear).
+  const cast = [e.person, e.other].map((id) => (id ? s.people[id] : undefined)).filter((x): x is Person => !!x);
+  if (continuitySlips(s, String(out.situation), cast).length || unclearSlips(String(out.situation), e.seed, Math.max(1, cast.length), given).length) return false;
   const live = s.events.find((x) => x.id === e.id) ?? e;
   live.seed = String(out.situation).slice(0, 2400);
   noteStock(s, live.seed);
