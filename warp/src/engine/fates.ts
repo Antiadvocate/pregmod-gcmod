@@ -12,6 +12,7 @@
  * And how far your reach goes, in plain words, so the people writing to you know who they're
  * writing to.
  */
+import { historyBrief } from "./history";
 import type { SaveState } from "./types";
 import { chronicle, chronicleOf } from "./chronicle";
 import type { Face } from "./faces";
@@ -178,7 +179,7 @@ export function settledBrief(s: SaveState, n = 12): string {
 
 /** How much weight the owner carries, in words, for anyone deciding how to approach them. */
 export function weightBrief(s: SaveState): string {
-  return [weightBase(s), knownLine(s), dreadLine(s)].filter(Boolean).join("\n\n");
+  return [historyBrief(s), weightBase(s), knownLine(s), dreadLine(s)].filter(Boolean).join("\n\n");
 }
 
 /** Plain facts nobody in the arcology gets wrong: how old the place is, whose it is, who keeps to whom. */

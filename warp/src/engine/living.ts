@@ -57,6 +57,7 @@ import { generateGoing, pickGoings } from "./goings";
 import { aroundBrief, weekSnapshot } from "./snapshot";
 import { GOV_VOICE } from "./talk";
 import { writeWeekProse, enrichPerson } from "./forge";
+import { generateCityStory } from "./citystory";
 import { runOf } from "./run";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
 import { read, refresh } from "./obedience";
@@ -516,6 +517,8 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
     const e = await generateGoing(s, g, snap);
     if (e) s.events.push(e);
   }
+  // When something big happened, the city's own people living with it, without a slave in it.
+  { step("the city"); const e = await generateCityStory(s, snap); if (e) s.events.push(e); }
   // Where the world is going takes a step of its own every few weeks (engine/direction).
   if (beatDue(s)) {
     step("where the world is going");

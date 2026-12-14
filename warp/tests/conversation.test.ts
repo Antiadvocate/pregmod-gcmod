@@ -94,7 +94,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
 // the goings-on don't run on one thread.
 {
   const { aroundBrief } = await import("../src/engine/snapshot.ts");
-  const { goingsCandidates } = await import("../src/engine/goings.ts");
+  const { goingsCandidates, bigLately } = await import("../src/engine/goings.ts");
   const w = newGame({ seed: "world moves", starting_slaves: 1 } as never);
   w.models.narrator_model = "test/model";
   const girl = Object.values(w.people).find((p) => p.status === "owned")!;
@@ -111,10 +111,10 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const again = (bodies.find((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[] } | undefined)?.messages[1].content ?? "";
   check("but not every turn after that", !/WHAT'S HAPPENED SINCE/.test(again));
 
-  // Goings: a big thing becomes fallout for her, her interests take turns, and the last outsider sits out.
+  // Goings: a big thing is the city's story, not hers; her interests take turns; the last outsider sits out.
   girl.persona.interests = ["sews her own dresses", "plays cards with the guards", "reads trashy novels"];
   const cands = goingsCandidates(w).filter((c) => c.main.id === girl.id);
-  check("something big becomes an event about how it lands on her", cands.some((c) => c.kind === "fallout" && c.facts.some((f) => /burned/.test(f))));
+  check("something big is the city's own story, not told through her", !cands.some((c) => (c.kind as string) === "fallout") && bigLately(w).some((f) => /burned/.test(f)));
   const own1 = cands.find((c) => c.kind === "pursuit")!.facts.join(" ");
   w.goings_seen = [{ week: w.arcology.week - 1, person: girl.id, key: `own:${girl.id}`, title: "The dress", who: ["Yvette Charron"] }];
   const own2 = goingsCandidates(w).find((c) => c.main.id === girl.id && c.kind === "pursuit")!.facts.join(" ");

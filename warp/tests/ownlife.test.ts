@@ -176,6 +176,9 @@ g.fetch = async (_u: string, init: { body: string }) => {
     ],
     hook: "", cast: [{ name: "Mara Kell", pronoun: "she", what: "runs the laundry", to_her: "the laundry boss who watches her" }],
   });
+  // Somebody the writer makes up from nowhere throws it away; somebody already on file can come in.
+  check("an outsider nobody has heard of is thrown away", (await generateGoing(s, pair, "")) === null);
+  s.faces = { ...(s.faces ?? {}), "mara kell": { name: "Mara Kell", pronoun: "she", age: 44, first: 1, last: 1, seen: 1, ties: [] } } as never;
   const e = await generateGoing(s, pair, "");
   const asked = bodies.at(-1)!.messages[1].content;
   check("and never to make it paperwork", bodies.at(-1)!.messages[0].content.includes("SKIP THE PAPERWORK"));

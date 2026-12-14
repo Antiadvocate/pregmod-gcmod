@@ -18,6 +18,7 @@ import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
 import { isAlone, withoutOthers } from "./alone";
 import { rulesLine, contactLine } from "./houserules";
+import { historyBrief, homeLine, placeLine } from "./history";
 import { directionBookLine, directionBrief } from "./direction";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
@@ -346,7 +347,8 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   { const worn = seasonedLine(s, p); if (worn) lines.push(worn); }
   // What she's like with the truth and with people, rolled once (engine/tack), and what she's
   // already told him that isn't so. Only a woman of the house: a free woman owes him no account.
-  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); lines.push(`HER RULES: ${contactLine(s, p)}`); }
+  if (p.status === "owned" || p.status === "indentured") { lines.push(dealingLine(p)); const told = liesLine(p); if (told) lines.push(told); lines.push(`HER RULES: ${contactLine(s, p)}`); const place = placeLine(s, p); if (place) lines.push(place); }
+  { const home = homeLine(s, p); if (home) lines.push(home); }
   const power = powerBetween(s, p);
   if (power) lines.push(power);
   const ordersTop = agreementsBrief(s, p);
@@ -470,6 +472,7 @@ export function digest(s: SaveState, action = "", focus?: string): string {
 
   const done = deedsBrief(s);
   if (done) out.push(`\n## YOUR REPUTATION AND PAST DEEDS (people remember these, and they shape how everyone acts around you)\n${done}`);
+  out.push(`\n${historyBrief(s)}`);
   if (s.canon.length) out.push(`\n## ESTABLISHED WORLD FACTS (always true)\n${s.canon.map((c) => `· ${c}`).join("\n")}`);
   if (s.retcons.length) out.push(`\n## RETCONNED EVENTS (these never happened—never mention or allude to them)\n${s.retcons.filter((x) => x.kind !== "correction").map((x) => `· ${x.text}`).join("\n")}`);
   const corrections = s.retcons.filter((x) => x.kind === "correction");
