@@ -45,5 +45,5 @@ import type { SaveState } from "../src/engine/types.ts";
   const g0 = garrison(s).total;
   check("you can build a robot guard corps", buildDefense(s, "sentinels") && garrison(s).total > g0 + 1.5);
   check("every scene knows they're at your side and can't refuse", /ROBOT GUARDS[\s\S]*never hesitate, question or refuse[\s\S]*nobody else/.test(digest(s)));
-  check("and that every soldier and guard obeys you at once", /The security machines, the arcology.s AI/.test(HOUSE_STYLE) && /never stall or argue/.test(HOUSE_STYLE));
+  check("and that every soldier and guard obeys you at once", /Security is machines, every unit of it/.test(HOUSE_STYLE) && /never stall or argue/.test(HOUSE_STYLE));
 }
