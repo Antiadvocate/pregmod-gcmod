@@ -39,7 +39,7 @@ import { captureAllowance } from "./allowance";
 import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
 import { townBrief } from "./town/brief";
 import { whereLine, type Whereabouts } from "./whereabouts";
-import { rulesLine } from "./houserules";
+import { rulesLine, urgeLine, urgeOf } from "./houserules";
 import { pairFitLine } from "./fit";
 import { agendaBrief, planFilter, takePlan } from "./agenda";
 import { directionBrief } from "./direction";
@@ -399,6 +399,9 @@ export async function playMoment(
   const slip = p && !walking ? slipBeat(p, `${m.id}:${m.log.length}`) : "";
   if (slip) beats.push(slip);
   if (m.drift && p && !walking) beats.push(m.drift);
+  // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
+  // up sitting on her hands: when the roll comes up she makes the move on him herself.
+  if (p && !walking && (p.status === "owned" || p.status === "indentured") && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) beats.push(urgeLine(s, p));
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
   const card = p ? personCard(s, p, reply ?? m.title) : "";

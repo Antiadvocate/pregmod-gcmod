@@ -36,11 +36,16 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesLine, sexBetween, settlingIn, wearingLine } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, wearingLine } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
 import { dreadFact } from "./dread";
+import { knownLine } from "./fates";
+import { whereIs, whoIsAt } from "./town/schedule";
+import { spotById } from "./town/spots";
+import { nameOf } from "./town/residents";
+import type { Block } from "./town/types";
 
 export interface Going {
   /** Cooldown key: the same pair, or the same woman and the same kind, sits out a few weeks. */
@@ -141,6 +146,7 @@ export function goingsCandidates(s: SaveState): Going[] {
       dreadFact(s, p.name),
       contactLine(s, p),
       wearingLine(p),
+      whereFact(s, p, 2, `out:${p.id}:${week}`),
     ].filter(Boolean);
     let w = 1.2 + (where.privacy === "public" ? 1.6 : where.withYou ? 0 : 0.6) + Math.min(1.5, ties.length * 0.8) + (talk.length ? 1 : 0);
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
@@ -160,6 +166,8 @@ export function goingsCandidates(s: SaveState): Going[] {
         contactOf(s, p) === "none" ? `It's something she does on her own time, alone, or with the owner when the owner comes across it${betweenEvents(s) ? ", or with another of the owner's women" : ""}.` : `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
         contactLine(s, p),
         wearingLine(p),
+        whereFact(s, p, 4, `own:${p.id}:${week}`),
+        urgeOf(s, p) >= 0.45 ? `She's wound up and has been for a while, and what she does with her own time this week has that in it, alone or, if he comes by, with the owner.` : "",
       ].filter(Boolean),
     });
 
@@ -175,10 +183,30 @@ export function goingsCandidates(s: SaveState): Going[] {
         dreadFact(s, p.name),
         contactLine(s, p),
         wearingLine(p),
+        whereFact(s, p, 3, `fallout:${p.id}:${week}`),
       ].filter(Boolean),
     });
   }
   return out;
+}
+
+/**
+ * WHERE SHE IS. The walls around the event, from the town's own schedule: the room or place she's in
+ * at that hour (her own room when she's kept to it), and who else the schedule puts there, so the
+ * writer can't conjure a guard or a stranger to fill the scene. Only these people and the owner can
+ * be in it; anyone else has to come in through a door, and only if the rules let them near her.
+ */
+export function whereFact(s: SaveState, p: Person, block: Block, key: string): string {
+  const week = s.arcology.week;
+  const day = rng(`${key}:day`).int(0, 6);
+  const at = whereIs(s, p.id, { week, day, block });
+  const kept = rulesFor(s, p).mobility === "kept";
+  const spotId = kept ? (spotById(s, "room-her_room") ? "room-her_room" : at?.spot) : at?.spot;
+  const spot = spotId ? spotById(s, spotId) : undefined;
+  if (!spot) return "";
+  const others = whoIsAt(s, spot.id, { week, day, block }).filter((x) => x.id !== p.id).slice(0, 6).map((x) => `${nameOf(s, x.id)} (${x.doing})`);
+  const when = ["the small hours", "the morning", "midday", "the afternoon", "the evening", "late at night"][block];
+  return `WHERE SHE IS when this happens: ${spot.name} in ${when}${kept ? ", because she's kept to her room and can't leave it" : ""}, which is ${spot.look}${at && !kept ? `, ${at.doing}` : ""}. ${others.length ? `The only other people there are ${others.join(", ")}` : "Nobody else is there"}, and the owner can be there if this is about him. Nobody else is in it, so no guard, drone or passer-by turns up to give her someone to talk to.`;
 }
 
 /** This week's one or two, by how live they are, nobody's twice and nothing that came up lately. */
@@ -245,6 +273,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       castBrief(s, g.facts.join("\n")),
       chronicleBrief(s, people.map((p) => p.id), 6),
       cityPicture(s),
+      knownLine(s),
       aroundBrief(s),
       directionBrief(s, "event", `going:${g.key}`),
       recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nThis one is about something else.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",

@@ -36,7 +36,7 @@ check("talking allowed, still nobody touches her", contactOf(s, a) === "talk" &&
   const own = goingsCandidates(s2).find((g) => g.main === c && g.kind === "pursuit");
   check("an event is told she's naked", !own || own.facts.some((f) => /is naked/.test(f)), own?.facts);
   c.psyche.relaxation = -5;
-  check("frightened, nothing sexual starts with her", /nothing sexual starts with her/.test(contactLine(s2, c)));
+  check("frightened, she is slower to start things but still tries", /slower to start anything/.test(contactLine(s2, c)) && /she still tries/.test(contactLine(s2, c)));
   d.origin.acquired_week = s2.arcology.week;
   check("a woman new this week has no events yet", !pickGoings(s2).some((g) => g.main === d || g.other === d));
 }

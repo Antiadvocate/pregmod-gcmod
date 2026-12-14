@@ -116,7 +116,7 @@ export function contactLine(s: SaveState, p: Person): string {
         : `${first} may talk to people outside the household, and the owner lets others touch and use her.`;
   const speech = r.speech === "silent" ? ` She doesn't speak to the owner at all unless he tells her to, so she answers with her body, a nod, her eyes, and says nothing.` : r.speech === "spoken_to" ? ` She speaks to the owner only when he speaks to her or asks her something, so she never starts a conversation, raises a problem or asks for anything unprompted.` : "";
   const moves = r.mobility === "kept" ? ` On her own time she stays in her room or at her work, wherever she's been put, and doesn't wander the house.` : "";
-  const fear = scared(p) ? ` She's frightened of the owner right now, so nothing sexual starts with her, and if anything happens it's because he wants it.` : "";
+  const fear = scared(p) ? ` She's frightened of the owner right now, so she's slower to start anything with him, though when she's wound up and he's the only one she's allowed, she still tries, hesitantly.` : "";
   return `${reach}${speech}${moves} So anything sexual in her week is with ${sexWith.length > 1 ? `${sexWith.slice(0, -1).join(", ")} or ${sexWith.at(-1)}` : sexWith[0]}, and nobody else.${fear}`;
 }
 
@@ -155,4 +155,34 @@ export function weeklyRelease(s: SaveState, p: Person): void {
     if (someone) off += 10 * drive;
   }
   p.psyche.arousal = clamp(p.psyche.arousal - off, 0, 100);
+}
+
+/**
+ * HER BODY. How likely she is to make a move on the owner this time, 0–1. Arousal and appetite push
+ * it; being allowed nobody but the owner pushes it harder (he's the only place it can go), and so
+ * does being kept in her room or her work; fear holds it back but doesn't stop it when she's wound
+ * up enough. Rolled by the engine per reply, so it happens without anyone asking for it.
+ */
+export function urgeOf(s: SaveState, p: Person): number {
+  const r = rulesFor(s, p);
+  const arousal = clamp((p.psyche.arousal ?? 0) / 100, 0, 1);
+  const appetite = clamp((p.psyche.libido ?? 50) / 100, 0, 1);
+  let u = Math.max(0, arousal - 0.3) * 1.1 + appetite * 0.15;
+  if (r.release === "you") u *= 1.3;
+  if (contactOf(s, p) === "none") u *= 1.25;
+  if (r.mobility === "kept") u *= 1.15;
+  if (scared(p)) u *= arousal >= 0.7 ? 0.6 : 0.25;
+  if (r.speech === "silent") u *= 0.8;
+  return clamp(u, 0, 0.85);
+}
+
+/** Told to the narrator when the roll comes up. */
+export function urgeLine(s: SaveState, p: Person): string {
+  const first = p.name.split(" ")[0];
+  const r = rulesFor(s, p);
+  const only = contactOf(s, p) === "none" && r.release === "you" ? ", and the owner is the only one she's allowed to do anything about it with" : "";
+  const how = scared(p)
+    ? "It's a nervous, careful move because she's frightened of him, a hand that stops halfway, her body pressed against him a moment too long, a whispered question, but she makes it."
+    : "She makes it the way she does everything, as boldly or as shyly as she is: a hand where it shouldn't be, her body against his, asking for it straight out, getting down on her knees.";
+  return `${first} is turned on right now${only}, so somewhere in this reply she makes a move on the owner herself, without being told to. ${how}${r.speech !== "free" ? " Her rule about speaking still holds, so the move is in what she does more than in what she says." : ""}`;
 }
