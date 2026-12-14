@@ -41,7 +41,7 @@ delete facesOf(s)["dara kovacs"];
 check("junk isn't a name", !meet(s, { name: "the crowd | 3" }) && !meet(s, { name: "" }));
 
 const brief = castBrief(s, "Dara Whitfield is back.");
-check("the model is told who it has met, and how they look", /Dara Whitfield — she, about \d+, Nigerian, dark brown skin, grey hair \(cropped short\)/.test(brief), brief.slice(0, 300));
+check("the model is told who it has met, and how they look", /Dara Whitfield — she, about \d+, first language [A-Za-z]+, dark brown skin, grey hair \(cropped short\)/.test(brief), brief.slice(0, 300));
 check("and asked for cast lines", /CAST: full name/.test(brief));
 
 // The story's cast is recognised before it has ever been in a scene, and filed weekly.

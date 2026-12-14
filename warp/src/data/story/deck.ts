@@ -5,6 +5,7 @@
  * about somebody in your household, chosen when the arc starts, so the same arc about a different
  * woman is a different story.
  */
+import { fromOf } from "../../engine/origins";
 import type { ArcDef, Ctx } from "../../engine/story";
 import { mostValuable, mostResentful, closest, ownedAdults } from "../../engine/story";
 import { valuePerson } from "../../engine/economy";
@@ -100,14 +101,14 @@ const zealot: ArcDef = {
       title: "A preacher on the lower levels",
       text: (c) => `${c.n("zealot")} preaches from an upturned crate by the water recyclers on the lower levels, down where the rent is cheapest, and he gets forty people a night now and seventy on Sundays, which is more than some of your bars manage.
 
-He doesn't talk about God much, though; he talks about you instead, and about what's on your floors and what you pay for it, and what the people who live underneath all of it are worth to you, and your security chief has a recording that makes it very plain he's a good speaker.`,
+He doesn't talk about God much, though; he talks about you instead, and about what's on your floors and what you pay for it, and what the people who live underneath all of it are worth to you, and the recording your security units brought back makes it very plain he's a good speaker.`,
       options: [
         { id: "listen", label: "Go and listen, in person",
           run: (c) => { c.set("zeal_met", true); c.like("zealot", 5);
             return { text: `You stand at the back in a plain coat, and ${c.n("zealot")} picks you out within a minute and doesn't even pause for breath. He says your name, and "welcome", and then preaches straight at you for a solid hour while the crowd keeps turning round to look, and afterwards, when they've all gone home, he asks if you'd like a cup of tea.`, next: "tea", after: 0 }; } },
         { id: "arrest", label: "Have him arrested for incitement", need: secure(40),
           run: (c) => { c.security(3); c.crime(4); c.standing(-1); c.set("zeal_martyr", true);
-            return { text: `Four guards take him off his crate in front of seventy people, and nobody fights them, but everybody films it. By morning people have started leaving flowers on the empty crate, and they keep on coming all day.`, next: "martyr", after: 3 }; } },
+            return { text: `Four security units take him off his crate in front of seventy people, and nobody fights them, but everybody films it. By morning people have started leaving flowers on the empty crate, and they keep on coming all day.`, next: "martyr", after: 3 }; } },
         { id: "ignore", label: "Let him preach",
           run: (c) => { c.set("zeal_grows", true);
             return { text: `You let him preach, and by the end of the month it's a hundred and forty people on Sundays and somebody has painted one of his slogans across the brothel door in letters a foot high.`, next: "martyr", after: 4 }; } },
@@ -192,17 +193,17 @@ ${c.sn} is in the room, and she heard the number, and she's very carefully not l
       title: "Somebody tried the lock",
       text: (c) => `${c.sn}'s door was forced at four in the morning, and by pure luck she was sleeping somewhere else that night.
 
-Security found a professional's tools on the floor and a cleaning cart with a false bottom big enough to hold a person, and the cart, when they look into it, belongs to a contractor ${c.n("collector")} uses.`,
+Your security units found a professional's tools on the floor and a cleaning cart with a false bottom big enough to hold a person, and the cart, when the AI runs its tags, belongs to a contractor ${c.n("collector")} uses.`,
       options: [
         { id: "confront", label: "Confront the collector", need: skill("trading", 30),
           run: (c) => { c.like("collector", -10); c.cash(20000);
             return { text: `You send the tools back to ${c.n("collector")} in a gift box, with a ribbon on it, and ${c.he("collector")} sends back a cheque for twenty thousand with a note that just says *For the door.* Neither of you ever mentions it again, which suits you both perfectly well.`, end: "the collector paid for the door" }; } },
         { id: "scare", label: (c) => `Make sure ${c.n("collector")} never tries again`, need: skill("intimidation", 35),
           run: (c) => { c.like("collector", -25); c.treat(c.subj, "recognition", 4, "you frightened off the man who tried to take her");
-            return { text: `You go to see ${c.n("collector")} yourself, with two guards and the contractor's tools, and you don't say very much, because you find you don't need to. When you leave, ${c.he("collector")} is sitting very still, and the contractor has left the Free Cities altogether.`, end: "you frightened the collector off" }; } },
-        { id: "guard", label: "Double the guard on her", note: "¤4,000", need: cash(4000),
-          run: (c) => { c.cash(-4000); c.security(4); c.treat(c.subj, "kindness", 3, "you put guards on her door");
-            return { text: `There's a guard on her door now, day and night, and she complains about it to anyone who'll listen, but you can tell she's glad of it.`, end: "you kept her from the collector" }; } },
+            return { text: `You go to see ${c.n("collector")} yourself, with two security units and the contractor's tools, and you don't say very much, because you find you don't need to. When you leave, ${c.he("collector")} is sitting very still, and the contractor has left the Free Cities altogether.`, end: "you frightened the collector off" }; } },
+        { id: "guard", label: "Put security units on her door", note: "¤4,000", need: cash(4000),
+          run: (c) => { c.cash(-4000); c.security(4); c.treat(c.subj, "kindness", 3, "you put security units on her door");
+            return { text: `There's a security unit on her door now, day and night, and she complains about it to anyone who'll listen, but you can tell she's glad of it.`, end: "you kept her from the collector" }; } },
         { id: "sell", label: "Sell her before they try again", note: (c) => `+${money(valuePerson(c.s, c.subj!) * 2)}`,
           run: (c) => { if (c.subj) c.remove(c.subj, "sold", `sold to ${c.full("collector")} after the attempt`, Math.round(valuePerson(c.s, c.subj) * 2)); c.hope(-6);
             return { text: `The collector knows you're worried now, so the price is lower than it was the first time, but she goes all the same, and she doesn't look back at the building as the car pulls away.`, end: "you sold her after the break-in" }; } },
@@ -222,9 +223,9 @@ const sister: ArcDef = {
   beats: {
     gate: {
       title: "A woman at the gate",
-      text: (c) => `Security calls up from the landward gate, where there's a woman who's been standing in the rain since six o'clock asking for ${c.sn} by her full name.
+      text: (c) => `The arcology's systems flag a woman at the landward gate who's been standing in the rain since six o'clock asking for ${c.sn} by her full name.
 
-"Says she's the sister," the guard says, sounding unsure what you'll want done about it. "Says she came from ${c.subj?.origin.nationality ?? "somewhere"} on a bus and three boats, and she's got a photograph she keeps wanting to show me."
+The gate unit has logged what she told it, which is that she's the sister, that she came from ${c.subj ? fromOf(undefined, c.subj).replace(/,.*$/, "") : "somewhere"} on a refugee boat, and that she has a photograph she keeps holding up to its sensors.
 
 On the camera, ${c.n("sister")} holds the photograph up to the lens, and it's two girls on a beach, squinting into the sun, and one of them is ${c.sn}.`,
       options: [
@@ -233,7 +234,7 @@ On the camera, ${c.n("sister")} holds the photograph up to the lens, and it's tw
             return { text: `They're in the small lounge for an hour, and you don't listen at the door, though you're tempted. When it opens again ${c.sn} has been crying and ${c.n("sister")} looks very determined indeed, and she comes straight over to you and asks, "How much?"`, next: "price", after: 0 }; } },
         { id: "away", label: "Send her away",
           run: (c) => { c.treat(c.subj, "cruelty", 4, "her sister was sent away from the gate"); if (c.subj && c.s.memory[c.subj.id]) c.set("sis_sent", true);
-            return { text: `The guard walks her back to the bus stop, and she goes without a fight, but she leaves the photograph with him, and he brings it up to you because he can't think what else to do with it. ${c.sn} finds out soon enough, the way slaves always do find these things out, and she's devastated.`, end: "you sent the sister away" }; } },
+            return { text: `The gate unit walks her back to the bus stop, and she goes without a fight, but she leaves the photograph tucked into its housing, and it comes up to you in the morning with the day's logs. ${c.sn} finds out soon enough, the way slaves always do find these things out, and she's devastated.`, end: "you sent the sister away" }; } },
         { id: "take", label: "Take her too", need: secure(35),
           run: (c) => { const p = c.addSlave({ seed: "sister", name: `${c.full("sister")}`, age: Math.max(18, (c.subj?.age ?? 24) + 2), nation: c.subj?.origin.nationality, quality: 0.3, how: `came to the gate looking for her sister, and was taken`, hostile: true }); c.npc("sister").status = "owned"; c.npc("sister").person = p.id; c.crime(2); c.treat(c.subj, "cruelty", 6, "her sister was taken at the gate");
             if (c.subj) { c.s.edges.push({ from: c.subj.id, to: p.id, warmth: 80, trust: 70, attraction: 0, power: 0, roles: ["sister"], weeks_known: 1000 }); c.s.edges.push({ from: p.id, to: c.subj.id, warmth: 85, trust: 75, attraction: 0, power: 0, roles: ["sister"], weeks_known: 1000 }); }
@@ -349,13 +350,13 @@ const fixer: ArcDef = {
     },
     raid: {
       title: "Somebody's asking about the crates",
-      text: (c) => `Ardent's security attaché calls on a Sunday, which is never a good sign. Someone has been arming dissidents on their lower levels, and the weapons came from your side of the water, so they'd like to inspect your industrial level, politely, and this week.`,
+      text: (c) => `Ardent's owner has an envoy call on a Sunday, which is never a good sign. Someone has been arming dissidents on their lower levels, and the weapons came from your side of the water, so they'd like to inspect your industrial level, politely, and this week.`,
       options: [
         { id: "give", label: "Give them the fixer", run: (c) => { c.npc("fixer").status = "gone"; c.like("fixer", -60); c.rep(200); c.cash(-6000);
           return { text: `You hand over ${c.n("fixer")}'s name and the trucks' plates and the gym bags, and Ardent is very grateful. ${c.n("fixer")} disappears, and a few nights later somebody spray-paints RAT across your freight doors, which you suppose was to be expected.`, end: "you gave the fixer up" }; } },
         { id: "hide", label: "Move the crates before they come", need: skill("engineering", 25),
           run: (c) => { c.like("fixer", 20); c.cash(10000);
-            return { text: `By the time the inspectors come round the warehouse is full of genuine machine parts, and they go away disappointed. ${c.n("fixer")} sends you a crate of good wine and doubles the rent without being asked.`, end: "you kept the fixer's secret" }; } },
+            return { text: `By the time Ardent's envoy comes round with her inspection drones the warehouse is full of genuine machine parts, and they go away disappointed. ${c.n("fixer")} sends you a crate of good wine and doubles the rent without being asked.`, end: "you kept the fixer's secret" }; } },
         { id: "sell", label: "Sell the guns to Ardent yourself", show: (c) => !!c.flag("fixer_knows"),
           run: (c) => { c.cash(25000); c.like("fixer", -80); c.npc("fixer").status = "gone";
             return { text: `Ardent pays well for the guns, and even better for the fixer's client list, and ${c.n("fixer")} learns about it from a newspaper like everybody else. You'd probably better watch your back for a while after that.`, end: "you sold the fixer's guns out from under them" }; } },
@@ -381,17 +382,17 @@ const blackout: ArcDef = {
 
 In the dark the doors on the household floors all unlock, because that's what the fire code says they have to do when the power fails.
 
-Then the radio crackles: "Movement on the service stairs, one person, heading down." And then a second voice, more quietly, as though it doesn't want to be the one saying it: "And somebody's on the penthouse level, in the corridor right outside your room."`,
+Then the arcology's systems flag movement on the service stairs, one person heading down, and a moment later a second alert comes up from the penthouse level, for somebody in the corridor right outside your room.`,
       options: [
         { id: "stairs", label: "Go after whoever's on the stairs",
           run: (c) => { c.set("bo_went", "stairs");
             return { text: `You take a torch and go down, and on the fourteenth-floor landing you find ${c.sn}, barefoot, with a stolen keycard and a bag she must have packed weeks ago. She doesn't try to run, and she doesn't seem to have anything left over to be frightened with.`, next: "caught", after: 0 }; } },
         { id: "corridor", label: "Stay and see who's in your corridor",
           run: (c) => { const who = closest(c.s); c.set("bo_went", "corridor"); if (who) c.set("bo_who", who.id);
-            return { text: `It's ${who?.name ?? "one of them"}, sitting on the floor outside your door with her back against it. "I didn't want you to be on your own when it went dark," she says, a little embarrassed to have been found there. In the morning the stairwell guard reports a door propped open on the fourth floor, and ${c.sn} is gone.`, next: "gone", after: 0 }; } },
+            return { text: `It's ${who?.name ?? "one of them"}, sitting on the floor outside your door with her back against it. "I didn't want you to be on your own when it went dark," she says, a little embarrassed to have been found there. In the morning the stairwell sensors report a door propped open on the fourth floor, and ${c.sn} is gone.`, next: "gone", after: 0 }; } },
         { id: "lock", label: "Order the doors locked manually", need: secure(40),
           run: (c) => { c.security(2); c.household("coercion", 2, "locked in during the blackout");
-            return { text: `Your guards go floor to floor with keys, and it takes them an hour, and the generators finally catch at half past midnight with every door in the house locked. On the fourteenth-floor landing they find a packed bag that nobody will admit to owning.`, end: "you locked the house down in the blackout" }; } },
+            return { text: `Your security units go floor to floor with keys, and it takes them an hour, and the generators finally catch at half past midnight with every door in the house locked. On the fourteenth-floor landing they find a packed bag that nobody will admit to owning.`, end: "you locked the house down in the blackout" }; } },
       ],
     },
     caught: {
@@ -414,7 +415,7 @@ Then the radio crackles: "Movement on the service stairs, one person, heading do
     },
     gone: {
       title: (c) => `${c.sn} is gone`,
-      text: (c) => `She got out through the fourth floor and onto a fishing boat, the harbourmaster thinks. Your security chief says she can be found, but it'll cost, and he says it in the voice of a man who's already done the sums.`,
+      text: (c) => `She got out through the fourth floor and onto a fishing boat, the harbourmaster thinks. The AI reports that she can be found, but it'll cost, and it has already put the sums on your screen.`,
       options: [
         { id: "hunt", label: "Hunt her down", note: "¤5,000", need: cash(5000),
           run: (c) => { c.cash(-5000); if (c.subj) c.subj.assignment = "be confined in the cellblock"; c.treat(c.subj, "cruelty", 7, "hunted down and brought back"); c.hope(-10);
@@ -422,7 +423,7 @@ Then the radio crackles: "Movement on the service stairs, one person, heading do
         { id: "let", label: "Let her go",
           run: (c) => { if (c.subj) c.remove(c.subj, "gone", "escaped in the blackout"); c.hope(6);
             const w = c.s.people[String(c.flag("bo_who"))]; c.treat(w, "recognition", 6, "she stayed outside your door in the dark");
-            return { text: `You tell security to leave it be and let her go. ${w?.name ?? "The one who sat outside your door"} brings you coffee the next morning, and stays to drink it with you, and doesn't say anything about any of it.`, end: "you let the runaway go" }; } },
+            return { text: `You tell your security units to leave it be and let her go. ${w?.name ?? "The one who sat outside your door"} brings you coffee the next morning, and stays to drink it with you, and doesn't say anything about any of it.`, end: "you let the runaway go" }; } },
       ],
     },
   },

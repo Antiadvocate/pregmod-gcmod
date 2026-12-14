@@ -3,10 +3,15 @@
  *  What a seller says is on the card. What they are not saying costs 3% of the asking price to
  *  find out, and you will not always find all of it. Buying is a judgement, not a shopping trip. */
 import RarityChips from "./Rarity";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useGame } from "../lib/game";
+import { fromOf } from "../engine/origins";
 import { useHand } from "../lib/hand";
-import { Button, Card, Chip, Empty, Meter, Money, Section, Sheet } from "../lib/ui";
+import { Button, Card, Chip, Empty, Field, Meter, Money, Section, Sheet } from "../lib/ui";
+import {
+  AGE_CEILING, AGE_FLOOR, BREASTS, BUILDS, HAIR_COLOURS, HEIGHTS, HOWS, ORDERABLE_CAREERS, ORDERABLE_FETISHES, SKIN_TONES, TEMPERAMENTS,
+  cancelOrder, cleanSpec, constraintCount, describeSpec, orderPlaces, orderPrice, placeOrder,
+} from "../engine/customorders";
 import { MARKETS, askingPrice, buy, inspect } from "../engine/market";
 import { read } from "../engine/obedience";
 import { band } from "../engine/psyche";
@@ -44,7 +49,7 @@ export default function Market() {
                       <div className="float-right ml-3" style={{ width: 70 }}><SlaveBust person={p} height={130} /></div>
                       <div className="flex items-baseline gap-2">
                         <span className="text-[15px]">{p.name}</span>
-                        <span className="text-[12px] dim font-mono">{p.age} · {p.origin.nationality}</span>
+                        <span className="text-[12px] dim font-mono">{p.age} · {fromOf(undefined, p).replace(/,.*$/, "")}</span>
                         <span className="ml-auto font-mono text-[14px] acc">¤{askingPrice(save, o).toLocaleString()}</span>
                       </div>
                       {o.person.hero ? <span className="chip good !text-[12px] mt-1.5">one of a kind</span> : null}
@@ -81,6 +86,7 @@ export default function Market() {
       ) : null}
 
         </>) },
+        { id: "order", label: "Order to your preferences", render: () => <OrderPanel /> },
         { id: "menials", label: "Menials in bulk", render: () => <MenialsPanel /> },
       ]} />
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.person.name ?? ""} wide>
@@ -135,6 +141,100 @@ export default function Market() {
           </div>
         ) : null}
       </Sheet>
+    </>
+  );
+}
+
+/** ORDER A WOMAN — tell the brokers what you want, pay up front, and she turns up in a week or two.
+ *  Where she's from is offered as an Old World region or a neighbouring Free City, never a country. */
+function OrderPanel() {
+  const { save } = useGame();
+  const mutate = useHand("money");
+  const [spec, setSpec] = useState<Record<string, string | number>>({});
+  const [note, setNote] = useState("");
+  const set = (k: string, v: string | number) => setSpec((x) => ({ ...x, [k]: v }));
+  const clean = useMemo(() => cleanSpec(spec), [spec]);
+  const price = useMemo(() => orderPrice(save, clean), [save, clean]);
+  const asks = constraintCount(clean);
+  const orders = save.market.orders ?? [];
+  const pick = (k: string, label: string, opts: readonly string[] | { value: string; label: string }[], anyLabel = "any") => (
+    <Field label={label}>
+      <select value={String(spec[k] ?? "any")} onChange={(e) => set(k, e.target.value)}>
+        <option value="any">{anyLabel}</option>
+        {opts.map((o) => typeof o === "string"
+          ? <option key={o} value={o}>{o}</option>
+          : <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </Field>
+  );
+  const ages = Array.from({ length: AGE_CEILING - AGE_FLOOR + 1 }, (_, i) => AGE_FLOOR + i);
+
+  return (
+    <>
+      <Section title="Order a woman to your preferences" right={<span className="text-[12px] dim">The brokers find her, you pay up front, and she arrives in a week or two.</span>}>
+        <Card>
+          <div className="grid gap-x-4 sm:grid-cols-3">
+            <Field label="Age">
+              <div className="flex items-center gap-2">
+                <select value={String(spec.age_min ?? AGE_FLOOR)} onChange={(e) => set("age_min", Number(e.target.value))}>
+                  {ages.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+                <span className="dim">to</span>
+                <select value={String(spec.age_max ?? AGE_CEILING)} onChange={(e) => set("age_max", Number(e.target.value))}>
+                  {ages.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </div>
+            </Field>
+            {pick("from", "Where she's from", orderPlaces(save), "anywhere")}
+            {pick("how", "How she came", HOWS.map((h) => ({ value: h, label: { war: "taken in a war", escapee: "caught running", refugee: "off a refugee boat" }[h] })), "however")}
+            {pick("height", "Height", HEIGHTS)}
+            {pick("build", "Build", BUILDS)}
+            {pick("breasts", "Breasts", BREASTS)}
+            {pick("hair", "Hair", HAIR_COLOURS)}
+            {pick("skin", "Skin", SKIN_TONES)}
+            {pick("temperament", "Temperament", TEMPERAMENTS)}
+            {pick("career", "What she did before", ORDERABLE_CAREERS, "anything")}
+            {pick("fetish", "Into", ORDERABLE_FETISHES.map((f) => ({ value: f.id, label: f.name })), "whatever she's into")}
+          </div>
+          <div className="text-[13px] mid mt-1">{describeSpec(save, clean)}.</div>
+          <div className="flex items-center gap-3 mt-3">
+            <span className="font-mono text-[16px] acc">¤{price.toLocaleString()}</span>
+            <span className="text-[12px] dim">{asks ? `${asks} thing${asks === 1 ? "" : "s"} asked for` : "nothing in particular"} · {asks <= 1 ? "about a week" : "about two weeks"}</span>
+            <Button kind="primary" disabled={save.arcology.cash < price}
+              onClick={() => {
+                let why = "";
+                mutate((s) => { const r = placeOrder(s, clean); if (!r.ok) why = r.why ?? ""; });
+                setNote(why ? `The brokers won't take it: ${why}.` : "Ordered. The brokers have started looking.");
+              }}>
+              order her
+            </Button>
+            <Button kind="ghost" size="sm" onClick={() => { setSpec({}); setNote(""); }}>clear</Button>
+            <span className="text-[12px] dim">you have <Money n={save.arcology.cash} /></span>
+          </div>
+          {note ? <div className="text-[13px] dim mt-2">{note}</div> : null}
+        </Card>
+      </Section>
+
+      <Section title="On order">
+        {orders.length ? (
+          <div className="space-y-2">
+            {orders.map((o) => (
+              <Card key={o.id}>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 text-[13px]">{describeSpec(save, o.spec)}</div>
+                  <span className="text-[12px] dim">{o.weeks_left <= 1 ? "due next week" : `${o.weeks_left} weeks off`}</span>
+                  <span className="font-mono text-[13px]">¤{o.price.toLocaleString()}</span>
+                  <Button size="sm" kind="danger" onClick={() => {
+                    let line = "";
+                    mutate((s) => { line = cancelOrder(s, o.id); });
+                    setNote(line);
+                  }}>cancel · half back</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : <Empty>Nothing on order.</Empty>}
+      </Section>
     </>
   );
 }

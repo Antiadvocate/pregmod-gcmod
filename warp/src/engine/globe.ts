@@ -10,7 +10,7 @@
  * routes, a neighbour's prosperity, a free city's size.
  *
  * Three things to do from here:
- *   involve   fund a peace, sell arms, send your mercenaries, take in refugees, or buy captives,
+ *   involve   fund a peace, sell arms, send your leased combat machines, take in refugees, or buy captives,
  *             in a region at war or falling apart. One move per region every four weeks.
  *   research  technology that pays and that fixes the world: clean energy, carbon capture,
  *             desalination, vaccines. Paid up front, finished after some weeks, run every week.
@@ -252,7 +252,7 @@ export type Involvement = "fund_peace" | "sell_arms" | "send_mercs" | "refugees"
 export const INVOLVE: Record<Involvement, { label: string; note: string; when: RegionState[] }> = {
   fund_peace: { label: "Fund a peace", note: "Costs ¤15,000. Stability +15, and your reputation and standing rise.", when: ["war", "collapse", "unrest"] },
   sell_arms: { label: "Sell arms to both sides", note: "Brings in ¤6,000–14,000. Stability −12, and your reputation abroad suffers.", when: ["war", "unrest"] },
-  send_mercs: { label: "Send your mercenaries", note: "Needs hired mercenaries, and it's a real fight, so if you win the region steadies and pays you, and if you lose, fewer of them come home.", when: ["war", "collapse"] },
+  send_mercs: { label: "Send your leased combat machines", note: "Needs a leased company of combat machines, and it's a real fight, so if you win the region steadies and pays you, and if you lose, fewer of them come home.", when: ["war", "collapse"] },
   refugees: { label: "Take in refugees", note: "+180 citizens. Crime rises a little, and so does your reputation.", when: ["war", "collapse", "plague"] },
   captives: { label: "Buy war captives", note: "Costs ¤5,000 for a captive, who becomes your slave.", when: ["war", "collapse"] },
 };
@@ -270,7 +270,7 @@ export function canInvolve(s: SaveState, regionId: string, how: Involvement): st
   if (last !== undefined && s.arcology.week - last < 4) return `again in week ${last + 4}`;
   if (how === "fund_peace" && s.arcology.cash < 15000) return "needs ¤15,000";
   if (how === "captives" && s.arcology.cash < 5000) return "needs ¤5,000";
-  if (how === "send_mercs" && !s.arcology.mercenaries.hired) return "hire mercenaries first";
+  if (how === "send_mercs" && !s.arcology.mercenaries.hired) return "lease combat machines first";
   return null;
 }
 
@@ -294,11 +294,11 @@ export function involve(s: SaveState, regionId: string, how: Involvement): strin
     const roll = militaryStrength(s) * (0.6 + r() * 0.8) - (100 - run.stability) * 0.6;
     if (roll >= 0) {
       const loot = r.int(8, 20) * 1000; a.cash += loot; run.stability = clamp(run.stability + 12, 0, 100); a.rep += 300; m.loyalty = clamp(m.loyalty + 5, 0, 100);
-      const n = r.int(0, 2); const names = prisoners(s, n, `taken in ${reg.name} by your mercenaries`);
-      line = `Your mercenaries take the port in ${reg.name} and hold it until the fighting burns itself out, and they bring home ¤${loot.toLocaleString()}${names.length ? ` and ${names.join(" and ")}, taken prisoner along the way` : ""}.`;
+      const n = r.int(0, 2); const names = prisoners(s, n, `taken in ${reg.name} by your combat machines`);
+      line = `Your leased combat machines take the port in ${reg.name} and hold it until the fighting burns itself out, and they bring home ¤${loot.toLocaleString()}${names.length ? ` and ${names.join(" and ")}, taken prisoner along the way` : ""}.`;
     } else {
       m.strength = clamp(m.strength - r.int(10, 25), 0, 100); m.loyalty = clamp(m.loyalty - 8, 0, 100);
-      line = `The fighting in ${reg.name} is a good deal worse than the briefing said, and your mercenaries come home late, and fewer than they went, and very angry about the whole business.`;
+      line = `The fighting in ${reg.name} is a good deal worse than the briefing said, and your combat machines come home late and fewer than they went, with the rest of them so shot up that the maintenance bill for the whole business runs on for weeks.`;
     }
   } else if (how === "refugees") {
     a.population += 180; a.crime = clamp(a.crime + 2, 0, 100); a.rep += 200; std(0.3);

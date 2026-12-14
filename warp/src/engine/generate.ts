@@ -295,13 +295,13 @@ export function syncAgeFacts(p: { age: number; body: { appearance_facts: string 
   if (t && /^\s*\d{1,3},/.test(t)) p.body.appearance_facts = t.replace(/^\s*\d{1,3},/, `${p.age},`);
 }
 
-export function describeBody(b: Body, nation: Nation, age: number): string {
+export function describeBody(b: Body, _nation: Nation, age: number): string {
   const w = buildOf(b.weight);
   const build = w === "slim" ? (b.muscle > 30 ? "visibly strong" : "average build")
     : { skinny: "skinny", thin: "thin", plump: "soft", chubby: "chubby", fat: "fat", obese: "very fat" }[w];
   const chest = b.boobs > 1200 ? "enormous breasts" : b.boobs > 700 ? "big breasts" : b.boobs > 350 ? "full breasts" : b.boobs > 100 ? "small breasts" : "flat-chested";
   const hair = b.hair_length > 60 ? `long ${b.hair_color} hair` : b.hair_length > 20 ? `${b.hair_color} hair to the shoulder` : `short ${b.hair_color} hair`;
-  return `${age}, ${nation.name}, ${b.height_cm}cm, ${build}. ${b.skin} skin, ${hair}, ${b.eye_color} eyes. ${chest}, ${assWord(b.butt)}.`;
+  return `${age}, ${b.height_cm}cm, ${build}. ${b.skin} skin, ${hair}, ${b.eye_color} eyes. ${chest}, ${assWord(b.butt)}.`;
 }
 
 function generatePersona(r: Rng, career: (typeof CAREERS)[number], origin: (typeof ORIGINS)[number], q: number): Persona {

@@ -5,6 +5,7 @@
  * is she like that", which is the question the old game could not answer at any price because the
  * answer was distributed across every passage that had ever touched her.
  */
+import { fromLine, fromOf } from "../engine/origins";
 import RarityChips from "./Rarity";
 import { latitudeOf, LATITUDE_LABEL, type Latitude } from "../engine/voice";
 import { setLatitude } from "../engine/self";
@@ -80,7 +81,7 @@ export default function Roster() {
 
   const people = useMemo(() => {
     const list = Object.values(save.people).filter((p) => inHousehold(save, p) || isPartner(save, p));
-    const filtered = q ? list.filter((p) => (p.name + " " + p.assignment + " " + p.origin.nationality).toLowerCase().includes(q.toLowerCase())) : list;
+    const filtered = q ? list.filter((p) => (p.name + " " + p.assignment + " " + fromOf(undefined, p)).toLowerCase().includes(q.toLowerCase())) : list;
     const score = (p: Person) => {
       const r = read(p, save.memory[p.id]);
       switch (sort) {
@@ -239,7 +240,7 @@ function RosterCard({ p, onOpen, onWith }: { p: Person; onOpen: () => void; onWi
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
             <span className="text-[15px]">{p.name}</span>
-            <span className="text-[12px] dim font-mono">{p.age} · {p.origin.nationality}</span>
+            <span className="text-[12px] dim font-mono">{p.age} · {fromOf(undefined, p).replace(/,.*$/, "")}</span>
             {isKeeper(save, p) ? <Chip tone="good">owns you</Chip> : p.status === "free" ? <Chip tone="good">free</Chip> : null}
             {p.status === "indentured" ? <Chip>indentured {p.indenture_weeks}w</Chip> : null}
             {p.age < 18 ? <Chip>child</Chip> : null}
@@ -316,7 +317,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {p.romance && p.romance.standing !== "property" ? <Chip on>{RUNG_BY_ID[p.romance.standing].name}</Chip> : null}
         <RarityChips p={p} all />
-        <Chip>{p.origin.nationality}</Chip>
+        <Chip>{fromLine(undefined, p)}</Chip>
         <Chip>{p.age}</Chip>
         <Chip>{p.pronouns}</Chip>
         <Chip on>{band(p.psyche)}</Chip>

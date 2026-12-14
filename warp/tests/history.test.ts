@@ -35,7 +35,7 @@ check("it's kept on the save and doesn't change", historyBrief(s) === h && !!s.l
 check("a homeland's fate is the same for everyone from there", homeFate(s, "French") === homeFate(s, "French") && !!s.lore!.homes.French);
 check("it's in the scenes, the events and the main turn", weightBrief(s).includes("THE WORLD THEY ALL GREW UP IN") && digest(s).includes("THE WORLD THEY ALL GREW UP IN"));
 const card = personCard(s, a);
-check("her card says where she's from and what became of it", /WHERE SHE COMES FROM: she's/.test(card) && /no going back/.test(card), card.match(/WHERE SHE COMES FROM[^\n]*/)?.[0]);
+check("her card says where she's from and what became of it", /WHERE SHE COMES FROM: /.test(card) && (/no going back/.test(card) || /won't be going back/.test(card)), card.match(/WHERE SHE COMES FROM[^\n]*/)?.[0]);
 check("and that she's the owner's and knows whose arcology it is", /KNOWS OF HER PLACE: she's the slave of the owner/.test(card) && new RegExp(`owner owns ${s.arcology.name}`).test(card));
 
 // Three months in a six-week-old city.

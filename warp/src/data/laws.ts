@@ -53,7 +53,7 @@ export const LAWS: LawDef[] = [
       if (!house) return null;
       const held = owned(s).filter((p) => p.assignment === "be confined in the arcade" || p.assignment === "be confined in the cellblock").length;
       for (const p of owned(s)) p.bond.hope = clamp(p.bond.hope + 0.4, 0, 100);
-      if (held) { s.arcology.cash -= held * 250; return `The court fined you ¤${held * 250} under the Welfare Code for ${held} slave${held > 1 ? "s" : ""} in the arcade or the cells.`; }
+      if (held) { s.arcology.cash -= held * 250; return `The arcology's court, which the AI runs to the letter of the code, fined you ¤${held * 250} under the Welfare Code for ${held} slave${held > 1 ? "s" : ""} in the arcade or the cells.`; }
       return null;
     },
   },
@@ -88,12 +88,12 @@ export const LAWS: LawDef[] = [
   {
     id: "slave_testimony", name: "Slave Testimony Act", norm: "personhood", dir: 1, at: 40, repealAt: 5,
     text: "A slave's word counts in court, against anyone, including her owner.",
-    petitioners: "the registry clerks and a judge who was once a slave", pull: { personhood: 30, cruelty: -15 }, opposes: ["chattel_act"],
+    petitioners: "the freedwomen's guild and a citizen advocate who was once a slave", pull: { personhood: 30, cruelty: -15 }, opposes: ["chattel_act"],
     weekly: (s, house) => {
       s.arcology.crime = clamp(s.arcology.crime - 1, 0, 100);
       if (!house) return null;
       const cruel = (s.deeds ?? []).filter((d) => d.week >= s.arcology.week - 1 && d.tags.some((t) => t === "cruelty" || t === "humiliated_her")).length;
-      if (cruel) { s.arcology.cash -= cruel * 1500; std(s, -0.5); return `One of your slaves testified. The court fined you ¤${cruel * 1500} for what you did to her.`; }
+      if (cruel) { s.arcology.cash -= cruel * 1500; std(s, -0.5); return `One of your slaves testified, and the arcology's court, which the AI runs to the letter of the law, fined you ¤${cruel * 1500} for what you did to her.`; }
       return null;
     },
   },
@@ -130,7 +130,7 @@ export const LAWS: LawDef[] = [
     weekly: (s, house) => {
       if (!house) return null;
       const caned = owned(s).filter((p) => (p.acts?.["bastinado"] ?? 0) > 0 && p.bond.weeks_since_cruelty <= 1).length;
-      if (caned) { s.arcology.cash -= caned * 2000; std(s, -1); return `Your slaves' soles were seen at the fountain. The court fined you ¤${caned * 2000}.`; }
+      if (caned) { s.arcology.cash -= caned * 2000; std(s, -1); return `Your slaves' soles were seen at the fountain, and the arcology's court, which the AI runs to the letter of the law, fined you ¤${caned * 2000}.`; }
       return null;
     },
   },
@@ -155,12 +155,12 @@ export const LAWS: LawDef[] = [
   {
     id: "curfew", name: "Curfew and Patrols", norm: "order", dir: 1, at: 45, repealAt: 10,
     text: "Slaves are off the concourses after the tenth hour, and papers are checked at every lift.",
-    petitioners: "the security contractors and the spire residents", pull: { order: 30, personhood: -10 }, opposes: ["open_streets"],
+    petitioners: "the firms that lease out security machines and the spire residents", pull: { order: 30, personhood: -10 }, opposes: ["open_streets"],
     weekly: (s) => { s.arcology.crime = clamp(s.arcology.crime - 2, 0, 100); s.arcology.security = clamp(s.arcology.security + 0.5, 0, 100); s.arcology.prosperity = clamp(s.arcology.prosperity - 0.2, 5, 200); return null; },
   },
   {
     id: "open_streets", name: "Open Streets", norm: "order", dir: -1, at: -35, repealAt: 0,
-    text: "Patrols are pulled off the residential floors, and a slave on an errand needs no papers.",
+    text: "Security units are pulled off the residential floors, and a slave on an errand needs no papers.",
     petitioners: "the market traders and the residential blocks", pull: { order: -30, personhood: 10 }, opposes: ["curfew"],
     weekly: (s) => { s.arcology.crime = clamp(s.arcology.crime + 1, 0, 100); s.arcology.prosperity = clamp(s.arcology.prosperity + 0.4, 5, 200); s.arcology.cash += 300; return null; },
   },

@@ -89,19 +89,19 @@ You keep your mouth shut, and she takes that as an answer, and you can see from 
       title: (c) => `${c.sn}, in your name`,
       wait: (c) => (fewOf(c.s).power[c.subj?.id ?? ""] ?? 0) >= 35 || !keepingFew(c.s),
       text: (c) => keepingFew(c.s)
-        ? `Your security chief catches you in the lift to tell you that yesterday a trader came up to the penthouse floor with a catalogue and a contract, sent up by the front desk, and ${c.sn} met him at the door.
+        ? `The arcology's systems flag something for you in the lift, which is that yesterday a trader came up to the penthouse floor with a catalogue and a contract, let through by the lobby system, and ${c.sn} met him at the door.
 
-She told him you weren't buying, and when he said he'd wait, she told him the guards would see him down, and they did, without calling to check with you first. The trader has since filed a complaint with your office, and the guards would quite like to know whether they did wrong.
+She told him you weren't buying, and when he said he'd wait, she told the security units to see him down, and they did, without querying you first, because nobody had ever told them she couldn't give that order. The trader has since filed a complaint, which the AI has logged and put in front of you along with a query about whether the units should take her orders in future.
 
-"She sounded like you," your security chief says, and from his face he hasn't decided whether that's a compliment.`
+The camera footage has her voice on it, and she sounded exactly like you, which you haven't decided yet is a compliment.`
         : `There are other women in the house now, and ${c.sn} hasn't said a word about it, because she doesn't need to; she's simply stopped giving the staff orders, and the staff have noticed that just as quickly as they noticed when she started.`,
       options: [
-        { id: "back", label: "Back her, and tell the guards to listen to her", show: (c) => keepingFew(c.s),
+        { id: "back", label: "Back her, and set the security units to take her orders", show: (c) => keepingFew(c.s),
           run: (c) => {
-            if (c.subj) { power(c, c.subj.id, 20); shiftDominion(c.s, c.subj, 8, "you told the guards to listen to her"); }
-            c.treat(c.subj, "recognition", 7, "the owner backed her in front of the guards");
+            if (c.subj) { power(c, c.subj.id, 20); shiftDominion(c.s, c.subj, 8, "you set the security units to take her orders"); }
+            c.treat(c.subj, "recognition", 7, "the owner backed her over the security units");
             c.security(-2);
-            return { text: `You tell the guards they did right and that next time they needn't bother checking, and the trader gets a polite letter. ${c.sn} hears about it before you're even back upstairs, and when you come in she's sitting in your chair, and she gets up out of it, but slowly, taking her time about it.`, next: "news", after: 3 };
+            return { text: `You confirm that the units did right and authorize them to take her orders without querying you next time, and the trader gets a polite letter. ${c.sn} hears about it before you're even back upstairs, and when you come in she's sitting in your chair, and she gets up out of it, but slowly, taking her time about it.`, next: "news", after: 3 };
           } },
         { id: "place", label: "Remind her whose door it is", show: (c) => keepingFew(c.s),
           run: (c) => {
@@ -116,7 +116,7 @@ She told him you weren't buying, and when he said he'd wait, she told him the gu
           run: (c) => {
             if (c.subj) power(c, c.subj.id, 10);
             c.treat(c.subj, "kindness", 3, "the owner laughed about it");
-            return { text: `You laugh, and tell your security chief to send the trader a bottle of something, and when ${c.sn} hears that you laughed she doesn't quite know what to make of it, so she decides, sensibly enough, that it means yes.`, next: "news", after: 3 };
+            return { text: `You laugh, and have the AI send the trader a bottle of something, and when ${c.sn} hears that you laughed she doesn't quite know what to make of it, so she decides, sensibly enough, that it means yes.`, next: "news", after: 3 };
           } },
         { id: "gone", label: "Let it be", show: (c) => !keepingFew(c.s),
           run: () => ({ text: `You let it be, and whatever she had for those few weeks is gone now, and she knows it as well as you do.`, end: "the house filled up" }) },
@@ -256,7 +256,7 @@ Your cock is ${dickWord(d)}, and everyone who's been in your bed knows it, and n
             c.crime(-3); c.standing(-1);
             c.household("coercion", 3, "the owner made an example of someone over the joke");
             if (c.s.story) c.s.story.flags["size_talk"] = Math.max(0, talkOfIt(c.s) - 15);
-            return { text: `Your security finds a citizen telling it in a bar on the promenade and drags him out by the collar in front of the whole room, and you don't even need to say what it's for, because everyone in there knows. The joke goes underground that night, and it hasn't gone away so much as gone very, very quiet, which the people still telling it in whispers would tell you is its own kind of joke.`, next: "rival", after: 3 };
+            return { text: `Your security units find a citizen telling it in a bar on the promenade and drags him out by the collar in front of the whole room, and you don't even need to say what it's for, because everyone in there knows. The joke goes underground that night, and it hasn't gone away so much as gone very, very quiet, which the people still telling it in whispers would tell you is its own kind of joke.`, next: "rival", after: 3 };
           } },
         { id: "surgery", label: "Book the surgery", note: (c) => money(enlargeCost(c.s)), need: (c) => cash(enlargeCost(c.s))(c),
           run: (c) => {
@@ -329,7 +329,7 @@ const married: ArcDef = {
       wait: (c) => !!wife(c),
       text: (c) => {
         const m = wife(c)!;
-        return `${m.public ? `The whole of ${c.arcology} saw you marry ${c.sn}, and a week later it's still the only thing anyone talks about.` : `You married ${c.sn} without a single witness, and a week later everybody knows anyway, because the registry clerk has a sister.`} ${m.seen}
+        return `${m.public ? `The whole of ${c.arcology} saw you marry ${c.sn}, and a week later it's still the only thing anyone talks about.` : `You married ${c.sn} without a single witness, and a week later everybody knows anyway, because the AI logged it in the registry like everything else, and the registry is read by people who talk.`} ${m.seen}
 
 ${m.status === "slave wife" ? `She still wears your collar, and some citizens think that's the whole point while others think it's a joke at marriage's expense, and they're saying so.` : m.status === "free wife" ? `She walks the concourse a free woman with your name, and the citizens who used to look straight through her now don't know where to look at all.` : `She's off the slave registry and on the marriage one, which is a thing nobody in the city quite has a word for yet.`} ${m.power === "her" ? `Word has got out about who leads in your house, and people are watching you to see whether it's true.` : m.power === "equal" ? `People are watching to see whether you really meant it when you said "equals".` : `People are watching to see what a wife actually is, here, when the owner still runs everything.`}`;
       },
@@ -368,8 +368,8 @@ ${c.sn} has seen all of it, and now she's waiting, as quietly as she can manage,
       wait: (c) => !!wife(c),
       text: (c) => {
         const m = wife(c)!;
-        if (m.power === "her") return `You come down to the office and find a decision already made, because ${c.sn} has signed something in your name, whether it's a new rule for the household, or a contract renewed, or a slave moved to a different job. It's a good decision, though not one you'd have made yourself, and your staff carried it out without checking with you, because by the terms you set, they didn't have to.`;
-        if (m.power === "equal") return `In front of the senior staff, ${c.sn} disagrees with you, openly and reasonably, and the trouble is that she's right, so the room goes very still, with everyone in it waiting to see what "equals" means once it starts costing you something.`;
+        if (m.power === "her") return `You come down to the office and find a decision already made, because ${c.sn} has signed something in your name, whether it's a new rule for the household, or a contract renewed, or a slave moved to a different job. It's a good decision, though not one you'd have made yourself, and the arcology's systems and the household carried it out without checking with you, because by the terms you set, they didn't have to.`;
+        if (m.power === "equal") return `In front of the senior slaves of the household, ${c.sn} disagrees with you, openly and reasonably, and the trouble is that she's right, so the room goes very still, with everyone in it waiting to see what "equals" means once it starts costing you something.`;
         return `${c.sn} asks for something the terms didn't give her. ${m.status === "slave wife" ? "She wants her freedom, not now, she says, but someday, and she wants to hear you say it'll be someday." : "She wants a say in something, whether it's the household, the doctrine, or just one decision a month that's hers to make."} She asks properly, the way you'd want her to, and it's obvious she's been working up to it for weeks.`;
       },
       options: [

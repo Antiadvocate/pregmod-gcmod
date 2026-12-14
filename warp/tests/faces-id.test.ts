@@ -20,7 +20,7 @@ import { settle } from "../src/engine/fates.ts";
   const { cast } = parseCast("Some prose.\nCAST: Yvette Dubois | she | 35 | French | olive | black, pinned | grey | a gold ring");
   for (const c of cast) meet(s, c);
   check("a new surname doesn't make a new Yvette", Object.keys(s.faces!).length === 1 && yv.fate?.fate === "dead");
-  check("and the next scene still sees her dead, with the other name", /\[f-[a-z0-9]+\] Yvette Charron \[DEAD[^\n]*Also called Yvette, Yvette Dubois, the same person/.test(castBrief(s, "Yvette")), castBrief(s, "Yvette"));
+  check("and the next scene still sees her dead, with the other name", /\[f-[a-z0-9]+\] Yvette Charron \[DEAD[^\n]*known as well as Yvette or Yvette Dubois, which are only other names/.test(castBrief(s, "Yvette")), castBrief(s, "Yvette"));
   check("the model is told to use ids, and that a first name is one person", /put their id in front of the name/.test(castBrief(s, "")) && /first name nobody on file has, alive or dead/.test(castBrief(s, "")));
   const byId = parseCast(`CAST: ${yv.id} Yvette Charron | she | 38 | French | olive | black | grey | ring`).cast[0];
   check("a cast line can carry the id", byId.id === yv.id && byId.name === "Yvette Charron");

@@ -19,6 +19,7 @@
  * The same call writes her own wording for the written game's stock lines (engine/voice), so two
  * women in one register stop answering with the same canned sentence.
  */
+import { fromLine } from "./origins";
 import { seasonedLine } from "./seasoned";
 import type { Person, SaveState } from "./types";
 import { call, parseJson } from "../llm";
@@ -73,7 +74,7 @@ function material(s: SaveState, p: Person): string {
   const bed = inBed(p);
   const c = p.persona.conscience ?? 0.5;
   return [
-    `## HER\n${p.name}, ${p.age}, ${p.origin.nationality}. Before she was a slave she was a ${p.origin.career}. ${p.origin.background} ${p.persona.background ?? ""}`.trim(),
+    `## HER\n${p.name}, ${p.age}, from ${fromLine(undefined, p)}. Before she was a slave she was a ${p.origin.career}. ${p.origin.background} ${p.persona.background ?? ""}`.trim(),
     seasonedLine(s, p),
     p.persona.life_history ? `## WHO SHE HAS BECOME HERE\n${p.persona.life_history}` : "",
     p.persona.signature ? `## THE ONE THING ABOUT HER NOBODY ELSE HAS\n${p.persona.signature}` : "",

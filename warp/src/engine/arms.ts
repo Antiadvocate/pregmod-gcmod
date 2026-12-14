@@ -87,17 +87,17 @@ export function homeGuardLine(s: SaveState): string {
   const d = defensesOf(s);
   const f = s.story?.flags ?? {};
   const bits: string[] = [];
-  const sec = a.security >= 80 ? "a security force so thick on the ground that there is an armed officer in body armour at every junction and a checkpoint at every lift, and they stop and search whoever they like"
-    : a.security >= 55 ? "a security force that is everywhere it matters, armed officers in body armour with automatic rifles at the gates, the lifts and the markets"
-    : a.security >= 30 ? "a security force stretched thin enough that the officers stick to the main concourses and leave the lower levels to look after themselves"
-    : "a security force so thin that most of the arcology hasn't seen an officer in weeks";
+  const sec = a.security >= 80 ? "security machines so thick on the ground that there's an armed unit at every junction and a scanning gate at every lift, and they stop and search whoever the system flags"
+    : a.security >= 55 ? "security machines everywhere it matters, armed units with automatic rifles at the gates, the lifts and the markets"
+    : a.security >= 30 ? "security machines stretched thin enough that the units keep to the main concourses and leave the lower levels to look after themselves"
+    : "security machines so few that most of the arcology hasn't seen a unit in weeks";
   bits.push(`At home the owner keeps order with ${sec}`);
-  if (a.mercenaries?.hired) bits.push(`a company of mercenaries on contract, professionals with their own armour and their own opinions, ${a.mercenaries.loyalty >= 60 ? "who have come to think of the arcology as theirs to defend" : a.mercenaries.loyalty >= 30 ? "who do what they're paid for" : "who are watching the money and might not stay"}`);
+  if (a.mercenaries?.hired) bits.push(`a leased company of heavy combat machines on contract, ${a.mercenaries.loyalty >= 60 ? "kept in good repair" : a.mercenaries.loyalty >= 30 ? "serviced when the lease says so" : "overdue for servicing, with a unit or two down at any time"}`);
   if (d.walls) bits.push(d.walls >= 3 ? "outer walls and blast gates that can seal every ring of the arcology in under a minute" : "walls and gates on the outer rings");
   if (d.drones || f["plot_drones"]) bits.push(`armed security drones ${d.drones >= 3 ? "racked along the ceiling of every concourse, so wherever anyone looks up there's one hanging there looking back" : "hanging over the main concourses"}`);
-  if (d.armory) bits.push(`an armory with rifles and armour for ${d.armory >= 3 ? "thousands" : "hundreds"} of hands`);
-  if (f["plot_militia"]) bits.push("a citizen militia that drills with rifles in the parking levels on weekend mornings");
-  if (f["plot_knights"]) bits.push("a sworn order of knights among the citizens, armed and sworn to the owner");
+  if (d.armory) bits.push(`an armory with spare units and munitions for ${d.armory >= 3 ? "thousands" : "hundreds"} more machines`);
+  if (f["plot_militia"]) bits.push("reserve security units racked in the parking levels, woken for drills on weekend mornings");
+  if (f["plot_knights"]) bits.push("a bodyguard detail of heavy machines that walks two paces behind the owner in public");
   const wall = cityOf(s).districts.filter((x) => x.kind === "wall" && x.owner === "you").length;
   if (wall) bits.push("a border wall with towers out on the city's edge");
   const barracks = a.facilities["barracks"];
@@ -105,7 +105,7 @@ export function homeGuardLine(s: SaveState): string {
   const guard = Object.values(s.people).find((p) => p.assignment === "guard you" && p.status === "owned");
   if (guard && guardStrength(s) > 0) bits.push(`and ${guard.name} at the owner's side as bodyguard`);
   const [head, ...rest] = bits;
-  return `${head}${rest.length ? `, along with ${joined(rest.map((x) => x.replace(/^and /, "")))}` : ""}, and these are the people and the machines who turn up when the owner wants somebody arrested, beaten, dragged out of a room or shot, so a scene that needs force uses them, and they talk and move the way soldiers and private security contractors do now.`;
+  return `${head}${rest.length ? `, along with ${joined(rest.map((x) => x.replace(/^and /, "")))}` : ""}, and these are what turn up when the owner wants somebody arrested, beaten, dragged out of a room or shot, so a scene that needs force uses them. Every one of them is a machine, run by the arcology's AI, with no face, no name, no mood and no opinion, so they don't chat or joke or have a look on them; they acknowledge an order in a word or not at all and carry it out exactly, and only the owner's own slaves he has set to guarding are people.`;
 }
 
 /** Everything the owner can bring to bear, for any writer who might need force in a scene. */

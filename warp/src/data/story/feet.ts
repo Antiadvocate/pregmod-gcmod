@@ -47,7 +47,7 @@ const feet: ArcDef = {
   beats: {
     sermon: {
       title: "A preacher on the lower concourse",
-      text: (c) => `Your security chief sends you a clip from the lower concourse, of a woman in a plain grey shift standing barefoot on the rim of the fountain and talking to a crowd of maybe sixty citizens. Her name is ${c.full("prophet")}, according to the note that comes with it, and she's been there every evening this week, and the crowd has been a little bigger every time.
+      text: (c) => `The arcology's systems flag a clip from the lower concourse for you, of a woman in a plain grey shift standing barefoot on the rim of the fountain and talking to a crowd of maybe sixty citizens. Her name is ${c.full("prophet")}, according to the AI's note that comes with it, and she's been there every evening this week, and the crowd has been a little bigger every time.
 
 What she's saying is simple enough, and that's probably why it's catching. A slave has given up everything but her body, she says, and the part of that body which carries her wherever she's sent is her feet, so a slave's feet are holy, and they ought to be kept bare and washed and oiled and kissed, and nobody has the right to strike them, not even the owner who holds her papers.
 
@@ -55,7 +55,7 @@ The clip ends with ${c.sn} crossing the concourse on an errand with nothing on h
       options: [
         { id: "listen", label: "Go down to the concourse and hear her out yourself",
           run: (c) => { c.set("feet_movement", 15); c.like("prophet", 10);
-            return { text: `You go down in the evening with two of your guards behind you, and the crowd opens up in front of you as soon as they see who you are, while ${c.n("prophet")} stops in the middle of what she was saying and simply waits for you to reach the fountain.
+            return { text: `You go down in the evening with two of your security units behind you, and the crowd opens up in front of you as soon as they see who you are, while ${c.n("prophet")} stops in the middle of what she was saying and simply waits for you to reach the fountain.
 
 "You own the one they knelt to," she says, with a copper basin and a jug sitting beside her on the fountain's rim, "and I'd like to see her feet, if you'll allow it, because I'd like to wash them myself."`, next: "audience", after: 0 }; } },
         { id: "send", label: "Send a slave barefoot through the crowd tomorrow, and watch",
@@ -70,11 +70,11 @@ The crowd sees her coming a long way off, and by the time she's halfway across t
 ${d > 30 ? `${p.name} comes back up to the penthouse flushed and giggling, and she can't stop saying it, "They were kissing my feet, all of them were, did you see it?"` : d < -20 ? `${p.name} comes back up shaking and furious, and the first thing she says is, "They were all over me, like I was some thing in a church, so please, please don't send me down there again."` : `${p.name} comes back up quiet and a little dazed, and sits on the edge of the couch for a long while rubbing the top of one foot where somebody's mouth was.`}
 
 By morning the clip of her walk has gone all over the arcology, and people who'd never heard of the preacher are suddenly talking about her.`, next: "petition", after: 3 }; } },
-        { id: "crush", label: "Have security clear the fountain and ban her from the concourse",
+        { id: "crush", label: "Have your security units clear the fountain and ban her from the concourse",
           run: (c) => { c.set("feet_movement", 5); c.set("feet_crushed", true); c.like("prophet", -30); c.standing(-1); c.security(2);
-            return { text: `Your guards clear the fountain that evening, and ${c.n("prophet")} puts up no fight at all; she lets herself be walked out of the concourse with her basin tucked under her arm, and the crowd trails after her as far as the service stairs.
+            return { text: `Your security units clear the fountain that evening, and ${c.n("prophet")} puts up no fight at all; she lets herself be walked out of the concourse with her basin tucked under her arm, and the crowd trails after her as far as the service stairs.
 
-A week later your security chief comes to tell you that the meetings are still going on, only now they've moved down into the maintenance levels where there aren't any cameras, so your people can tell you they're happening but not much about what gets said at them.`, next: "petition", after: 5 }; } },
+A week later the arcology's systems report that the meetings are still going on, only now they've moved down into the maintenance levels where there aren't any cameras, so the AI can tell you they're happening but not much about what gets said at them.`, next: "petition", after: 5 }; } },
         { id: "ignore", label: "Leave it alone",
           run: (c) => { c.set("feet_movement", 12);
             return { text: `You leave it alone, so ${c.n("prophet")} goes on preaching every evening and the crowd at the fountain goes on getting bigger, until you start noticing citizens walking the concourse with their shoes in their hands, as though it were the most natural thing in the world.`, next: "petition", after: 4 }; } },
@@ -173,7 +173,7 @@ Afterwards she kneels and kisses your feet without anybody telling her to, and t
             const p = c.subj; if (p) { p.acts = p.acts ?? {}; p.acts["bastinado"] = (p.acts["bastinado"] ?? 0) + 1; p.bond.fear = clamp(p.bond.fear + 12, 0, 100); p.health.health = clamp(p.health.health - 6, -100, 100); }
             return { text: `The attendant pulls her ankles into the frame and you cane her soles yourself, twelve strokes, with the whole atrium watching from below, and from the third stroke on she screams with every one.
 
-She can't walk at all for two days afterwards, and down on the concourse somebody paints a pair of bare footprints in red on the wall outside the penthouse elevator, and for all its cameras your security can't find out who did it.`, next: "heretic", after: 3 }; } },
+She can't walk at all for two days afterwards, and down on the concourse somebody paints a pair of bare footprints in red on the wall outside the penthouse elevator, and for all the arcology's cameras, your security units can't find out who did it.`, next: "heretic", after: 3 }; } },
         { id: "kiss", label: "Tell her she can keep her feet if she kisses yours for an hour, in the window",
           run: (c) => { grow(c, 3); c.treat(c.subj, "coercion", 3, "made to kiss your feet in the lobby window for an hour instead of being caned");
             return { text: `You sit down in the chair by the window and put your feet up on the frame where hers were going to go, and ${c.sn} crawls over to you and starts kissing them.
@@ -212,7 +212,7 @@ It gets more views than ${c.his("rival_owner")} video ever did, and ${c.n("rival
             c.treat(p, "cruelty", 10, "had her tendons clipped to answer a rival's video"); c.set("feet_betrayed", true); c.rumor(`the owner clipped ${p.name}'s tendons to spite the believers`, -1);
             return { text: `You have ${p.name} put under that afternoon and her tendons cut, and you put the video out yourself, so that everyone across the strait can see you weren't bluffing.
 
-${p.name} wakes up and tries to stand and finds that she can't. The believers on the concourse don't riot, which is what your security chief had been bracing for; they simply stop coming to the fountain, and within the week ${c.n("prophet")} has packed up her basin and gone from the arcology altogether.`, end: "you clipped a slave's tendons and the believers left" }; } },
+${p.name} wakes up and tries to stand and finds that she can't. The believers on the concourse don't riot, which is what the AI's projections had been bracing you for; they simply stop coming to the fountain, and within the week ${c.n("prophet")} has packed up her basin and gone from the arcology altogether.`, end: "you clipped a slave's tendons and the believers left" }; } },
         { id: "nothing", label: "Ignore it",
           run: (c) => { grow(c, -5);
             return { text: `You don't answer it, and the video goes on circulating for a week or so before people mostly forget about it, though on the concourse the believers start holding their evenings for the four girls across the strait and say their names at the fountain.`, next: "festival", after: 4 }; } },

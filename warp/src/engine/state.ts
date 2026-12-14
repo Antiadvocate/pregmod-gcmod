@@ -7,6 +7,8 @@
  * is a crash somewhere far away with no clue in it. Everything it fills is a default that a
  * running game would have produced anyway.
  */
+import { NATIONS } from "../data/people";
+import { fromOf } from "./origins";
 import { seedOwnLife } from "./ownlife";
 import { seedCharacter } from "./character";
 import { repairCuckold } from "./cuckold";
@@ -225,10 +227,13 @@ export function newGame(opts: NewGameOptions = {}): SaveState {
   }
 
   state.market = rollMarkets(state);
+  // Where each woman is from in the world as it is now, rolled with the save in hand (engine/origins).
+  for (const p of Object.values(state.people)) fromOf(state, p);
   return state;
 }
 
 /** Load-path repair. Idempotent, cheap, and the only place defaults are invented. */
+const NATION_NAMES = new Set(NATIONS.map((n) => n.name));
 export function sanitize(raw: SaveState): SaveState {
   const s = raw;
   s.schema = s.schema ?? SCHEMA_VERSION;
@@ -353,6 +358,13 @@ export function sanitize(raw: SaveState): SaveState {
   if (s.orders && !s.orders.some((o) => o.id === "o-return")) {
     const fresh = defaultOrders().find((o) => o.id === "o-return");
     if (fresh) s.orders.push(fresh);
+  }
+  // Where each woman is from, now that the countries are gone (engine/origins).
+  if (s.people && s.arcology) for (const p of Object.values(s.people)) if (p?.origin) fromOf(s, p);
+  // Bodies described before the old countries were taken out began with one: "25, Mexican, 158cm".
+  for (const p of Object.values(s.people ?? {})) {
+    const f = p?.body?.appearance_facts;
+    if (f) p.body.appearance_facts = f.replace(/^(\d+), ([^,]+), (\d+cm)/, (m, age, what, cm) => (NATION_NAMES.has(what) ? `${age}, ${cm}` : m));
   }
   return s;
 }

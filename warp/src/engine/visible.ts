@@ -93,12 +93,36 @@ export function inventedSlips(s: SaveState, prose: string, before = "", cast: st
     if (!/["“]/.test(paras[i])) continue;
     if ([...paras[i].matchAll(/\b([A-ZÀ-Ý][a-zß-ÿ]+)\b/g)].some((m) => known.has(m[1].toLowerCase()))) continue;
     const intro = (paras[i].match(introRe) ?? (i > 0 ? paras[i - 1].match(introRe) : null));
-    if (intro && !forces.test(intro[2].toLowerCase())) {
+    if (intro && forces.test(intro[2].toLowerCase())) {
+      out.push(`The ${`${intro[1]}${intro[3]}`.trim()} would be one of the security machines, and those never speak to anyone, so nothing is said by one and the scene goes on without it.`);
+      break;
+    }
+    if (intro) {
       out.push(`The ${`${intro[1]}${intro[3]}`.trim()} isn't anyone in this arcology, so they aren't in it and say nothing. The people in a scene are the owner's own, the people on file, and the residents the game puts there, by name.`);
       break;
     }
   }
+  const human = humanForces(prose, known);
+  if (human) out.push(human);
   return out;
+}
+
+const FORCE = /\b(?:the|a|an|one|two|three|four|some|several|few|other|their|of)\s+(?:[a-z-]+\s+)?(?:guards?|guardsm[ae]n|soldiers?|sergeants?|officers?|constables?|mercenar(?:y|ies)|militia(?:men)?|sentr(?:y|ies)|watchm[ae]n|lieutenants?|captain of the guard|bodyguards?|policem[ae]n|police)\b/i;
+const LIVING = /\b(?:he|his|him|man|men|says|said|nods?|nodded|grins?|grinned|smiles?|smiled|laughs?|laughed|mutters?|muttered|shrugs?|shrugged|winks?|winked|jokes?|joked|sighs?|sighed|frowns?|frowned|yawns?|yawned|leers?|leered|whistles?|whistled|chats?|chatting|gossip\w*|bored|tired|grumbles?|face|eyes|beard|smoking|cigarette|lunch|off duty|wife|family)\b/i;
+
+/**
+ * Guards, soldiers, officers or police written as people, with faces, moods and words. Every arcology
+ * keeps order with machines run by its AI, so the only living guard is one of the owner's own slaves
+ * set to it, who is named. Returns the note, or "" when the writing keeps them as machines.
+ */
+export function humanForces(prose: string, known: Set<string> = new Set()): string {
+  for (const sentence of prose.split(/(?<=[.!?…"”])\s+|\n+/)) {
+    const f = sentence.match(FORCE);
+    if (!f || !LIVING.test(sentence.replace(FORCE, ""))) continue;
+    if ([...sentence.matchAll(/\b([A-ZÀ-Ý][a-zß-ÿ]+)\b/g)].some((m) => known.has(m[1].toLowerCase()))) continue;
+    return `There are no guards, soldiers, officers or police made of people in any arcology, since order is kept by the security machines the AI runs, which have no faces, moods or opinions and say nothing, so where the writing had "${f[0].trim()}" it has the machines, doing their work without a word, or nobody at all.`;
+  }
+  return "";
 }
 
 /**

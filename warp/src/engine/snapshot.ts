@@ -7,6 +7,7 @@
  * snapshot and is told to hang what it writes on something in it: who arrived, who was sold or
  * died, the law that passed, the rumour going round, the war, the weather, the city she governs.
  */
+import { fromLine } from "./origins";
 import { frontsBrief } from "./fronts";
 import type { SaveState, WeekReport } from "./types";
 import { lawsOf } from "./court";
@@ -31,7 +32,7 @@ export function weekSnapshot(s: SaveState, report?: WeekReport | null): string {
   if (lines.length) out.push(`WHAT HAPPENED IN THE ARCOLOGY:\n${lines.join("\n")}`);
 
   const came = Object.values(s.people).filter((p) => p.origin.acquired_week >= week && p.status === "owned");
-  if (came.length) out.push(`NEW IN THE HOUSE: ${came.map((p) => `${p.name} (${p.origin.nationality}, was a ${p.origin.career}, ${p.origin.acquired_how})`).join(", ")}.`);
+  if (came.length) out.push(`NEW IN THE HOUSE: ${came.map((p) => `${p.name} (from ${fromLine(s, p)}, was a ${p.origin.career}, ${p.origin.acquired_how})`).join(", ")}.`);
   const gone = Object.values(s.people).filter((p) => p.exit_week !== undefined && p.exit_week >= week);
   if (gone.length) out.push(`GONE FROM THE HOUSE: ${gone.map((p) => `${p.name}, ${p.status}${p.exit_note ? ` (${p.exit_note})` : ""}`).join(", ")}.`);
 

@@ -135,7 +135,7 @@ As it happens, she's worth ${money(valuePerson(c.s, c.subj!))}, which is a good 
           } },
         { id: "full", label: "Full price or nothing",
           run: (c) => { c.treat(c.subj, "cruelty", 5, "he came for her and you named a price he couldn't pay");
-            return { text: `He can't pay it, of course, and when he tries to argue the point security walks him to the lift. ${c.sn} saw the whole thing from the landing, and she goes about her work miserable for days afterwards.`, next: "back", after: 10 }; } },
+            return { text: `He can't pay it, of course, and when he tries to argue the point your security units walk him to the lift. ${c.sn} saw the whole thing from the landing, and she goes about her work miserable for days afterwards.`, next: "back", after: 10 }; } },
         { id: "throw", label: "Have him thrown out",
           run: (c) => { c.treat(c.subj, "cruelty", 6, "the man who came for her was thrown out"); c.crime(1);
             return { text: `He's put out on the landward causeway without his letter, and ${c.sn} hears about it from the other slaves that evening, and it breaks her heart in a way she doesn't even try to hide.`, end: `you threw out the man who came for ${c.sn}` }; } },
@@ -148,7 +148,7 @@ As it happens, she's worth ${money(valuePerson(c.s, c.subj!))}, which is a good 
         { id: "take", label: "Take it", run: (c) => { c.cash(valuePerson(c.s, c.subj!)); if (c.subj) c.remove(c.subj, "free", `bought free by ${relation(c)}, at full price`); c.hope(6);
           return { text: `She goes home with him, and he hasn't a penny left to his name, but you've rarely seen a happier man walk out of your lobby.`, end: `${c.sn} went home, at full price` }; } },
         { id: "no", label: "Tell him she's no longer for sale", run: (c) => { c.treat(c.subj, "cruelty", 7, "not for sale, even at full price"); c.rep(-100);
-          return { text: `He won't go quietly when you tell him, so security has to drag him out of reception with the bag still clutched to his chest.`, end: `you kept ${c.sn} from the man who came for her` }; } },
+          return { text: `He won't go quietly when you tell him, so your security units have to drag him out of reception with the bag still clutched to his chest.`, end: `you kept ${c.sn} from the man who came for her` }; } },
       ],
     },
   },

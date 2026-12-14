@@ -23,16 +23,14 @@ type Pools = Partial<Record<SpotUse, string[]>>;
 /** What a free citizen says they do, by district kind and the use of the place they work. {v} is the venue's name. */
 const JOBS: Record<string, Pools> = {
   "*": {
-    work: ["works the counter at {v}", "a clerk at {v}", "does odd jobs around {v}", "sweeps and carries at {v}"],
+    work: ["works the counter at {v}", "a shop assistant at {v}", "does odd jobs around {v}", "sweeps and carries at {v}"],
     market: ["sells from a stall in {v}", "minds a barrow outside {v}", "wraps parcels at {v}"],
-    civic: ["a watchman at {v}", "keeps the door at {v}", "an usher at {v}"],
     care: ["a nurse at {v}", "keeps the desk at {v}", "carries linen at {v}"],
     worship: ["keeps the lamps at {v}", "sweeps and tends {v}", "sings at {v}"],
   },
   spire: {
-    work: ["a clerk in {v}", "keeps the rent rolls at {v}", "a steward's runner at {v}", "works the lift desk for {v}"],
+    work: ["a tailor with a shop in {v}", "cleans the apartments at {v}", "a private cook for the families in {v}", "repairs fittings at {v}"],
     market: ["sells from a kiosk in {v}", "runs a small shop in {v}", "wraps parcels at {v}"],
-    civic: ["stands guard at {v}", "checks papers at {v}", "a watchman at {v}"],
   },
   residential: {
     work: ["keeps the counter at {v}", "stocks shelves and sweeps up at {v}", "delivers orders for {v}", "does the accounts for {v}"],
@@ -44,21 +42,19 @@ const JOBS: Record<string, Pools> = {
   },
   industrial: {
     work: ["keeps the furnace at {v}", "runs a press at {v}", "a tally clerk at {v}", "sorts scrap for {v}"],
-    civic: ["a union steward at {v}", "keeps the minutes at {v}", "a hall keeper at {v}"],
   },
   civic: {
-    work: ["a records clerk at {v}", "stamps transfer papers at {v}", "files deeds at {v}", "a copyist at {v}"],
-    civic: ["an usher at {v}", "a constable at {v}", "a court reporter at {v}", "a turnkey at {v}"],
+    work: ["cleans the halls at {v}", "runs the coffee counter at {v}", "a terminal technician at {v}", "repairs the screens at {v}"],
   },
   docks: {
-    work: ["a customs clerk at {v}", "a stevedore at {v}", "checks manifests at {v}", "works the crane at {v}"],
+    work: ["a stevedore at {v}", "works the crane at {v}", "loads the haulers at {v}", "repairs the cargo lifts at {v}"],
     market: ["sells rope and lamp oil at {v}", "keeps the shop at {v}", "weighs and prices cargo at {v}"],
   },
   academy: {
-    work: ["teaches a class at {v}", "an instructor at {v}", "keeps order in {v}", "a copyist for the tutors at {v}"],
+    work: ["teaches a class at {v}", "an instructor at {v}", "cleans the classrooms at {v}", "a tutor at {v}"],
   },
   barracks: {
-    work: ["a sentry at {v}", "a quartermaster's clerk at {v}", "a sergeant at {v}", "a corporal at {v}"],
+    work: ["a mechanic who services the security machines at {v}", "cleans the machine bays at {v}", "hauls spare parts at {v}", "repairs plating at {v}"],
   },
   pleasure: {
     work: ["pours drinks at {v}", "keeps the door at {v}", "a hostess at {v}", "keeps the house books at {v}"],
@@ -109,8 +105,7 @@ const JOBS: Record<string, Pools> = {
     market: ["sells ices at {v}", "runs a kiosk at {v}", "hires out chairs at {v}"],
   },
   wall: {
-    work: ["a gate guard at {v}", "checks carts at {v}", "a wall sentry at {v}"],
-    civic: ["keeps the watchtower at {v}", "a sergeant of the guard at {v}", "mans the beacon at {v}"],
+    work: ["repairs the wall plating at {v}", "a mechanic who services the gate machines at {v}", "hauls scrap away from {v}"],
   },
 };
 
@@ -163,7 +158,8 @@ const SLAVISH: Partial<Record<DistrictKind, number>> = {
 };
 const WOMEN: Partial<Record<DistrictKind, number>> = { dairy: 0.8, pleasure: 0.7, clinic: 0.65, barracks: 0.3, docks: 0.4, power: 0.4, arena: 0.4 };
 
-const WORK_USES: Partial<Record<SpotUse, number>> = { work: 3, market: 2, civic: 1.5, care: 2, worship: 2 };
+/** Civic places are run by the arcology's AI and its machines, so no citizen works in one. */
+const WORK_USES: Partial<Record<SpotUse, number>> = { work: 3, market: 2, care: 2, worship: 2 };
 const HAUNT_USES = new Set<SpotUse>(["leisure", "market", "worship"]);
 
 /* ── how somebody looks ───────────────────────────────────────────────────────────────────── */
@@ -278,7 +274,9 @@ function generate(s: SaveState): Cache {
       const level = Math.max(1, Math.ceil((n - 3) / 2));
       const sex: Resident["sex"] = r.chance(WOMEN[kind] ?? 0.55) ? "woman" : "man";
       const age = Math.round(clamp(r.normal(37, 12), 18, 70));
-      const status: Resident["status"] = r.chance(SLAVISH[kind] ?? 0.2) ? "slave" : "citizen";
+      // The only slaves in the arcology are the owner's own, so everybody who lives in the town is free.
+      r.chance(SLAVISH[kind] ?? 0.2);
+      const status = "citizen" as Resident["status"];
       const w = CLASS[kind] ?? [0.4, 0.5, 0.1];
       const roll = r();
       const cls: Cls = status === "slave" ? "poor" : roll < w[0] ? "poor" : roll < w[0] + w[1] ? "middle" : "rich";

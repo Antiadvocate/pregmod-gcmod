@@ -10,6 +10,7 @@
  * record, in her own register, and how much of the truth you get depends on how much she trusts
  * you. Some answers teach you things the panel did not know.
  */
+import { fromOf } from "./origins";
 import type { Person, SaveState } from "./types";
 import type { ActOutcome } from "./intimacy";
 import { applyTreatment, read, refresh } from "./obedience";
@@ -275,7 +276,7 @@ export function talk(s: SaveState, id: string, topic: string): Beat {
   switch (topic) {
     case "home":
       // Where she is from and what she used to do cost her nothing to say, so almost anyone says it.
-      said = opens || reg !== "sullen" || r.chance(0.5) ? hedge(reg, `${p.origin.nationality === "American" ? "The States" : p.origin.nationality}. ${r.pick(["I miss the food.", "I don't think about it.", "It's a long way from here.", "I had a street I liked."])}`, r) : deflect(reg, r);
+      said = opens || reg !== "sullen" || r.chance(0.5) ? hedge(reg, `${fromOf(undefined, p).replace(/,.*$/, "").replace(/^the /, "The ")}. ${r.pick(["There's nothing to go back to.", "I don't think about it.", "It's a long way from here.", "I had a street I liked, before."])}`, r) : deflect(reg, r);
       break;
     case "before":
       said = opens || reg !== "sullen" || r.chance(0.5) ? hedge(reg, CAREER_SAYS[p.origin.career] ?? `I was a ${p.origin.career}.`, r) : deflect(reg, r);

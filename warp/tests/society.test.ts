@@ -15,7 +15,8 @@ import { places, startWalk, walkScene } from "../src/engine/walk.ts";
 import { digest } from "../src/engine/prompts.ts";
 import type { SaveState } from "../src/engine/types.ts";
 
-const game = (seed: string) => newGame({ seed, starting_slaves: 4, plot: false } as never) as SaveState;
+// The court hears citizens' petitions, so these games have the door open to them.
+const game = (seed: string) => { const s = newGame({ seed, starting_slaves: 4, plot: false } as never) as SaveState; s.citizen_access = "open"; return s; };
 const deed = (s: SaveState, tags: string[], pub: boolean, summary: string): Deed => ({ id: `d${s.arcology.week}-${tags[0]}`, week: s.arcology.week, summary, tags, public: pub, witnesses: [], effects: [], source: "test" });
 
 {
@@ -38,6 +39,7 @@ const deed = (s: SaveState, tags: string[], pub: boolean, summary: string): Deed
 
 {
   const s = game("soc-court");
+  s.citizen_access = "open";
   pushNorm(s, "reversal", 120, "you: knelt to Mira in the plaza");
   courtOf(s).last = -10;
   const lines = tickCourt(s);

@@ -14,6 +14,7 @@
  * snapshot) and to who she was before. The engine supplies what the answers DO: granting the
  * request it found for her (if any), refusing it, and the closed effect table.
  */
+import { fromOf } from "./origins";
 import { keepingFew, theFew } from "./fewslaves";
 import type { PendingEvent, Person, SaveState } from "./types";
 import { read } from "./obedience";
@@ -118,7 +119,7 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   const about = s.rumors.filter((x) => x.about === p.id && x.week >= week);
   if (about.length) add("talk", `People are talking about her: ${about[0].content}.`, 2);
   const came = Object.values(s.people).filter((o) => o.origin.acquired_week >= week && o.status === "owned" && o.id !== p.id && o.origin.nationality === p.origin.nationality);
-  if (came.length) add("home", `${came[0].name}, from ${p.origin.nationality === came[0].origin.nationality ? "her own country" : "somewhere she knows"}, just arrived in the house.`, 2.2);
+  if (came.length) add("home", `${came[0].name}, from ${fromOf(s, p) === fromOf(s, came[0]) ? "the same place she came from" : fromOf(s, came[0])}, just arrived in the house.`, 2.2);
   if (p.economics.weeks_owned > 0 && p.economics.weeks_owned % 52 === 0) add("home", `It's a year to the week since she was brought here.`, 2.5);
 
   // What the week report says happened to her, and what you did to her this week.

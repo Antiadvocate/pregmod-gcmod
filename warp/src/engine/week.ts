@@ -16,6 +16,8 @@
  * afterwards to work out what must have happened, which is how the old end-of-week text and the
  * old budget screen ended up describing two different weeks.
  */
+import { fromOf } from "./origins";
+import { tickOrders } from "./customorders";
 import { tickAwakening } from "./kinks";
 import { tickFronts, syndicateCut } from "./fronts";
 import { tickMarks } from "./marks";
@@ -76,6 +78,7 @@ import { tickReign } from "./reign";
 import { tickCampaigns } from "./civic";
 // Trouble around each kind of district you own (engine/districtlife); registered on import.
 import "./districtlife";
+import "./citizenasks";
 import "./border";
 import { tickWorld } from "./world";
 import { tickGlobe } from "./globe";
@@ -384,6 +387,9 @@ export function endWeek(s: SaveState): WeekReport {
   for (const l of liesOut(s)) push(l.text, "bad", 7, l.person);
   // The city's own week: a few things happen to people who live in it, and word of them moves on.
   lines.push(...tickTown(s));
+  for (const p of Object.values(s.people)) fromOf(s, p);
+  // Women ordered to the owner's preferences, arriving when they're due.
+  for (const t of tickOrders(s)) push(t, "good", 7);
   for (const l of tickMarriage(s)) push(l.text, l.tone, l.weight, l.person);
   for (const l of tickStory(s)) push(l.text, l.tone, l.weight);
   lines.push(...tickRun(s));

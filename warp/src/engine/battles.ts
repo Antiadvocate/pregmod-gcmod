@@ -24,7 +24,7 @@ export type Defense = "walls" | "drones" | "armory" | "sentinels";
 export const DEFENSES: Record<Defense, { name: string; note: string; cost: number; power: number }> = {
   walls: { name: "Walls and gates", note: "the outer rings can be sealed, so defending costs you less", cost: 25000, power: 1.2 },
   drones: { name: "Drone racks", note: "armed drones over every concourse", cost: 30000, power: 1.5 },
-  armory: { name: "Armory", note: "rifles and armour for anyone who'll fight", cost: 20000, power: 1.0 },
+  armory: { name: "Armory", note: "heavier weapons, armour plating and spare frames for your security units", cost: 20000, power: 1.0 },
   sentinels: { name: "Robot guard corps", note: "machines keyed to your voice alone, which carry out your orders instantly and literally because refusing isn't something they can do, and since they can't be bribed or turned either, they obey nobody else at all, even someone who holds your collar, while a squad of them goes everywhere with you in public", cost: 40000, power: 1.8 },
 };
 
@@ -32,7 +32,7 @@ export type Attacker = "raiders" | "militia" | "mercs" | "freed" | "pirates";
 export const ATTACKERS: Record<Attacker, { name: string; desc: string; base: number; loot: number }> = {
   raiders: { name: "raiders", desc: "a few hundred raiders in trucks and technicals, from the dead lands inland", base: 3, loot: 6000 },
   militia: { name: "an Old World militia", desc: "an Old World militia with old tanks and a grudge against the Free Cities", base: 5, loot: 9000 },
-  mercs: { name: "mercenaries paid by a rival", desc: "professional mercenaries, well equipped, paid by someone who wants your arcology", base: 6, loot: 12000 },
+  mercs: { name: "combat machines paid for by a rival", desc: "a leased company of combat machines, well equipped and well maintained, paid for by someone who wants your arcology", base: 6, loot: 12000 },
   freed: { name: "an army of freed slaves", desc: "freed slaves from a fallen arcology up the coast, armed with what they took, and angry", base: 4, loot: 3000 },
   pirates: { name: "pirates", desc: "a pirate flotilla that has come in off the sea to take the docks", base: 4, loot: 8000 },
 };
@@ -68,13 +68,13 @@ export function garrison(s: SaveState): { total: number; parts: string[] } {
   const f = s.story?.flags ?? {};
   const d = defensesOf(s);
   const parts: [string, number][] = [
-    ["security", arc.security / 25],
-    ["mercenaries", arc.mercenaries.hired ? (arc.mercenaries.strength / 25) * (0.5 + arc.mercenaries.loyalty / 200) : 0],
+    ["security units", arc.security / 25],
+    ["leased machines", arc.mercenaries.hired ? (arc.mercenaries.strength / 25) * (0.5 + arc.mercenaries.loyalty / 200) : 0],
     ["walls", d.walls * DEFENSES.walls.power],
     ["drones", d.drones * DEFENSES.drones.power + (f["plot_drones"] ? 1 : 0)],
     ["armory", d.armory * DEFENSES.armory.power],
     ["robot guards", d.sentinels * DEFENSES.sentinels.power],
-    ["militia", f["plot_militia"] ? 1.5 : 0],
+    ["civic units", f["plot_militia"] ? 1.5 : 0],
     ["knights", f["plot_knights"] ? 1.5 : 0],
     ["bodyguard", guardStrength(s)],
     // The border wall: raiders meet concrete and towers before they meet anybody of yours.
@@ -102,7 +102,7 @@ export function tickBattles(s: SaveState): string[] {
   const size = +(ATTACKERS[attacker].base * (0.8 + r() * 0.6) * (1 + week / 150) * (1 + clamp(s.arcology.prosperity / 200, 0, 0.8))).toFixed(1);
   hist.push({ attacker, size, week });
   fireEvent(s, "attack");
-  return [`Scouts report ${ATTACKERS[attacker].name} moving on ${s.arcology.name}.`];
+  return [`The arcology's long-range sensors report ${ATTACKERS[attacker].name} moving on ${s.arcology.name}.`];
 }
 
 function current(s: SaveState): Battle {
@@ -156,24 +156,24 @@ const ATTACK: EventDef = {
     const b = current(s);
     const g = garrison(s);
     const odds = g.total / Math.max(0.5, b.size);
-    return `${ATTACKERS[b.attacker].desc[0].toUpperCase()}${ATTACKERS[b.attacker].desc.slice(1)}. They'll be at the outer ring by morning, and your security chief puts their strength at about ${b.size.toFixed(1)} against your ${g.total.toFixed(1)} (${g.parts.join(", ") || "almost nothing"}).\n\n${odds > 1.4 ? "If you go out and meet them, you ought to win this one comfortably enough." : odds > 0.9 ? "It could go either way, honestly, and nobody on your staff will promise you otherwise." : "If you meet them in the open, the likeliest thing is that you'll lose."} Meanwhile your citizens are all watching the feeds and waiting to see what you'll do.`;
+    return `${ATTACKERS[b.attacker].desc[0].toUpperCase()}${ATTACKERS[b.attacker].desc.slice(1)}. They'll be at the outer ring by morning, and the AI puts their strength at about ${b.size.toFixed(1)} against your ${g.total.toFixed(1)} (${g.parts.join(", ") || "almost nothing"}).\n\n${odds > 1.4 ? "If you go out and meet them, you ought to win this one comfortably enough." : odds > 0.9 ? "It could go either way, honestly, and the AI's projections won't promise you otherwise." : "If you meet them in the open, the likeliest thing is that you'll lose."} Meanwhile your citizens are all watching the feeds and waiting to see what you'll do.`;
   },
   options: [
     { id: "meet", label: "Meet them at the gates", note: "win big or lose big",
       resolve: (s) => { const b = current(s); const r = fight(s, 0, "meet");
         if (r.win) { b.result = "won"; s.arcology.rep += 700 + Math.round(b.size * 100); s.arcology.cash += ATTACKERS[b.attacker].loot; const pr = prisoners(s, b.attacker === "freed" ? 0 : r.margin > 2 ? 2 : 1, `taken prisoner when ${ATTACKERS[b.attacker].name} attacked the arcology`); startRumor(s, `${s.arcology.name} beat off ${ATTACKERS[b.attacker].name} at its gates`, { salience: 8, charge: 1 });
-          return `Your forces meet them on the approach road at dawn and it's all over by noon, with the survivors scattering back the way they came and leaving their trucks and supplies behind them, worth ¤${ATTACKERS[b.attacker].loot.toLocaleString()}.${pr.length ? ` Your people bring back ${pr.join(" and ")} in chains as well.` : ""} The citizens line the concourse and cheer the returning troops all the way through it.`; }
-        b.result = "lost"; return `Your forces meet them at the gates and are driven back into the arcology, and they pour into the outer ring for a whole night of looting before your people manage to push them out again. ${lose(s, true)}`; } },
+          return `Your forces meet them on the approach road at dawn and it's all over by noon, with the survivors scattering back the way they came and leaving their trucks and supplies behind them, worth ¤${ATTACKERS[b.attacker].loot.toLocaleString()}.${pr.length ? ` Your units bring back ${pr.join(" and ")} in chains as well.` : ""} The citizens line the concourse and cheer the returning machines all the way through it.`; }
+        b.result = "lost"; return `Your forces meet them at the gates and are driven back into the arcology, and they pour into the outer ring for a whole night of looting before your units manage to push them out again. ${lose(s, true)}`; } },
     { id: "hold", label: "Seal the spire and let the outer ring take it", note: "safer, but the outer ring suffers",
       resolve: (s) => { const b = current(s); const r = fight(s, 1.5 + defensesOf(s).walls * 0.8, "hold"); b.result = "held";
         s.arcology.prosperity = clamp(s.arcology.prosperity - 4, 0, 200); s.arcology.public_standing = clamp(s.arcology.public_standing - 1, -10, 10);
-        return r.win ? `You seal the spire and let them have the outer ring for a day, and they smash windows and loot shops but can't get through the gates, and when your people counterattack at dusk they break and run, though the outer ring's citizens remember perfectly well whose doors were locked against them.` : `You seal the spire, and they can't get in, but they take the outer ring apart while they're looking for a way. ${lose(s, false)}`; } },
+        return r.win ? `You seal the spire and let them have the outer ring for a day, and they smash windows and loot shops but can't get through the gates, and when your units counterattack at dusk they break and run, though the outer ring's citizens remember perfectly well whose doors were locked against them.` : `You seal the spire, and they can't get in, but they take the outer ring apart while they're looking for a way. ${lose(s, false)}`; } },
     { id: "pay", label: "Pay them to go away", note: "costly, but nobody gets hurt",
       resolve: (s) => { const b = current(s); const cost = Math.round(b.size * 3000); s.arcology.cash -= cost; s.arcology.rep = Math.max(0, s.arcology.rep - 250); b.result = "paid";
         return `You send an envoy out to them with ¤${cost.toLocaleString()} in a case, and they take it and turn around, and every raider on the coast has heard all about it within the week.`; } },
     { id: "champion", label: "Send your bodyguard out to lead the defense",
       resolve: (s) => { const b = current(s); const g = Object.values(s.people).find((p) => p.status === "owned" && p.assignment === "guard you");
-        if (!g) { const r = fight(s, 0, "noguard"); b.result = r.win ? "won" : "lost"; return r.win ? `You have no bodyguard to send, so your security chief leads it instead, and it turns out to be enough, if only barely.` : `You have no bodyguard to send, so your security chief leads it instead, and it goes badly for him. ${lose(s, true)}`; }
+        if (!g) { const r = fight(s, 0, "noguard"); b.result = r.win ? "won" : "lost"; return r.win ? `You have no bodyguard to send, so the AI runs the defense on its own, and it turns out to be enough, if only barely.` : `You have no bodyguard to send, so the AI runs the defense on its own, and it goes badly. ${lose(s, true)}`; }
         const bonus = g.skills.combat / 30 + read(g).devotion / 100;
         const r = fight(s, bonus, "champion");
         if (r.win) { b.result = "won"; s.arcology.rep += 900; applyTreatment(g, { kind: "recognition", size: 9, why: "led the defense of the arcology and won" }, s.arcology.week); g.fame.prestige = Math.max(g.fame.prestige, 2) as 2; g.fame.why = `led the defense against ${ATTACKERS[b.attacker].name}`; g.skills.combat = Math.min(100, g.skills.combat + 6);

@@ -40,6 +40,14 @@ export function HouseRulesPanel() {
             </Card>
           );
         })}
+        <Card>
+          <div className="text-[14px] font-medium mb-1">Citizens</div>
+          <p className="text-[13px] dim mb-2.5">Whether free people in the arcology may come to you with offers, complaints, petitions and cases for the court. Closed, the AI handles them and you never hear about it.</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Chip on={(save.citizen_access ?? "closed") === "closed"} onClick={() => mutate((s) => { s.citizen_access = "closed"; })}>Closed to them</Chip>
+            <Chip on={save.citizen_access === "open"} onClick={() => mutate((s) => { s.citizen_access = "open"; })}>They may come to you</Chip>
+          </div>
+        </Card>
       </div>
     </Section>
   );

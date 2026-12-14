@@ -303,7 +303,7 @@ export const FACILITIES: FacilityDef[] = [
   },
   {
     id: "barracks", name: "The Barracks",
-    blurb: "Barracks for your private security force.",
+    blurb: "Barracks for the slaves you train to guard you in person.",
     look: "a drill floor and an armory",
     build_cost: 16000, capacity_per_level: 4, level_cost: 10000, upkeep_per_slot: 120,
     manager: { title: "Bodyguard", skill: "bodyguard", careers: ["soldier", "bodyguard", "mercenary", "police officer"], min_devotion: 60, effect: "protects you from attacks" },
