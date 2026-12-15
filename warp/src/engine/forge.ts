@@ -39,6 +39,8 @@ function sketch(p: Person): string {
     `NAME: ${p.name}${p.surname ? " " + p.surname : ""}`,
     `AGE ${p.age}, ${p.pronouns}, from ${fromLine(undefined, p)} (${p.origin.race}${tongueOf(p) ? `, first language ${tongueOf(p)}` : ""})`,
     `BODY: ${bodyNow(p)}`,
+    p.persona.core_traits.length ? `WHO SHE IS, which is fixed, so her voice and everything else you write is built on these and says nothing against them: ${p.persona.core_traits.join("; ")}${p.persona.values?.length ? `, and she holds to ${p.persona.values.join(" and ")}` : ""}` : "",
+    p.persona.background?.trim() ? `HER BACKGROUND, which is fixed: ${p.persona.background}` : "",
     `WAS: a ${p.origin.career}`,
     `HOW SHE GOT HERE: ${p.origin.background}`,
     `TEMPERAMENT: ${p.persona.attachment.style} attachment. Under threat she ${p.persona.attachment.under_threat}, and she's settled by ${p.persona.attachment.soothed_by}.`,
@@ -70,20 +72,23 @@ export async function enrichPerson(s: SaveState, p: Person, voiceOnly = false): 
   if (!out) return false;
 
   const mine = (k: string) => setByYou(p, k);
-  if (out.voice && !mine("voice")) p.persona.voice = { ...p.persona.voice, ...out.voice };
+  if (out.voice && !mine("voice")) p.persona.voice = { ...out.voice, ...Object.fromEntries(Object.entries(p.persona.voice ?? {}).filter(([, v]) => Array.isArray(v) ? v.length : !!v)) };
   // Her own time and what she wants contradict nothing she's lived, so they're kept either way.
   const does = cleanList(out.interests, 3), wants = cleanList(out.goals, 2);
-  if (does.length && !mine("interests")) p.persona.interests = does;
-  if (wants.length && !mine("goals")) p.persona.goals = wants;
+  if (does.length && !p.persona.interests?.length && !mine("interests")) p.persona.interests = does;
+  if (wants.length && !p.persona.goals?.length && !mine("goals")) p.persona.goals = wants;
   if (does.length && wants.length) p.persona.own_v = OWN_V;
   // Three ordinary exchanges, so her voice has a length and a plainness to hold to from the first
   // scene, not only once she's re-read weeks later (engine/growth rewrites them as she changes).
   const talk = (Array.isArray(out.exchanges) ? out.exchanges : []).map((x) => ({ you: String(x?.you ?? "").trim().slice(0, 120), her: String(x?.her ?? "").trim().slice(0, 240) })).filter((x) => x.you && x.her).slice(0, 3);
   if (talk.length && !p.persona.exchanges?.length && !mine("exchanges")) p.persona.exchanges = talk;
   if (voiceOnly) return !!out.voice;
-  if (out.core_traits?.length && !mine("core_traits")) p.persona.core_traits = out.core_traits.slice(0, 4).map((t) => String(t).slice(0, 160));
-  if (out.texture?.length && !mine("texture")) p.persona.texture = out.texture.slice(0, 3).map((t) => String(t).slice(0, 100));
-  if (out.background && !mine("background")) p.persona.background = String(out.background).slice(0, 800);
+  // Who she is was on her page when the player chose her, so it's only filled in where it's empty,
+  // never written over: the forge used to replace a bought woman's traits in her first week.
+  const empty = (k: "core_traits" | "texture") => !p.persona[k]?.length;
+  if (out.core_traits?.length && empty("core_traits") && !mine("core_traits")) p.persona.core_traits = out.core_traits.slice(0, 4).map((t) => String(t).slice(0, 160));
+  if (out.texture?.length && empty("texture") && !mine("texture")) p.persona.texture = out.texture.slice(0, 3).map((t) => String(t).slice(0, 100));
+  if (out.background && !p.persona.background?.trim() && !mine("background")) p.persona.background = String(out.background).slice(0, 800);
   if (out.defining_memory?.content) {
     const mem = s.memory[p.id];
     if (mem) remember(mem, {

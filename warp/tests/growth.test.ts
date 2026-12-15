@@ -71,6 +71,12 @@ check("and she isn't read again next week", !dueToGrow(s).includes(p));
   check("the card shows them as the player's", /PERSONALITY, as the player set it[^\n]*blushes when she's praised/.test(personCard(s, q, "")));
   const grown = growTraits(["a", "b", "c", "d"], ["x", "y", "z", "b"]);
   check("left to grow, she changes one trait at a time", grown.filter((x) => !["a", "b", "c", "d"].includes(x)).length === 1 && grown.length === 4, grown);
+  // The forge only fills in what she's missing: it used to replace a bought woman's traits in week one.
+  const { enrichPerson } = await import("../src/engine/forge.ts");
+  const w = Object.values(s.people).find((x) => x.status === "owned" && x.id !== p.id && x.id !== q.id)!;
+  w.persona.core_traits = ["the traits she was bought with"]; w.persona.background = "the life on her page";
+  await enrichPerson(s, w);
+  check("the forge doesn't write over the woman you bought", w.persona.core_traits[0] === "the traits she was bought with" && w.persona.background === "the life on her page" && asked.includes("the traits she was bought with"), w.persona.core_traits);
   releaseSet(q, "core_traits");
   const before = [...q.persona.core_traits];
   await growPersona(s, q);
