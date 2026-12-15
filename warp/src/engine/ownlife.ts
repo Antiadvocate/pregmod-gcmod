@@ -14,6 +14,7 @@
  * fleshed out (engine/forge) and again when she's re-read (engine/growth); until then, and with no
  * model, they come from the tables here, so a woman in an old save has them too.
  */
+import { setByYou } from "./locks";
 import type { Person } from "./types";
 import { rng, type Rng } from "./rng";
 import { OTHERS_RE } from "./alone";
@@ -130,7 +131,7 @@ export function seedOwnLife(p: Person, r: Rng = rng(`ownlife:${p.id}`)): void {
   const career = BY_CAREER[p.origin.career?.toLowerCase() ?? ""];
   const take = (groups: Life[], k: "does" | "wants") => r.shuffle(groups.flatMap((l) => l[k]));
 
-  if (!p.persona.interests?.length || fresh) {
+  if (!p.persona.interests?.length || fresh && !setByYou(p, "interests")) {
     // Her nature first, then what she's into or what she did before.
     const first = take(byTrait, "does")[0];
     const second = take([...byFetish.slice(0, 1), ...(career ? [career] : [])], "does").find((x) => x !== first);
@@ -138,7 +139,7 @@ export function seedOwnLife(p: Person, r: Rng = rng(`ownlife:${p.id}`)): void {
     for (const x of r.shuffle([...DOES])) if (picked.length < 2 && !picked.includes(x)) picked.push(x);
     p.persona.interests = picked;
   }
-  if (!p.persona.goals?.length || fresh) {
+  if (!p.persona.goals?.length || fresh && !setByYou(p, "goals")) {
     const fromValues = (p.persona.values ?? []).map((v) => VALUE_WANTS.find(([re]) => re.test(v))?.[1]).filter((x): x is string => !!x);
     const first = take([...byTrait.slice(0, 2), ...byFetish.slice(0, 1)], "wants")[0] ?? career?.wants[0] ?? fromValues[0] ?? r.pick(WANTS);
     const second = [...fromValues, ...(career?.wants ?? []), ...r.shuffle([...WANTS])].find((x) => x !== first);

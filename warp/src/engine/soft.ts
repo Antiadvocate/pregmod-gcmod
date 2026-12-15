@@ -13,6 +13,7 @@
  * whose conscience is low, gentleness in her traits, her history or her one-line identity is taken
  * out, on load and after every re-reading.
  */
+import { setByYou } from "./locks";
 import type { Person, SaveState } from "./types";
 import { bossyReach } from "./nature";
 
@@ -34,9 +35,9 @@ export function unsoften(s: SaveState, p: Person): boolean {
   const per = p.persona;
   let changed = false;
   const traits = per.core_traits.filter((t) => !SOFT.test(t));
-  if (traits.length && traits.length !== per.core_traits.length) { per.core_traits = traits; changed = true; }
-  if (per.signature && SOFT.test(per.signature)) { delete per.signature; changed = true; }
-  if (per.life_history && SOFT.test(per.life_history)) {
+  if (traits.length && traits.length !== per.core_traits.length && !setByYou(p, "core_traits")) { per.core_traits = traits; changed = true; }
+  if (per.signature && SOFT.test(per.signature) && !setByYou(p, "signature")) { delete per.signature; changed = true; }
+  if (per.life_history && SOFT.test(per.life_history) && !setByYou(p, "life_history")) {
     per.life_history = sentencesOf(per.life_history).filter((x) => !SOFT.test(x)).join("").trim();
     changed = true;
   }

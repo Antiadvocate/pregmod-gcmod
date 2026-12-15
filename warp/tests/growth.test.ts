@@ -48,6 +48,35 @@ const card = personCard(s, p, "");
 check("who she's become leads her card", card.indexOf("ONLY HER") < card.indexOf("BODY:") && card.includes("WHO SHE HAS BECOME HERE: Arrived braced"));
 check("and she isn't read again next week", !dueToGrow(s).includes(p));
 
+// What the player set stays set, and the rest grows a trait at a time.
+{
+  const { markSet, growTraits, releaseSet } = await import("../src/engine/locks.ts");
+  const { unsoften } = await import("../src/engine/soft.ts");
+  const q = Object.values(s.people).find((x) => x.status === "owned" && x.id !== p.id)!;
+  q.persona.voice = { diction: "plain", example_lines: ["Yes."] };
+  q.persona.core_traits = ["blushes when she's praised", "hums while she cleans", "keeps a list of every kindness"];
+  q.persona.signature = "She thanks the owner for everything, gently.";
+  q.persona.life_history = "Arrived in week 1.";
+  q.persona.portrait = "An old portrait of somebody else entirely.";
+  for (const k of ["core_traits", "signature", "life_history"]) markSet(q, k);
+  check("editing her traits throws out the portrait that stood in for them", !q.persona.portrait);
+  const set = JSON.stringify([q.persona.core_traits, q.persona.signature, q.persona.life_history]);
+  await growPersona(s, q);
+  check("a reading leaves what the player set exactly as it was", JSON.stringify([q.persona.core_traits, q.persona.signature, q.persona.life_history]) === set, q.persona.core_traits);
+  check("and the model is told those parts are the player's", asked.includes("WHAT THE PLAYER SET") && asked.includes("core traits"));
+  check("a reading keeps her sample lines, so she isn't forged again next week", (q.persona.voice?.example_lines ?? []).length > 0);
+  q.persona.conscience = 0.1;
+  unsoften(s, q);
+  check("nothing strikes out a trait the player wrote for being too soft", q.persona.core_traits.includes("blushes when she's praised"));
+  check("the card shows them as the player's", /PERSONALITY, as the player set it[^\n]*blushes when she's praised/.test(personCard(s, q, "")));
+  const grown = growTraits(["a", "b", "c", "d"], ["x", "y", "z", "b"]);
+  check("left to grow, she changes one trait at a time", grown.filter((x) => !["a", "b", "c", "d"].includes(x)).length === 1 && grown.length === 4, grown);
+  releaseSet(q, "core_traits");
+  const before = [...q.persona.core_traits];
+  await growPersona(s, q);
+  check("released, the next reading moves one trait and keeps the rest", q.persona.core_traits.filter((x) => before.includes(x)).length >= before.length - 1, q.persona.core_traits);
+}
+
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

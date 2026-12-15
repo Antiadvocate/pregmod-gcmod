@@ -13,6 +13,7 @@
  * detail handed to the model is backed by actual engine state. If the generated prose contradicts a
  * character card, the card wins, and the guards in turn.ts will enforce it.
  */
+import { setByYou } from "./locks";
 import { bodyNow, gearLine, marksLine as makeupMarks, mindLines, healthLine, fertilityLine, standingLine } from "./makeup";
 import { featuresLine } from "./features";
 import { placeOf } from "./places";
@@ -343,6 +344,8 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
     let pace = speechLine(p);
     if (/\bstarts? (?:with|off with)\b|\bopens with\b/i.test(said)) pace = pace.replace(/ ?She often starts with "[^"]*"[.,]?/, "");
     if (!p.persona.speech_own) lines.push(pace);
+    // Traits the player set are on her card even under a portrait, and they win over it.
+    if (setByYou(p, "core_traits")) lines.push(`PERSONALITY, as the player set it, which is who she is, so where the portrait above leans another way this wins: ${p.persona.core_traits.join("; ")}`);
   }
   else if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
   if (p.persona.life_history) lines.push(`WHO SHE HAS BECOME HERE: ${p.persona.life_history}`);
@@ -394,7 +397,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   lines.push(`AGE AND PAST (this is what's true, so nothing she says goes against it, and it's hers to give out a little at a time, the place or the job and perhaps one thing about it when she's asked, with the rest of it waiting until somebody asks for more): She is ${p.age}, and before she was a slave she was a ${p.origin.career}, and the way she came to be one goes like this: ${p.origin.background}${p.persona.background ? ` Her life before: ${p.persona.background}` : ""}`);
   const v = p.persona.voice;
   if (!drawn.length) {
-    lines.push(`PERSONALITY: ${p.persona.core_traits.join("; ")}`);
+    lines.push(`PERSONALITY${setByYou(p, "core_traits") ? ", as the player set it, which is exactly who she is" : ""}: ${p.persona.core_traits.join("; ")}`);
     lines.push(p.persona.speech_own
       ? `SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice and over the general advice on filler words.`
       : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
