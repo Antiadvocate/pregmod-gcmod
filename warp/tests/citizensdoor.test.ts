@@ -40,3 +40,14 @@ import { fromOf } from "../src/engine/origins";
   const card = personCard(s, mine[0]);
   check("her card doesn't name a country", !names.some((n) => new RegExp(`\\b${n}\\b`).test(card)), names.filter((n) => new RegExp(`\\b${n}\\b`).test(card)));
 }
+
+/* Citizens own slaves only if the owner allows it. */
+{
+  const s = newGame({ seed: "door-slaves", starting_slaves: 1 } as never);
+  s.citizen_access = "open";
+  check("no citizen owns a slave by default", residentsOf(s).every((r) => r.status === "citizen") && !businessAllowed(s, "civic_beating") && !businessAllowed(s, "dl_park_leashes"));
+  check("and the narrator is told the only slaves are the owner's", /The only slaves in the whole arcology are the owner's own/.test(knownLine(s)));
+  s.citizen_slaves = "yes";
+  check("allowed, some residents are citizens' slaves", residentsOf(s).some((r) => r.status === "slave"));
+  check("and the events about them can come", businessAllowed(s, "civic_beating") && businessAllowed(s, "dl_park_leashes") && /Citizens are allowed to own slaves/.test(knownLine(s)));
+}

@@ -13,6 +13,7 @@
  * detail handed to the model is backed by actual engine state. If the generated prose contradicts a
  * character card, the card wins, and the guards in turn.ts will enforce it.
  */
+import { bodyNow, gearLine, marksLine as makeupMarks, mindLines, healthLine, fertilityLine, standingLine } from "./makeup";
 import { featuresLine } from "./features";
 import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
@@ -363,7 +364,9 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   const cold = conscienceLine(p);
   if (cold) lines.push(cold);
   const now = p.body.appearance_now && !/^wearing\b/i.test(p.body.appearance_now) ? `Right now: ${p.body.appearance_now}. ` : "";
-  lines.push(`BODY: ${p.body.appearance_facts} ${now}Wearing ${p.clothes}.`);
+  lines.push(`BODY: ${bodyNow(p)} ${now}Wearing ${p.clothes}.`);
+  lines.push(gearLine(p));
+  { const marks = makeupMarks(p); if (marks) lines.push(marks); }
   lines.push(`GENITALS (canon—never contradict): ${describeGenitals(p)}`);
   lines.push(`ANATOMY LOCK (strict rule): ${anatomyLock(p)}`);
   lines.push(`ASS: ${assWord(p.body.butt)}${p.body.butt_implant ? " (implants)" : ""}; asshole is ${anusWord(p.body.anus)}.`);
@@ -377,7 +380,8 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   if (p.age >= 18) lines.push(familyLine(s, p));
   const chest = breastsLine(p);
   if (chest) lines.push(chest);
-  if (p.health.health < -20) lines.push(`HEALTH: unwell (${p.health.health}). ${p.health.injuries.filter((i) => !i.healed_week).map((i) => i.what).join("; ")}`);
+  { const h = healthLine(p); if (h) lines.push(h); }
+  { const f = fertilityLine(p); if (f) lines.push(f); }
   lines.push(lockedUp(p)
     ? `ASSIGNMENT: ${p.assignment}. She's locked up, behind a door she can't open from her side, and she stays there until you say otherwise, so wherever anything happens to her, it happens in the cell or through its bars, or because you've had her brought out in front of you, and she doesn't turn up anywhere else in the arcology on her own, however much she might like to.`
     : `ASSIGNMENT: ${p.assignment}.`);
@@ -412,7 +416,8 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   else lines.push(`ATTITUDE TOWARD YOU: ${r.label}, ${r.trust_label}.${r.fragility > 0.6 ? (p.bond.fear >= 40 ? " Most of her obedience comes from fear, and it shows as nothing: she does exactly what she's told and no more, keeps herself hidden, and never surprises you, seeks you out or tells you what she really thinks." : " Most of her obedience comes from fear.") : ""} This is how attached she is and how safe she feels with you, not how she behaves. It never makes her sweet or gentle by itself. A devoted sadist is still a sadist, and she's cruel to the one she loves, because that's how she loves. How she treats you comes from her nature (HER NATURE, IN BED and THE POWER BETWEEN YOU), and her devotion decides how much of it is aimed at you.`);
   const orders = obeysLine(s, p);
   if (orders) lines.push(orders);
-  lines.push(...characterLines(p));
+  lines.push(...characterLines(p), ...mindLines(p));
+  { const st = standingLine(p); if (st) lines.push(st); }
   lines.push(skillsLine(p), ...desireLines(p, s), ...natureLines(s, p));
   if (s.player.owned_by !== p.id || p.body.dick) { lines.push(...fitLines(s, p)); const hers = herFitLine(s, p); if (hers) lines.push(hers); }
   lines.push(`CURRENT STATE: ${condition(p)}; mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` Currently on her mind: ${p.psyche.active_states.join(", ")}.` : ""}`);

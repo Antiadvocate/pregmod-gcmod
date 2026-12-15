@@ -941,6 +941,8 @@ export interface SaveState {
   slave_rules?: import("./houserules").SlaveRules;
   /** Whether free citizens may come to the owner with offers, complaints and petitions. Closed unless he opens it. */
   citizen_access?: "closed" | "open";
+  /** Whether citizens may own slaves of their own. Only the owner's slaves exist unless he allows it. */
+  citizen_slaves?: "no" | "yes";
   /** What has already happened, so the next thing can grow out of it. See engine/chronicle. */
   chronicle?: import("./chronicle").ChronicleEntry[];
   /** Rulers of the other powers, and what you've said to each other. See engine/diplomacy. */

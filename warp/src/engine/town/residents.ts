@@ -109,35 +109,35 @@ const JOBS: Record<string, Pools> = {
   },
 };
 
-/** The same, for somebody else's slave, who works there for the owner. */
+/** The same, for a citizen's slave, who works there for whoever owns her (only once the owner lets citizens own slaves). */
 const SLAVE_JOBS: Record<string, Pools> = {
   "*": {
-    work: ["does the heavy work at {v} for the owner", "hauls and cleans at {v}", "a slave kept on at {v}", "runs errands and scrubs floors at {v}"],
-    market: ["minds a barrow at {v} for the owner", "carries goods for a stallholder at {v}", "runs errands out of {v}"],
+    work: ["does the heavy work at {v} for whoever owns her", "hauls and cleans at {v}", "a slave kept on at {v}", "runs errands and scrubs floors at {v}"],
+    market: ["minds a barrow at {v} for whoever owns her", "carries goods for a stallholder at {v}", "runs errands out of {v}"],
     civic: ["carries papers and fetches tea at {v}", "cleans the halls of {v}", "stands by the door at {v}"],
     care: ["changes the linen at {v}", "carries and cleans for the staff at {v}", "empties basins at {v}"],
-    worship: ["sweeps and carries at {v}", "keeps the floors of {v}", "lights the lamps at {v} for the owner"],
+    worship: ["sweeps and carries at {v}", "keeps the floors of {v}", "lights the lamps at {v} for whoever owns her"],
   },
   industrial: {
-    work: ["feeds the furnace at {v} for the owner", "hauls scrap at {v}", "a slave on the line at {v}", "carries ingots at {v}"],
+    work: ["feeds the furnace at {v} for whoever owns her", "hauls scrap at {v}", "a slave on the line at {v}", "carries ingots at {v}"],
   },
   docks: {
-    work: ["hauls crates at {v} for the owner", "a slave on the loading gang at {v}", "coils rope and carries at {v}"],
+    work: ["hauls crates at {v} for whoever owns her", "a slave on the loading gang at {v}", "coils rope and carries at {v}"],
   },
   dairy: {
-    work: ["works the milking stalls at {v} for the owner", "carries pails at {v}", "a slave of the herd at {v}"],
-    market: ["carries milk to the counter at {v}", "loads carts for the owner at {v}", "washes churns at {v}"],
+    work: ["works the milking stalls at {v} for whoever owns her", "carries pails at {v}", "a slave of the herd at {v}"],
+    market: ["carries milk to the counter at {v}", "loads carts for whoever owns her at {v}", "washes churns at {v}"],
   },
   pleasure: {
-    work: ["serves drinks at {v} for the owner", "works the floor at {v}", "carries trays and cleans up at {v}"],
-    market: ["sells sweets at {v} for the owner", "carries bags in the cloakroom at {v}", "runs messages for {v}"],
+    work: ["serves drinks at {v} for whoever owns her", "works the floor at {v}", "carries trays and cleans up at {v}"],
+    market: ["sells sweets at {v} for whoever owns her", "carries bags in the cloakroom at {v}", "runs messages for {v}"],
   },
   arena: {
-    work: ["rakes the sand at {v} for the owner", "carries water at {v}", "a slave in the stables at {v}"],
-    market: ["runs bets for the owner at {v}", "carries slates at {v}", "fetches and carries at {v}"],
+    work: ["rakes the sand at {v} for whoever owns her", "carries water at {v}", "a slave in the stables at {v}"],
+    market: ["runs bets for whoever owns her at {v}", "carries slates at {v}", "fetches and carries at {v}"],
   },
   barracks: {
-    work: ["cleans kit and boots at {v}", "carries water at {v} for the owner", "a slave of the officers at {v}"],
+    work: ["cleans kit and boots at {v}", "carries water at {v} for whoever owns her", "a slave of the officers at {v}"],
   },
 };
 
@@ -199,7 +199,7 @@ const CACHE = new WeakMap<SaveState, Cache>();
 function seedOf(s: SaveState): string { return String(s.story?.seed ?? s.id); }
 
 function signature(s: SaveState): string {
-  return `${seedOf(s)}|${cityOf(s).districts.map((d) => `${d.id}:${d.kind}:${d.level}`).join(",")}`;
+  return `${seedOf(s)}|${s.citizen_slaves ?? "no"}|${cityOf(s).districts.map((d) => `${d.id}:${d.kind}:${d.level}`).join(",")}`;
 }
 
 /** The district a resident id belongs to. */
@@ -274,9 +274,9 @@ function generate(s: SaveState): Cache {
       const level = Math.max(1, Math.ceil((n - 3) / 2));
       const sex: Resident["sex"] = r.chance(WOMEN[kind] ?? 0.55) ? "woman" : "man";
       const age = Math.round(clamp(r.normal(37, 12), 18, 70));
-      // The only slaves in the arcology are the owner's own, so everybody who lives in the town is free.
-      r.chance(SLAVISH[kind] ?? 0.2);
-      const status = "citizen" as Resident["status"];
+      // The only slaves in the arcology are the owner's own, unless he lets citizens keep slaves too.
+      const owned = r.chance(SLAVISH[kind] ?? 0.2);
+      const status: Resident["status"] = owned && s.citizen_slaves === "yes" ? "slave" : "citizen";
       const w = CLASS[kind] ?? [0.4, 0.5, 0.1];
       const roll = r();
       const cls: Cls = status === "slave" ? "poor" : roll < w[0] ? "poor" : roll < w[0] + w[1] ? "middle" : "rich";
@@ -312,7 +312,7 @@ function generate(s: SaveState): Cache {
       const pools = (status === "slave" ? SLAVE_JOBS[kind]?.[workUse] ?? SLAVE_JOBS["*"][workUse] : JOBS[kind]?.[workUse] ?? JOBS["*"][workUse])
         ?? (status === "slave" ? SLAVE_JOBS["*"].work! : JOBS["*"].work!);
       const job = workUse === "street"
-        ? (status === "slave" ? "does errands in the streets for the owner" : "does odd jobs along the street")
+        ? (status === "slave" ? "does errands in the streets for whoever owns her" : "does odd jobs along the street")
         : r.pick(pools).replace(/\{v\}/g, workName);
 
       const look = lookOf(r, sex, age, status);

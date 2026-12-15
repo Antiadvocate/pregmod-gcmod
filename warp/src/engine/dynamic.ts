@@ -20,6 +20,7 @@
  * it likes about what is happening in the room and it still cannot invent a state change, break an
  * invariant, reach a person it was not given, or touch anybody the age gate excludes.
  */
+import { bodyNow } from "./makeup";
 import { fromLine } from "./origins";
 import { powerBetween } from "./self";
 import { coarsen, REGISTER_TAIL } from "./register";
@@ -136,7 +137,7 @@ export function dossier(s: SaveState, p: Person): string {
   const fetish = p.persona.fetishes.filter((f) => f.name !== "none").map((f) => `${f.name} (${f.strength}${f.known ? ", you know" : ", you do not know yet"})`).join(", ");
   const lines = [
     `HER: ${p.name}, ${p.age}, from ${fromLine(undefined, p)}. Was a ${p.origin.career}. ${p.origin.background}`,
-    `BODY: ${p.body.appearance_facts} Currently: ${p.body.appearance_now}. Wearing ${p.clothes}.`,
+    `BODY: ${bodyNow(p)} Currently: ${p.body.appearance_now}. Wearing ${p.clothes}.`,
     `GENITALS: ${describeGenitals(p)}`,
     `ANATOMY, which is a hard rule: ${anatomyLock(p)}`,
     agreementsBrief(s, p),

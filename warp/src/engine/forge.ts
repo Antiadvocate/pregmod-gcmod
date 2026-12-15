@@ -11,6 +11,7 @@
  * of a 26-year-old Ukrainian bookkeeper with an avoidant nervous system who was sold against her
  * brother's debt returns somebody specific, because there is only one of her.
  */
+import { bodyNow } from "./makeup";
 import { fromLine, tongueOf } from "./origins";
 import type { Person, SaveState, WeekReport } from "./types";
 import { call, parseJson } from "../llm";
@@ -36,7 +37,7 @@ function sketch(p: Person): string {
   return [
     `NAME: ${p.name}${p.surname ? " " + p.surname : ""}`,
     `AGE ${p.age}, ${p.pronouns}, from ${fromLine(undefined, p)} (${p.origin.race}${tongueOf(p) ? `, first language ${tongueOf(p)}` : ""})`,
-    `BODY: ${p.body.appearance_facts}`,
+    `BODY: ${bodyNow(p)}`,
     `WAS: a ${p.origin.career}`,
     `HOW SHE GOT HERE: ${p.origin.background}`,
     `TEMPERAMENT: ${p.persona.attachment.style} attachment. Under threat she ${p.persona.attachment.under_threat}, and she's settled by ${p.persona.attachment.soothed_by}.`,

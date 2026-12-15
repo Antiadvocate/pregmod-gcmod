@@ -16,6 +16,7 @@
  * relationship you actually have, a short history of how she got here, and the one thing about her
  * nobody else has. The old card is replaced, not added to. One model call each, a woman at a time.
  */
+import { bodyNow } from "./makeup";
 import { fromLine } from "./origins";
 import { speechLine } from "./speech";
 import type { Person, SaveState } from "./types";
@@ -118,7 +119,7 @@ function brief(s: SaveState, p: Person): string {
     `${p.name}, ${p.age}, from ${fromLine(undefined, p)}, was a ${p.origin.career}. ${p.persona.background}`,
     `Her traits back then were these, ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}, and she talked like this: ${p.persona.speech_pattern}.${p.persona.speech_own ? " The player set how she talks themselves, so keep to it exactly, and write her voice and her lines to match it." : ""} ${v?.diction ?? ""} The habits she had back then, the little things she did without thinking about them, were ${(v?.tics ?? []).join(", ") || "none in particular"}.`,
     p.persona.life_history ? `This is who she'd become the last time she was read, in week ${p.persona.grown_week}: ${p.persona.life_history}` : "",
-    `## HER BODY NOW\n${p.body.appearance_facts} ${featureFacts(p)}\nBetween her legs: ${describeGenitals(p)}\nHer feet: ${describeFeet(p)}${p.body.traits?.length ? `\nWhat's been altered: ${p.body.traits.join(", ")}` : ""}`,
+    `## HER BODY NOW\n${bodyNow(p)} ${featureFacts(p)}\nBetween her legs: ${describeGenitals(p)}\nHer feet: ${describeFeet(p)}${p.body.traits?.length ? `\nWhat's been altered: ${p.body.traits.join(", ")}` : ""}`,
     surgeryPast(s, p, 999) ? `## DONE TO HER BODY\nThis is over and in the past.\n${surgeryPast(s, p, 999)}` : "",
     `## HER OWN LIFE, AS HER CARD HAS IT NOW\nWhat she does with her time is ${(p.persona.interests ?? []).join(", ") || "nothing written yet"}.\nWhat she wants in the long run is ${(p.persona.goals ?? []).join(", ") || "nothing written yet"}.\nShe ${p.persona.texture.join(", and she ")}.\nShe works as ${p.assignment}. Before she was taken, she was ${p.origin.career}.`,
     hardNature(s, p) ? `## HER NATURE, WHICH IS FIXED\n${[bed, conscienceLine(p)].filter(Boolean).join("\n")}\nWhatever the memories below say, she is this. Gentleness in them was the writer's, not hers.` : "",
