@@ -185,8 +185,11 @@ export async function growPersona(s: SaveState, p: Person, signal?: AbortSignal)
   const list = (xs: unknown, k: number, n: number) => (Array.isArray(xs) ? xs : []).map((x) => clip(x, n)).filter(Boolean).slice(0, k);
   const traits = list(out.core_traits, 5, 180);
   const mine = (k: string) => setByYou(live, k);
+  // Her traits move only when something big has happened to her since the last reading; a reading
+  // for her voice or for a newer version of the reading leaves who she is alone.
+  const earned = since(s, live) >= 2 && s.arcology.week - lastRead(live) >= EVERY;
   // She grows a trait at a time, and the ones the player set don't move at all.
-  if (traits.length && !mine("core_traits")) live.persona.core_traits = growTraits(live.persona.core_traits, traits);
+  if (traits.length && earned && !mine("core_traits")) live.persona.core_traits = growTraits(live.persona.core_traits, traits);
   if (out.speech_pattern && !mine("speech_pattern")) live.persona.speech_pattern = clip(out.speech_pattern, 120);
   if (!mine("voice")) live.persona.voice = {
     diction: clip(out.voice.diction, 300) || live.persona.voice?.diction,
@@ -210,7 +213,7 @@ export async function growPersona(s: SaveState, p: Person, signal?: AbortSignal)
   if (wants.length && !mine("goals")) live.persona.goals = wants;
   if (does.length && wants.length) live.persona.own_v = OWN_V;
   if (!mine("life_history")) live.persona.life_history = clip(out.life_history, 1200);
-  if (out.signature && !mine("signature")) live.persona.signature = clip(out.signature, 240);
+  if (out.signature && (earned || !live.persona.signature) && !mine("signature")) live.persona.signature = clip(out.signature, 240);
   unsoften(s, live);
   live.persona.grown_week = s.arcology.week;
   live.persona.grown_v = GROW_V;

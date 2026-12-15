@@ -10,6 +10,7 @@
  * picked back up. With no model, the written game answers in her voice and still offers you the next
  * thing to say.
  */
+import { slopSlips } from "./slop";
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
@@ -491,12 +492,12 @@ export async function playMoment(
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${transcript(m)}\n${reply ?? ""}`;
-  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0]))];
+  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
   let slips = slipsIn(prose);
   if (slips.length) {
     shown = "";
     opts?.onReset?.();
-    const again = await ask(`## CONTINUITY\nYour last draft broke facts the game keeps, or couldn't be followed. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
+    const again = await ask(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
     if (again.ok) {
       const next = parse(again.text);
       const left = slipsIn(next.prose);
