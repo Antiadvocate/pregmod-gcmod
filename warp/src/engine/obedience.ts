@@ -30,6 +30,7 @@
  * `fragility` is fear as a share of everything holding somebody in place. It tells the player which
  * kind of house they have.
  */
+import { setByYou } from "./locks";
 import type { Person, PersonMemory } from "./types";
 import { clamp, wear } from "./psyche";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
@@ -240,7 +241,7 @@ export function applyTreatment(p: Person, t: Treatment, week: number): string {
     if (bh?.flaw) {
       bh.worn = (bh.worn ?? 0) + s * (t.kind === "coercion" ? 3 : 1.5);
       const def = BEHAVIOR_FLAW_BY_ID[bh.flaw];
-      if (def && bh.worn >= 60) p.persona.behavior = { quirk: def.softens_to };
+      if (def && bh.worn >= 60 && !setByYou(p, "behavior")) p.persona.behavior = { quirk: def.softens_to };
     }
   }
   p.bond.read = readCached(p);

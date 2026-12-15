@@ -185,6 +185,8 @@ export interface Psyche {
 
 /** Who they are, in words. The narrator's whole picture of a person comes from this. */
 export interface Persona {
+  /** Parts of her the player set, which nothing in the game changes until the player lets go. See engine/locks. */
+  set_by_you?: string[];
   background: string;             // bedrock: who they fundamentally are, before you
   life_history: string;           // accreted: what has happened since, folded in over time (engine/growth)
   /** The one thing about her nobody else in the house has, shown as something she does. */

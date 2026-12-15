@@ -19,6 +19,7 @@
  * The same call writes her own wording for the written game's stock lines (engine/voice), so two
  * women in one register stop answering with the same canned sentence.
  */
+import { setByYou } from "./locks";
 import { fromLine } from "./origins";
 import { seasonedLine } from "./seasoned";
 import type { Person, SaveState } from "./types";
@@ -78,7 +79,7 @@ function material(s: SaveState, p: Person): string {
     seasonedLine(s, p),
     p.persona.life_history ? `## WHO SHE HAS BECOME HERE\n${p.persona.life_history}` : "",
     p.persona.signature ? `## THE ONE THING ABOUT HER NOBODY ELSE HAS\n${p.persona.signature}` : "",
-    `## WHAT SHE'S LIKE\n${[...p.persona.core_traits, ...p.persona.texture].map((x) => `· ${x}`).join("\n")}`,
+    `## WHAT SHE'S LIKE${setByYou(p, "core_traits") ? "\nThe player wrote these traits themselves, so the portrait is built on them exactly as they are and says nothing that goes against any of them." : ""}\n${[...p.persona.core_traits, ...p.persona.texture].map((x) => `· ${x}`).join("\n")}`,
     p.persona.values?.length ? `What she values: ${p.persona.values.join(", ")}.` : "",
     p.persona.interests?.length ? `What she does with her own time: ${p.persona.interests.join(", ")}.` : "",
     p.persona.goals?.length ? `What she wants in the long run: ${p.persona.goals.join(", ")}.` : "",

@@ -16,6 +16,7 @@
  * relationship you actually have, a short history of how she got here, and the one thing about her
  * nobody else has. The old card is replaced, not added to. One model call each, a woman at a time.
  */
+import { setByYou, growTraits, LOCKABLE } from "./locks";
 import { bodyNow } from "./makeup";
 import { fromLine } from "./origins";
 import { speechLine } from "./speech";
@@ -115,6 +116,7 @@ function brief(s: SaveState, p: Person): string {
   const v = p.persona.voice;
   const bed = inBed(p);
   return [
+    (p.persona.set_by_you ?? []).length ? `## WHAT THE PLAYER SET, WHICH STAYS EXACTLY AS IT IS\nThe player wrote these parts of her themselves: ${(p.persona.set_by_you ?? []).map((k) => LOCKABLE[k] ?? k).join(", ")}. They don't change, so write everything else about her to fit them and grow out of them, and never against them.` : "",
     `## WHO SHE WAS WHEN SHE ARRIVED (week ${p.origin.acquired_week})`,
     `${p.name}, ${p.age}, from ${fromLine(undefined, p)}, was a ${p.origin.career}. ${p.persona.background}`,
     `Her traits back then were these, ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}, and she talked like this: ${p.persona.speech_pattern}.${p.persona.speech_own ? " The player set how she talks themselves, so keep to it exactly, and write her voice and her lines to match it." : ""} ${v?.diction ?? ""} The habits she had back then, the little things she did without thinking about them, were ${(v?.tics ?? []).join(", ") || "none in particular"}.`,
@@ -182,9 +184,11 @@ export async function growPersona(s: SaveState, p: Person, signal?: AbortSignal)
   const clip = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const list = (xs: unknown, k: number, n: number) => (Array.isArray(xs) ? xs : []).map((x) => clip(x, n)).filter(Boolean).slice(0, k);
   const traits = list(out.core_traits, 5, 180);
-  if (traits.length) live.persona.core_traits = traits;
-  if (out.speech_pattern && !live.persona.speech_own) live.persona.speech_pattern = clip(out.speech_pattern, 120);
-  live.persona.voice = {
+  const mine = (k: string) => setByYou(live, k);
+  // She grows a trait at a time, and the ones the player set don't move at all.
+  if (traits.length && !mine("core_traits")) live.persona.core_traits = growTraits(live.persona.core_traits, traits);
+  if (out.speech_pattern && !mine("speech_pattern")) live.persona.speech_pattern = clip(out.speech_pattern, 120);
+  if (!mine("voice")) live.persona.voice = {
     diction: clip(out.voice.diction, 300) || live.persona.voice?.diction,
     syntax: clip(out.voice.syntax, 300) || live.persona.voice?.syntax,
     rhythm: clip(out.voice.rhythm, 300) || live.persona.voice?.rhythm,
@@ -192,20 +196,21 @@ export async function growPersona(s: SaveState, p: Person, signal?: AbortSignal)
     // The player set how she talks: a list of words she never says can only argue with it.
     never_says: live.persona.speech_own ? [] : list(out.voice.never_says, 4, 80),
     agenda: clip(out.voice.agenda, 200) || live.persona.voice?.agenda,
-    // The old example lines go: the exchanges below show her voice at the length it should run.
-    example_lines: list(out.voice.example_lines, 3, 240),
+    // Kept unless the reading wrote new ones: emptied, they read as a woman with no voice, and the
+    // generator for new slaves ran on her again the next week and rewrote her all over.
+    example_lines: list(out.voice.example_lines, 3, 240).length ? list(out.voice.example_lines, 3, 240) : live.persona.voice?.example_lines ?? [],
   };
   const talk = (Array.isArray(out.exchanges) ? out.exchanges : [])
     .map((x) => ({ you: clip(x?.you, 120), her: clip(x?.her, 240) }))
     .filter((x) => x.you && x.her)
     .slice(0, 3);
-  if (talk.length) live.persona.exchanges = talk;
+  if (talk.length && !mine("exchanges")) live.persona.exchanges = talk;
   const does = cleanList(out.interests, 3), wants = cleanList(out.goals, 2);
-  if (does.length) live.persona.interests = does;
-  if (wants.length) live.persona.goals = wants;
+  if (does.length && !mine("interests")) live.persona.interests = does;
+  if (wants.length && !mine("goals")) live.persona.goals = wants;
   if (does.length && wants.length) live.persona.own_v = OWN_V;
-  live.persona.life_history = clip(out.life_history, 1200);
-  if (out.signature) live.persona.signature = clip(out.signature, 240);
+  if (!mine("life_history")) live.persona.life_history = clip(out.life_history, 1200);
+  if (out.signature && !mine("signature")) live.persona.signature = clip(out.signature, 240);
   unsoften(s, live);
   live.persona.grown_week = s.arcology.week;
   live.persona.grown_v = GROW_V;

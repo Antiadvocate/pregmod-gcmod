@@ -11,6 +11,7 @@
  * since traits have commas in them. "What the model sees" shows her card exactly as a scene gets it,
  * so you can check an edit landed and find what's arguing with it.
  */
+import { LOCKABLE, markSet, releaseSet } from "../engine/locks";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Person, SaveState } from "../engine/types";
 import { useGame } from "../lib/game";
@@ -129,6 +130,8 @@ export default function PersonEditor({ target }: { target: Person }) {
     const p = s.people[id];
     if (path.join(".") === "persona.speech_pattern") setSpeech(p, String(value ?? ""));
     else setAt(p, path, value);
+    // Whatever part of her personality you set stays as you set it (engine/locks).
+    if (path[0] === "persona" && typeof path[1] === "string") markSet(p, path[1]);
     // Her age changed here has to change in the body line too, or the card carries both.
     if (path.join(".") === "age") syncAgeFacts(p);
     refresh(p, s.memory[p.id]);
@@ -151,6 +154,16 @@ export default function PersonEditor({ target }: { target: Person }) {
           <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-snug p-2 rounded-lg max-h-[60vh] overflow-y-auto" style={{ background: "var(--ink-2)" }}>{personCard(save, target, "")}</pre>
         </div>
       ) : null}
+      {(target.persona.set_by_you ?? []).length || target.persona.speech_own ? (
+        <div className="mb-3">
+          <div className="text-[13px] dim mb-1">Set by you, so nothing in the game changes them. Tap one to let it grow again.</div>
+          <div className="flex flex-wrap gap-1.5">
+            {[...new Set([...(target.persona.set_by_you ?? []), ...(target.persona.speech_own ? ["speech_pattern"] : [])])].map((k) => (
+              <button key={k} className="chip" onClick={() => mutate((s) => releaseSet(s.people[id], k))}>{LOCKABLE[k] ?? k} ×</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {err ? <div className="text-[13px] bad mb-2">{err}</div> : null}
 
       {raw !== null ? (
@@ -159,7 +172,13 @@ export default function PersonEditor({ target }: { target: Person }) {
           <Button size="sm" className="mt-1" onClick={() => {
             try {
               const next = JSON.parse(raw) as Person;
-              mutate((s) => { s.people[id] = { ...next, id }; syncAgeFacts(s.people[id]); refresh(s.people[id], s.memory[id]); });
+              mutate((s) => {
+                const was = JSON.stringify(s.people[id].persona);
+                const old = JSON.parse(was) as Record<string, unknown>;
+                s.people[id] = { ...next, id };
+                for (const k of Object.keys(LOCKABLE)) if (JSON.stringify(old[k]) !== JSON.stringify((next.persona as unknown as Record<string, unknown>)[k])) markSet(s.people[id], k);
+                syncAgeFacts(s.people[id]); refresh(s.people[id], s.memory[id]);
+              });
               setErr(""); setRaw(null);
             } catch (e) { setErr(`Not valid JSON: ${(e as Error).message}`); }
           }}>apply JSON</Button>

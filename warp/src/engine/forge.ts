@@ -11,6 +11,7 @@
  * of a 26-year-old Ukrainian bookkeeper with an avoidant nervous system who was sold against her
  * brother's debt returns somebody specific, because there is only one of her.
  */
+import { setByYou } from "./locks";
 import { bodyNow } from "./makeup";
 import { fromLine, tongueOf } from "./origins";
 import type { Person, SaveState, WeekReport } from "./types";
@@ -68,20 +69,21 @@ export async function enrichPerson(s: SaveState, p: Person, voiceOnly = false): 
   const out = parseJson<ForgeOut>(res.text);
   if (!out) return false;
 
-  if (out.voice) p.persona.voice = { ...p.persona.voice, ...out.voice };
+  const mine = (k: string) => setByYou(p, k);
+  if (out.voice && !mine("voice")) p.persona.voice = { ...p.persona.voice, ...out.voice };
   // Her own time and what she wants contradict nothing she's lived, so they're kept either way.
   const does = cleanList(out.interests, 3), wants = cleanList(out.goals, 2);
-  if (does.length) p.persona.interests = does;
-  if (wants.length) p.persona.goals = wants;
+  if (does.length && !mine("interests")) p.persona.interests = does;
+  if (wants.length && !mine("goals")) p.persona.goals = wants;
   if (does.length && wants.length) p.persona.own_v = OWN_V;
   // Three ordinary exchanges, so her voice has a length and a plainness to hold to from the first
   // scene, not only once she's re-read weeks later (engine/growth rewrites them as she changes).
   const talk = (Array.isArray(out.exchanges) ? out.exchanges : []).map((x) => ({ you: String(x?.you ?? "").trim().slice(0, 120), her: String(x?.her ?? "").trim().slice(0, 240) })).filter((x) => x.you && x.her).slice(0, 3);
-  if (talk.length && !p.persona.exchanges?.length) p.persona.exchanges = talk;
+  if (talk.length && !p.persona.exchanges?.length && !mine("exchanges")) p.persona.exchanges = talk;
   if (voiceOnly) return !!out.voice;
-  if (out.core_traits?.length) p.persona.core_traits = out.core_traits.slice(0, 4).map((t) => String(t).slice(0, 160));
-  if (out.texture?.length) p.persona.texture = out.texture.slice(0, 3).map((t) => String(t).slice(0, 100));
-  if (out.background) p.persona.background = String(out.background).slice(0, 800);
+  if (out.core_traits?.length && !mine("core_traits")) p.persona.core_traits = out.core_traits.slice(0, 4).map((t) => String(t).slice(0, 160));
+  if (out.texture?.length && !mine("texture")) p.persona.texture = out.texture.slice(0, 3).map((t) => String(t).slice(0, 100));
+  if (out.background && !mine("background")) p.persona.background = String(out.background).slice(0, 800);
   if (out.defining_memory?.content) {
     const mem = s.memory[p.id];
     if (mem) remember(mem, {
