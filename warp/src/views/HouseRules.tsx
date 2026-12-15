@@ -48,6 +48,14 @@ export function HouseRulesPanel() {
             <Chip on={save.citizen_access === "open"} onClick={() => mutate((s) => { s.citizen_access = "open"; })}>They may come to you</Chip>
           </div>
         </Card>
+        <Card>
+          <div className="text-[14px] font-medium mb-1">Citizens' slaves</div>
+          <p className="text-[13px] dim mb-2.5">Whether citizens may own slaves of their own. Off, yours are the only slaves in the arcology, and nothing in the city is about anyone else's.</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Chip on={(save.citizen_slaves ?? "no") === "no"} onClick={() => mutate((s) => { s.citizen_slaves = "no"; })}>Only mine</Chip>
+            <Chip on={save.citizen_slaves === "yes"} onClick={() => mutate((s) => { s.citizen_slaves = "yes"; })}>Citizens may own slaves</Chip>
+          </div>
+        </Card>
       </div>
     </Section>
   );

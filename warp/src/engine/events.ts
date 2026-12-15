@@ -478,7 +478,12 @@ const CITIZEN_ASKS = new Set(["citizen_wants_her", "civic_modesty", "law_praise"
 const NOT_ASKED = new Set(["dl_civic_clerk", "dl_docks_textiles", "dl_barracks_firmware", "dl_arena_grudge", "dl_dairy_record", "dl_power_blackout", "dl_wall_gate"]);
 export const isCitizenAsk = (kind: string) => CITIZEN_ASKS.has(kind) || (/^(dl_|court_|cz_)/.test(kind) && !NOT_ASKED.has(kind));
 export const citizensOpen = (s: SaveState) => s.citizen_access === "open";
+/** Events about slaves that citizens own, which only exist once the owner allows citizens to own them. */
+const CITIZEN_SLAVES = new Set(["civic_beating", "civic_gentle", "civic_parade", "civic_modesty", "civic_slave_speaks", "civic_rack", "civic_kneeling", "civic_washing", "civic_freedwoman", "civic_gang",
+  "dl_residential_screamer", "dl_commercial_window", "dl_academy_prize", "dl_park_leashes", "dl_therapy_notes", "dl_university_lecture"]);
+export const aboutCitizenSlaves = (kind: string) => CITIZEN_SLAVES.has(kind);
 export function businessAllowed(s: SaveState, kind: string): boolean {
+  if (aboutCitizenSlaves(kind) && s.citizen_slaves !== "yes") return false;
   if (isCitizenAsk(kind) && (!citizensOpen(s) || s.arcology.week - (s.event_log?.["citizens:last"] ?? -99) < 3)) return false;
   if (!isBusiness(kind)) return true;
   const set = s.business_events ?? "off";

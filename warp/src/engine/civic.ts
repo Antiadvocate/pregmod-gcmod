@@ -93,7 +93,7 @@ export const CIVIC_EVENTS: EventDef[] = [
       { id: "forbid", label: "Forbid it", resolve: (s) => { pushNorm(s, "feet", -8, "you forbade the fountain washing"); return "You forbid it, and the washers do it anyway, a few at a time in the early morning before the patrols come round."; } },
     ]),
   civic("civic_freedwoman", (s) => n(s, "manumission") > 10, (s) => 1 + n(s, "manumission") / 25,
-    () => "A freedwoman who used to belong to someone on the upper floors has applied for a licence to open a shop on the commercial row, and her old owner has objected, so the registry clerk, who'd rather not be the one to decide, has sent it up to you.", [
+    () => "A freedwoman who used to belong to someone on the upper floors has applied for a licence to open a shop on the commercial row, and her old owner has objected, and the AI, which won't settle a quarrel between two citizens on its own, has sent it up to you.", [
       { id: "grant", label: "Grant the licence", resolve: (s) => { pushNorm(s, "manumission", 7, "you granted a freedwoman a shop licence"); s.arcology.prosperity = clamp(s.arcology.prosperity + 1, 5, 200); return "You grant it, and her shop opens three weeks later selling lunches to the office floors, with a queue out of the door."; } },
       { id: "deny", label: "Deny it", resolve: (s) => { pushNorm(s, "manumission", -6, "you denied a freedwoman a shop licence"); return "You deny it, and she ends up taking a job cleaning the shop she wanted to open."; } },
     ]),

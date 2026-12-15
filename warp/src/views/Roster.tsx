@@ -5,6 +5,7 @@
  * is she like that", which is the question the old game could not answer at any price because the
  * answer was distributed across every passage that had ever touched her.
  */
+import { bodyNow } from "../engine/makeup";
 import { fromLine, fromOf } from "../engine/origins";
 import RarityChips from "./Rarity";
 import { latitudeOf, LATITUDE_LABEL, type Latitude } from "../engine/voice";
@@ -305,7 +306,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
               className={`block max-w-full w-auto object-contain rounded-lg mb-2 cursor-zoom-in ${bigPhoto ? "max-h-[80vh] cursor-zoom-out" : "max-h-64"}`} />
           ) : null}
           <PhotoPortrait id={id} body={doll} />
-          <p className="font-prose text-[14px] leading-snug">{p.body.appearance_facts}</p>
+          <p className="font-prose text-[14px] leading-snug">{bodyNow(p)}</p>
           <p className="text-[13px] dim mt-1">{p.clothes === "no clothing" ? "Naked." : `Wearing ${p.clothes}.`}{p.body.appearance_now && !/^wearing whatever/.test(p.body.appearance_now) ? ` ${p.body.appearance_now}.` : ""}</p>
           <div className="grid grid-cols-1 gap-2 mt-3">
             <Meter value={r.devotion} range={[-100, 100]} label={`devotion · ${r.label}`} />
@@ -456,7 +457,7 @@ function PersonPanel({ id, onClose, onWith, onDress, onOther }: { id: string; on
         <div className="space-y-4">
           {isMinor(p) ? <Card className="text-[13px] mid">She is {p.age}. Nothing on this page applies to her.</Card> : null}
           <Card>
-            <p className="font-prose text-[15px] leading-relaxed">{p.body.appearance_facts}</p>
+            <p className="font-prose text-[15px] leading-relaxed">{bodyNow(p)}</p>
             <p className="text-[13px] dim mt-2">{p.body.appearance_now}</p>
           </Card>
           <Card>

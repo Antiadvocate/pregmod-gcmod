@@ -21,6 +21,7 @@ import "./unclear.test.ts";
 import "./visible.test.ts";
 import "./customorders.test.ts";
 import "./citizensdoor.test.ts";
+import "./makeup.test.ts";
 import "./kernel.test.ts";
 import "./world.test.ts";
 import "./intimacy.test.ts";

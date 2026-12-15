@@ -2,6 +2,7 @@
  *
  *  What a seller says is on the card. What they are not saying costs 3% of the asking price to
  *  find out, and you will not always find all of it. Buying is a judgement, not a shopping trip. */
+import { bodyNow } from "../engine/makeup";
 import RarityChips from "./Rarity";
 import { useMemo, useState } from "react";
 import { useGame } from "../lib/game";
@@ -54,7 +55,7 @@ export default function Market() {
                       </div>
                       {o.person.hero ? <span className="chip good !text-[12px] mt-1.5">one of a kind</span> : null}
                       <div className="font-prose text-[14px] mid mt-1.5">&ldquo;{o.pitch}&rdquo;</div>
-                      <div className="text-[12px] dim mt-1.5">{p.body.appearance_facts}</div>
+                      <div className="text-[12px] dim mt-1.5">{bodyNow(p)}</div>
                       <div className="flex flex-wrap gap-1.5 mt-2.5">
                         <RarityChips p={p} />
                         <Chip>{band(p.psyche)}</Chip>
@@ -95,7 +96,7 @@ export default function Market() {
             <div className="flex gap-4">
               <div className="card-2 shrink-0 px-2" style={{ width: 130 }}><SlaveArt person={open.person} height={290} /></div>
               <Card className="flex-1">
-                <p className="font-prose text-[15px] leading-relaxed">{open.person.body.appearance_facts}</p>
+                <p className="font-prose text-[15px] leading-relaxed">{bodyNow(open.person)}</p>
                 <p className="text-[13px] dim mt-2">{open.person.origin.background}</p>
               </Card>
             </div>
