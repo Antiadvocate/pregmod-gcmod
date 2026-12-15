@@ -99,5 +99,5 @@ export function placeLine(s: SaveState, p: Person): string {
   const weeks = Math.max(0, s.arcology.week - (p.origin?.acquired_week ?? s.arcology.week));
   const how = p.origin?.acquired_how && p.origin.acquired_how !== "conjured" ? ` (${p.origin.acquired_how})` : "";
   const long = weeks === 0 ? "since this week" : `for ${weeks} week${weeks === 1 ? "" : "s"}`;
-  return `WHAT ${first.toUpperCase()} KNOWS OF HER PLACE: she's ${p.status === "indentured" ? "indentured to" : "the slave of"} the owner${how}, and has been ${long}, and she knows the owner owns ${s.arcology.name}, the tower she lives in and everyone's place in it, because that was the first thing anyone made sure she understood.`;
+  return `WHAT ${first.toUpperCase()} KNOWS OF HER PLACE: she's ${p.status === "indentured" ? "indentured to" : "the slave of"} the owner${how}, and has been ${long}, and she knows the owner owns ${s.arcology.name}, the tower she lives in and everyone's place in it, because that was the first thing anyone made sure she understood. Asked how long the owner has had her, the answer is ${weeks === 0 ? "that he bought her this week, so she's barely been here" : `${weeks} week${weeks === 1 ? "" : "s"}`}, whatever she knows about how old the arcology is or how long she wore a collar before him.`;
 }

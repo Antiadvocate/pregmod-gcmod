@@ -94,6 +94,23 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
   const PER: Record<string, number> = { year: 52, decade: 520, month: 4.3 };
   const claimed = Math.max(0, ...spans.flatMap((re) => [...prose.matchAll(re)].map((m) => howMany(m[1]) * PER[m[2].toLowerCase().replace(/s$/, "")])));
   if (claimed > weeks + 2) out.push(`${s.arcology.name} is only ${weeks} week${weeks === 1 ? "" : "s"} old, so nobody in it has been here longer than that. Whoever said they had has been here ${weeks} week${weeks === 1 ? "" : "s"} at most and talks about it that way.`);
+  // How long the owner has had her: a woman bought this week saying "twenty-five weeks". Only in a
+  // scene with one of his own, where whatever "me" says is hers.
+  const mine = people.filter((p) => p.status === "owned" || p.status === "indentured");
+  if (solo && mine.length === 1) {
+    const p = mine[0];
+    const had = Math.max(0, s.arcology.week - (p.origin.acquired_week ?? s.arcology.week));
+    const OWNED = `(?:owned me|had me|kept me|bought me|been yours|been with you|been here|been in this house|been in your house)`;
+    const U = `(weeks?|months?|years?)`;
+    const said = (prose.match(/["“][^"”]*["”]/g) ?? []).join(" ");
+    const res = [
+      new RegExp(`\\b${OWNED}\\s+(?:for\\s+)?(?:about\\s+|nearly\\s+|almost\\s+)?${NUM}\\s+${U}`, "gi"),
+      new RegExp(`\\b${NUM}\\s+${U}\\s+(?:now\\s+)?(?:since you bought me|with you|in this house|you've had me|you have had me|I've been yours|of being yours)`, "gi"),
+    ];
+    const PERW: Record<string, number> = { week: 1, month: 4.3, year: 52 };
+    const said_ = Math.max(0, ...res.flatMap((re) => [...said.matchAll(re)].map((m) => howMany(m[1]) * PERW[m[2].toLowerCase().replace(/s$/, "")])));
+    if (said_ > had + 1.5) out.push(`${p.name} has been the owner's since week ${p.origin.acquired_week}, which is ${had === 0 ? "this very week" : `${had} week${had === 1 ? "" : "s"}`}, so asked how long he's had her, that's the answer she gives${had === 0 ? ", and she's barely been here at all" : ""}.`);
+  }
   for (const f of Object.values(s.faces ?? {})) {
     if (!f.fate && !f.banned) continue;
     const short = shortName(f.name);

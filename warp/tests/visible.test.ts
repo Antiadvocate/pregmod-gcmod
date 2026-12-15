@@ -29,3 +29,16 @@ s.events.push({ id: "fine", kind: "dynamic", person: chloe.id, seed: `You find $
 purgeInvented(s, (e) => continuitySlips(s, e.seed, [chloe]));
 check("an event with a naked woman in silks doesn't come up", !s.events.some((e) => e.id === "fog"));
 check("one that keeps to what's true does", s.events.some((e) => e.id === "fine"));
+
+// How long he's had her is the time since he bought her, not the arcology's age.
+{
+  const { continuitySlips } = await import("../src/engine/continuity");
+  const { placeLine } = await import("../src/engine/history");
+  const t = newGame({ seed: "owned-time", starting_slaves: 1 } as never);
+  const her = Object.values(t.people).find((x) => x.status === "owned")!;
+  t.arcology.week = 30; her.origin.acquired_week = 30;
+  check("her card says plainly he only just bought her", /Asked how long the owner has had her, the answer is that he bought her this week/.test(placeLine(t, her)));
+  check("a woman bought this week who says twenty-five weeks is caught", continuitySlips(t, `"You've owned me twenty-five weeks, Master," she says.`, [her]).some((x) => /this very week/.test(x)));
+  her.origin.acquired_week = 5;
+  check("one who's been his twenty-five weeks may say so", !continuitySlips(t, `"You've owned me twenty-five weeks, Master," she says.`, [her]).length);
+}
