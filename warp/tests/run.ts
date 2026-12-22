@@ -6,6 +6,7 @@ declare const process: { exit(code: number): never };
 import "./obedience.test.ts";
 import "./speech.test.ts";
 import "./voices.test.ts";
+import "./characterEdits.test.ts";
 import "./tack.test.ts";
 import "./town-spots.test.ts";
 import "./town-ledger.test.ts";

@@ -247,6 +247,50 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   q.persona.speech_pattern = "quietly sardonic";
   check("player speech keeps priority", characterVoice(q).includes("quietly sardonic") && !characterVoice(q).includes("English fluency"));
 }
+{
+  const { disposition, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
+  const { goingsCandidates } = await import("../src/engine/goings.ts");
+  const { reasonsOf } = await import("../src/engine/wants.ts");
+  const { eventChoice } = await import("../src/engine/eventChoice.ts");
+  const { temperamentOf } = await import("../src/engine/speech.ts");
+  const { dealingOf } = await import("../src/engine/tack.ts");
+  const w = newGame({ seed: "live-choices", starting_slaves: 2 });
+  const [q, other] = Object.values(w.people).filter(p => p.status === "owned");
+  const a = q.persona, t = temperamentOf(q), speech = dialsOf(q);
+  Object.assign(q.health, { energy: 100, illness: 0, recovery_weeks: 0, health: 90, injuries: [] });
+  Object.assign(q.psyche, { state: "intact", active_states: [], relaxation: 0 });
+  Object.assign(q.bond, { hope: 100, fear: 0, resentment: 0 });
+  Object.assign(a, { gregariousness: .5, values: [], interests: ["composes sonatas"],
+    goals: ["build a kiln"], talents: [], texture: [], conscience: 0 });
+  Object.assign(t, { openness: 0, conscientiousness: 1, agreeableness: 0 });
+  Object.assign(speech, { asks: 0, tangents: 0, directness: 1 });
+  dealingOf(q).sureness = 1;
+  const pursuit = () => goingsCandidates(w).find(g => g.kind === "pursuit" && g.main.id === q.id)!.weight;
+  const focused = disposition(q), longTerm = pursuit();
+  check("persistence favors an actual goal", subjects(q, "")[0].text === "build a kiln");
+  t.conscientiousness = 0;
+  check("conscientiousness changes which events get selected", pursuit() < longTerm);
+  t.openness = 1; speech.asks = 1; speech.tangents = 1;
+  check("a curious improviser volunteers her interest instead", subjects(q, "")[0].text === "composes sonatas" && disposition(q).curiosity > focused.curiosity);
+  check("a direct question still outranks recent chatter", subjects(q,"What kind of kiln?", "she composes sonatas")[0].kind === "goal");
+  w.chronicle = [];
+  check("the closest real event motive reaches the model", eventChoice(w,q,["Her sonatas are on the program."]).brief.includes("Consider motive 2 first"));
+  w.edges = [{ from: q.id, to: other.id, warmth: 80, trust: 0, attraction: 0, power: 0, roles: [], weeks_known: 2 }];
+  other.health.health = -50;
+  const friendWeight = () => reasonsOf(w,q).find(r => r.tag === "friend")!.weight;
+  const distant = friendWeight();
+  a.conscience = 1; t.agreeableness = 1;
+  check("concern for a sick friend changes both behavior and event priority", disposition(q).tact > focused.tact && friendWeight() > distant);
+  q.health.illness = 5;
+  check("illness reduces capacity for conversation", disposition(q).bandwidth < focused.bandwidth && characterVoice(q).includes("Conserves effort"));
+  q.health.illness = 0;
+  a.intelligence = "brilliant"; a.education = 5;
+  const practical = characterVoice(q);
+  a.education = 95;
+  check("schooling and reasoning are separate", practical.includes("concrete details") && characterVoice(q).includes("flawed premise"));
+  q.body.voice = 0;
+  check("a mute character keeps her priorities without a spoken style", characterVoice(q).includes("without speaking") && !characterVoice(q).includes("English fluency") && subjects(q, "")[0].kind === "interest");
+}
 sceneReplies = ['"Good. I’ll put the lock back together."', "OPTIONS: QUIET"];
 await playMoment(s,id,"Only you have a key. I'll knock.");
 const countBefore = bodies.length;

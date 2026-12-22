@@ -1,3 +1,4 @@
+import { characterFacts } from "./characterFacts";
 import { characterVoice, subjects } from "./dialogue";
 import { preferenceLine } from "./kinks";
 import { acquaintance } from "./acquaintance";
@@ -376,21 +377,27 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
   const owned = p.status === "owned" || p.status === "indentured";
   return [
     "### " + p.name + " [" + p.id + "] " + p.pronouns,
+    setByYou(p,"portrait") && a.portrait,
     a.background, a.signature, a.life_history,
-    p.body.appearance_now, p.romance?.standing && "Relationship " + p.romance.standing,
+    characterFacts(s,p,query),
+    p.body.appearance_now, p.romance?.standing && (owned || p.romance.standing !== "property") && "Relationship " + p.romance.standing,
     "Current state " + p.psyche.state + ", energy " + p.health.energy + "/100, arousal " + p.psyche.arousal + "/100",
     isAlone(s) && owned && "Only household member in service. No other housemates or shared routines.",
     a.anecdotes?.length && setByYou(p, "anecdotes") && a.anecdotes.join(" "),
     ...personality(p,query,recent).split("\n").map(line => owned && isAlone(s) ? withoutOthers(line) : line),
-    "With the player " + r.label + ", " + r.trust_label + ". HOW SHE TAKES ORDERS: " + obeys(s,p).stance,
-    "Address " + (s.player.owned_by === p.id ? s.reign?.your_name ?? "her choice" : calledBy(s,p)),
+    owned ? "With the player " + r.label + ", " + r.trust_label + ". HOW SHE TAKES ORDERS: " + obeys(s,p).stance : "Independent of the household. " + r.trust_label,
+    "Address " + (s.player.owned_by === p.id ? s.reign?.your_name ?? "her choice" : owned ? calledBy(s,p) : "no household title required"),
     today(s,p), p.psyche.active_states.join(", "), dreadLine(s,p),
-    owned && contactLine(s,p), agreementsBrief(s,p), liesLine(p), roomLine(p), purseLine(p),
+    owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
     p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p),
       a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + "/100" + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, preferenceLine(p,step,query),
-      a.quirk && "likes " + a.quirk.id, a.flaw && "aversion " + a.flaw.id, a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole].filter(Boolean).join(" / "),
+      a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
+      a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
+      a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / "),
     deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
+    mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
+    mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
     memories.length && "Her memories " + memories.map(memoryLine).join(" | "),
   ].filter(Boolean).join("\n");
 }
@@ -425,7 +432,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   { const home = homeLine(s, p); if (home) lines.push(home); }
   const power = powerBetween(s, p);
   if (power) lines.push(power);
-  const ordersTop = agreementsBrief(s, p);
+  const ordersTop = p.status === "free" ? "" : agreementsBrief(s, p);
   if (ordersTop) lines.push(ordersTop);
   const senses = sensesLine(p);
   if (senses) lines.push(senses);
@@ -462,7 +469,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   // from", she answers with these. The life story was on her page and never on her card, so the
   // narrator made one up whenever it came up, and it never matched what the player could read.
   lines.push(`AGE AND PAST (this is what's true, so nothing she says goes against it, and it's hers to give out a little at a time, the place or the job and perhaps one thing about it when she's asked, with the rest of it waiting until somebody asks for more): She is ${p.age}, and before she was a slave she was a ${p.origin.career}, and the way she came to be one goes like this: ${p.origin.background}${p.persona.background ? ` Her life before: ${p.persona.background}` : ""}`);
-  lines.push(personality(p, query));
+  lines.push(personality(p, query), characterFacts(s,p,query));
   const young = youthLine(p);
   if (young) lines.push(young);
   // Quoted sample lines (her exchanges, the forge's example lines) are no longer shown: they were
@@ -505,7 +512,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   const gone = { dead: "DEAD", ruined: "ruined", exiled: "driven out of the arcology", jailed: "locked up", bought: "bought off by the owner" };
   if (outside.length) lines.push(`CONNECTIONS OUTSIDE THE HOUSEHOLD: ${outside.map((x) => `${x.face.name}, ${x.what}${x.face.fate ? ` (${gone[x.face.fate.fate]} since week ${x.face.fate.week}: ${x.face.fate.how})` : record(s, x.face)}`).join(" / ")}`);
 
-  lines.push(`HOW SHE ADDRESSES YOU: ${s.player.owned_by === p.id ? (s.reign?.your_name ?? "whatever she likes") : calledBy(s, p)}${s.player.owned_by === p.id ? "" : " (she always uses this title unless she is openly defying you)"}.`);
+  if (p.status !== "free" || s.player.owned_by === p.id) lines.push(`HOW SHE ADDRESSES YOU: ${s.player.owned_by === p.id ? (s.reign?.your_name ?? "whatever she likes") : calledBy(s, p)}${s.player.owned_by === p.id ? "" : " (she always uses this title unless she is openly defying you)"}.`);
   if (mem?.digest) lines.push(`HER TIME HERE, IN SHORT, in her words: ${mem.digest}`);
   const facts = mem ? relevantFacts(mem, query, s.arcology.week) : "";
   if (facts) lines.push(`WHAT SHE LEARNED (dated, current state wins): ${facts}`);

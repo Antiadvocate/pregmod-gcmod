@@ -1,3 +1,4 @@
+import { characterVoice } from "./dialogue";
 import { acquaintance, contactWeeks } from "./acquaintance";
 /**
  * HER CARD, WRITTEN IN HER OWN RHYTHM.
@@ -96,7 +97,7 @@ function material(s: SaveState, p: Person): string {
     bed ? `## IN BED (fact)\n${bed}` : "",
     `## WITH THE OWNER\nShe's ${r.label} toward him, ${r.trust_label}. Right now she talks to him in a ${REGISTER_LABEL[registerOf(p)]} way, ${LATITUDE_LABEL[latitudeOf(p)]}. She calls him by his title.`,
     `## HOW SHE TALKS\n${p.persona.speech_pattern}.${p.persona.speech_own ? " The player wrote this, so it is exactly how she talks; build everything about her voice on it." : ""}${v?.diction ? ` ${v.diction}` : ""}${v?.syntax ? ` ${v.syntax}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""}${v?.tics?.length ? ` Now and then: ${v.tics.join("; ")}.` : ""}`,
-    languageLine(p),
+    characterVoice(p),
     `## HER RHYTHM (write the portrait at this pace)\n${rhythmBrief(p)}.`,
     `## HER OWN LINES\n${Object.entries(OWN_SLOTS).map(([k, w]) => `· ${k}: ${w}`).join("\n")}`,
   ].filter(Boolean).join("\n\n");
@@ -118,13 +119,14 @@ export function proseSentence(t: string): number {
 export function dueForPortrait(s: SaveState): Person[] {
   return Object.values(s.people)
     .filter((p) => p.age >= 18 && p.persona.voice && (p.status === "owned" || p.status === "indentured" || s.player.owned_by === p.id || (!!p.romance && p.status === "free")))
+    .filter((p) => !setByYou(p,"portrait"))
     .filter((p) => !p.persona.portrait || (p.persona.portrait_v ?? 0) < MIN_PORTRAIT_V || (p.persona.grown_week ?? -1) > (p.persona.portrait_week ?? -1))
     .sort((a, b) => Number(!b.persona.portrait) - Number(!a.persona.portrait) || b.economics.weeks_owned - a.economics.weeks_owned);
 }
 
 /** Write her portrait. One call, and one more if the prose came out far off her pace. */
 export async function writePortrait(s: SaveState, p: Person, signal?: AbortSignal): Promise<boolean> {
-  if (!modelsAvailable()) return false;
+  if (!modelsAvailable() || setByYou(p,"portrait")) return false;
   const user = material(s, p);
   const target = dialsOf(p).sentence;
   const ask = (note = "") => call({
@@ -148,10 +150,10 @@ export async function writePortrait(s: SaveState, p: Person, signal?: AbortSigna
   }
   if (!got) return false;
   const live = s.people[p.id];
-  if (!live) return false;
+  if (!live || setByYou(live,"portrait")) return false;
   live.persona.portrait = got.portrait.slice(0, 2400);
   const tales = (Array.isArray(got.out.anecdotes) ? got.out.anecdotes : []).map((x) => unquote(String(x ?? ""))).filter((x) => x.length > 40).slice(0, 4).map((x) => x.slice(0, 500));
-  live.persona.anecdotes = tales;
+  if (!setByYou(live,"anecdotes")) live.persona.anecdotes = tales;
   const lines: Record<string, string[]> = {};
   const title = /\b(Master|Mistress|Sir|Ma'am)\b/g;
   for (const k of Object.keys(OWN_SLOTS)) {
@@ -159,7 +161,7 @@ export async function writePortrait(s: SaveState, p: Person, signal?: AbortSigna
     const said = (Array.isArray(xs) ? xs : []).map((x) => String(x ?? "").replace(/^["“]|["”]$/g, "").replace(title, "{you}").trim()).filter((x) => x && x.length <= 200).slice(0, 2);
     if (said.length) lines[k] = said;
   }
-  if (Object.keys(lines).length >= 4) live.persona.own_lines = { reg: registerOf(live), lines };
+  if (!setByYou(live,"own_lines") && Object.keys(lines).length >= 4) live.persona.own_lines = { reg: registerOf(live), lines };
   live.persona.portrait_week = s.arcology.week;
   live.persona.portrait_v = PORTRAIT_V;
   return true;

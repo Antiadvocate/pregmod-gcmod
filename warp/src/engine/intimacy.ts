@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 import { actDirection, directionLine } from "./partnerRoles";
 /**
  * THE INTERACTION — what an hour with her actually does.
@@ -262,10 +263,10 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   // THE LONG ROAD. Keep doing the thing she cannot stand and the flaw wears; far enough down that
   // road and it flips into the quirk that is its mirror image.
   let converted: string | undefined;
-  if (p.persona.flaw && aff.score < 0) {
+  if (p.persona.flaw && aff.score < 0 && !setByYou(p,"flaw")) {
     p.persona.flaw.worn = (p.persona.flaw.worn ?? 0) + 1;
     const def = FLAW_BY_ID[p.persona.flaw.id];
-    if (def?.softens_to && p.persona.flaw.worn >= 120) {
+    if (def?.softens_to && p.persona.flaw.worn >= 120 && !setByYou(p,"quirk")) {
       converted = `${p.persona.flaw.id} → ${def.softens_to}`;
       p.persona.quirk = { id: def.softens_to, known: true };
       delete p.persona.flaw;
@@ -277,8 +278,8 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
     if (aff.score <= 0.2 || !matchesTaste(f.name, act)) continue;
     const def = FETISH_BY_ID[f.name];
     if (!def?.becomes) continue;
-    f.strength = clamp(f.strength + 0.6, 0, 130);
-    if (f.strength >= 110 && p.persona.paraphilia !== def.becomes) {
+    if (!setByYou(p,"fetishes")) f.strength = clamp(f.strength + 0.6, 0, 130);
+    if (!setByYou(p,"paraphilia") && f.strength >= 110 && p.persona.paraphilia !== def.becomes) {
       p.persona.paraphilia = def.becomes;
       converted = converted ?? `${def.name} → ${def.becomes}`;
     }

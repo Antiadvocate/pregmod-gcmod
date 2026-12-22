@@ -1,4 +1,4 @@
-import { approachWeight } from "./dialogue";
+import { approachWeight, disposition } from "./dialogue";
 import { retiredIncident } from "./eventContext";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
@@ -50,13 +50,25 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   const r = read(p, s.memory[p.id]);
   const rom = romanceOf(p);
   const out: Reason[] = [];
+  const x = disposition(p);
+  // Salience changes which real reasons enter the event brief and how much
+  // each counts. Health, danger and urgent news retain their full weight.
+  const salience: Record<string, number> = {
+    friend: .85 + .45 * (p.persona.conscience ?? .5),
+    rival: .7 + .6 * x.challenge,
+    anger: .7 + .6 * x.challenge,
+    thread: .65 + .7 * x.persistence,
+    home: .7 + .6 * x.curiosity,
+    talk: .75 + .5 * x.tact,
+    standing: .7 + .6 * x.disclosure,
+  };
   const log = s.event_log ?? {};
   const add = (tag: string, why: string, weight: number, fresh = FRESH.has(tag)) => {
     if (weight <= 0) return;
     // Something she's already had her say about weighs less until it changes.
     const said = log[`wanttag:${p.id}:${tag}`];
     const stale = !fresh && said !== undefined && s.arcology.week - said < 12 ? 0.35 : 1;
-    out.push({ tag, why, weight: weight * stale, fresh });
+    out.push({ tag, why, weight: weight * stale * (salience[tag] ?? 1), fresh });
   };
 
   // People she cares about, and people she can't stand.
@@ -84,20 +96,20 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   if (p.womb.fetuses.length && p.womb.weeks >= 28) add("body", `She's ${p.womb.weeks} weeks pregnant.`, 1.8);
   if (p.health.health < -30) add("body", `She's ill (health ${p.health.health}).`, 2);
   if (p.health.energy < 15) add("body", "She's exhausted.", 1.2);
-  if (p.psyche.arousal > 80) add("body", "She's been wound up for days.", 1.2 * (p.psyche.libido / 60));
-  if (p.health.addiction > 40) add("body", "She's hooked on what you give her.", 1.5);
+  if (p.psyche.arousal > 80) add("body", "She's aroused right now.", 1.2 * (p.psyche.libido / 60));
+  if (p.health.addiction > 40) add("body", "She has a chemical dependency.", 1.5);
 
   // What she likes, and what she's worked out the owner likes. Sex is the coin of the house, and
   // plenty of the women in it are good at it, enjoy it, or have learned to spend it to stay safe.
   if (p.psyche.state !== "broken") {
     if (experienced(p)) add("pleasure", "She has experience. Let her own preferences decide how she feels about using it.", 1.8, false);
-    if (p.psyche.libido > 60) add("pleasure", `She wants sex, a lot (libido ${Math.round(p.psyche.libido)}), and she's thinking about it most of the day.`, 1 + p.psyche.libido / 80, false);
+    if (p.psyche.libido > 60) add("pleasure", `She has a high libido (${Math.round(p.psyche.libido)}). This says nothing about her wishes right now.`, 1 + p.psyche.libido / 80, false);
     const fierce = ["arrogant", "bitchy", "liberated", "spiteful"].includes(p.persona.behavior?.flaw ?? "");
     if (!fierce && p.bond.fear >= 35 && r.devotion < 40) add("angle", "She's frightened of the owner and is trying to figure out what will keep her safe. She may try to please him without knowing what will work.", 2 + p.bond.fear / 50, false);
   }
 
   // How she is with you.
-  if (r.flight_risk > 0.3) add("flight", `She's thinking about running (risk ${Math.round(r.flight_risk * 100)}%).`, 3 + r.flight_risk * 3);
+  if (r.flight_risk > 0.3) add("flight", `There is a risk she may run. No plan or attempt is established.`, 3 + r.flight_risk * 3);
   if (p.psyche.state === "fracturing") add("breaking", "She's coming apart.", 3.5);
   if (p.bond.resentment > 60) add("anger", "She resents you, a lot, and it's near the surface.", 2.5);
   if (p.bond.hope < 15 && r.trust > -20) add("hope", "She's lost hope that anything here will get better.", 2);

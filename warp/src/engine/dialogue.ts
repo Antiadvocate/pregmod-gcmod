@@ -1,4 +1,5 @@
 import type { Person } from "./types";
+import { latitudeOf } from "./voice";
 import { dialsOf, liveDials, temperamentOf } from "./speech";
 import { dealingOf } from "./tack";
 import { silenced, brief } from "./agreements";
@@ -11,17 +12,29 @@ const band = (x: number, low: string, middle: string, high: string) => x < .34 ?
 export function disposition(p: Person) {
   const a = p.persona, t = temperamentOf(p), d = liveDials(p), deal = dealingOf(p);
   const social = unit(a.gregariousness ?? .5);
-  const pressure = unit(Math.max(p.bond.fear / 100, -p.psyche.relaxation / 8));
-  const tired = unit(1 - p.health.energy / 35);
-  const safe = unit((p.bond.read.trust + 100) / 200 - pressure * .45);
-  const initiative = unit((.7 * social + .2 * t.extraversion + .1 * deal.sureness)
-    * (1 - .65 * pressure) * (1 - .5 * tired) * (p.psyche.state === "broken" ? .15 : 1));
-  const disclosure = unit(.5 * safe + .25 * d.feeling + .25 * social
-    + (a.attachment?.style === "avoidant" ? -.2 : a.attachment?.style === "anxious" ? .1 : 0));
-  const challenge = unit(.4 * (1 - t.agreeableness) + .3 * deal.sureness + .3 * d.directness - pressure * .45);
-  // Preserve differences beyond the legacy 45-word cap. No word target is sent.
-  const expansive = !brief(p) && d.words >= 25 && (dialsOf(p).words >= 50 || d.tangents > .72);
-  return { social, initiative, disclosure, challenge, expansive, pressure };
+  const { bond: b, psyche: mind, health: h } = p;
+  const pressure = unit(Math.max(b.fear / 100, -mind.relaxation / 8,
+    mind.state === "broken" ? 1 : mind.state === "fracturing" ? .55 : 0));
+  const pain = Math.max(h.illness / 5, unit(-h.health / 100), h.recovery_weeks > 0 ? .4 : 0,
+    ...(h.injuries ?? []).filter(i => i.healed_week == null).map(i => i.severity === "grave" ? .8 : i.severity === "notable" ? .4 : .1));
+  const bandwidth = unit((.22 + .78 * unit(h.energy / 85)) * (1 - .65 * pain) * (1 - .35 * pressure));
+  const safe = unit(.65 * ((b.read.trust + 100) / 200) + .35 * ((b.bond + 100) / 200)
+    - pressure * .4 - b.resentment / 350);
+  const latitude = ({ free: 1, latitude: .7, slave: .35 })[latitudeOf(p)];
+  const authority = Math.max(latitude, unit(((p.romance?.dominion ?? -100) + 100) / 200));
+  const initiative = unit((.65 * social + .2 * t.extraversion + .1 * deal.sureness + .05 * authority)
+    * (1 - .55 * pressure) * (.45 + .55 * bandwidth) * (mind.state === "broken" ? .15 : 1));
+  const attachment = a.attachment?.style;
+  const disclosure = unit(.6 * safe + .25 * d.feeling + .15 * social
+    + (attachment === "avoidant" ? -.12 : attachment === "anxious" ? .08 : 0))
+    * (1 - pressure * .45) * (1 - deal.guile * (1 - safe) * .35);
+  const challenge = unit(.3 * (1 - t.agreeableness) + .24 * deal.sureness + .22 * d.directness
+    + .15 * authority + .14 * b.resentment / 100 - pressure * .45);
+  const tact = unit(.36 * t.agreeableness + .34 * (a.conscience ?? .5) + .2 * (1 - d.directness) + .1 * deal.guile);
+  const persistence = unit(.5 * t.conscientiousness + .25 * b.hope / 100 + .15 * deal.sureness + .1 * bandwidth);
+  const curiosity = unit((.55 * t.openness + .3 * d.asks + .15 * d.tangents) * (.6 + .4 * bandwidth));
+  const expansive = bandwidth > .4 && !brief(p) && d.words >= 25 && (dialsOf(p).words >= 50 || d.tangents > .72);
+  return { social, initiative, disclosure, challenge, expansive, pressure, bandwidth, tact, persistence, curiosity };
 }
 
 // Only reweight existing candidates. A social personality cannot create an incident.
@@ -35,7 +48,8 @@ export function socialRead(p: Person) {
     band(x.social, "Prefers her own company", "Enjoys company selectively", "Seeks company and likes including people"),
     band(x.initiative, "waits for an opening", "joins in when interested", "readily starts conversations and volunteers ideas"),
     band(x.disclosure, "keeps private matters back", "shares selectively", "speaks openly about herself"),
-    band(x.challenge, "lets disagreements pass", "picks her battles", "pushes back when she disagrees"),
+    band(x.challenge, "usually lets disagreements pass", "picks her battles",
+      x.tact > .6 ? "looks for a compromise when she objects" : "pushes back when she disagrees"),
   ].join(", ") + ".";
 }
 
@@ -47,26 +61,63 @@ export function subjects(p: Person, query: string, recent = "") {
   const ignore = new Set("the for and that this her she you your how why what when where about has did was are with what from tell would have him".split(" "));
   const tokens = (s: string) => new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !ignore.has(w)));
   const now = tokens(query), before = tokens(recent);
-  const { initiative, disclosure } = disposition(p);
+  const { initiative, disclosure, challenge, curiosity, persistence, tact, bandwidth } = disposition(p);
+  // Keep every base weight below the conversation card's relevance threshold.
+  // An unrelated concern shouldn't displace a direct question or revive a closed topic.
   const pool = [
-    ...p.psyche.active_states.map(text => ({ kind: "current concern", text, weight: .6 + t.neuroticism + disclosure })),
-    ...(a.goals ?? []).map(text => ({ kind: "goal", text, weight: 1 + t.conscientiousness })),
-    ...(a.interests ?? []).map(text => ({ kind: "interest", text, weight: .75 + t.openness + initiative })),
-    ...(a.talents ?? []).map(text => ({ kind: "skill", text, weight: .8 + t.conscientiousness })),
-    ...a.texture.map(text => ({ kind: "personal taste", text, weight: .7 + initiative })),
-    ...a.values.map(text => ({ kind: "value", text, weight: .6 })),
+    ...p.psyche.active_states.map(text => ({ kind: "current concern", text, weight: .25 + .6 * t.neuroticism + 1.3 * disclosure })),
+    ...(a.goals ?? []).map(text => ({ kind: "goal", text, weight: .5 + 1.65 * persistence })),
+    ...(a.interests ?? []).map(text => ({ kind: "interest", text, weight: .45 + 1.25 * curiosity + .5 * initiative })),
+    ...(a.talents ?? []).map(text => ({ kind: "skill", text, weight: .5 + .8 * t.conscientiousness + .55 * bandwidth })),
+    ...a.texture.map(text => ({ kind: "personal taste", text, weight: .5 + .55 * initiative + .55 * disclosure })),
+    ...a.values.map(text => ({ kind: "value", text, weight: .35 + .7 * (a.conscience ?? .5) + .55 * challenge + .4 * tact })),
   ];
   return pool.filter(x => x.text).map(x => {
-    let score = x.weight;
-    for (const w of tokens(x.text)) score += now.has(w) ? 8 : before.has(w) ? 2 : 0;
-    return { ...x, score };
+    let direct = 0, context = 0;
+    for (const w of tokens(x.text)) {
+      if (now.has(w)) direct++;
+      else if (before.has(w)) context++;
+    }
+    // The longest item in the history used to win by matching incidental words.
+    const score = x.weight + Math.min(3, direct) * 8 + Math.min(2, context) * 2.5;
+    return { ...x, score, direct, context };
   }).sort((a,b) => b.score - a.score);
+}
+
+// A character can be bold yet considerate, or curious yet private. Apply the
+// combination to a decision the player can observe instead of adding more tics.
+function choices(p: Person, x: ReturnType<typeof disposition>) {
+  const a = p.persona, deal = dealingOf(p);
+  const reasoning = a.intelligence === "sharp" || a.intelligence === "brilliant";
+  const learned = a.education >= 70;
+  return [
+    x.bandwidth < .4 && "Conserves effort, even on things she likes. She can defer a conversation.",
+    x.pressure > .45 && a.attachment?.under_threat && "Under strain she " + a.attachment.under_threat,
+    x.pressure > .45 && a.attachment?.soothed_by && "What helps her settle: " + a.attachment.soothed_by,
+    x.social > .66 && x.disclosure < .4 && "Enjoys company while keeping the focus off her private life.",
+    x.social < .34 && x.expansive && "Seldom seeks company but warms to a subject she knows well.",
+    x.curiosity > .62 && x.bandwidth > .4 && (x.disclosure > .6
+      ? "On a new idea she compares it with her own experience."
+      : "When intrigued she probes the unfamiliar part without volunteering much about herself."),
+    x.curiosity < .32 && "Prefers a practical answer to exploring possibilities.",
+    x.persistence > .66 && "When something matters to her she thinks about how to get it done.",
+    x.persistence < .32 && "When a plan gets difficult she is inclined to drop it.",
+    x.tact > .66 && "Pays attention to who might be hurt by a decision.",
+    x.tact < .34 && "May say an inconvenient thing without softening it.",
+    reasoning && (learned ? "Can spot a flawed premise and explain the missing step in a field she knows."
+      : "Spots inconsistencies and works things out from concrete details."),
+    !reasoning && learned && "Comfortable with specialist language in subjects she actually knows.",
+    deal.sureness < .3 && reasoning && "Can see a problem before she feels confident enough to point it out.",
+    deal.sureness > .7 && !reasoning && "Can sound certain even when her information is incomplete.",
+  ].filter(Boolean).join(" ");
 }
 
 export function characterVoice(p: Person) {
   const a = p.persona, t = temperamentOf(p), d = liveDials(p), deal = dealingOf(p);
   const x = disposition(p), v = a.voice;
   const own = a.speech_own || a.set_by_you?.includes("speech_pattern");
+  const editedVoice = a.set_by_you?.includes("voice");
+  const editedSpeech = a.set_by_you?.includes("speech");
   const silent = p.body.voice === 0 || silenced(p);
   const style = [
     band(d.sentence / 25, "short clauses", "conversational sentences", "links thoughts in longer sentences"),
@@ -82,12 +133,13 @@ export function characterVoice(p: Person) {
     x.pressure > .45 && (d.stress === "clams" ? "shuts down under pressure" : "talks through nerves"),
   ].filter(Boolean);
   const habits = [...(v?.tics ?? []), ...(d.fillers ?? []), d.opener].filter(Boolean);
-  const example = a.set_by_you?.includes("exchanges") ? a.exchanges?.[0]?.her :
-    a.set_by_you?.includes("voice") ? v?.example_lines?.[0] : "";
+  const examples = [
+    ...(a.set_by_you?.includes("exchanges") ? (a.exchanges ?? []).map(e => e.her) : []),
+    ...(a.set_by_you?.includes("voice") ? v?.example_lines ?? [] : []),
+  ].filter(Boolean).slice(0, 4);
   return [
     socialRead(p),
-    x.social > .66 && x.disclosure < .34 && "She likes company but keeps attention off her own private life.",
-    x.social < .34 && x.expansive && "She seldom seeks company but warms to a subject she knows well.",
+    choices(p, x),
     [
       band(t.openness, "prefers familiar things", "", "explores unfamiliar ideas"),
       band(t.conscientiousness, "improvises", "", "plans and follows through"),
@@ -106,8 +158,12 @@ export function characterVoice(p: Person) {
           : d.words < 18 ? "Usually economical even when she starts the conversation." : "",
         habits.length && "OCCASIONAL HABITS only, never a routine: " + habits.join(", "),
         v?.never_says?.length && "Never says: " + v.never_says.join(", "),
-        example && "Player's example of cadence only, never a memory: " + example,
       ].filter(Boolean).join(". "),
+    !silent && own && editedVoice && [v?.diction, v?.syntax, v?.rhythm,
+      v?.tics?.length && "Occasional habits " + v.tics.join(", "),
+      v?.never_says?.length && "Never says " + v.never_says.join(", ")].filter(Boolean).join(". "),
+    !silent && own && editedSpeech && "Player's additional speech settings where compatible: " + style.join(", "),
+    !silent && examples.length && "Player examples for cadence only. Never memories or lines to repeat: " + examples.join(" / "),
   ].filter(Boolean).join("\n");
 }
 

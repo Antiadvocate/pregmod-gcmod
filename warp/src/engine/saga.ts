@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 /**
  * SAGAS — long stories that grow out of this arcology and nowhere else.
  *
@@ -41,7 +42,7 @@ import { menialsOf } from "./menials";
 import { faceKey, facesOf, findFace, keyOf, meet, nationFrom, type Face } from "./faces";
 import { note } from "./others";
 import { deedsOf } from "./deeds";
-import { HOUSE_STYLE } from "./prompts";
+import { HOUSE_STYLE, personality, currentCast } from "./prompts";
 import { settledBrief, weightBrief } from "./fates";
 import { coarsen, FC_VOICE, REGISTER_TAIL } from "./register";
 import { cultureOf, NORMS, NORM_IDS, normLine, pushNorm, type Norm } from "./culture";
@@ -561,7 +562,7 @@ export function apply(s: SaveState, x: Saga, ch: Chapter, o: SagaOption): { outc
         if (!("error" in r)) out.push(`${first}: ${ACT_BY_ID[e.act.act]?.name ?? e.act.act}${e.act.public ? ", in public" : ""}`);
       } else if ("arousal" in e) p.psyche.arousal = clamp(p.psyche.arousal + e.arousal.by, 0, 100);
       else if ("libido" in e) { p.psyche.libido = clamp(p.psyche.libido + e.libido.by, 0, 100); out.push(`${first}'s appetite ${e.libido.by > 0 ? "grows" : "fades"}`); }
-      else {
+      else if (!setByYou(p,"fetishes")) {
         let f = p.persona.fetishes.find((q) => q.name === e.fetish.fetish);
         if (!f && e.fetish.by > 0) { f = { name: e.fetish.fetish, strength: 0, known: true }; p.persona.fetishes.push(f); }
         if (f) {
@@ -647,7 +648,8 @@ function tastes(p: Person): string {
 const castLine = (s: SaveState) => (c: SagaChar) => {
   const p = c.person ? s.people[c.person] : undefined;
   const end = (t: string) => t.trim().replace(/[.;:,]+$/, "");
-  return `· ${c.name}${p ? ", the player's slave," : ""} is in this as ${end(c.role)}, and what they want is ${end(c.want)}, while what they fear is ${end(c.fear)}.${c.desire ? ` In bed, what they're after is ${end(c.desire)}, and it runs through everything else they do in this.` : ""}${c.limit ? ` They won't do ${end(c.limit)}, or not yet anyway, whatever else they might be talked into along the way.` : ""}${p ? ` As things stand, her tastes run like this, by the game's own reckoning: ${tastes(p)}.` : ""}${c.secret ? ` They're hiding something, too, which the player ${c.known ? "knows about already" : "doesn't know yet"}, and it's that ${end(c.secret)}.` : ""} Their regard for the player is ${c.toward} out of 100, and right now, where this story has got to, they're ${end(c.now)}.${c.turns.length ? ` The story has changed them along the way, like this: ${c.turns.slice(-5).map((t) => `in week ${t.week}, ${end(t.text)}`).join(". ")}.` : ""}`;
+  const live = p ? [currentCast(s,[p]), personality(p, c.now)].join("\n") + "\n" : "";
+  return live + `· ${p?.name ?? c.name} is in this as ${end(c.role)}, and what they want is ${end(c.want)}, while what they fear is ${end(c.fear)}.${c.desire ? ` In bed, what they're after is ${end(c.desire)}, and it runs through everything else they do in this.` : ""}${c.limit ? ` They won't do ${end(c.limit)}, or not yet anyway, whatever else they might be talked into along the way.` : ""}${p ? ` As things stand, her tastes run like this, by the game's own reckoning: ${tastes(p)}.` : ""}${c.secret ? ` They're hiding something, too, which the player ${c.known ? "knows about already" : "doesn't know yet"}, and it's that ${end(c.secret)}.` : ""} Their regard for the player is ${c.toward} out of 100, and right now, where this story has got to, they're ${end(c.now)}.${c.turns.length ? ` The story has changed them along the way, like this: ${c.turns.slice(-5).map((t) => `in week ${t.week}, ${end(t.text)}`).join(". ")}.` : ""}`;
 };
 
 /** What sex is here: the law, the custom, what people wear, what the doctrines preach, and what the household wants. */
@@ -701,7 +703,8 @@ export function biblePrompt(s: SaveState, x: Saga): string {
     x.seed.kind === "own"
       ? `## WHAT THE OWNER WANTS THIS STORY TO BE ABOUT\n${x.seed.text}\n\nThe player wrote this premise. Build the saga on it exactly as they put it, and keep every person, place and situation they name. The arcology above is the world it happens in, and it's not a reason to change what they asked for.`
       : `## WHAT IT GROWS FROM\n${x.seed.text}`,
-    people.length ? `## THE PLAYER'S PEOPLE AT ITS CENTRE\n${people.map((p) => `${p.name}. ${p.persona?.background ?? ""} ${p.persona?.speech_pattern ? `She speaks like this: ${p.persona.speech_pattern}.` : ""}`.trim()).join("\n")}` : "",
+    people.length ? "## THE PLAYER'S PEOPLE AT ITS CENTRE\n" + currentCast(s,people) + "\n" +
+      people.map(p => [p.name, p.persona.background, personality(p,x.seed.text)].join("\n")).join("\n\n") : "",
     faces.length ? `## PEOPLE ALREADY MET\n${faces.map((f) => `${f.name}, ${f.pronoun}, about ${f.age}${f.nation ? `, ${f.nation}` : ""}${f.detail ? `, ${f.detail}` : ""}`).join("\n")}` : "",
     `## WRITE THE SAGA'S BIBLE
 The player is the owner and is written as "you". Do NOT put the player in the cast${s.player.name && s.player.name !== "you" ? `, under their name (${s.player.name}) or any other` : ""}, because the cast is everyone else. The story happens to and around "you", and "you" make its choices.

@@ -1,4 +1,4 @@
-import { approachWeight } from "./dialogue";
+import { disposition } from "./dialogue";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 /**
  * GOINGS-ON — what happens between people, that you can walk into.
@@ -114,6 +114,7 @@ export function goingsCandidates(s: SaveState): Going[] {
   const week = s.arcology.week;
   const people = household(s);
   const out: Going[] = [];
+  const social = new Map(people.map(p => [p, disposition(p)] as const));
   const report = s.reports.at(-1);
   const lines = report && report.week >= week - 1 ? report.lines.map((l) => l.text) : [];
   const first = (p: Person) => p.name.split(" ")[0];
@@ -134,11 +135,14 @@ export function goingsCandidates(s: SaveState): Going[] {
     if (la !== lb) { const [hi, lo] = la === "free" || (la === "latitude" && lb === "slave") ? [a, b] : [b, a]; facts.push(`${hi.name} has more standing with the owner than ${lo.name} (${romanceOf(hi).standing} against ${romanceOf(lo).standing}), and both of them know it.`); w += 1; }
     if (a.assignment === b.assignment || (a.facility && a.facility === b.facility)) { facts.push(`They work together: ${job(s, a)}.`); w += 0.8; }
     facts.push(`${a.name}: ${job(s, a)}. ${b.name}: ${job(s, b)}.`);
+    // Either participant can start something, regardless of roster order.
+    w *= .65 + .4 * (social.get(a)!.initiative + social.get(b)!.initiative);
     out.push({ key: `pair:${[a.id, b.id].sort().join(":")}`, kind: "between", main: a, other: b, facts, weight: w });
   }
 
   for (const p of people) {
     // One of yours and the people around her at work, or in her life outside.
+    const x = social.get(p)!;
     const where = workplaceOf(s, p);
     // Not the same outsider again: whoever was in her last goings-on sits out, and what the owner
     // said or did about the ones that remain comes with them.
@@ -161,6 +165,7 @@ export function goingsCandidates(s: SaveState): Going[] {
     if (/cellblock|confined/.test(p.assignment ?? "")) w = 0;
     // Her life among people outside the house is only a thing when she's allowed one.
     if (contactOf(s, p) === "none") w = 0;
+    w *= .55 + .55 * x.initiative + .35 * x.curiosity;
     if (w > 0) out.push({ key: `out:${p.id}`, kind: "outside", main: p, facts, weight: w, offered: folk.names });
 
     // What she does with her own time, when someone else gets mixed up in it.
@@ -169,7 +174,7 @@ export function goingsCandidates(s: SaveState): Going[] {
     const does = p.persona.interests ?? [], wants = p.persona.goals ?? [];
     const turn = recentFor(s, p.id, 52).filter((g) => g.key.startsWith("own:")).length;
     if (does.length || wants.length) out.push({
-      key: `own:${p.id}`, kind: "pursuit", main: p, weight: 1 + (wants.length ? 0.4 : 0),
+      key: `own:${p.id}`, kind: "pursuit", main: p, weight: (.65 + .4 * x.bandwidth + .3 * x.curiosity) + (wants.length ? .7 * x.persistence : 0),
       facts: [
         does.length ? `One of her interests: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
@@ -237,7 +242,7 @@ export function pickGoings(s: SaveState): Going[] {
     const left = pool.filter((g) => !used.has(g.main.id) && !(g.other && used.has(g.other.id)) && !out.includes(g));
     if (!left.length) break;
     // Someone already in an event this week can still be in one, but less likely.
-    const g = r.weighted(left, (x) => x.weight * approachWeight(x.main) * (busy.has(x.main.id) ? 0.4 : 1));
+    const g = r.weighted(left, (x) => x.weight * (busy.has(x.main.id) ? 0.4 : 1));
     out.push(g);
     used.add(g.main.id);
     if (g.other) used.add(g.other.id);
