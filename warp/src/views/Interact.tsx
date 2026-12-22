@@ -1,3 +1,4 @@
+import { actDirection } from "../engine/partnerRoles";
 /**
  * WITH HER.
  *
@@ -333,7 +334,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     const refused = res.notes.find((n) => /refused/.test(n));
     if (refused) entries.push({ k: "note", text: `${refused.replace(/^the narrator did not answer \((.*)\)$/, "$1")}, so this is the game's own version. Pick another narrator model in Settings.` });
     setLog((l) => [...l, ...entries]);
-    record([{ role: "you", text: act.name }, { role: "scene", text: entries.filter((e) => e.k === "prose" || e.k === "said").map((e) => ("text" in e ? e.text : "")).join("\n\n") }]);
+    record([{ role: "you", text: act.name, direction: actDirection(actId), week: save.arcology.week }, { role: "scene", text: entries.filter((e) => e.k === "prose" || e.k === "said").map((e) => ("text" in e ? e.text : "")).join("\n\n") }]);
     setReplies([]);
     setPose(poseAfter(o, restingPose(p)));
     setMoment({ landing: o.landing, finished: o.finished, act: o.act });
@@ -408,6 +409,12 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
           <div className="meter"><div style={{ width: `${p.psyche.arousal}%`, background: p.psyche.arousal > 70 ? "var(--danger)" : "var(--accent)" }} /></div>
         </div>
       </header>
+        {knownFetish.length || p.persona.flaw?.known ? (
+          <div className="px-2 shrink-0 max-h-20 overflow-y-auto flex flex-wrap gap-1 justify-center">
+            {knownFetish.map((f) => <span key={f.name} className="chip good">{FETISH_BY_ID[f.name]?.name}</span>)}
+            {p.persona.flaw?.known ? <span className="chip bad">{p.persona.flaw.id}</span> : null}
+          </div>
+        ) : null}
 
       <div className="interact-body flex-1 min-h-0 flex flex-col">
       {/* her, when you want to see her (on a desk she stays while you type: there's no keyboard to make room for) */}
@@ -416,12 +423,6 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
         <div className={cx("h-full relative", rx)} onAnimationEnd={() => setRx("")}>
           <SlaveArt person={p} height="100%" pose={pose} moment={moment} />
         </div>
-        {knownFetish.length || p.persona.flaw?.known ? (
-          <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1 justify-center pointer-events-none">
-            {knownFetish.map((f) => <span key={f.name} className="chip good">{FETISH_BY_ID[f.name]?.name}</span>)}
-            {p.persona.flaw?.known ? <span className="chip bad">{p.persona.flaw.id}</span> : null}
-          </div>
-        ) : null}
       </div> : null}
 
       {/* what happened */}

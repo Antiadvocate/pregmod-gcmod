@@ -1,3 +1,4 @@
+import { preferencePair } from "./kinks";
 /**
  * WHAT SHE WANTS, AND WHETHER YOU DO IT.
  *
@@ -23,14 +24,14 @@
 import { powerBetween } from "./self";
 import { mannerLines } from "./manner";
 import type { Person, SaveState } from "./types";
-import { ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
+import { ACT_BY_ID } from "../data/intimacy";
 import { clamp, shove, addState } from "./psyche";
 import { read, applyTreatment } from "./obedience";
 import { remember } from "./memory";
 import { romanceOf, shiftDominion, herReach } from "./romance";
 import { rng } from "./rng";
 import { registerOf, say } from "./voice";
-import { canDo, resolveAct } from "./intimacy";
+import { canDo, resolveAct, matchesTaste } from "./intimacy";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
 import { lawsOf } from "./court";
@@ -399,13 +400,17 @@ export function generateAsk(s: SaveState, p: Person, world: AskWorld = askWorld(
   };
 
   // ── what her body wants ──────────────────────────────────────────────────────────────────
-  const topFetish = [...p.persona.fetishes].sort((a, b) => b.strength - a.strength)[0];
-  if (topFetish && topFetish.name !== "none" && topFetish.strength >= 40 && r.trust > 30) {
-    const def = FETISH_BY_ID[topFetish.name];
+  const pair = preferencePair(p, s.arcology.week, "", 40);
+  if (pair.length && r.trust > 30) {
     const hates = new Set(FLAW_BY_ID[p.persona.flaw?.id ?? ""]?.hates ?? []);
-    const acts = (def?.acts ?? []).filter((a) => ACT_BY_ID[a] && !canDo(p, ACT_BY_ID[a], s) && !hates.has(a));
-    const actId = acts.length ? rng_.pick(acts) : "slow";
-    push({ kind: "intimate", key: "act", payload: { kind: "act", value: actId }, vars: { act: IN_HER_WORDS[actId] ?? "that" }, gain: 6, loss: 5, weight: 3 });
+    const acts = Object.values(ACT_BY_ID).filter((a) => pair.some(f => matchesTaste(f.name, a))
+      && !hates.has(a.id) && !a.tags.some(tag => hates.has(tag)) && !canDo(p, a, s));
+    const shared = acts.filter(a => pair.every(f => matchesTaste(f.name, a)));
+    const options = shared.length ? shared : acts;
+    if (options.length) {
+      const actId = rng_.pick(options).id;
+      push({ kind: "intimate", key: "act", payload: { kind: "act", value: actId }, vars: { act: IN_HER_WORDS[actId] ?? "that" }, gain: 6, loss: 5, weight: 3 });
+    }
   }
   if (p.psyche.arousal > 70 && r.trust > 25) {
     push({ kind: "intimate", key: "getoff", payload: { kind: "act", value: "getoff" }, gain: 5, loss: 6, weight: 3 });

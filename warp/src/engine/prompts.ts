@@ -344,7 +344,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
 }
 
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
-export function personCard(s: SaveState, p: Person, query = ""): string {
+export function personCard(s: SaveState, p: Person, query = "", step = s.turn): string {
   const r = read(p, s.memory[p.id]);
   const mem = s.memory[p.id];
   const memories = mem ? recall(mem, query || p.assignment, 3, s.arcology.week) : [];
@@ -437,7 +437,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   if (orders) lines.push(orders);
   lines.push(...characterLines(p), ...mindLines(p));
   { const st = standingLine(p); if (st) lines.push(st); }
-  lines.push(skillsLine(p), ...desireLines(p, s), ...natureLines(s, p));
+  lines.push(skillsLine(p), ...desireLines(p, s, query, step), ...natureLines(s, p));
   if (s.player.owned_by !== p.id || p.body.dick) { lines.push(...fitLines(s, p)); const hers = herFitLine(s, p); if (hers) lines.push(hers); }
   lines.push(`CURRENT STATE: ${condition(p)}; mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` Currently on her mind: ${p.psyche.active_states.join(", ")}.` : ""}`);
   if (edge?.roles.length) lines.push(`ROLES: ${edge.roles.join(", ")}`);

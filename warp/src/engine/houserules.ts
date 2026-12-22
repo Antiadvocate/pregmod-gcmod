@@ -1,3 +1,4 @@
+import { preferenceLine } from "./kinks";
 /**
  * THE HOUSE RULES — what your slaves may do with each other, and with themselves.
  *
@@ -191,7 +192,7 @@ export function urgeOf(s: SaveState, p: Person): number {
 }
 
 /** Told to the narrator when the roll comes up. */
-export function urgeLine(s: SaveState, p: Person): string {
+export function urgeLine(s: SaveState, p: Person, step = s.turn, subject = ""): string {
   const first = p.name.split(" ")[0];
   const r = rulesFor(s, p);
   const only = contactOf(s, p) === "none" && r.release === "you";
@@ -200,6 +201,8 @@ export function urgeLine(s: SaveState, p: Person): string {
     : "None of it is said outright, because she'd far rather he took the hint than make her come out and ask for it.";
   const k = fetishPull(p);
   if (k) {
+    const blend = preferenceLine(p, step, subject);
+    if (blend) return [blend, "She hints at it in her own way.", close].join(" ");
     const how = k.strength >= 95
       ? "She can hardly leave it alone, and she pushes it about as far as she dares while still making it look as if she isn't pushing at all, coming back to it, setting it up, leaving him every chance to take her up on it."
       : k.strength >= 70

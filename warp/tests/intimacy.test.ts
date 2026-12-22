@@ -343,3 +343,35 @@ function planted(seed: string, opts: { fetish?: string; flaw?: string; quirk?: s
   check("her card says how she feels about you in words, without a score", /TOWARD YOU: [a-z ,]+\./.test(card) && !/TOWARD YOU:[^\n]*\d/.test(card), card.split("\n").find((l) => l.startsWith("TOWARD")));
   check("and the narrator is told nobody talks game", NARRATOR_SYSTEM.includes("Meta/game terminology"));
 }
+
+import { weeklyDesires } from "../src/engine/sexlife.ts";
+import { preferencePair } from "../src/engine/kinks.ts";
+import { requestedDirection, reversed } from "../src/engine/partnerRoles.ts";
+{
+  const { s, p } = planted("multiple discoveries");
+  p.psyche.state = "intact";
+  p.assignment = "rest";
+  p.facility = undefined;
+  p.persona.fetishes = ["footworship", "goddess", "findom"].map((name, i) => ({ name, known: false, strength: 80 - i * 10 }));
+  check("the third preference gets a turn", preferencePair(p, 1).some(f => f.name === "findom"));
+  check("a specific request takes priority", preferencePair(p, 0, "findom")[0].name === "findom");
+  const o = resolveAct(s, p, "pedicure");
+  check("one action reveals both matches", !("error" in o) && o.discoveredIds?.length === 2 && !!o.discovered?.includes("foot worship") && o.discovered.includes("goddess"));
+  const [a,b,c] = p.persona.fetishes;
+  const before = [a.strength, b.strength];
+  weeklyDesires(s, p);
+  check("weekly credit stays with matching interests", a.strength === before[0]+1 && b.strength === before[1]+1 && !c.known && c.strength === 60);
+}
+{
+  const { s, p } = planted("direction");
+  p.body.dick = 4; p.body.balls = 3; p.health.drugs = []; p.health.recovery_weeks = 0;
+  s.player.body.vagina = null; s.player.body.dick = 4;
+  for (const id of ["penetrative", "ride her", "peg you", "breed her back"]) {
+    const o = resolveAct(s, p, id);
+    const text = "error" in o ? "" : actDirective(s,p,o);
+    check(id + " keeps the player receiving", text.includes("PLAYER receives") && text.includes("route is anal") && !text.includes("Write the owner doing") && !("error" in o) && !o.strain);
+  }
+  check("player request and continuation", requestedDirection("I want you to fuck me.") === "receive" && requestedDirection("Keep going!", "ride") === "ride");
+  check("negation and changes clear direction", !requestedDirection("Don't fuck me", "receive") && !requestedDirection("I fuck her", "receive"));
+  check("detect reversal only in narration", reversed("You enter her.", "receive") && !reversed('"You enter her." She shakes her head.', "ride") && !reversed("She enters you.", "receive"));
+}

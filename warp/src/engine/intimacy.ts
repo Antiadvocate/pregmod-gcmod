@@ -1,3 +1,4 @@
+import { actDirection, directionLine } from "./partnerRoles";
 /**
  * THE INTERACTION — what an hour with her actually does.
  *
@@ -55,6 +56,7 @@ export interface ActOutcome {
   resentment: number;
   /** Fetish or quirk discovered this time. */
   discovered?: string;
+  discoveredIds?: string[];
   /** A flaw that wore down, or converted. */
   converted?: string;
   /** What the foot-worshippers of the arcology made of it, when there are any. */
@@ -104,10 +106,16 @@ export function canDo(p: Person, act: ActDef, s?: SaveState): string | null {
   return null;
 }
 
+export function matchesTaste(name: string, act: ActDef): boolean {
+  const ids = FETISH_BY_ID[name]?.acts;
+  return !!ids && (ids.includes(act.id) || act.tags.some((tag) => ids.includes(tag)));
+}
+
 /** How strongly this act hits what she is into. −1 (her flaw) … +1 (her fetish). */
 export function affinity(p: Person, act: ActDef): { score: number; why: string } {
   let score = 0;
   let why = "";
+  const reasons: string[] = [];
 
   const flaw = p.persona.flaw ? FLAW_BY_ID[p.persona.flaw.id] : undefined;
   // Hating giving head says nothing about being sucked off; only her receiving-side flaws apply.
@@ -129,11 +137,13 @@ export function affinity(p: Person, act: ActDef): { score: number; why: string }
   for (const f of p.persona.fetishes) {
     const def = FETISH_BY_ID[f.name];
     if (!def) continue;
-    if (act.tags.some((t) => def.acts.includes(t)) || def.acts.includes(act.id)) {
-      score += (f.strength / 100) * (p.persona.paraphilia === def.becomes ? 1.4 : 1);
-      why = `it's her ${def.name} fetish. ${def.note}`;
+    if (matchesTaste(f.name, act)) {
+      score += (f.strength / 100) * (def.becomes && p.persona.paraphilia === def.becomes ? 1.4 : 1);
+      reasons.push(def.name);
     }
   }
+
+  if (reasons.length) why = [why, "it fits " + reasons.join(" and ")].filter(Boolean).join(". ");
 
   // Tenderness lands on anyone who has any bond at all, and lands hardest on the ones who have been
   // given nothing. The engine's one soft spot, and it is deliberate.
@@ -172,7 +182,9 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   const sed = skill.seduction(s);
   if (sed > 0 && act.group !== "discipline" && act.group !== "display") aff.score = clamp(aff.score + sed * 0.25, -1.5, 1.5);
   // Something she's into, given to her: it counts as fed this week (engine/sexlife).
-  if (p.persona.fetishes.some((f) => f.strength >= 30 && FETISH_BY_ID[f.name] && (act.tags.some((t) => FETISH_BY_ID[f.name].acts.includes(t)) || FETISH_BY_ID[f.name].acts.includes(act.id)))) fed(p, s.arcology.week);
+  for (const f of p.persona.fetishes) {
+    if (f.strength >= 30 && matchesTaste(f.name, act)) fed(p, s.arcology.week, f.name);
+  }
   // Her own moves when she holds your collar are hers; everything else she's told to do, and how she
   // takes that is the game's call, not the narrator's.
   const stance = act.group === "hers" ? undefined : obeys(s, p).stance;
@@ -225,15 +237,16 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
 
   // DISCOVERY. You find out what she is into by doing it to her and watching, which is the only way
   // anybody has ever found out.
-  let discovered: string | undefined;
+  const discoveredIds: string[] = [];
   for (const f of p.persona.fetishes) {
     const def = FETISH_BY_ID[f.name];
     if (!def || f.known) continue;
-    if (act.tags.some((t) => def.acts.includes(t)) && f.strength >= 40 - 25 * Math.max(sed, skill.insight(s))) {
+    if (matchesTaste(f.name, act) && f.strength >= 40 - 25 * Math.max(sed, skill.insight(s))) {
       f.known = true;
-      discovered = `she's a ${def.name}`;
+      discoveredIds.push(f.name);
     }
   }
+  let discovered = discoveredIds.length ? "she likes " + discoveredIds.map((id) => FETISH_BY_ID[id].name).join(" and ") : undefined;
   if (!discovered && p.persona.quirk && !p.persona.quirk.known) {
     const q = QUIRK_BY_ID[p.persona.quirk.id];
     if (q && act.tags.some((t) => q.acts.includes(t))) {
@@ -261,7 +274,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   }
   // And a fetish that is fed forever stops being a preference.
   for (const f of p.persona.fetishes) {
-    if (aff.score <= 0.2) continue;
+    if (aff.score <= 0.2 || !matchesTaste(f.name, act)) continue;
     const def = FETISH_BY_ID[f.name];
     if (!def?.becomes) continue;
     f.strength = clamp(f.strength + 0.6, 0, 130);
@@ -322,7 +335,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
     act: actId, arousal: arousalDelta, relaxation, finished, landing, stance, strain,
     because: aff.why || "it doesn't match anything she's into",
     bond: +bond.toFixed(2), resentment: +resent.toFixed(2),
-    discovered, converted, first, trained, memory: memoryLine, believers,
+    discovered, discoveredIds: discoveredIds.length ? discoveredIds : undefined, converted, first, trained, memory: memoryLine, believers,
   };
 }
 
@@ -333,23 +346,25 @@ export function actDirective(s: SaveState, p: Person, out: ActOutcome): string {
   const times = p.acts?.[out.act] ?? 1;
   const lines: string[] = [];
   lines.push(`## THE PLAYER'S ACTION: ${act.name.toUpperCase()} (${p.name})`);
-  lines.push(`This means ${act.what}.`);
+  lines.push(`This means ${out.act === "breed her back" ? "she finishes inside you, with no pregnancy outcome implied" : act.what}.`);
   if (out.believers) lines.push(`The arcology holds slaves' feet sacred, and that's part of what's going on here whether anyone says it aloud or not. ${out.believers} She knows it too, and it shows in the way she takes it from you.`);
   lines.push(out.first ? `This is the first time you have done this with her.` : `You have done this with her ${times} time${times === 1 ? "" : "s"} before.`);
-  lines.push(act.receives
+  const direction = actDirection(out.act);
+  const roles = directionLine(s, p, direction);
+  if (!roles) lines.push(act.receives
     ? `WHO DOES WHAT. You do this to ${p.name}, so she's the one on the receiving end and you're the one serving her, however odd that might look to anyone who knows which of you owns the other, and it never turns round into her doing it to you.`
     : act.group === "hers" || act.tags.includes("domination")
       ? `WHO DOES WHAT. ${p.name} is the active one here, and she's the one doing this to you while you let her.`
       : `WHO DOES WHAT. You do this to ${p.name}, or have her do it for you, in just the way it's described above.`);
   lines.push(`Her genitals and feet are on her card under GENITALS and FEET, and what's written there is exactly what she has to work with.`);
-  lines.push(`Write the owner doing it in their own manner (see WHO THE OWNER IS), and write her as the power between you really stands (see THE POWER BETWEEN YOU on her card). However she takes it, given her character, age and personality, an owned slave shows it the way a slave would, and not by telling her owner off.`);
+  if (!roles) lines.push(`Write the owner doing it in their own manner (see WHO THE OWNER IS), and write her as the power between you really stands (see THE POWER BETWEEN YOU on her card). However she takes it, given her character, age and personality, an owned slave shows it the way a slave would, and not by telling her owner off.`);
   lines.push(`Write this act happening with ${p.name} from start to finish, because it is the whole scene, and everything in it is about this and what it's like for the two of you while it happens.`);
   lines.push(``);
-  lines.push(`## HOW SHE TAKES IT\nThe game has already decided how this goes for her, so this is the way it gets written, whatever you might have guessed from the rest of her card.`);
+  lines.push(`## HER REACTION\nThe game has already decided how this goes for her, so this is the way it gets written, whatever you might have guessed from the rest of her card.`);
   if (out.stance) lines.push(`${OBEY_ACT[out.stance]} How that comes out is up to her, in her own voice, words and habits from her card, and not in a stock slave's.`);
   const skill = actSkillLine(p, out.act);
   if (skill) lines.push(skill);
-  const want = actDesireLine(s, p, out.act);
+  const want = direction ? "" : actDesireLine(s, p, out.act);
   if (want) lines.push(want);
   if (!out.strain && holeFor(p, out.act) && ownerLimp(s)) lines.push(LIMP_LINE);
   if (out.strain) {
@@ -372,6 +387,7 @@ export function actDirective(s: SaveState, p: Person, out: ActOutcome): string {
   lines.push(sexual
     ? `Write it explicitly and in the game's own frank words, all the way through, staying in the room with the two of you for the whole of it and leaving any judging of it to the people inside the world.`
     : `Write it concretely, saying what you do and what she does, what she says and the way she says it.`);
+  if (roles) lines.push(roles);
   return lines.join("\n");
 }
 
