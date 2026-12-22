@@ -1,3 +1,5 @@
+import { eventChoice, type ChoiceSource } from "./eventChoice";
+import { continuitySlips } from "./continuity";
 import { acquaintance } from "./acquaintance";
 /**
  * EVENTS THE ENGINE DID NOT AUTHOR.
@@ -99,7 +101,7 @@ export const PAIR_EFFECTS: Record<string, { note: string; run: (s: SaveState, a:
   } },
 };
 
-interface GeneratedEvent {
+interface GeneratedEvent extends ChoiceSource {
   title?: string;
   hook?: string;
   situation?: string;
@@ -110,7 +112,7 @@ interface GeneratedEvent {
 /** Who is worth building a situation around this week — the one with the most live material on
  *  her record, rather than a random pick. */
 export function pickSubject(s: SaveState): Person | null {
-  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 5 && !hasPending(s, p.id));
+  const pool = Object.values(s.people).filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !hasPending(s, p.id));
   if (!pool.length) return null;
   const score = (p: Person): number => {
     const r = read(p, s.memory[p.id]);
@@ -124,7 +126,8 @@ export function pickSubject(s: SaveState): Person | null {
     n += r.flight_risk * 8;
     n += (s.memory[p.id]?.episodic.length ?? 0) / 8;
     n += p.psyche.active_states.length * 2;
-    return n;
+    const recent = (s.goings_seen ?? []).filter(x => x.person === p.id && s.arcology.week - x.week < 4).length;
+    return n / (1 + recent * 2);
   };
   return pool.sort((a, b) => score(b) - score(a))[0];
 }
@@ -172,14 +175,14 @@ export const SYSTEM = `You write one event for Free Cities, an adult text game a
 
 Build the event around a choice particular to her personality, circumstances and job this week. On FIRST CONTACT, give her something immediate to deal with and let the player's response be new information to her. Never invent a shared past to justify an event. Continue a promise, dispute or open thread only when it is explicitly recorded for this person and still unresolved.
 
-Events come in every kind, as they would in a house full of people: a fear, a favour, a theft, a rivalry, something she wants, something she's hiding, power used on someone, and sex when her body, her fetishes and her nature take it there. A thread about a small thing, like stolen food or a count that's come up short or a squabble over chores, has run its course once it's been played and is left where it is, and so is any thread whose only substance is an object or a piece of business the narrator made up along the way.
+Let her choose whether anything needs the player. Leave settled issues alone.
 
 ${HOUSE_STYLE}
 
 The people in it are the ones on her record, plus any nameless strangers the situation needs, and everyone is an adult.
 
 Output ONE strict JSON object and nothing else:
-{"title":"2-5 words","situation":"one or two short paragraphs, present tense, ending where you have to decide","options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, like "she won't forget it" or "costs you ¤2,000", and never the effect's description","effect":"one id from the list","value":"optional"}],"hook":"one line saying what this leaves open for later, or empty"}
+{"motive":1,"trigger":1,"title":"2-5 words","situation":"one or two short paragraphs, present tense, ending where you have to decide","options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, like "she won't forget it" or "costs you ¤2,000", and never the effect's description","effect":"one id from the list","value":"optional"}],"hook":"one line saying what this leaves open for later, or empty"}
 
 Give three or four options, each of them a real alternative to the others, and at least one of them leaves the whole thing alone.
 
@@ -193,13 +196,14 @@ export function effectList(): string {
 export async function generateDynamicEvent(s: SaveState, subject?: Person, hint = ""): Promise<PendingEvent | null> {
   if (!modelsAvailable()) return null;
   const p = subject ?? pickSubject(s);
-  if (!p) return null;
+  if (!p || p.age < 18 || hasPending(s, p.id)) return null;
 
   const hooks = hotHooks(s, [p.id]).slice(0, 3);
+  const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook), ...(s.memory[p.id]?.episodic ?? []).slice(-3).map(m => m.content)]);
   const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
     system: SYSTEM,
-    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}`,
+    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}\n\n${choice.brief}`,
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -209,6 +213,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   if (!res.ok) return null;
   const out = parseJson<GeneratedEvent>(coarsen(res.text));
   if (!out?.situation || !Array.isArray(out.options) || out.options.length < 2) return null;
+  if (typeof out.situation !== "string" || !choice.accepts(out, out.situation) || continuitySlips(s, out.situation, [p]).length) return null;
   if (isBanned(s, `${out.title ?? ""} ${out.situation} ${out.hook ?? ""}`)) return null;
 
   // Everything unrecognised is dropped here rather than trusted anywhere downstream.
@@ -222,6 +227,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
       note: o.note ? String(o.note).slice(0, 90) : undefined,
     }));
   if (options.length < 2) return null;
+  choice.remember("manual:" + p.id, out.situation, out.title);
   noteSign(s, out.sign);
 
   return {

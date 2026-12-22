@@ -1,4 +1,4 @@
-import { preferenceLine } from "./kinks";
+import { eventChoice, type ChoiceSource } from "./eventChoice";
 /**
  * GOINGS-ON — what happens between people, that you can walk into.
  *
@@ -37,7 +37,7 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, wearingLine, fetishPull } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, fetishPull, wearingLine } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
@@ -164,19 +164,19 @@ export function goingsCandidates(s: SaveState): Going[] {
 
     // What she does with her own time, when someone else gets mixed up in it.
     // One of her interests at a time, a different one each time, so her own time isn't one subject.
+    const pull = fetishPull(p);
     const does = p.persona.interests ?? [], wants = p.persona.goals ?? [];
     const turn = recentFor(s, p.id, 52).filter((g) => g.key.startsWith("own:")).length;
     if (does.length || wants.length) out.push({
       key: `own:${p.id}`, kind: "pursuit", main: p, weight: 1 + (wants.length ? 0.4 : 0),
       facts: [
-        does.length ? `What she does with her own time, the part this is about: ${sentences([does[turn % does.length]])}` : "",
+        does.length ? `One of her interests: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
-        contactOf(s, p) === "none" ? `It's something she does on her own time, alone, or with the owner when the owner comes across it${betweenEvents(s) ? ", or with another of the owner's women" : ""}.` : `Someone else gets involved in it this week, ${betweenEvents(s) ? "another of the owner's women, " : ""}someone where she works, or a citizen.`,
         contactLine(s, p),
         wearingLine(p),
+        pull && p.persona.fetishes.length === 1 ? `Her fetish is ${pull.name} at ${pull.strength}. This is context only.` : "",
+        urgeOf(s, p) >= 0.45 ? "She feels wound up. That does not decide her next move." : "",
         whereFact(s, p, 4, `own:${p.id}:${week}`),
-        urgeOf(s, p) >= 0.45 ? `She's wound up and has been for a while, and what she does with her own time this week has that in it, alone or, if he comes by, with the owner.` : "",
-        preferenceLine(p, week) || (fetishPull(p) ? `Her fetish is ${fetishPull(p)!.name} at ${fetishPull(p)!.strength}, and with nobody but the owner to get it from it's on her mind this week, so her own time has some of it in it, how she sets things up or what she does when she's alone, and if he comes by she angles for it with him without quite asking, more the stronger it is.` : ""),
       ].filter(Boolean),
     });
     // When something big has happened, the city tells it about its own people (engine/citystory),
@@ -244,25 +244,25 @@ export function pickGoings(s: SaveState): Going[] {
   return out;
 }
 
-export const GOING_SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. It is NOT one of the owner's slaves wanting something from the owner. It's something going on between people that the owner comes across, walks in on or hears about, and can get involved in. The people can be two of the owner's slaves, or one of them and someone outside the household, like a customer, a coworker, her boss, a citizen, a guard, somebody else's slave, or someone from her life before.
+export const GOING_SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. The owner encounters the result of a choice made by MAIN. She can act alone, with OTHER when present, or with someone permitted by her actual circumstances. A public setting does not require an outsider.
 
 How to build it:
 - Start from THE FACTS. They're true, and they're why it's happening now. Build it out of them, the people's natures, how they feel about each other, where they are, and this week.
 - It happens in the same world as everything else. Tie it into WHAT ELSE IS GOING ON and THIS WEEK where it fits, so people know what the owner did and what happened to the city. It's on their minds, it changes what they want, and it can be the reason the event happens. Mix threads rather than following one on its own.
-- It's NOT a continuation of her recent goings-on (listed under HER RECENT GOINGS-ON). Pick a different subject, a different place and different people. Someone the owner told to stop or keep away doesn't carry on as if nothing was said.
+- Continue an unresolved promise or dispute only when the record names these people and a new development changes their options. Leave settled matters alone.
 - It happens somewhere real that already exists, like where her card says she works, a room of the house, or a district the city has actually built, which you can see in THE CITY. Say where. She has the job her card gives her and no other, so nobody in it has given her an office, a desk, a new post or a line of people coming to her, and nobody files forms or complaints with her or with any office, registry, department or procedure the owner hasn't set up.
 - ${NOT_PAPERWORK}
-- Something is actually happening, with a shape, and it comes out of who these people are and what is going on in the city this week: a quarrel, a favour asked, money owed, a theft, a secret found out, a dare, a rivalry, a job going wrong, someone wanting something from her because of whose she is, someone frightened of what the owner did, and sometimes sex, when the people's natures, their fetishes and the house rules take it there. What she's allowed with people outside the household is in THE FACTS, and it decides what can happen, so when she isn't allowed to talk to anyone or be touched the event is about her own time, the other women as the house rules allow, or someone outside keeping a careful distance, and anything sexual in it is with whoever THE FACTS say. Between two of the owner's own women, only what BETWEEN THEM below allows. When it is sex, write it as plainly as the rest.
+- Show what she chooses to do about her situation. Respect every contact restriction in THE FACTS and BETWEEN THEM.
 - People act as their place allows. A slave is a slave to the owner (see THE POWER BETWEEN YOU on her card), and outsiders know who the owner is.
 - An outsider who comes into it by name is someone THE FACTS already name, from her life outside or from PEOPLE FROM THE CITY, with the job they already have, and everyone else from outside stays unnamed. Whoever from outside you named goes under "cast". The owner's own women are never outsiders and never go under "cast", and an outsider never has the name of one of them. Everyone is eighteen or older.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner can step in, with their words in their own voices, short and plain.
 
-Then give three or four really different choices for the owner. Two are ways of getting involved, like joining in, taking one of them, making them do it in front of you, taking a side, using it, putting a stop to it, or making it worse. When it's sexual, at least one of those is the owner getting in on it (effect "act" with an act id, "on" the one he takes, or "both"). At least one choice leaves them to it. Each choice has an effect from EFFECT IDS and an "on", which is "main" for the first of the owner's women in THE PEOPLE, "other" for the second if there is one, or "both". The effects that are about the two of them together land on both whatever "on" says.
+Give three or four distinct choices including leaving them to it. Each uses an effect from EFFECT IDS and targets main, other or both when applicable.
 
 ${HOUSE_STYLE}
 
 Output ONE strict JSON object and nothing else:
-{"title":"2-5 words","situation":"...","options":[{"label":"what you do, 2-9 words","note":"a few plain words for the player, like \\"she won't forget it\\", and never the effect's description","effect":"effect id","on":"main","value":"optional"}],"hook":"what this leaves open for later, or empty","cast":[{"name":"...","pronoun":"she or he","what":"who they are, a few words","to_her":"what they are to her, a few words"}]}`;
+{"motive":1,"trigger":1,"title":"2-5 words","situation":"...","options":[{"label":"what you do, 2-9 words","note":"a few plain words for the player, like \\"she won't forget it\\", and never the effect's description","effect":"effect id","on":"main","value":"optional"}],"hook":"what this leaves open for later, or empty","cast":[{"name":"...","pronoun":"she or he","what":"who they are, a few words","to_her":"what they are to her, a few words"}]}`;
 
 /** What may happen between two of your own women, by the house rules. */
 function betweenThem(s: SaveState): string {
@@ -274,6 +274,7 @@ function betweenThem(s: SaveState): string {
 /** Write one of them. Null when there's no model or it came back unusable. */
 export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Promise<PendingEvent | null> {
   if (!modelsAvailable() || s.models.lean_mode) return null;
+  const choice = eventChoice(s, g.main, g.facts);
   const pair = Object.keys(PAIR_EFFECTS).map((k) => `${k}: ${PAIR_EFFECTS[k].note}`);
   const people = [g.main, g.other].filter((x): x is Person => !!x);
   let given = "";
@@ -289,7 +290,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       knownLine(s),
       aroundBrief(s),
       directionBrief(s, "event", `going:${g.key}`),
-      recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nThis one is about something else.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",
+      recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nAvoid repeating these situations.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",
       `## THE FACTS\n${g.facts.map((f) => `· ${f}`).join("\n")}`,
       rulesLine(s),
       g.other ? `## BETWEEN THEM\n${[betweenThem(s), pairFitLine(s, g.main, g.other), pairFitLine(s, g.other, g.main)].filter(Boolean).join("\n")}` : "",
@@ -297,6 +298,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       leanAsk(s),
       PLAIN_RULES,
       REGISTER_TAIL,
+      choice.brief,
     ].filter(Boolean).join("\n\n")),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
@@ -305,11 +307,11 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
     temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<{ title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number; toward?: number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[]; sign?: string }>(coarsen(res.text));
-  if (!out?.situation || !Array.isArray(out.options)) return null;
+  const out = parseJson<ChoiceSource & { title?: string; situation?: string; hook?: string; options?: { label?: string; note?: string; effect?: string; on?: string; value?: string | number; toward?: number }[]; cast?: { name?: string; pronoun?: string; what?: string; to_her?: string }[]; sign?: string }>(coarsen(res.text));
+  if (typeof out?.situation !== "string" || !Array.isArray(out.options) || !choice.accepts(out, out.situation)) return null;
   // She isn't allowed anyone outside the house, so an event that put an outsider with her is thrown
   // away, not played: no event is better than one that breaks the owner's rule for her.
-  const named = (out.cast ?? []).filter((c) => c?.name && !people.some((x) => x.name.split(" ")[0].toLowerCase() === String(c.name).split(" ")[0].toLowerCase()));
+  const named = (Array.isArray(out.cast) ? out.cast : []).filter((c) => c?.name && !people.some((x) => x.name.split(" ")[0].toLowerCase() === String(c.name).split(" ")[0].toLowerCase()));
   if (people.some((x) => contactOf(s, x) === "none") && named.length) return null;
   // And nobody named from outside who doesn't exist: her people outside, the residents it was
   // offered, or someone already on file. A made-up clerk from a made-up office throws it away.
@@ -340,7 +342,7 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
   noteSign(s, out.sign);
   // What it was about and who was in it, so the next ones go somewhere else.
   const who = [...new Set([...(Array.isArray(out.cast) ? out.cast : []).map((c) => String(c?.name ?? "").trim()).filter(Boolean), ...facesIn(s, situation, 4).map((f) => f.name)])].slice(0, 4);
-  s.goings_seen = [...(s.goings_seen ?? []), { week, person: g.main.id, key: g.key, title: out.title ? String(out.title).slice(0, 60) : undefined, who, topic: situation.slice(0, 80) }].slice(-30);
+  choice.remember(g.key, situation, out.title, who);
   return {
     id: `going-${week}-${g.main.id}${g.other ? `-${g.other.id}` : ""}`,
     kind: "dynamic",

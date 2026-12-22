@@ -110,6 +110,8 @@ const alive = (s: SaveState): Person[] => Object.values(s.people).filter((p) => 
 
 export function endWeek(s: SaveState): WeekReport {
   const week = s.arcology.week;
+  // Lean mode waits for the player to ask for an event. It never opts into the offline deck.
+  const writer = modelsAvailable();
   const led = new Ledger();
   const lines: ReportLine[] = [];
   const problems: string[] = [];
@@ -354,9 +356,9 @@ export function endWeek(s: SaveState): WeekReport {
   // THREADS. Last of the household passes, because a detector has to read the week that just
   // happened rather than the one before it — and the trace it records is what next week's
   // detectors will read a trend out of.
-  const threads = tickThreads(s);
+  const threads = tickThreads(s, writer);
   lines.push(...threads.lines);
-  for (const t of threads.opened) {
+  if (!writer) for (const t of threads.opened) {
     const def = THREAD_BY_KIND[t.kind];
     if (def) push(`${def.blurb}`, "warning", 10);
   }
@@ -424,7 +426,7 @@ export function endWeek(s: SaveState): WeekReport {
   for (const e of tickDeeds(s)) push(e.text, "warning", 8, e.person);
   // The city's habits move with what it saw you do this week, and the court writes them down.
   // What they did with each other this week, and a dispute for you now and then.
-  for (const l of tickHousehold(s)) push(l, "neutral", 4);
+  if (!writer) for (const l of tickHousehold(s)) push(l, "neutral", 4);
   const camp = tickCampaigns(s);
   if (camp.cash) led.entry("doctrine", "your campaigns", camp.cash);
   for (const l of camp.lines) push(l, "neutral", 4);
@@ -517,13 +519,12 @@ export function endWeek(s: SaveState): WeekReport {
   // to ask go first — a screen of twelve requests is a queue, and a queue is not a decision.
   // With a model writing the week, requests come out of engine/wants (only when she has reasons);
   // without one, the game's own two a week.
-  const writer = modelsAvailable() && !s.models.lean_mode;
   s.asks = writer ? [] : collectAsks(s);
   for (const ask of s.asks) {
     const who = s.people[ask.person];
     if (who) push(`${who.name} wants something.`, "neutral", 7, who.id);
   }
-  const fresh = [...selectEvents(s, { writer }), ...selectClassics(s)];
+  const fresh = [...selectEvents(s, { writer }), ...(writer ? [] : selectClassics(s))];
   // An event about someone who's gone (dead, sold) can't be about her any more.
   const here = (e: { person?: string }) => !e.person || ["owned", "indentured", "free"].includes(s.people[e.person]?.status ?? "");
   s.events = [...s.events.filter((e) => week - e.week < 2 && here(e)), ...fresh];
@@ -531,9 +532,7 @@ export function endWeek(s: SaveState): WeekReport {
   // than one thing waiting (engine/pending).
   purgeBanned(s);
   oneEach(s);
-  // At least one thing from the household every week, not only the city (engine/events). With a
-  // model writing the week, engine/living tries to write her one first.
-  // One event's text breaking never takes the week with it.
+  // Only offline games need a scripted fallback.
   if (!writer) { try { const mine = ensureSlaveEvent(s); if (mine) fresh.push(mine); } catch (e) { console.error(e); } }
   for (const e of fresh) {
     push(e.seed, e.severity === "major" ? "warning" : "neutral", 10, e.person);

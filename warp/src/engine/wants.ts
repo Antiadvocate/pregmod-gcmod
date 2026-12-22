@@ -1,3 +1,5 @@
+import { eventChoice, type ChoiceSource } from "./eventChoice";
+import { continuitySlips } from "./continuity";
 /**
  * WHAT SHE WANTS THIS WEEK — and whether it's worth bothering you with.
  *
@@ -11,9 +13,7 @@
  * one a week at most (two if the house is boiling), and nobody twice in a row.
  *
  * The model then writes what she wants out of all that, tied to what happened this week (the
- * snapshot) and to who she was before. The engine supplies what the answers DO: granting the
- * request it found for her (if any), refusing it, and the closed effect table.
- */
+ * snapshot) and her own goals. Answers use the closed effect table.\n */
 import { fromOf } from "./origins";
 import { keepingFew, theFew } from "./fewslaves";
 import type { PendingEvent, Person, SaveState } from "./types";
@@ -24,7 +24,7 @@ import { lawsOf } from "./court";
 import { LAW_BY_ID } from "../data/laws";
 import { hotHooks } from "./chronicle";
 import { comfort, roomOf } from "./rooms";
-import { generateAsk, type Ask } from "./asks";
+import { isBanned } from "./bans";
 import { call, parseJson } from "../llm";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { HOUSE_STYLE, NOT_PAPERWORK, personCard } from "./prompts";
@@ -129,6 +129,12 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   const done = (s.chronicle ?? []).filter((e) => e.week >= week && e.keys.includes(p.id)).slice(-2);
   for (const e of done) add("you", `What you did with her this week: ${e.text.slice(0, 200)}`, 2, true);
 
+  // The detector supplies a trend, never a scripted incident or a prior conversation.
+  for (const t of s.threads ?? []) {
+    if (t.ended || t.pending !== undefined || t.misses || t.heat < 20 || !Object.values(t.cast).includes(p.id)) continue;
+    const participants = Object.values(t.cast).map(id => s.people[id]?.name).filter(Boolean);
+    add("trend:" + t.kind, "Possible tension (" + t.kind + ") involving " + participants.join(", ") + ". " + t.facts.join(" "), 2.5, false);
+  }
   // Threads left open between you.
   for (const h of hotHooks(s, [p.id]).slice(0, 2)) add("thread", `Left open from week ${h.week}: ${h.hook}`, 2.5);
 
@@ -162,23 +168,12 @@ export function pickWants(s: SaveState): { p: Person; reasons: Reason[]; score: 
   return out;
 }
 
-/** Whoever has the most reason to want something this week, however little: for a week when nobody
- *  crossed the bar and the household would otherwise have nothing to say (engine/events ensureSlaveEvent). */
-export function bestWant(s: SaveState): { p: Person; reasons: Reason[]; score: number } | null {
-  return Object.values(s.people)
-    .filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !p.governs && p.psyche.state !== "broken")
-    .map((p) => { const reasons = reasonsOf(s, p); return { p, reasons, score: wantScore(s, p, reasons) }; })
-    .filter((x) => x.reasons.length >= 1)
-    .sort((a, b) => b.score - a.score)[0] ?? null;
-}
-
 export const WANT_SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. It's about ONE of the owner's slaves and what SHE wants this week, which might be to get something, stop something, change something, say something, or do something about her situation, whether by asking, bargaining, sulking, scheming, seducing, defying or running.
 
 How to build it:
 - Start from HER REASONS THIS WEEK, which are facts the game found. Pick the one or two that matter most to her and build what she wants out of them, filtered through who she is (her background, her career before, her personality, her fetishes and her flaws), how she stands with the owner, and the laws she lives under.
 - Tie it to THIS WEEK. Something that actually happened, a person, a law, a sale, a rumour, the war or the weather, is the reason it's happening now, so name it.
-- It has to make sense. A frightened slave doesn't make demands; she curries favour instead, flatters him, offers herself, plays the woman the owner seems to want and watches to see what it gets her, because that's how slaves stay alive, and a devoted one doesn't scheme against the owner. Sex is the coin of this house and plenty of the women in it like it, so what she wants can just as easily be filthy as sad: to be fucked, to be noticed in bed, to show off what she's good at, to be sent back out on the street because she's good at it and misses it. A woman who hates a law and knows the owner wrote it handles that carefully or recklessly, according to who she is.
-- If ENGINE REQUEST is given, it's a concrete thing she could ask for. Use it if it fits what she wants, in which case the "grant" and "refuse" effects carry it out, or ignore it.
+- Keep her reactions specific. Whether a frightened woman withdraws or curries favour depends on her own habits. A story can be as filthy as sad. Neither her job nor any single trait dictates her decision.
 - Write one or two short paragraphs in the second person and the present tense, ending where the owner has to answer, with her words in her own voice.
 
 Then give three or four choices for the owner, each a real alternative. At least one of them lets it go.
@@ -188,15 +183,11 @@ ${NOT_PAPERWORK}
 ${HOUSE_STYLE}
 
 Output ONE strict JSON object and nothing else:
-{"title":"2-5 words","situation":"...","options":[{"label":"what you do, 2-9 words","note":"a few plain words for the player, like \"she won't forget it\" or \"costs you ¤2,000\", and never the effect's description","effect":"effect id","value":"optional"}],"hook":"what this leaves open for later, or empty"}`;
+{"motive":1,"trigger":1,"title":"2-5 words","situation":"...","options":[{"label":"what you do, 2-9 words","note":"a few plain words for the player, like \"she won't forget it\" or \"costs you ¤2,000\", and never the effect's description","effect":"effect id","value":"optional"}],"hook":"what this leaves open for later, or empty"}`;
 
 /** Write her event. Null when there's no model or it came back unusable. */
 export async function generateWant(s: SaveState, p: Person, reasons: Reason[], snapshot: string): Promise<PendingEvent | null> {
-  const ask: Ask | null = generateAsk(s, p);
-  const effects = [
-    ...(ask ? [`grant: give her the ENGINE REQUEST${ask.cash ? ` (costs ¤${ask.cash.toLocaleString()})` : ""}`, "refuse: say no to it", "refuse_harsh: say no, and punish her for asking"] : []),
-    ...effectList().split("\n"),
-  ];
+  const choice = eventChoice(s, p, reasons.slice(0, 6).map(r => r.why));
   const res = await call({ narration: true, tag: "want",
     system: WANT_SYSTEM,
     user: [
@@ -208,11 +199,11 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
       directionBrief(s, "event", `want:${p.id}`),
       `## HER REASONS THIS WEEK\n${reasons.slice(0, 6).map((r) => `· ${r.why}`).join("\n")}`,
       rulesLine(s),
-      ask ? `## ENGINE REQUEST\n${ask.text}${ask.against ? ` (It goes against ${ask.against}, and she knows.)` : ""}` : "",
-      `## EFFECT IDS\n${effects.join("\n")}\nACT IDS: ${Object.keys(ACT_BY_ID).join(", ")}\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}`,
+      `## EFFECT IDS\n${effectList()}\nACT IDS: ${Object.keys(ACT_BY_ID).join(", ")}\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}`,
       leanAsk(s),
       PLAIN_RULES,
       REGISTER_TAIL,
+      choice.brief,
     ].filter(Boolean).join("\n\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
@@ -221,9 +212,10 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
     temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<{ title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
-  if (!out?.situation || !Array.isArray(out.options)) return null;
-  const known = (id: string) => !!DYNAMIC_EFFECTS[id] || (!!ask && ["grant", "refuse", "refuse_harsh"].includes(id));
+  const out = parseJson<ChoiceSource & { title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
+  if (typeof out?.situation !== "string" || !Array.isArray(out.options) || !choice.accepts(out, out.situation)) return null;
+  if (isBanned(s, [out.title, out.situation, out.hook].join(" ")) || continuitySlips(s, out.situation, [p]).length) return null;
+  const known = (id: string) => !!DYNAMIC_EFFECTS[id];
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
   const options = kept
     .map((o, i) => ({ id: `d${i}:${o.effect}:${o.value ?? ""}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
@@ -231,7 +223,10 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
   const week = s.arcology.week;
   (s.event_log ??= {})[`want:${p.id}`] = week;
   s.event_log["want:last"] = week;
-  for (const r of reasons) s.event_log[`wanttag:${p.id}:${r.tag}`] = week;
+  // Only the selected reason goes on cooldown.
+  const selected = reasons.find(r => r.why === choice.selectedTrigger(out));
+  if (selected) s.event_log[`wanttag:${p.id}:${selected.tag}`] = week;
+  choice.remember("want:" + p.id, out.situation, out.title);
   noteSign(s, out.sign);
   return {
     id: `want-${week}-${p.id}`,
@@ -240,10 +235,9 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
     seed: String(out.situation).slice(0, 2400),
     options,
     week,
-    severity: reasons.some((r) => r.tag === "flight" || r.tag === "breaking") ? "major" : "notable",
+    severity: selected?.tag === "flight" || selected?.tag === "breaking" ? "major" : "notable",
     written: { model: res.model, title: out.title ? String(out.title).slice(0, 60) : undefined },
     hook: out.hook ? String(out.hook).slice(0, 200) : undefined,
-    ask: ask ?? undefined,
     leans: leansFrom(kept, options.map((o) => o.id)),
   };
 }
