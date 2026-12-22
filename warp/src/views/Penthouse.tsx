@@ -83,6 +83,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
   };
   const dismiss = (id: string) => setOutcomes((xs) => xs.filter((x) => x.id !== id));
   const [running_, setRunning] = useState(false);
+  const [eventNotice, setEventNotice] = useState("");
   const [inventing, setInventing] = useState(false);
   const [cuckOpen, setCuckOpen] = useState(false);
   const [writing, setWriting] = useState("");
@@ -108,7 +109,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
     .sort((a, b) => b.r.flight_risk - a.r.flight_risk);
 
   async function runWeek() {
-    setRunning(true); setWeekErr(""); setStarted(Date.now());
+    setEventNotice(""); setRunning(true); setWeekErr(""); setStarted(Date.now());
     const stop = (stopper.current = { stopped: false });
     // The week itself: if it breaks halfway, it's put back as it was rather than left half-done, and
     // you're told what broke instead of the button spinning forever.
@@ -154,9 +155,14 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
   const repDelta = lastReport ? Math.round(lastReport.rep_end - lastReport.rep_start) : 0;
   const makeSomething = async () => {
     setInventing(true);
-    const e = await generateDynamicEvent(save);
-    if (e) mutate((s) => { s.events.push(e); });
-    setInventing(false);
+    setEventNotice("");
+    try {
+      const e = await generateDynamicEvent(save);
+      if (e) mutate((s) => { s.events.push(e); });
+      else setEventNotice("No new character event came back that fits the current record.");
+    } catch {
+      setEventNotice("The writer couldn't finish an event. Try again later.");
+    } finally { setInventing(false); }
   };
 
   /** Answer an event: one of its choices, or your own words read as one of them. */
@@ -238,12 +244,13 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
         <h2 className="text-[17px] font-semibold tracking-tight">{waitingCount ? "Needs you" : "Nothing waiting"}</h2>
         {waitingCount ? <span className="count">{waitingCount}</span> : null}
         {dyn.ready ? (
-          <button className="ml-auto text-[13px] dim flex items-center gap-1" disabled={inventing} title={dyn.note} onClick={() => void makeSomething()}>
+          <button className="ml-auto text-[13px] dim flex items-center gap-1" disabled={inventing || running_} title={dyn.note} onClick={() => void makeSomething()}>
             {inventing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {save.events.length ? "something else" : "make something happen"}
           </button>
         ) : null}
       </div>
 
+      {eventNotice && <p role="status" className="text-[13px] dim mb-2">{eventNotice}</p>}
       <StoryCard />
       {/* A story chapter that's been written waits here like any event; one still being written is a line. */}
       {sagasReady.map((x) => <div key={x.id} className="mb-4"><SagaCard id={x.id} /></div>)}
@@ -466,7 +473,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       <div className="endweek">
         {running_ ? <WeekStatus started={started} onStop={stopWeek} /> : null}
         {weekErr && !running_ ? <div className="text-[13px] bad px-3 pb-2">{weekErr}</div> : null}
-        <button className="endweek-btn" onClick={runWeek} disabled={running_}>
+        <button className="endweek-btn" onClick={runWeek} disabled={running_ || inventing}>
           {running_ ? <><Loader2 size={15} className="animate-spin" /> {writing ? `Writing ${writing}` : "Running the week"}</> : (
             <>
               {waitingCount ? <span className="endweek-count">{waitingCount} open</span> : null}

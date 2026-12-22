@@ -167,7 +167,7 @@ g.fetch = async (_u: string, init: { body: string }) => {
 
   const pair = all.find((x) => x.kind === "between" && x.other)!;
   reply = JSON.stringify({
-    title: "The blanket", situation: `${pair.main.name} has ${pair.other!.name}'s blanket on her bed again and won't give it back. Mara, who runs the laundry, is watching.`,
+    motive: 1, trigger: 1, title: "The blanket", situation: `${pair.main.name} has ${pair.other!.name}'s blanket on her bed again and won't give it back. Mara, who runs the laundry, is watching.`,
     options: [
       { label: "Make them share it", effect: "closer", on: "both" },
       { label: "Back the one it belongs to", effect: "side_with", on: "other" },
@@ -197,6 +197,51 @@ g.fetch = async (_u: string, init: { body: string }) => {
   check("it can't come up again next week", !pickGoings(s).some((x) => x.key === pair.key));
 }
 
+{
+  const { endWeek } = await import("../src/engine/week.ts");
+  const { generateDynamicEvent } = await import("../src/engine/dynamic.ts");
+  const { generateWant } = await import("../src/engine/wants.ts");
+  const w = newGame({ seed: "decisions", starting_slaves: 2 });
+  const [a,b] = Object.values(w.people);
+  const start = bodies.length;
+  for (const lean of [true, false]) {
+    w.models.lean_mode = lean;
+    for (let i = 0; i < 4; i++) endWeek(w);
+    check("model weeks skip stock household events, lean=" + lean, !w.events.some(e => /^(cl_|hh_|visit$|flight$|rivalry$|breaking$)/.test(e.kind)) && !w.asks?.length && !w.threads?.some(t => t.pending !== undefined));
+  }
+  check("simulation makes no automatic calls", bodies.length === start);
+  w.events = [];
+  for (const p of [a,b]) {
+    p.age = 26;
+    p.persona.goals = ["repair the piano"];
+    p.persona.interests = ["plays piano"];
+    p.psyche.active_states = [];
+    p.persona.behavior = undefined;
+  }
+  a.origin.career = "camgirl";
+  const options = [{ label: "Listen", effect: "kindness" }, { label: "Leave", effect: "nothing" }];
+  const draft = (situation: string, motive = 1) => JSON.stringify({ motive, trigger: 1, title: "Keys", situation, options });
+  const reasons = [{ tag: "week", why: "A piano key broke this week.", weight: 5 }, { tag: "flight", why: "She is thinking about leaving.", weight: 2 }];
+  w.chronicle = [];
+  for (const text of ["She starts a webcam show.", "She stops work and skips her meals."]) {
+    reply = draft(text);
+    check("reject unsupported premise " + text, await generateWant(w, a, reasons, "") === null);
+  }
+  reply = '{"quiet":true}';
+  check("quiet is a valid choice", await generateWant(w, a, reasons, "") === null && !w.event_log?.["want:" + a.id]);
+  reply = draft("She brings the broken piano key.", 999);
+  check("reject an invented motive", await generateWant(w, a, reasons, "") === null);
+  reply = draft(a.name + " brings the broken piano key and asks for glue.");
+  const e = await generateWant(w, a, reasons, "");
+  const prompt = bodies.at(-1)!.messages[1].content;
+  check("the writer picks what happens from her goal and a recent fact", !!e && prompt.includes("repair the piano") && prompt.includes(reasons[0].why) && !prompt.includes("ENGINE REQUEST"));
+  check("only the chosen reason gets a cooldown and sets severity", e?.severity === "notable" && w.event_log?.["wanttag:" + a.id + ":week"] === w.arcology.week && !w.event_log?.["wanttag:" + a.id + ":flight"]);
+  reply = draft(b.name + " brings the broken piano key and asks for glue.");
+  check("a name swap cannot repeat the event on demand", await generateDynamicEvent(w, b) === null);
+  b.persona.goals = ["start my own livestream"];
+  reply = draft(b.name + " asks for time to test her livestream.");
+  check("a matching ambition can support the same theme", !!(await generateDynamicEvent(w, b)));
+}
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

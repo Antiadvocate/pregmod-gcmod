@@ -2,11 +2,9 @@
  * THE WEEK, WRITTEN — every event, request, letter and outcome put into words by the model, from
  * what is actually true and what has already happened.
  *
- * The engine still decides everything that matters: which situations come up this week (the
- * pressure controller in engine/events), what each choice does, what a request would cost. What it
- * used to do as well was write them, once, by hand, so the same patrol caught the same citizen
- * under the same law every time and the same girl asked for "a warmer blanket, a book, an afternoon
- * off" whoever she was. Here, with a model configured, nothing the player reads is the canned text:
+ * Personal events begin with the character writer choosing a motive and current circumstance.
+ * World and campaign mechanics still supply their own outcomes. Model choices in personal events
+ * resolve through the game’s effect table.
  *
  *   writeEvent      the situation rewritten around the real people, the real city, the ruler on
  *                   the other end and the chronicle of what came before; the choices relabelled to
@@ -41,7 +39,7 @@ import { NOT_PAPERWORK, HOUSE_STYLE, BOOKKEEPER_SYSTEM, bookkeeperContext, curre
 import { PLAIN_RULES } from "./style";
 import { chronicle, chronicleBrief, chronicleOf } from "./chronicle";
 import { DYNAMIC_EFFECTS, effectList, dossier, npcEffect, resolveDynamic } from "./dynamic";
-import { EVENT_BY_ID, ensureSlaveEvent, hasSlaveEvent, resolveEvent } from "./events";
+import { EVENT_BY_ID, resolveEvent } from "./events";
 import { ACT_BY_ID } from "../data/intimacy";
 import { EXTRA_BY_ID } from "../data/rooms";
 import { empireOf, powerById } from "./power";
@@ -52,7 +50,7 @@ import { cultureBrief } from "./culture";
 import { worldBrief } from "./world";
 import { activeGovernors, governorBrief, governorshipOf, GOV_ORDERS } from "./governor";
 import { grantAsk, refuseAsk, voiceAsk } from "./asks";
-import { bestWant, generateWant, pickWants } from "./wants";
+import { generateWant, pickWants } from "./wants";
 import { generatePlanEvent } from "./yourweek";
 import { generateGoing, pickGoings } from "./goings";
 import { aroundBrief, weekSnapshot } from "./snapshot";
@@ -551,15 +549,7 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
   purgeBanned(s);
   purgeInvented(s, (e) => vet(s, e));
   oneEach(s);
-  // And at least one thing from the household, every week: what the one with the most reason wants,
-  // however small; failing that, one of the game's own about her, written up like any other.
-  if (!hasSlaveEvent(s)) {
-    const w = bestWant(s);
-    if (w) { step(w.p.name); const e = await generateWant(s, w.p, w.reasons, snap); if (e) { s.events.push(e); purgeBanned(s); purgeInvented(s, (x) => vet(s, x)); } }
-    let e: ReturnType<typeof ensureSlaveEvent> = null;
-    try { if (!hasSlaveEvent(s)) e = ensureSlaveEvent(s); } catch (err) { console.error(err); }
-    if (e) { step(s.people[e.person!]?.name ?? "her"); await writeEvent(s, e, snap); }
-  }
+  // An uneventful week, a declined premise or a failed generation stays quiet.
   // Any request still waiting (a model failed, or it came from her page) is written as a moment too.
   for (const a of s.asks ?? []) { step(`${s.people[a.person]?.name ?? "her"}'s request`); a.text = await voiceAsk(s, a); }
   if (report) { step("the laws"); await writeLawPulse(s, report, snap); }

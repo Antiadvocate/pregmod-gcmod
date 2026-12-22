@@ -384,7 +384,7 @@ const MAX_LIVE = 4;
  * opens at most one new thread — because a household that grows three situations in a week reads
  * as noise rather than as a place where things are happening.
  */
-export function tickThreads(s: SaveState): ThreadWeek {
+export function tickThreads(s: SaveState, signalsOnly = false): ThreadWeek {
   const people = Object.values(s.people).filter(held).filter((p) => p.age >= 5);
   const lines: ReportLine[] = [];
   const opened: Thread[] = [];
@@ -425,7 +425,7 @@ export function tickThreads(s: SaveState): ThreadWeek {
   }
 
   // 2. BEATS. A thread waiting on the player does not advance; it sits until answered.
-  for (const t of liveThreads(s)) {
+  if (!signalsOnly) for (const t of liveThreads(s)) {
     if (t.pending !== undefined) continue;
     const def = THREAD_BY_KIND[t.kind]!;
     const beat = def.beats[t.stage];

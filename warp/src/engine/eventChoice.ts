@@ -1,0 +1,54 @@
+import type { Person, SaveState } from "./types";
+
+export interface ChoiceSource { motive?: unknown; trigger?: unknown; quiet?: boolean }
+
+const camera = /\b(?:cam[ -]?girl|webcam|cam[ -]?show|onlyfans|livestream|live stream|streaming for tips|cam site|camming|go(?:es|ing)? live|perform(?:s|ing)? (?:on|for the) camera)\b/i;
+const meals = /\b(?:anorexi\w*|hunger strike|starv(?:e|es|ing) herself|(?:not|barely|isn't|isn’t|stops) eating|(?:leaves|left) (?:her )?(?:plate|tray|food|meal) untouched|(?:refus\w*|won't|won’t|doesn't|hasn't|stopped|skipp\w*|missed|skips)\s+(?:to |her |any |all |a )?(?:eat\w*|food|meals?|dinner|breakfast|lunch))\b/i;
+
+function motives(p: Person) {
+  const a = p.persona;
+  return [...new Set([...(a.goals ?? []).slice(0, 2), ...(a.values ?? []).slice(0, 2),
+    ...(a.interests ?? []).slice(0, 2), ...a.core_traits.slice(0, 3), ...p.psyche.active_states.slice(-2)]
+    .filter(Boolean).map(x => x.slice(0, 140)))];
+}
+
+// Compare plot openings across the household, even after the names have changed.
+function opening(s: SaveState, text: string) {
+  const names = new Set(Object.values(s.people).flatMap(x => x.name.toLowerCase().split(/\s+/)));
+  return (text.toLowerCase().match(/[\p{L}]+/gu) ?? []).filter(x => !names.has(x) && x.length > 2).slice(0, 12).join(" ");
+}
+
+export function eventChoice(s: SaveState, p: Person, facts: string[]) {
+  const who = motives(p);
+  if (!who.length) who.push("Her current mood: " + p.psyche.mood);
+  const recent = (s.goings_seen ?? []).filter(x => s.arcology.week - x.week < 8);
+  const triggers = [...new Set([
+    ...(s.chronicle ?? []).filter(e => e.keys.includes(p.id) && e.week >= s.arcology.week - 2).slice(-2).map(e => e.text),
+    ...facts, ...p.psyche.active_states, "Current assignment: " + p.assignment
+  ].filter(Boolean))].slice(0, 9);
+  const numbered = (xs: string[]) => xs.map((x,i) => (i+1) + ". " + x.slice(0, 180)).join("\n");
+  const brief = [
+    "## HER DECISION — " + p.name,
+    "Motive choices from her record\n" + numbered(who),
+    "Trigger choices from her circumstances\n" + numbered(triggers),
+    "Pick one of each. Set motive and trigger to the matching line numbers in the JSON. The sample numbers are placeholders. Decide what she does first and show the consequence that gives the player a choice. Preserve her voice, limits and actual time here. A former job alone establishes no current ambition. Never invent illness or shared history. If swapping her name would leave the story intact, or nothing fits, return {\"quiet\":true}.",
+    recent.length ? "Recent household events to avoid repeating, even with another person: " + recent.slice(-5).map(x => x.title || x.topic).join(" / ") : ""
+  ].filter(Boolean).join("\n");
+  const selectedTrigger = (out: ChoiceSource) => triggers[Number(out.trigger) - 1];
+  function accepts(out: ChoiceSource, text: string) {
+    if (out.quiet === true || !text.trim() || p.age < 18) return false;
+    const valid = (n: unknown, xs: string[]) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= xs.length;
+    if (!valid(out.motive, who) || !valid(out.trigger, triggers)) return false;
+    const evidence = [who[Number(out.motive) - 1], selectedTrigger(out), p.persona.behavior?.flaw].join(" ");
+    for (const theme of [camera, meals]) {
+      if (theme.test(text) && (!theme.test(evidence) || recent.some(x => theme.test(x.topic ?? "")))) return false;
+    }
+    const key = opening(s, text);
+    return key.length > 0 && !recent.some(x => x.topic && opening(s, x.topic) === key);
+  }
+  function remember(key: string, situation: string, title?: string, names: string[] = []) {
+    s.goings_seen = [...(s.goings_seen ?? []), { week: s.arcology.week, person: p.id, key,
+      title: String(title ?? "").slice(0,60), who: names, topic: situation.slice(0, 350) }].slice(-30);
+  }
+  return { brief, accepts, remember, selectedTrigger };
+}
