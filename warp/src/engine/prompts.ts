@@ -21,7 +21,7 @@ import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
 import { isAlone, withoutOthers } from "./alone";
 import { rulesLine, contactLine } from "./houserules";
 import { historyBrief, homeLine, placeLine } from "./history";
-import { fromLine } from "./origins";
+import { fromLine, fromOf } from "./origins";
 import { directionBookLine, directionBrief } from "./direction";
 import { obeysLine } from "./compliance";
 import { characterLines } from "./character";
@@ -69,7 +69,7 @@ import { dealingLine, liesLine } from "./tack";
 import { seasonedLine } from "./seasoned";
 import { portraitLines } from "./likeness";
 import { governorLine } from "./governor";
-import { familyLine } from "./pregnancy";
+import { childrenOf, familyLine } from "./pregnancy";
 import { lockedUp } from "./whereabouts";
 
 /**
@@ -212,11 +212,9 @@ HER PAST COMES OUT A LITTLE AT A TIME. Asked where she grew up or what she did b
 
 LET HER FUMBLE, IF SHE'S THE KIND WHO DOES. Some women stumble when they talk and most don't, and her card says which she is and how her stumbling sounds, whether that's a lost word, a word in her own language before the English one, or everything tumbling out at once, so a woman whose card says she speaks cleanly speaks cleanly, scared or not. Stumbling is the texture of her talking rather than a way of keeping the player from the answer, so a nervous woman stumbles over getting it out but still gets it out in the first breath or two.
 
-KEEP DIALOGUE NATURAL. Real people talk in normal everyday sentences, and in this house those sentences have cock and cunt and ass and cum and sweat and fuck in them whenever that's how she talks. In casual talk they chat and complain and ask and tease and answer, and they say what they mean in the plainest words they've got, which for most people aren't very fancy words at all.
+EVERY WOMAN SOUNDS LIKE HERSELF. Use her grammar and vocabulary in every line she says. Let her answer the part she cares about. Two people hearing the same news can take it quite differently. Let one miss the point or disagree without setting up a punchline. A shared memory can be half a sentence if both people know the rest.
 
-EVERY WOMAN SOUNDS LIKE HERSELF. Her voice is the thing that tells the player who's talking, so it's in every line she says and not saved up for special occasions: the words she reaches for, her accent and her grammar if English isn't her first language, how long she runs on, what she swears with, what she notices and what she always comes back to, and the trade she had before, which leaves its vocabulary in her mouth the way it does in anyone's. Cover the names in a scene with two women in it and the player should still be able to tell which of them said what. Fear and anger bend her voice without wiping it out, so a frightened German whore and a frightened Southern porn star are frightened in two different ways and in two different Englishes, and the narrator's own idea of how a nervous woman talks belongs to nobody in the house.
-
-QUIRKS AND DETAILS. Her bigger, showier habits, a gesture she makes or a catchphrase she has, turn up now and then rather than in every exchange, the way a real habit only shows sometimes, while the smaller things that make up how she talks are there all the time, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
+Keep the talk ordinary. Skip the polished reversals, matching lists of three, speeches about what someone deserves, and tidy lessons at the end. Leave room for a plain yes, a genuine laugh or a petty complaint. Skip routine stage directions between lines. A gesture belongs here if it changes what happens. Keep private motives off the page.
 
 HOW A TURN ENDS. A turn ends on her line or on what she does, and leaves the next move to the player. Now and then, once in four turns or so and only when it genuinely fits, she might ask what the player wants next or whether something's all right, but most of the time she's got her own business to get on with and she isn't forever checking in.
 
@@ -321,6 +319,32 @@ export function fearLine(s: SaveState, people: Person[]): string {
   return `FEAR OF THE OWNER. ${who}${why ? `, and with good reason, because ${why.replace(/^You /, "you ").replace(/[.!]+$/, "")}` : ""}. Being that scared of somebody does things to a person, and none of them are subtle. They go quiet and they make themselves small, and when they have to answer they get it out in as few words as they can manage and then shut their mouths again, because the very last thing anyone wants is to be the one still talking when you turn round. The jokes and the chatter and the little bits of themselves they usually like to show off have all gone somewhere they can't reach just now, and they're watching your hands rather than your face. It isn't only your own people, either: the guards, the citizens on the concourse, whoever happens to be standing nearby have all seen it or heard about it, and they're careful around you the way people are careful around a dog that's just bitten somebody, so they do what you say quickly, find somewhere else to look, leave you a little more room than they used to, and some of them are quietly making up their minds about you for later. If anyone does speak up anyway, it's because the fear has got bigger than their good sense, and it costs them something to do it, and you can see that it does. None of it is funny to anybody in the room, so give it its weight, and let the quiet go on a little longer than is comfortable.`;
 }
 
+// The transcript can predate a job change, recovery, release or new relationship.
+// Repeat only the live facts most easily confused, after history and close to the action.
+export function currentCast(s: SaveState, people: Person[]): string {
+  if (!people.length) return "";
+  return [
+    `## CURRENT FACTS • WEEK ${s.arcology.week}`,
+    "These override old dialogue, portraits and guesses. Use each person's own record. A question, rumor or lie proves nothing. Leave missing personal history, relatives, promises and diagnoses unknown. Use these facts silently.",
+    ...people.map((p) => {
+      const b = p.body, r = read(p, s.memory[p.id]);
+      const owned = p.status === "owned" || p.status === "indentured";
+      const job = p.status === "free" ? p.free_life?.job : owned ? p.assignment : "";
+      const kids = p.age >= 18 ? childrenOf(s, p).map((k) => k.name) : [];
+      return [
+        `${p.name}${p.surname ? " " + p.surname : ""} [${p.id}], ${p.age}, ${p.status}${owned ? " since week " + p.origin.acquired_week : ""}`,
+        job, owned && p.facility && s.arcology.facilities[p.facility]?.name,
+        lockedUp(p) && "confined", `from ${fromOf(s, p)}`, p.origin.career && "formerly " + p.origin.career,
+        p.clothes, b.hair_length ? b.hair_color + " hair" : "no hair", b.eye_color + " eyes",
+        b.voice === 0 && "mute", b.eyes === "blind" && "blind", b.ears === "deaf" && "deaf",
+        p.age >= 18 && (p.womb.fetuses.length ? `pregnant (${p.womb.weeks} weeks)` : "not pregnant"),
+        p.age >= 18 && (kids.length ? "children " + kids.join(", ") : "no children"),
+        p.psyche.mood, condition(p), r.trust_label, s.player.owned_by === p.id && "owns the player",
+      ].filter(Boolean).join(" / ");
+    }),
+  ].join("\n");
+}
+
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
 export function personCard(s: SaveState, p: Person, query = ""): string {
   const r = read(p, s.memory[p.id]);
@@ -337,13 +361,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   const drawn = portraitLines(s, p);
   if (drawn.length) {
     lines.push(...drawn);
-    // Her pace sits right under her portrait, so the two are read together as one voice. Where the
-    // portrait names the word she starts with, the rolled opener (often "Look") is dropped, since two
-    // women who both start with "Look" sound like the same woman.
-    const said = drawn.join(" ");
-    let pace = speechLine(p);
-    if (/\bstarts? (?:with|off with)\b|\bopens with\b/i.test(said)) pace = pace.replace(/ ?She often starts with "[^"]*"[.,]?/, "");
-    if (!p.persona.speech_own) lines.push(pace);
+    if (!p.persona.speech_own) lines.push(speechLine(p));
     // Traits the player set are on her card even under a portrait, and they win over it.
     if (setByYou(p, "core_traits")) lines.push(`PERSONALITY, as the player set it, which is who she is, so where the portrait above leans another way this wins: ${p.persona.core_traits.join("; ")}`);
   }
@@ -400,7 +418,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
     lines.push(`PERSONALITY${setByYou(p, "core_traits") ? ", as the player set it, which is exactly who she is" : ""}: ${p.persona.core_traits.join("; ")}`);
     lines.push(p.persona.speech_own
       ? `SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice and over the general advice on filler words.`
-      : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
+      : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.syntax ? ` ${v.syntax}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
     lines.push(speechLine(p));
     if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (now and then, at most once a scene): ${v.tics.join("; ")}.`);
   } else {
@@ -563,21 +581,24 @@ export function digest(s: SaveState, action = "", focus?: string): string {
     out.push(...older);
     out.push(`[wk ${last.week}] ${last.action ? `owner: ${last.action}\n` : ""}${last.summary}`);
   }
+  if (present.length) out.push("\n" + currentCast(s, present));
   return coarsen(out.join("\n"));
 }
 
 /** Provides the Bookkeeper with a compact list of valid character IDs and their current standing. */
-export function bookkeeperContext(s: SaveState): string {
-  const people = Object.values(s.people).filter((p) => p.status === "owned" || p.status === "indentured");
+export function bookkeeperContext(s: SaveState, scene?: { people: Person[]; location: string }): string {
+  const ids = scene ? scene.people.map((p) => p.id) : s.scene.present;
+  const people = scene?.people ?? Object.values(s.people).filter((p) => p.status === "owned" || p.status === "indentured");
   return [
-    `WEEK ${s.arcology.week}. ${s.scene.location}. Present: ${s.scene.present.join(", ") || "nobody"}.`,
+    `WEEK ${s.arcology.week}. ${scene?.location ?? s.scene.location}. Present: ${ids.join(", ") || "nobody"}.`,
+    scene ? "Record only changes witnessed here. Do not promote guesses, old stories, questions or claims to facts." : "",
     `VALID CHARACTER IDS:`,
     ...people.map((p) => {
       const d = p.romance?.dominion ?? -100;
       const power = s.player.owned_by === p.id ? "; she currently OWNS the owner, and the owner serves her"
         : d >= 40 ? `; she holds the power in their relationship (dominion ${Math.round(d)}), and the owner often serves her`
         : d >= 0 ? `; power between them is shared (dominion ${Math.round(d)})` : "";
-      return `· ${p.id} = ${p.name}, ${p.assignment}, ${condition(p)}, devotion ${p.bond.read.devotion}, trust ${p.bond.read.trust}${power}`;
+      return `· ${p.id} = ${p.name}, ${p.status === "free" ? p.free_life?.job ?? "free" : p.assignment}, ${condition(p)}, devotion ${p.bond.read.devotion}, trust ${p.bond.read.trust}${power}`;
     }),
     `The player's ID is "owner", and in the prose they're always "you".${s.player.owned_by ? " Bear in mind that the owner is currently collared and owned by the slave indicated above, which changes who's giving the orders." : ""}`,
     directionBookLine(s),

@@ -44,6 +44,20 @@ check("a line somebody wrote for her is left alone", old.persona.attachment.unde
 /* ── the plan, off the front of a reply ────────────────────────────────────────────────────── */
 const her = women[1], two = women[2];
 const first = (p: typeof her) => p.name.split(" ")[0];
+const ann = { ...her, name: "Ann" }, anna = { ...two, name: "Anna" };
+const separate = takePlan("<plan>Anna | WANTS: Ann to leave | LIE: busy => free</plan>", [ann, anna]);
+check("similar names and mentions in goals don't steal a speaker's plan", separate.wants[two.id] === "Ann to leave" && !separate.wants[her.id] && separate.lies[two.id]?.truth === "free");
+const twins = [ann, { ...two, name: "Ann" }];
+const shared = takePlan(`<plan>ANN [${two.id}] | WANTS: lunch\nAnn | WANTS: dinner</plan>`, twins);
+check("duplicate first names require a label and never guess", shared.wants[two.id] === "lunch" && !shared.wants[her.id]);
+const { conversationalVoice } = await import("../src/engine/speech.ts");
+const ordinary = { ...her, body: { ...her.body, voice: 2 as const }, persona: { ...her.persona, speech_own: false } };
+const cue = conversationalVoice(ordinary);
+check("voice survives reloading", !!cue && cue === conversationalVoice(JSON.parse(JSON.stringify(ordinary))));
+check("similar women get different ways to make a point", new Set(Array.from({ length: 32 }, (_, i) => conversationalVoice({ ...ordinary, id: "similar" + i }))).size >= 4);
+check("custom speech wins", !conversationalVoice({ ...ordinary, persona: { ...ordinary.persona, speech_own: true } }));
+check("mute women get no spoken cue", !conversationalVoice({ ...ordinary, body: { ...ordinary.body, voice: 0 } }));
+
 const planned = takePlan(`<plan>\n${first(her)} | WANTS: a day off to see the market | KEEPING BACK: she broke the vase | NOTICED: he hasn't slept\n</plan>\n\n"Master," she says.`, [her, two]);
 check("the plan comes off the prose", planned.prose === `"Master," she says.`, planned.prose);
 check("and what she's after is kept, by her id", planned.wants[her.id] === "a day off to see the market", planned.wants);
@@ -168,6 +182,10 @@ g.fetch = async (_u: string, init: { body: string }) => {
   bodies.push(body);
   const sys = body.messages[0].content as string;
   const content = sys.includes("You are the Bookkeeper") ? "{}" : sceneReplies.shift() ?? "She waits.\n\nOPTIONS:\n- a\n- b\n- c\n- d";
+  if (body.stream) {
+    const frames = content.split(/(?=OPTIONS:)/).map((chunk) => "data: " + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + "\n\n");
+    return new Response(frames.join("") + "data: [DONE]\n\n");
+  }
   return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
 };
 her.persona.speech = { ...dialsOf(her), sentence: 20, words: 60, fumble: 0.1, swearing: 0 };
@@ -189,10 +207,45 @@ check("the next turn tells her to keep after it", next[0].messages[1].content.in
 check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
 check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
 
+sceneReplies = [`"No." "Busy." "Kitchen." "Done now."${opts}`, "<plan>nothing</plan>"];
+let preview = "", resets = 0;
+const kept = await playMoment(s, id, "Where?", { onDelta: (chunk) => { preview += chunk; }, onReset: () => { resets++; } });
+check("each retry hides its own plan while streaming", resets === 1 && /Kitchen/.test(preview) && !preview.includes("<plan>"), { resets, preview });
+check("a plan-only voice rewrite cannot erase the first answer", /kitchen/i.test(kept.prose), kept.prose);
+
 /* ── the prompt quotes no bad examples ─────────────────────────────────────────────────────── */
 check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|Stripped, Master/.test(HOUSE_STYLE + CONVERSATION));
 check("or the riddle-talk it warns about", !/I am the bread|nobody asks the water/.test(HOUSE_STYLE + CONVERSATION));
 check("or the euphemisms it bans", !/"womanhood"|"waves of pleasure"|"folds,"/.test(HOUSE_STYLE));
+
+// The main room and a private conversation can have entirely different witnesses.
+const { closeMoment, resumeMoment } = await import("../src/engine/moments.ts");
+const { applyDiff } = await import("../src/engine/turn.ts");
+const { digest } = await import("../src/engine/prompts.ts");
+s.scene.present = [two.id];
+closeMoment(s, id);
+const previousWeek = s.arcology.week;
+s.arcology.week += 3;
+resumeMoment(s, id);
+her.clothes = "green raincoat";
+her.psyche.mood = "impatient";
+sceneReplies = [`She nods.${opts}`];
+await playMoment(s, id, "Still there?");
+const latest = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+const book = bodies.filter((x) => x.messages[0].content.includes("You are the Bookkeeper")).at(-1)!.messages[1].content;
+check("resuming keeps the old week distinct from now", latest.includes(`prior exchange was in week ${previousWeek}`));
+const live = latest.split("## CURRENT FACTS").at(-1)!;
+check("the last facts before the reply reflect current dress and mood", live.includes("green raincoat") && live.includes("impatient") && live.includes("THE PLAYER'S REPLY"));
+check("only actual participants reach the private bookkeeper", book.includes(`Present: ${her.id}.`) && !book.includes(`· ${two.id} =`));
+check("the main room still has its own cast", s.scene.present.join() === two.id && digest(s).split("## CURRENT FACTS").at(-1)!.includes(`[${two.id}]`));
+applyDiff(s, { body: [{ id: her.id, field: "clothes", value: "pink coat" }] }, "She nods.");
+check("an absent woman's clothing stays put", her.clothes === "green raincoat");
+const falseAge = `I am ${two.age + 4} years old.`;
+applyDiff(s, { memories: [{ id: two.id, content: falseAge }], canon_add: [falseAge] }, `"${falseAge}"`);
+check("a contradicted age stays out of memory and canon", !s.memory[two.id].episodic.some((e) => e.content === falseAge) && !s.canon.includes(falseAge));
+her.status = "dead";
+const callsBefore = bodies.length;
+check("a past conversation can't revive a dead speaker", !(await playMoment(s, id, "Hello")).ok && bodies.length === callsBefore);
 
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;

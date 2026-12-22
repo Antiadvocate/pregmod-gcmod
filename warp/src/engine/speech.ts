@@ -166,6 +166,42 @@ export function liveDials(p: Person): SpeechDials {
 
 const band = (x: number, words: string[]) => words[Math.min(words.length - 1, Math.floor(x * words.length))];
 
+// A stable bias in what she hears and how she makes a point. Prefer pronounced traits,
+// use a private stream to separate near-twins, and never advance the game's RNG.
+export function conversationalVoice(p: Person): string {
+  if (p.body.voice === 0 || p.persona.speech_own || silenced(p) || p.psyche.state === "broken") return "";
+  const t = temperamentOf(p), d = liveDials(p);
+  const r = rng(p.id + ":conversation");
+  const choose = (choices: [number, string][]) => {
+    const ranked = choices.map(([weight, line]) => ({ score: weight + r() * 0.38, line }));
+    return ranked.sort((a, b) => b.score - a.score)[0].line;
+  };
+  const attention = choose([
+    [t.conscientiousness, "She catches the detail that makes a plan work or fall apart."],
+    [1 - t.conscientiousness, "She notices which part she could skip and still get away with it."],
+    [t.agreeableness, "She notices who will be stuck doing the unpleasant part."],
+    [1 - t.agreeableness, "She keeps score of who got the better deal."],
+    [t.openness, "An odd detail interests her more than the obvious news."],
+    [1 - t.openness, "She compares things with the way she usually does them."],
+    [t.neuroticism, "She's quick to hear a complaint inside an innocent question."],
+    [t.extraversion, "She listens for who else knows and how they took it."],
+    [1 - t.extraversion, "She picks up on things people carefully leave out."],
+    [1 - t.neuroticism, "She spots the easy way out of something other people worry about."],
+  ]);
+  const phrasing = choose([
+    [d.directness, "She leads with her verdict and makes people ask for the reason."],
+    [1 - d.directness, "She gives the awkward detail first and lets the listener draw the conclusion."],
+    [d.tangents, "She follows a stray thought halfway through a sentence before finding her way back."],
+    [1 - d.tangents, "She sticks to the exact question even when someone is fishing for more."],
+    [d.feeling, "Her likes and dislikes come out in the words she picks for ordinary things."],
+    [1 - d.feeling, "She talks about what she did when pressed about how she felt."],
+    [d.formality, "She qualifies a claim inside the sentence so nobody can misquote her."],
+    [1 - d.formality, "She leaves out subjects and verbs when the listener can fill them in."],
+    [d.asks, "She narrows a vague question down by offering a couple of possibilities."],
+  ]);
+  return attention + " " + phrasing;
+}
+
 /** Her voice in the prompt: targets in numbers, and what each one looks like. */
 export function speechLine(p: Person): string {
   const d = liveDials(p);
@@ -178,10 +214,8 @@ export function speechLine(p: Person): string {
   out.push(`Her way of speaking is ${band(d.formality, ["slangy and loose, all contractions", "casual", "ordinary", "careful and correct", "formal, almost stiff"])}, with ${band(d.vocabulary, ["plain, small words", "everyday words", "a decent vocabulary", "a wide vocabulary", "big, precise words"])}.`);
   out.push(`She ${band(d.directness, ["circles round anything hard and almost never says it straight", "takes the long way to the point", "gets there", "mostly says it straight", "says it straight out, first thing"])}, ${band(d.tangents, ["stays on the point", "rarely wanders", "wanders off it now and then", "wanders off it a lot", "can't stay on one thing"])}, and ${band(d.humour, ["is earnest, no jokes", "jokes rarely", "jokes sometimes", "jokes a lot", "jokes her way through everything, even the bad stuff"])}.`);
   out.push(`She ${band(d.feeling, ["says nothing about what she feels", "lets very little of what she feels out", "says some of what she feels", "says a lot of what she feels", "says everything she feels, out loud"])} and ${band(d.asks, ["never asks anything back", "rarely asks back", "asks back sometimes", "often asks back", "asks you as much as you ask her"])}.`);
-  if (d.fillers.length) out.push(`She leans on ${d.fillers.map((f) => `"${f}"`).join(" and ")}.`);
-  if (d.opener) out.push(`She often starts with "${d.opener}"`);
   if (d.second) out.push(`English is her second language; ${d.second.language} is her first. Her English is ${band(d.second.fluency, ["broken: dropped words, wrong tenses, she reaches for words and doesn't find them", "rough: small grammar slips in most lines and the odd wrong word", "good, with an accent and the odd slip", "near-fluent, with an accent", "fluent"])}${d.second.fluency < 0.8 ? `, and when she's upset or swearing a word of ${d.second.language} comes out` : ""}.`);
-  return `HOW SHE TALKS, IN NUMBERS (these set how long and how loose her lines run, and the words in them, her accent, her habits and the things she says that nobody else in the house would, come from who she is above, so the two together are her voice): ${out.join(" ")}`;
+  return [conversationalVoice(p), `HOW SHE TALKS, IN NUMBERS (roughly, when there's enough to say): ${out.join(" ")}`].filter(Boolean).join(" ");
 }
 
 /* ── measuring what was written ─────────────────────────────────────────────────────────── */

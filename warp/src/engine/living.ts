@@ -32,12 +32,12 @@ import { condenseMemory, dueToCondense } from "./condense";
 import { pickOption, type Order } from "./ownwords";
 import { regionOf, regionNews, knownWord, bring } from "./region";
 import { powers } from "./power";
-import { applyDiff, noteStock, stockLine, type Diff } from "./turn";
+import { applySceneDiff, noteStock, stockLine, type Diff } from "./turn";
 import type { PendingEvent, Person, SaveState, WeekReport } from "./types";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
 import { coarsen, REGISTER_TAIL } from "./register";
-import { NOT_PAPERWORK, HOUSE_STYLE, BOOKKEEPER_SYSTEM, bookkeeperContext, personCard } from "./prompts";
+import { NOT_PAPERWORK, HOUSE_STYLE, BOOKKEEPER_SYSTEM, bookkeeperContext, currentCast, personCard } from "./prompts";
 import { PLAIN_RULES } from "./style";
 import { chronicle, chronicleBrief, chronicleOf } from "./chronicle";
 import { DYNAMIC_EFFECTS, effectList, dossier, npcEffect, resolveDynamic } from "./dynamic";
@@ -64,7 +64,7 @@ import { unclearSlips } from "./unclear";
 import { inventedSlips, purgeInvented, visibleWorld } from "./visible";
 import { runOf } from "./run";
 import { DOCTRINE_BY_ID } from "../data/doctrines";
-import { read, refresh } from "./obedience";
+import { read } from "./obedience";
 import { romanceOf } from "./romance";
 import { clamp } from "./psyche";
 import { settledBrief, weightBrief } from "./fates";
@@ -269,6 +269,7 @@ export async function narrateOutcome(s: SaveState, o: { person?: string; others?
       p ? personCard(s, p, o.chose) : cityBrief(s),
       ...(o.others ?? []).map((id) => s.people[id]).filter(Boolean).map((x) => `ALSO THERE: ${dossier(s, x as Person)}`),
       keys.length ? chronicleBrief(s, keys, 6) : "",
+      currentCast(s, keys.map((id) => s.people[id]).filter(Boolean)),
       `THE SITUATION: ${o.setup}`,
       `THE PLAYER CHOSE: ${o.chose}`,
       `WHAT CAME OF IT (facts): ${o.happened}`,
@@ -303,19 +304,14 @@ export async function playOwnAnswer(s: SaveState, e: PendingEvent, typed: string
   });
   if (!prose) return "";
   const people = [e.person, e.other].filter((x): x is string => !!x && !!s.people[x]);
+  const scene = { people: people.map((id) => s.people[id]), location: e.written?.title || "event" };
   const book = await call({
     system: BOOKKEEPER_SYSTEM,
-    user: `${bookkeeperContext(s)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${typed}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
+    user: `${bookkeeperContext(s, scene)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${typed}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
     model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true,
   });
   const diff = book.ok ? parseJson<Diff>(book.text) : null;
-  if (diff) {
-    const before = s.scene.present;
-    s.scene.present = people;
-    applyDiff(s, { ...diff, present_add: [], present_remove: [], location: undefined }, prose, typed);
-    s.scene.present = before;
-    for (const id of people) refresh(s.people[id], s.memory[id]);
-  }
+  if (diff) applySceneDiff(s, scene, diff, prose, typed);
   s.events = s.events.filter((x) => x.id !== e.id);
   chronicle(s, { keys: people.length ? people : ["city"], title: e.written?.title, text: `${e.seed.split(/\n/)[0].slice(0, 200)} You answered in your own words: ${typed.slice(0, 200)}` });
   return prose;

@@ -12,7 +12,7 @@ import type { SaveState } from "./types";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
 import { coarsen, FC_VOICE } from "./register";
-import { HOUSE_STYLE, personCard } from "./prompts";
+import { HOUSE_STYLE, currentCast, personCard } from "./prompts";
 import { PLAIN_RULES, didntFollow } from "./style";
 import { chronicle, chronicleBrief } from "./chronicle";
 import { applyTerm, powerBrief, rulerOf, talkOf, termsFor, TALK_PER_WEEK, WARMTH_PER_WEEK } from "./diplomacy";
@@ -122,7 +122,7 @@ export const GOV_VOICE = `WHO SHE IS TO THE OWNER. She is the owner's slave, wha
 
 WHEN THE OWNER IS DISPLEASED. If the owner threatens her, or criticises her, or punishes her, it lands, because she's scared of losing the city and of being brought home, of the cells, and of whatever they've done to her before, so she apologises or explains or begs or promises or simply breaks down, whichever of those she's the sort to do, and whichever it is, she never shrugs it off.
 
-HOW SHE TALKS ABOUT HER CITY. She talks about it the way a woman talks about her own week, rather than like an official filing a report, telling the owner one or two things that actually happened, with names, and what was said and what she did about it, what she's afraid of and what she's proud of and what she needs. She's exactly as good at running the place as her card and HOW SHE RUNS IT say she is, so if she's out of her depth it comes out in excuses and in blaming other people and in being proud of something stupid, if she's ruthless it comes out in what she did to somebody, and if she's soft, people walk all over her and she tells you about it. If she needs something, she asks for it the way a slave asks her owner for something, which is not at all the way one colleague asks another. Something like this, in HER voice and with whatever she really calls the owner: "Master, I'm sorry, it's the docks again. Tomas, the dock boss, spat at my feet on Tuesday in front of everyone, so I had him kneel on the pier for the whole shift change, and now the crews won't load anything until I apologise, and I won't, not to him. But three ships are rotting at the pier and it's my fault. Please, could you spare me some soldiers, just so they see whose city it is?"`;
+HOW SHE TALKS ABOUT HER CITY. She talks about it the way a woman talks about her own week, rather than like an official filing a report, telling the owner one or two things that actually happened, with names, and what was said and what she did about it, what she's afraid of and what she's proud of and what she needs. She's exactly as good at running the place as her card and HOW SHE RUNS IT say she is, so if she's out of her depth it comes out in excuses and in blaming other people and in being proud of something stupid, if she's ruthless it comes out in what she did to somebody, and if she's soft, people walk all over her and she tells you about it. If she needs something, she asks for it the way a slave asks her owner for something, which is not at all the way one colleague asks another. Use only people, incidents and requests supported by the governor's record. If the week was uneventful, let her say so.`;
 
 const GOV_SYSTEM = `You play one of the player's slaves in Free Cities, an adult game about owning an arcology where slavery is legal. The player put her in charge of another city, and she runs it for them. She's completely loyal to the player, and the city is theirs through her, but she runs it as herself. Her personality, her tastes and her flaws are all over how that city is run now. The player is talking to her, by video link or on a visit. Write her side of it.
 
@@ -162,6 +162,7 @@ export async function speakToGovernor(s: SaveState, placeId: string, said: strin
       yourLaws(s),
       `ORDERS SHE CAN CARRY OUT:\n${orders.join("\n")}`,
       g.talk.length ? `THE CONVERSATION SO FAR, which is here for what was said rather than as a model of how to say it, and if she spoke to the owner as an equal anywhere in it, that was a slip she doesn't repeat now:\n${logText(g.talk, "the player", p.name)}` : "",
+      currentCast(s, [p]),
       `THE PLAYER SAYS NOW: ${said}`,
       didntFollow(said),
       PLAIN_RULES,
