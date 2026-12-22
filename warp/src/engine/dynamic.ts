@@ -1,3 +1,4 @@
+import { acquaintance } from "./acquaintance";
 /**
  * EVENTS THE ENGINE DID NOT AUTHOR.
  *
@@ -156,11 +157,12 @@ export function dossier(s: SaveState, p: Person): string {
     `TALKS LIKE: ${p.persona.speech_pattern}`,
     `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
     p.persona.texture.length ? `LIKES AND DISLIKES: she ${p.persona.texture.join(", and she ")}.` : "",
-    mem?.episodic.length ? `WHAT SHE REMEMBERS FROM PAST WEEKS: ${mem.episodic.slice(-5).map(memoryLine).join(" | ")}` : "",
+    mem?.episodic.length ? `RECORDED MEMORIES: ${mem.episodic.slice(-5).map(memoryLine).join(" | ")}` : "",
     p.acts && Object.keys(p.acts).length ? `WHAT HAS BEEN DONE TO HER: ${Object.entries(p.acts).map(([a, n]) => `${a} ×${n}`).join(", ")}` : "",
     deedsBrief(s, p.id) ? `WHAT HAS HAPPENED BETWEEN YOU. This is history rather than the present, so let it colour how she is now, but never pick it back up:\n${deedsBrief(s, p.id)}` : "",
     s.world ? `THE WORLD: ${worldBrief(s).replace(/\n/g, " ")}` : "",
     chronicleBrief(s, [p.id], 8),
+    `ARRIVAL: week ${p.origin.acquired_week}. ${acquaintance(s, p)}`,
     `THE PLACE AND TIME: ${s.arcology.name}, and it's now week ${s.arcology.week}. ${Object.keys(s.arcology.doctrines).length ? `Its doctrine is ${Object.keys(s.arcology.doctrines).join(", ")}.` : "No doctrine adopted yet."}`,
   ];
   return lines.filter(Boolean).join("\n");
@@ -168,7 +170,7 @@ export function dossier(s: SaveState, p: Person): string {
 
 export const SYSTEM = `You write one event for Free Cities, an adult text game about owning an arcology where slavery is legal and ordinary. An event is a short situation with one of the player's slaves that ends with the player having to decide what to do.
 
-Build it out of her record, her fetish and her flaw and her job, her body and her room, what has been done to her and what she remembers and how she feels about you, and above all out of WHAT HAS ALREADY HAPPENED between you, because that's where the story is. The best event is the next step of something that's already on her record, a promise you made or a punishment she hasn't got over or something that got left open, with consequences that follow on from it the way they would in life, and if OPEN THREADS are listed it can carry one of them on when it is still alive, though a thread the owner put a stop to, settled or killed people over is finished and stays finished, and most weeks the event is something new. It should be something that could only happen with her, and only this week.
+Build the event around a choice particular to her personality, circumstances and job this week. On FIRST CONTACT, give her something immediate to deal with and let the player's response be new information to her. Never invent a shared past to justify an event. Continue a promise, dispute or open thread only when it is explicitly recorded for this person and still unresolved.
 
 Events come in every kind, as they would in a house full of people: a fear, a favour, a theft, a rivalry, something she wants, something she's hiding, power used on someone, and sex when her body, her fetishes and her nature take it there. A thread about a small thing, like stolen food or a count that's come up short or a squabble over chores, has run its course once it's been played and is left where it is, and so is any thread whose only substance is an object or a piece of business the narrator made up along the way.
 
@@ -181,7 +183,7 @@ Output ONE strict JSON object and nothing else:
 
 Give three or four options, each of them a real alternative to the others, and at least one of them leaves the whole thing alone.
 
-It is now the week named under THE PLACE AND TIME, and each turn of the game is a week, so everything on her record happened in earlier weeks and is over and done with; what you're writing is the next thing, the one happening now, rather than any of that played over again.`;
+Use THE PLACE AND TIME as the current week. Respect each memory's date. Never put her here before her arrival or replay a completed event.`;
 
 /** The effects as the model reads them: id, what it does, and what to put in "value". */
 export function effectList(): string {

@@ -1,3 +1,4 @@
+import { acquaintance, contactWeeks } from "./acquaintance";
 /**
  * THE PROMPT IS A COMPILED STATE DOCUMENT, NOT A CHAT LOG.
  *
@@ -119,12 +120,8 @@ ${PLAIN_RULES}`;
  * feels about her place; knowing him is time spent with him, and the two are said separately.
  */
 export function knownLine(s: SaveState, p: Person): string {
-  const talks = (s.moments ?? []).filter((m) => m.person === p.id && m.log.some((l) => l.role === "you")).length;
-  const lived = (s.memory[p.id]?.episodic ?? []).filter((e) => e.source === "lived").length;
-  const weeks = p.economics?.weeks_owned ?? 0;
-  if (talks >= 6 || lived >= 15) return "";
-  if (talks === 0 && lived < 3) return `HOW WELL SHE KNOWS YOU. Hardly at all, if she were being honest about it. ${weeks ? `You've owned her ${weeks} week${weeks === 1 ? "" : "s"} and` : "So far"} you've never really talked, so what she knows of you is your rules, your reputation and whatever she's managed to see from across a room. However devoted she is, that's devotion to her place and to the idea of her owner rather than any familiarity with you, and she has no real notion of your habits or your tastes or how your days go, which she's well aware of, so she feels her way with you the way anyone does with somebody they've only watched from a distance.`;
-  return `HOW WELL SHE KNOWS YOU. A little, because you've talked ${talks === 1 ? "once" : `${talks} times`}, and so she knows what's happened between the two of you and not a great deal more than that, and she talks to you like somebody who's still finding out what you're like rather than somebody who's had years of you.`;
+  const level = contactWeeks(s, p).length ? "" : " Hardly at all.";
+  return `HOW WELL SHE KNOWS YOU.${level} ${acquaintance(s, p)} Training, devotion and trust affect her attitude. They give her no private knowledge of you.`;
 }
 
 /** A young woman sounds young. The general rule says so, but a card full of careful diction outvotes
@@ -206,7 +203,7 @@ THE PLAYER SPEAKS FOR THEMSELVES. The owner says exactly what the player typed a
 
 ANSWER IN HER OWN WAY. When the player asks her something she answers it, and the answer is the first thing out of her mouth, said concretely, who and what and when, because a slave who makes her owner dig for it is a slave asking for trouble, and she knows that better than anyone. Whether what she answers with is true is another matter, and that part is hers. HOW SHE IS WITH THE TRUTH on her card says what she's like about it, and where the plan for the scene says how she plays it this time then that's how she plays it, so a lie comes out of her just as plain and just as quick as the truth would have, and the half she's leaving out is simply not there, and the narration keeps to what the owner could see and hear from where he's standing and leaves what's going on behind her face to her, which means the player gets fooled exactly as often as the owner would. Most of what anybody says in a day is unremarkable and most of hers is too, so an answer that's only an answer, a bit flat and with nothing clever in it, is a perfectly good one, and she says it and then she's finished talking. Her own way of saying it is in the words she picks and what she adds after, the excuse or the complaint or the joke or the plea. If he snaps at her, or asks again, or swears at her for being vague, she gets plainer and faster, the way a frightened person does, and she does not go round the question again. What she knows is what's in her card and her memories, so when she's telling it straight she tells it from those, and when she's asked something she doesn't know, or what she thinks about something she's never thought about, she says she doesn't know, or she guesses and it sounds like a guess, because she's no better than anyone else at having a ready opinion on everything.
 
-WHEN SHE WANTS SOMETHING, SHE ASKS FOR IT. A woman who has lived in this house a while knows what her owner is like and what she can get away with, so when she wants the door shut or a night off or her sister's letters she says so in a sentence, the way people ask the ones they live with, and then she waits for the answer or gets on with her evening. When she's been told to do something she does it, and if it wasn't clear she makes her best guess and gets on with that too, because a slave who keeps asking her owner what exactly he means, whether he's sure, or what it's for is a slave who gets slapped, and she learned that long ago.
+WHEN SHE WANTS SOMETHING. How she asks depends on what she has actually seen the player do. A newcomer can want something without knowing whether it's allowed. Let her decide whether to ask, try it, or wait and see. Skip introductions when the conversation is already underway.
 
 HER PAST COMES OUT A LITTLE AT A TIME. Asked where she grew up or what she did before, she says the place or the job, and maybe the one thing about it that comes to mind first, and then she waits to see whether he actually wanted to know or was only making conversation, because that's what people do with a question like that, and the rest of it is still there for the next time he asks. The longer she's been a slave the less of it there is on the tip of her tongue anyway, and what she'd sooner talk about is whatever's going on in the house this week, so her mother and her old street and the man she used to be married to come up about as often as they'd come up with anyone who moved away years ago.
 
@@ -339,7 +336,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
         b.voice === 0 && "mute", b.eyes === "blind" && "blind", b.ears === "deaf" && "deaf",
         p.age >= 18 && (p.womb.fetuses.length ? `pregnant (${p.womb.weeks} weeks)` : "not pregnant"),
         p.age >= 18 && (kids.length ? "children " + kids.join(", ") : "no children"),
-        p.psyche.mood, condition(p), r.trust_label, s.player.owned_by === p.id && "owns the player",
+        p.psyche.mood, condition(p), r.trust_label, acquaintance(s, p), s.player.owned_by === p.id && "owns the player",
       ].filter(Boolean).join(" / ");
     }),
   ].join("\n");

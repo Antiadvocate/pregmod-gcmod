@@ -1,3 +1,4 @@
+import { recordContact } from "./acquaintance";
 /**
  * THE SCENE TURN — two models, one world, and a set of guards that assume both of them lie.
  *
@@ -192,6 +193,7 @@ export async function runTurn(
     bookkeeping,
     tokens_in: tokensIn, tokens_out: tokensOut, cost,
   };
+  if (mode === "say" && entry.present.length === 1 && s.people[entry.present[0]]) recordContact(s, s.people[entry.present[0]]);
   s.history.push(entry);
   if (s.history.length > 200) s.history.shift();
   s.telemetry.push({ turn: s.turn, ms: Date.now() - started, tokens_in: tokensIn, tokens_out: tokensOut, cost, ts: Date.now() });

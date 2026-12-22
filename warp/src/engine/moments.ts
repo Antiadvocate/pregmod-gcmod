@@ -1,3 +1,4 @@
+import { recordContact } from "./acquaintance";
 /**
  * MOMENTS — a reaction that doesn't end on one line.
  *
@@ -393,6 +394,7 @@ export async function playMoment(
   if (!modelsAvailable()) {
     const prose = fallback();
     m.log.push({ role: "scene", text: prose });
+    if (p && reply && prose.trim()) recordContact(s, p);
     m.options = fallbackOptions();
     m.unexpanded = false;
     m.winding = reply && LEAVING.test(reply) ? "you sounded like you were leaving" : undefined;
@@ -487,6 +489,7 @@ export async function playMoment(
   if (!res.ok) {
     const prose = fallback();
     m.log.push({ role: "scene", text: prose });
+    if (p && reply && prose.trim()) recordContact(s, p);
     m.options = fallbackOptions();
     return { ok: false, prose, error: res.error };
   }
@@ -578,6 +581,7 @@ export async function playMoment(
   // others in the scene the quotes can't be told apart by speaker, so it's only measured alone.
   m.drift = p && !p.persona.speech_own && !walking && !others.length ? driftLine(p, spoken(prose)) || undefined : undefined;
   m.log.push({ role: "scene", text: prose, ...(slips.length ? { slips } : {}) });
+  if (p && reply && prose.trim()) recordContact(s, p);
   m.options = options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
 

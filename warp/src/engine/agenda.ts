@@ -27,8 +27,8 @@ export const MIND: Record<Person["persona"]["intelligence"], string> = {
   impaired: "She takes everything at face value and misses a good deal of what's going on around her, so she tends to answer the words rather than what was meant by them, and now and then she answers a different question altogether.",
   slow: "She takes what's said at face value and answers the question exactly as it was put to her, and she notices what's right in front of her without quite getting round to what it means.",
   average: "She notices the obvious things, and every so often she catches what's sitting behind them as well.",
-  sharp: "She notices what's sitting behind what people say, and she remembers what was said last time, and holds onto it.",
-  brilliant: "She notices the thing two steps further on and connects it to something from days or weeks ago, and sometimes she's answered the question before anyone's got round to asking it.",
+  sharp: "She notices what's sitting behind what people say, and she holds onto the exact words she hears.",
+  brilliant: "She notices the thing two steps further on and connects it to a detail other people overlook, and sometimes she's answered the question before anyone's got round to asking it.",
 };
 
 /** What she might be after or keeping back, as facts the engine can point at. */

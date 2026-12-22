@@ -149,6 +149,8 @@ check("and the one nearer her pace is kept", !!her.persona.portrait?.startsWith(
 /* ── her card ──────────────────────────────────────────────────────────────────────────────── */
 her.persona.exchanges = [{ you: "How are you?", her: "Tired. The rain kept me up." }];
 her.persona.voice = { ...her.persona.voice, example_lines: ["I am the bread, Master."] };
+check("a first encounter has no recycled anecdotes", !personCard(s, her).includes("THINGS SHE HAS DONE"));
+her.counters.talks = 1;
 const card = personCard(s, her, "");
 check("her card leads with who she is, in prose", /WHO SHE IS \(this is her/.test(card) && card.includes("She is the kind of woman"));
 check("with two of her anecdotes", /THINGS SHE HAS DONE[^\n]*Another time,/.test(card));
@@ -164,6 +166,7 @@ const shown = new Set<string>();
 for (let k = 0; k < 6; k++) { (s.moments ??= []).push({ id: `x${k}` } as never); shown.add(portraitLines(s, her)[1]); }
 check("and turn over from one scene to the next", shown.size >= 2, shown.size);
 s.moments = [];
+delete her.counters.talks;
 her.persona.speech_own = true; her.persona.speech_pattern = "valley girl, like, totally";
 check("what the player wrote about how she talks still goes on as written", personCard(s, her, "").includes("SPEECH STYLE: valley girl, like, totally"));
 her.persona.speech_own = undefined;
@@ -196,6 +199,7 @@ const id = openMoment(s, { person: her.id, title: "With her", source: "encounter
 const r1 = await playMoment(s, id, "Where were you?");
 const m = momentsOf(s).find((x) => x.id === id)!;
 const asked = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+check("the pending first line is not a previous conversation", asked.includes("FIRST CONTACT"));
 check("the scene writer is asked what she's after, first", asked.includes("WHAT SHE'S AFTER (decide this first)"));
 check("the plan never reaches the player", !r1.prose.includes("<plan>") && !r1.prose.includes("WANTS:") && r1.prose.startsWith('"I was in the kitchen'), r1.prose);
 check("what she was after is kept on the scene", m.agenda?.[her.id] === "the key to the pantry", m.agenda);
@@ -203,6 +207,7 @@ sceneReplies = [`"No." She shrugs. "Busy." "Kitchen." "Done now."${opts}`, `"I w
 const n0 = bodies.length;
 const r2 = await playMoment(s, id, "And now?");
 const next = bodies.slice(n0).filter((x) => x.messages[0].content.includes("You continue a scene"));
+check("the next reply remembers the first exchange", !next[0].messages[1].content.includes("FIRST CONTACT"));
 check("the next turn tells her to keep after it", next[0].messages[1].content.includes("Last time she was after this: the key to the pantry"));
 check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
 check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
