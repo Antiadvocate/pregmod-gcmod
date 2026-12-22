@@ -90,7 +90,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   const opening = (sent: boolean): Entry[] => {
     if (!p || !spot) return [];
     const r = rng(`open:${id}:${save.turn}`);
-    return [{ k: "prose", text: arrivalLead(p, spot, sent, r) }, { k: "said", text: say(save, p, "open", r) }];
+    return [{ k: "prose", text: arrivalLead(p, spot, sent, r) }, { k: p.body.voice === 0 ? "prose" : "said", text: say(save, p, "open", r) }];
   };
   const asLines = (es: Entry[]): MomentLine[] => [{ role: "scene", text: es.map((e) => (e.k === "said" ? `"${e.text.replace(/^"|"$/g, "")}"` : "text" in e ? e.text : "")).filter(Boolean).join(" ") }];
   const [log, setLog] = useState<Entry[]>(() => opening(false));

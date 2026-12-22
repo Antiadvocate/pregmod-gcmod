@@ -1,3 +1,4 @@
+import { recordContact } from "./acquaintance";
 /**
  * AFTER, AND IN BETWEEN.
  *
@@ -257,6 +258,7 @@ export function talk(s: SaveState, id: string, topic: string): Beat {
   const p = s.people[id];
   if (!p) return { you: "", ends: true };
   const r = rng(`talk:${p.id}:${topic}:${s.turn}:${p.counters.talks ?? 0}`);
+  recordContact(s, p);
   p.counters.talks = (p.counters.talks ?? 0) + 1;
   const reg = registerOf(p);
   // Charm buys the trust it would take weeks to earn, for the length of one conversation; reading

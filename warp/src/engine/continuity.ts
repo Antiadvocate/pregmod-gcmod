@@ -8,6 +8,7 @@
  * if it still breaks it, the player is shown what slipped.
  */
 import type { Person, SaveState } from "./types";
+import { contactWeeks } from "./acquaintance";
 import { shortName } from "./faceid";
 import { childrenOf } from "./pregnancy";
 
@@ -100,6 +101,14 @@ export function continuitySlips(s: SaveState, prose: string, people: Person[]): 
   if (solo && mine.length === 1) {
     const p = mine[0];
     const had = Math.max(0, s.arcology.week - (p.origin.acquired_week ?? s.arcology.week));
+    // Limit this to the sole speaker's explicit shared-history claims. A
+    // reference to an earlier owner, a question or a hope is not a recollection.
+    if (!contactWeeks(s, p).length) {
+      const claims = /\b(?:you always (?:ask me|tell me|bring me|call me)|you (?:usually|always) (?:like|take|want) (?:it|your)|like (?:you|we) always do|(?:we['’]ve|we have) (?:done this|known each other) for (?:years|ages)|the last time you (?:told|asked|took|brought|called) me)\b/i;
+      if ([...prose.matchAll(/["“]([^"”]+)["”]/g)].some((m) => m[1].split(/[.!]/).some((line) => !line.includes("?") && claims.test(line)))) {
+        out.push(`${p.name} has no prior conversation on record. Remove the invented shared routine. She can react to what the player just did or guess, without claiming experience.`);
+      }
+    }
     const OWNED = `(?:owned me|had me|kept me|bought me|been yours|been with you|been here|been in this house|been in your house)`;
     const U = `(weeks?|months?|years?)`;
     const said = (prose.match(/["“][^"”]*["”]/g) ?? []).join(" ");

@@ -1,3 +1,4 @@
+import { acquaintance } from "./acquaintance";
 /**
  * ASKING HER SOMETHING.
  *
@@ -82,6 +83,7 @@ export async function askHer(s: SaveState, personId: string, question: string): 
       `THE PLACE: ${s.arcology.name}, week ${s.arcology.week}.`,
       genomeBrief(s) ? `WHAT THE OWNER HAS DONE TO THE CITY'S DNA, which you see every day:\n${genomeBrief(s)}` : "",
       ``,
+      acquaintance(s, p),
       `HE ASKS YOU: ${question}`,
     ].filter(Boolean).join("\n"),
     model: s.models.narrator_model,

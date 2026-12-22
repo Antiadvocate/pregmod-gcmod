@@ -1,3 +1,4 @@
+import { acquaintance, contactWeeks } from "./acquaintance";
 /**
  * HER CARD, WRITTEN IN HER OWN RHYTHM.
  *
@@ -33,8 +34,11 @@ import { registerOf, REGISTER_LABEL, latitudeOf, LATITUDE_LABEL } from "./voice"
 import { read } from "./obedience";
 import { coarsen, FC_VOICE } from "./register";
 
-/** Version of the portrait. A woman written by an older one is written again. */
-export const PORTRAIT_V = 1;
+/** Version assigned to newly written portraits. */
+export const PORTRAIT_V = 2;
+// Keep existing portraits until their next normal refresh, without charging
+// every old save for a household-wide rewrite. V1 anecdotes are withheld.
+const MIN_PORTRAIT_V = 1;
 
 /** The stock moments she gets her own lines for, with what's happening in each. */
 export const OWN_SLOTS: Record<string, string> = {
@@ -56,7 +60,7 @@ export const PORTRAIT_SYSTEM = `You write a portrait of one woman in Free Cities
 
 "portrait": two or three paragraphs, 160 to 280 words, in the third person and the present tense, about who she is now: what she's like to be around, what she wants and is after, what she cares about and what she can't stand, what she's good at, how her head works, how she is with the owner and with the other people in the house, what she's like about sex, and how she talks. Write it as continuous, joined-up prose, the way somebody who knows her well would describe her over a drink, and write its sentences at her length and her pace, as given under HER RHYTHM. Describe how she talks in your own words; quote nothing she says, and use no quotation marks at all. No headings, labels or lists.
 
-"anecdotes": four short things she has done, two or three sentences each, each showing a different side of her in action: one from her life before she was taken, one from her time here, one about sex or her body, and one about how she is with somebody else. Tell each the way you'd tell a story about a friend: where it was, who was there, what she did, and what she said, in reported speech with no quotation marks. Make every one specific and different in subject from the others.
+"anecdotes": four brief, distinct examples of her character from BEFORE this household. Match her background. Never invent an encounter with the player, a local routine, a promise or a relationship here. This also applies to the portrait and lines.
 
 "lines": for each moment listed under HER OWN LINES, two short things she would say to the owner, as she is now, with {you} wherever she uses his title or name. Make them hers: her length, her words, her manner with him. They're used when the game has no writer, so each has to stand on its own.
 
@@ -77,6 +81,7 @@ function material(s: SaveState, p: Person): string {
   return [
     `## HER\n${p.name}, ${p.age}, from ${fromLine(undefined, p)}. Before she was a slave she was a ${p.origin.career}. ${p.origin.background} ${p.persona.background ?? ""}`.trim(),
     seasonedLine(s, p),
+    acquaintance(s, p),
     p.persona.life_history ? `## WHO SHE HAS BECOME HERE\n${p.persona.life_history}` : "",
     p.persona.signature ? `## THE ONE THING ABOUT HER NOBODY ELSE HAS\n${p.persona.signature}` : "",
     `## WHAT SHE'S LIKE${setByYou(p, "core_traits") ? "\nThe player wrote these traits themselves, so the portrait is built on them exactly as they are and says nothing that goes against any of them." : ""}\n${[...p.persona.core_traits, ...p.persona.texture].map((x) => `· ${x}`).join("\n")}`,
@@ -113,7 +118,7 @@ export function proseSentence(t: string): number {
 export function dueForPortrait(s: SaveState): Person[] {
   return Object.values(s.people)
     .filter((p) => p.age >= 18 && p.persona.voice && (p.status === "owned" || p.status === "indentured" || s.player.owned_by === p.id || (!!p.romance && p.status === "free")))
-    .filter((p) => !p.persona.portrait || (p.persona.portrait_v ?? 0) < PORTRAIT_V || (p.persona.grown_week ?? -1) > (p.persona.portrait_week ?? -1))
+    .filter((p) => !p.persona.portrait || (p.persona.portrait_v ?? 0) < MIN_PORTRAIT_V || (p.persona.grown_week ?? -1) > (p.persona.portrait_week ?? -1))
     .sort((a, b) => Number(!b.persona.portrait) - Number(!a.persona.portrait) || b.economics.weeks_owned - a.economics.weeks_owned);
 }
 
@@ -146,7 +151,7 @@ export async function writePortrait(s: SaveState, p: Person, signal?: AbortSigna
   if (!live) return false;
   live.persona.portrait = got.portrait.slice(0, 2400);
   const tales = (Array.isArray(got.out.anecdotes) ? got.out.anecdotes : []).map((x) => unquote(String(x ?? ""))).filter((x) => x.length > 40).slice(0, 4).map((x) => x.slice(0, 500));
-  if (tales.length) live.persona.anecdotes = tales;
+  live.persona.anecdotes = tales;
   const lines: Record<string, string[]> = {};
   const title = /\b(Master|Mistress|Sir|Ma'am)\b/g;
   for (const k of Object.keys(OWN_SLOTS)) {
@@ -169,7 +174,8 @@ export function portraitLines(s: SaveState, p: Person): string[] {
   const text = p.persona.portrait;
   if (!text) return [];
   const out = [`WHO SHE IS (this is her, and the pace it's written at is the pace she talks at):\n${text}`];
-  const tales = p.persona.anecdotes ?? [];
+  // Legacy portraits were explicitly asked to invent a story set here.
+  const tales = (p.persona.portrait_v ?? 0) >= 2 && contactWeeks(s, p).length ? p.persona.anecdotes ?? [] : [];
   if (tales.length) {
     const r = rng(`${p.id}:tales:${s.arcology.week}:${(s.moments ?? []).length}`);
     const two = r.shuffle([...tales]).slice(0, 2);

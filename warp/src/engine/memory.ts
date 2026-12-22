@@ -220,3 +220,16 @@ export function ownerSide(text: string, pronouns: "she/her" | "he/him" | "they/t
   });
   return out;
 }
+
+// Facts learned in play have their own store. Rank distinct matching words first,
+// then recent entries. A record of what she heard cannot override live state.
+export function relevantFacts(mem: PersonMemory, query: string, week: number): string {
+  const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
+  const wanted = words(query);
+  const hits = (text: string) => [...words(text)].filter((w) => wanted.has(w)).length;
+  return (mem.facts ?? []).filter((f) => f.week <= week && f.text?.trim())
+    .map((f, i) => ({ f, i, score: hits(f.text) }))
+    .sort((a, b) => b.score - a.score || b.f.week - a.f.week || b.i - a.i)
+    .slice(0, 3).map(({ f }) => `week ${f.week}: ${f.text.slice(0, 160)}`).join(" | ");
+}
+

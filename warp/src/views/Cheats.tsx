@@ -25,7 +25,7 @@ export default function Cheats() {
   const { save, mutate } = useGame();
   const [note, setNote] = useState("");
   const [who, setWho] = useState<string>("");
-  const [spawnSpec, setSpawnSpec] = useState({ count: 1, nation: "", age: 22, quality: 0.5, fetish: "", devoted: true });
+  const [spawnSpec, setSpawnSpec] = useState({ count: 1, nation: "", age: 22, quality: 0.5, fetish: "", devoted: false });
   const people = Object.values(save.people).filter((p) => p.status === "owned" || p.status === "indentured");
   const target = who ? save.people[who] : people[0];
 
@@ -152,7 +152,7 @@ export default function Cheats() {
               </select>
             </Field>
             <Field label=" ">
-              <Chip on={spawnSpec.devoted} onClick={() => setSpawnSpec({ ...spawnSpec, devoted: !spawnSpec.devoted })}>arrives devoted</Chip>
+              <Chip on={spawnSpec.devoted} onClick={() => setSpawnSpec({ ...spawnSpec, devoted: !spawnSpec.devoted })}>arrives devoted (still a stranger)</Chip>
             </Field>
           </div>
           <Button kind="primary" onClick={() => mutate((s) => {

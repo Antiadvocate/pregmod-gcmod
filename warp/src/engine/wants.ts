@@ -88,10 +88,10 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   // What she likes, and what she's worked out the owner likes. Sex is the coin of the house, and
   // plenty of the women in it are good at it, enjoy it, or have learned to spend it to stay safe.
   if (p.psyche.state !== "broken") {
-    if (experienced(p)) add("pleasure", `She's good at sex and she likes it${p.origin.career ? `, which is how she made her living as a ${p.origin.career}` : ""}, and she has opinions about how her talents are being used.`, 1.8, false);
+    if (experienced(p)) add("pleasure", "She has experience. Let her own preferences decide how she feels about using it.", 1.8, false);
     if (p.psyche.libido > 60) add("pleasure", `She wants sex, a lot (libido ${Math.round(p.psyche.libido)}), and she's thinking about it most of the day.`, 1 + p.psyche.libido / 80, false);
     const fierce = ["arrogant", "bitchy", "liberated", "spiteful"].includes(p.persona.behavior?.flaw ?? "");
-    if (!fierce && p.bond.fear >= 35 && r.devotion < 40) add("angle", "She's frightened of the owner and has worked out that pleasing him, in bed and out of it, is how a slave stays safe here, so she's started doing it on purpose, playing the woman he seems to want and watching to see what it gets her.", 2 + p.bond.fear / 50, false);
+    if (!fierce && p.bond.fear >= 35 && r.devotion < 40) add("angle", "She's frightened of the owner and is trying to figure out what will keep her safe. She may try to please him without knowing what will work.", 2 + p.bond.fear / 50, false);
   }
 
   // How she is with you.

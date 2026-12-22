@@ -63,3 +63,39 @@ check("a threat or a question isn't", !isKillOrder("Do it again or I'll kill you
 check("an arrest instead of an execution is caught", /nobody died/.test(orderMissed("Guards execute this cook.", "The guards cuff him and take him to the cells.")));
 check("robots holding him up and waiting is caught", /nobody died|waiting/.test(orderMissed("Kill everyone here.", "The robot has blood on its forearm already, and the first scream comes from the dish pit. Everyone in it is waiting to find out if you meant the guards.")));
 check("a killing carried out isn't", orderMissed("Execute him.", "The guard puts the gun to his head and fires. He drops, dead before he hits the tiles, and the kitchen goes quiet.") === "");
+
+// Conjuring can set devotion. It cannot establish meetings or past routines.
+{
+  const { spawn } = await import("../src/engine/cheats.ts");
+  const { contactWeeks, recordContact } = await import("../src/engine/acquaintance.ts");
+  const { currentCast } = await import("../src/engine/prompts.ts");
+  const { continuitySlips } = await import("../src/engine/continuity.ts");
+  const { placeLine } = await import("../src/engine/history.ts");
+  const { portraitLines } = await import("../src/engine/likeness.ts");
+  const { openMoment, noteMoment } = await import("../src/engine/moments.ts");
+  const world = newGame({ seed: "new-arrival", starting_slaves: 1 } as never);
+  world.arcology.week = 120;
+  const [a, b] = spawn(world, { devoted: true, count: 2, age: 32 });
+  a.origin.slave_years = 8;
+  const { dossier } = await import("../src/engine/dynamic.ts");
+  const first = currentCast(world, [a]);
+  check("random event writers get arrival and first contact too", dossier(world, a).includes("ARRIVAL: week 120. FIRST CONTACT"));
+  check("even a devoted veteran first meets this player today", first.includes("FIRST CONTACT") && first.includes("since week 120"));
+  check("conjuring has no fictional transaction", !placeLine(world, a).includes("bought her"));
+  check("a familiar routine is caught", continuitySlips(world, '"You always ask me that."', [a]).length > 0);
+  check("a newcomer can still ask a question", !continuitySlips(world, '"Do you always take your coffee black?"', [a]).length);
+  const mid = openMoment(world, { person: a.id, others: [b.id], title: "Hello", source: "test", happened: "She enters." });
+  noteMoment(world, mid, [{ role: "you", text: "Hello." }]);
+  check("a pending message counts for neither speaker", !contactWeeks(world, a).length && !contactWeeks(world, b).length);
+  noteMoment(world, mid, [{ role: "scene", text: '"Hello."' }]);
+  check("a bystander sees the exchange without taking credit", !contactWeeks(world, b).length && currentCast(world, [b]).includes("shared scenes"));
+  recordContact(world, a);
+  a.persona.portrait = "She is quiet."; a.persona.portrait_v = 1; a.persona.anecdotes = ["Here she has served breakfast every morning for years."];
+  check("old generated history stays out of the card", portraitLines(world, a).length === 1);
+  world.moments = [];
+  world.arcology.week += 80;
+  check("time alone never establishes familiarity", currentCast(world, [b]).includes("FIRST CONTACT"));
+  check("contact survives log pruning and save reload", contactWeeks(world, JSON.parse(JSON.stringify(a))).join() === "120");
+  recordContact(world, a);
+  check("a later exchange advances only her record", contactWeeks(world, a).join() === "120,200" && !contactWeeks(world, b).length);
+}

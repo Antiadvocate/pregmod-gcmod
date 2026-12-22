@@ -1,3 +1,4 @@
+import { recordContact } from "./acquaintance";
 /**
  * MOMENTS — a reaction that doesn't end on one line.
  *
@@ -49,7 +50,7 @@ import { directionBrief } from "./direction";
 import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
 import { unhedge, untic, unrepeat } from "./unfuss";
 
-export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; /** Its picture, from a local sampler (engine/paint). */ image?: string }
+export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; disputed?: boolean; week?: number; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
 export interface Moment {
   id: string;
@@ -287,7 +288,7 @@ export function openMoment(s: SaveState, o: { person?: string; others?: string[]
 export function noteMoment(s: SaveState, id: string, lines: MomentLine[]): void {
   const m = momentsOf(s).find((x) => x.id === id);
   if (!m) return;
-  m.log.push(...lines.filter((l) => l.text.trim()));
+  m.log.push(...lines.filter((l) => l.text.trim()).map((l) => ({ ...l, week: l.week ?? s.arcology.week })));
   trimLog(m);
   m.updated = s.arcology.week;
   m.unexpanded = false;
@@ -344,7 +345,7 @@ export function closeMoment(s: SaveState, id: string): void {
  *  scene doesn't resend every line every turn; what happened in the middle is already in her
  *  memory and the deeds. */
 function transcript(m: Moment, keep = 6): string {
-  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.text);
+  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : l.text);
   // The head is everything the game handed over: the situation, your choice, what came of it.
   const top = Math.max(2, m.seeded ?? 2);
   if (m.log.length <= keep + top) return m.log.map(line).join("\n\n");
@@ -377,10 +378,14 @@ export async function playMoment(
   // Answering an ended scene is picking it back up.
   if (!m.open) resumeMoment(s, id);
   const p = m.person ? s.people[m.person] : undefined;
+  const others = [...new Set(m.others ?? [])].map((id) => s.people[id]).filter((x): x is Person => !!x && x !== p && x.status !== "dead" && x.status !== "sold");
+  const inScene = p ? [p, ...others] : others;
+  // Capture history before appending the current line. The player gets one turn.
+  const prior = transcript(m);
   if (reply) m.log.push({ role: "you", text: reply });
   // What you tell her about how to treat you outlasts the scene.
-  if (reply) captureInstructions(s, reply, [p, ...(m.others ?? []).map((x) => s.people[x])].filter((x): x is Person => !!x));
-  if (reply && p) captureAllowance(s, reply, [p, ...(m.others ?? []).map((x) => s.people[x])].filter((x): x is Person => !!x));
+  if (reply) captureInstructions(s, reply, inScene);
+  if (reply && p) captureAllowance(s, reply, inScene);
   if (reply) practiseFrom(s, reply);
   // A scene left open and picked up weeks later starts from the world as it is now.
   const lastMoved = m.updated ?? m.week;
@@ -392,7 +397,8 @@ export async function playMoment(
   const fallbackOptions = () => (walking ? WALK_OPTIONS : offlineOptions(p, reply ?? ""));
   if (!modelsAvailable()) {
     const prose = fallback();
-    m.log.push({ role: "scene", text: prose });
+    m.log.push({ role: "scene", text: prose, week: s.arcology.week });
+    if (p && reply && prose.trim()) recordContact(s, p);
     m.options = fallbackOptions();
     m.unexpanded = false;
     m.winding = reply && LEAVING.test(reply) ? "you sounded like you were leaving" : undefined;
@@ -420,8 +426,6 @@ export async function playMoment(
   const card = p ? personCard(s, p, reply ?? m.title) : "";
   const theirs = p && !walking ? theirBusiness(s, p, m) : "";
   const city = !p && !walking;
-  const others = [...new Set(m.others ?? [])].map((id) => s.people[id]).filter((x): x is Person => !!x && x !== p && x.status !== "dead" && x.status !== "sold");
-  const inScene = p ? [p, ...others] : others;
   // The women of the house who can speak in it: each decides what she's after before the prose.
   const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
   // How each of them plays this reply is rolled here, by the engine, and told to the narrator as fact.
@@ -445,13 +449,13 @@ export async function playMoment(
     m.where ? whereLine(m.where, m.where.summoned) : "",
     ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, reply ?? m.title)}`),
     p && others.length ? `## BETWEEN THEM\n${others.flatMap((o) => [bond(p, o), bond(o, p), pairFitLine(s, p, o), pairFitLine(s, o, p)]).filter(Boolean).join("\n")}\nRespect each person's ability to speak and act.` : "",
-    castBrief(s, `${m.title}\n${transcript(m)}\n${reply ?? ""}`),
-    `## THE SCENE SO FAR (${m.title})\n${coarsen(transcript(m))}`,
+    castBrief(s, `${m.title}\n${prior}\n${reply ?? ""}`),
+    `## THE SCENE SO FAR (${m.title})\n${coarsen(prior)}`,
     lastMoved < s.arcology.week ? aroundBrief(s, { since: lastMoved, scene: m.title }) : elsewhere(s, m),
     changedLine(s, m),
     m.pictured ? "" : cityPicture(s, { forces: false }),
     directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
-    fearLine(s, [p, ...others].filter((x): x is Person => !!x)),
+    fearLine(s, inScene),
     speakers.length ? agendaBrief(s, m, speakers) : "",
     lastMoved < s.arcology.week ? `The prior exchange was in week ${lastMoved}. Its activities and circumstances may have ended.` : "",
     currentCast(s, inScene),
@@ -486,7 +490,8 @@ export async function playMoment(
   let res = await ask();
   if (!res.ok) {
     const prose = fallback();
-    m.log.push({ role: "scene", text: prose });
+    m.log.push({ role: "scene", text: prose, week: s.arcology.week });
+    if (p && reply && prose.trim()) recordContact(s, p);
     m.options = fallbackOptions();
     return { ok: false, prose, error: res.error };
   }
@@ -508,15 +513,17 @@ export async function playMoment(
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
-  const before = `${transcript(m)}\n${reply ?? ""}`;
-  const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
+  const before = `${prior}\n${reply ?? ""}`;
+  const conflicts = (text: string) => continuitySlips(s, text, inScene);
+  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
   let slips = slipsIn(prose);
   if (slips.length) {
     const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
     if (again.ok) {
       const next = parse(again.text);
       const left = slipsIn(next.prose);
-      if (next.prose.trim() && left.length <= slips.length) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
+      const was = conflicts(prose).length, now = conflicts(next.prose).length;
+      if (next.prose.trim() && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
@@ -525,7 +532,7 @@ export async function playMoment(
     const again = await retry(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
-      if (next.prose.trim() && !orderMissed(reply, next.prose)) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // Her voice, checked in code instead of asked for in the prompt (engine/speech): sentences at
@@ -550,9 +557,6 @@ export async function playMoment(
       }
     }
   }
-  if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
-  // A lie only counts when the dice said she lied: the plan sometimes fills the slot in regardless.
-  for (const x of speakers) if (m.tack?.[x.id] === "lie" && lies[x.id]) recordLie(s, x, lies[x.id].said, lies[x.id].truth);
   // The neat last line taken off what she says, in code, since asking for it does nothing (engine/tack).
   // And the film cut with it: the bare pauses, speech chopped into beats, the narrator explaining
   // her. With two women talking, quotes can't be put back together safely, so only alone with her.
@@ -569,21 +573,31 @@ export async function playMoment(
       prose = unrepeat(prose, mine);
     }
   }
-  // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
-  const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
-  for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);
-  for (const f of facesIn(s, prose, 6)) meet(s, f);
   noteStock(s, prose);
   // Her quoted speech measured against her numbers; a big miss is named in the next prompt. With
   // others in the scene the quotes can't be told apart by speaker, so it's only measured alone.
   m.drift = p && !p.persona.speech_own && !walking && !others.length ? driftLine(p, spoken(prose)) || undefined : undefined;
-  m.log.push({ role: "scene", text: prose, ...(slips.length ? { slips } : {}) });
-  m.options = options.length >= 2 ? options : fallbackOptions();
+  // Run the final check before this exchange itself becomes evidence of contact.
+  const remaining = conflicts(prose);
+  const disputed = remaining.length > 0;
+  if (!disputed) {
+    if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
+    // A lie only counts when the dice said she lied: the plan sometimes fills the slot in regardless.
+    for (const x of speakers) if (m.tack?.[x.id] === "lie" && lies[x.id]) recordLie(s, x, lies[x.id].said, lies[x.id].truth);
+    // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
+    const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
+    for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);
+    for (const f of facesIn(s, prose, 6)) meet(s, f);
+  } else {
+    slips = [...new Set([...slips, ...remaining])];
+  }
+  m.log.push({ role: "scene", text: prose, week: s.arcology.week, ...(disputed ? { disputed: true } : {}), ...(slips.length ? { slips } : {}) });
+  m.options = !disputed && options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
 
   // The bookkeeper turns the prose into what changed, with the room set to just her.
   let diff: Diff | null = null;
-  if (p) {
+  if (p && !disputed) {
     const location = m.where?.summoned ? s.scene.location : m.where?.name ?? (walking ? m.spot ?? "on a walk" : "private conversation");
     const scene = { people: inScene, location };
     const book = await call({
@@ -594,6 +608,7 @@ export async function playMoment(
     diff = book.ok ? parseJson<Diff>(book.text) : null;
     if (diff) applySceneDiff(s, scene, walking ? { ...diff, canon_add: [] } : diff, prose, reply ?? "");
   }
+  if (p && reply && prose.trim()) recordContact(s, p);
   m.chron = (s.chronicle ?? []).length;
   m.city = citySnap(s);
   m.pictured = true;
