@@ -1,3 +1,4 @@
+import { retiredIncident } from "./eventContext";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
 /**
@@ -124,7 +125,7 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
 
   // What the week report says happened to her, and what you did to her this week.
   const report = s.reports.at(-1);
-  const mine = (report?.week === week ? report.lines : []).filter((l) => l.person === p.id && l.weight >= 4 && !/^.{0,40} wants something\.$/.test(l.text)).slice(0, 2);
+  const mine = (report?.week === week ? report.lines : []).filter((l) => l.person === p.id && !retiredIncident(l.text) && l.weight >= 4 && !/^.{0,40} wants something\.$/.test(l.text)).slice(0, 2);
   for (const l of mine) add("week", `This week: ${l.text.split(/\n/)[0].slice(0, 200)}`, 1.6 + Math.min(1.5, (l.weight - 4) / 4), true);
   const done = (s.chronicle ?? []).filter((e) => e.week >= week && e.keys.includes(p.id)).slice(-2);
   for (const e of done) add("you", `What you did with her this week: ${e.text.slice(0, 200)}`, 2, true);

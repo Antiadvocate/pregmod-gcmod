@@ -56,7 +56,7 @@ const BY_FETISH: Record<string, Life> = {
   masochist: { does: ["pinches and bites herself in the shower to see how far she can go"], wants: ["to be marked by the owner where it shows"] },
   sadist: { does: ["teases the other girls until they squirm, and enjoys every second"], wants: ["to be allowed to punish the other girls"] },
   pregnancy: { does: ["knits baby things she says are for someone else"], wants: ["to be bred by the owner, and keep the baby"] },
-  tease: { does: ["flashes the guards on the stairs to watch them lose their place"], wants: ["to make the owner wait for her, and want it"] },
+  tease: { does: ["practises a wink in the mirror until it makes her laugh"], wants: ["to make the owner wait for her, and want it"] },
   romantic: { does: ["writes the owner love letters she never gives him"], wants: ["to be the owner's, really his, not just owned"] },
   perverted: { does: ["collects dirty pictures and trades them with the other girls"], wants: ["to try everything at least once, with the owner watching"] },
 };
@@ -70,7 +70,7 @@ const BY_CAREER: Record<string, Life> = {
   prostitute: { does: ["does the other girls' makeup for work and teaches them tricks with their mouths"], wants: ["to be paid what she's worth, and keep it"] },
   escort: { does: ["follows the society gossip to learn which rich men like what in bed"], wants: ["to be kept by someone rich and important"] },
   dancer: { does: ["practises her lap dance on the bedpost in her room", "makes up dances to whatever's playing, and they get dirtier every week"], wants: ["to dance for a real audience again, in nothing but heels"] },
-  soldier: { does: ["trains in her room in her underwear, and wrestles anyone who'll take her on"], wants: ["to get the guard captain under her, one way or another"] },
+  soldier: { does: ["trains in her room in her underwear, and wrestles anyone who'll take her on"], wants: ["to earn a place on the emergency response team"] },
   "police officer": { does: ["handcuffs the other girls to things for fun"], wants: ["to be the one holding the cuffs again"] },
   farmer: { does: ["grows a cucumber in a pot by her bed, and everyone knows what it's for"], wants: ["to have her own patch of land, and a big man to work it with"] },
   housewife: { does: ["cooks for the other girls in an apron and nothing else"], wants: ["to keep house for the owner like a wife, in bed too"] },
@@ -82,7 +82,7 @@ const BY_CAREER: Record<string, Life> = {
   engineer: { does: ["builds the house's toys better than the shop does, and tests them herself"], wants: ["to build a machine in the arcology that makes the girls scream"] },
   model: { does: ["spends hours on her hair, skin and nails, practising looking fuckable"], wants: ["to be on posters men touch themselves to"] },
   gamer: { does: ["plays anything with a screen, and strip versions of everything else"], wants: ["to stream herself again, to a lot more watchers"] },
-  nun: { does: ["prays at set hours and confesses things that make the guards blush"], wants: ["to keep her faith whatever is done to her, and stop enjoying it"] },
+  nun: { does: ["prays at set hours and keeps a private list of things to confess"], wants: ["to keep her faith whatever is done to her, and stop enjoying it"] },
   lawyer: { does: ["argues the house rules with the other girls like a case, and wins"], wants: ["to talk her way into the owner's bed and out of her collar"] },
   doctor: { does: ["examines the other girls after rough nights, clinically, and takes notes"], wants: ["to run the clinic, and decide what's done to bodies there"] },
   stripper: { does: ["practises her routine on any pole she can find"], wants: ["to headline the club, with the owner watching"] },
@@ -92,7 +92,7 @@ const BY_CAREER: Record<string, Life> = {
   cook: { does: ["feeds the other girls off her fingers"], wants: ["to cook for the owner every night and be dessert"] },
   librarian: { does: ["reads the filthiest books in the house and keeps them in order"], wants: ["to live out one of her books, all the way through"] },
   programmer: { does: ["hacks the house's toys to do things they weren't built for"], wants: ["to get into the arcology's cameras and see everything"] },
-  mercenary: { does: ["spars with the guards and doesn't always let them win"], wants: ["to be the owner's bodyguard, at his side and in his bed"] },
+  mercenary: { does: ["shadowboxes against her reflection and counts the rounds"], wants: ["to be the owner's bodyguard, at his side and in his bed"] },
   dominatrix: { does: ["trains the newer girls to kneel properly, whether they asked or not"], wants: ["to have the owner on his knees, just once"] },
   heiress: { does: ["has the other girls do her nails and calls them her staff"], wants: ["to be kept like a princess, in silk and diamonds"] },
   bartender: { does: ["mixes the girls drinks with dirty names"], wants: ["to run the club's bar and pick who goes home with whom"] },
@@ -104,7 +104,7 @@ const BY_CAREER: Record<string, Life> = {
 
 const DOES = [
   "dances for herself in the mirror in nothing but heels", "keeps a diary of every man who's had her, with grades",
-  "reads trashy romance novels and dog-ears the dirty parts", "does yoga in tight shorts where the guards can see",
+  "reads trashy romance novels and dog-ears the dirty parts", "does yoga in the little space beside her bed",
   "paints her toenails and shows them off to anyone who looks",
 ];
 
@@ -120,9 +120,22 @@ const VALUE_WANTS: [RegExp, string][] = [
   [/word|lied/, "to be the one the owner tells the truth to, in bed"],
 ];
 
+// Only replace exact retired defaults on old saves. Leave player edits intact.
+const retired: Record<string, string> = {
+  "flashes the guards on the stairs to watch them lose their place": "practises a wink in the mirror until it makes her laugh",
+  "to get the guard captain under her, one way or another": "to earn a place on the emergency response team",
+  "prays at set hours and confesses things that make the guards blush": "prays at set hours and keeps a private list of things to confess",
+  "spars with the guards and doesn't always let them win": "shadowboxes against her reflection and counts the rounds",
+  "does yoga in tight shorts where the guards can see": "does yoga in the little space beside her bed",
+};
+
 /** Fill in what she does with her time and what she wants, if nothing has written them yet under
  *  the current tables. */
 export function seedOwnLife(p: Person, r: Rng = rng(`ownlife:${p.id}`)): void {
+  for (const field of ["interests", "goals"] as const) {
+    const xs = p.persona[field];
+    if (xs && !setByYou(p, field)) p.persona[field] = xs.map(x => Object.hasOwn(retired, x) ? retired[x] : x);
+  }
   const fresh = (p.persona.own_v ?? 1) < OWN_V;
   if (p.persona.interests?.length && p.persona.goals?.length && !fresh) return;
   const traits = [...p.persona.core_traits, p.persona.speech_pattern ?? "", p.persona.quirk?.id ?? "", p.persona.flaw?.id ?? ""].join(" ").toLowerCase();

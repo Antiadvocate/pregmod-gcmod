@@ -1,3 +1,5 @@
+import { eventVoice, impossibleGuard, retiredIncident, unclearEvent } from "./eventContext";
+import { contactWeeks } from "./acquaintance";
 import type { Person, SaveState } from "./types";
 
 export interface ChoiceSource { motive?: unknown; trigger?: unknown; quiet?: boolean }
@@ -25,18 +27,21 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
   const triggers = [...new Set([
     ...(s.chronicle ?? []).filter(e => e.keys.includes(p.id) && e.week >= s.arcology.week - 2).slice(-2).map(e => e.text),
     ...facts, ...p.psyche.active_states, "Current assignment: " + p.assignment
-  ].filter(Boolean))].slice(0, 9);
+  ].filter(x => x && !retiredIncident(x)))].slice(0, 9);
   const numbered = (xs: string[]) => xs.map((x,i) => (i+1) + ". " + x.slice(0, 180)).join("\n");
   const brief = [
     "## HER DECISION — " + p.name,
     "Motive choices from her record\n" + numbered(who),
     "Trigger choices from her circumstances\n" + numbered(triggers),
     "Pick one of each. Set motive and trigger to the matching line numbers in the JSON. The sample numbers are placeholders. Decide what she does first and show the consequence that gives the player a choice. Preserve her voice, limits and actual time here. A former job alone establishes no current ambition. Never invent illness or shared history. If swapping her name would leave the story intact, or nothing fits, return {\"quiet\":true}.",
+    eventVoice(p),
     recent.length ? "Recent household events to avoid repeating, even with another person: " + recent.slice(-5).map(x => x.title || x.topic).join(" / ") : ""
   ].filter(Boolean).join("\n");
   const selectedTrigger = (out: ChoiceSource) => triggers[Number(out.trigger) - 1];
   function accepts(out: ChoiceSource, text: string) {
     if (out.quiet === true || !text.trim() || p.age < 18) return false;
+    if (impossibleGuard(text) || unclearEvent(text)) return false;
+    if (/\b(?:the way she usually does|as (?:she|you) (?:always|usually) (?:do|does)|her usual (?:seat|chair|spot) (?:at|by) your)\b/i.test(text) && contactWeeks(s, p).length < 2) return false;
     const valid = (n: unknown, xs: string[]) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= xs.length;
     if (!valid(out.motive, who) || !valid(out.trigger, triggers)) return false;
     const evidence = [who[Number(out.motive) - 1], selectedTrigger(out), p.persona.behavior?.flaw].join(" ");

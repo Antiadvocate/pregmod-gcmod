@@ -129,7 +129,7 @@ export function forced(stance: Stance, p?: Person): boolean {
 
 const BASE: Record<Stance, number> = { hollow: 0, eager: 0.02, obedient: 0.06, reluctant: 0.2, terrified: 0.03, resists: 0.32, fights: 0.5, free: 0 };
 
-export interface Misdeed { what: string; kind: "shirked" | "refused" | "flaw" | "mouthed" | "drank" | "snuck out" | "fucked" | "bullied" | "fought" | "snooped" | "stole" | "jealous"; cut: number }
+export interface Misdeed { what: string; kind: "shirked" | "refused" | "flaw" | "mouthed" | "drank" | "snuck out" | "bullied" | "fought" | "snooped" | "stole" | "jealous"; cut: number }
 
 const strength = (p: Person, ...ids: string[]) => Math.max(0, ...p.persona.fetishes.filter((f) => ids.includes(f.name)).map((f) => f.strength));
 const housemates = (s: SaveState, p: Person) => Object.values(s.people).filter((o) => o.id !== p.id && (o.status === "owned" || o.status === "indentured") && o.age >= 18 && s.player.owned_by !== o.id);
@@ -155,8 +155,6 @@ function temptations(s: SaveState, p: Person, sells: boolean): { d: Misdeed; w: 
   // Someone else is the favourite, and she isn't.
   const fav = mates.find((m) => m.romance && m.romance.standing !== "property");
   if (fav && r.devotion >= 30 && (!p.romance || p.romance.standing === "property")) out.push({ d: { what: `cut up the dress ${firstName(fav)} was going to wear up to your suite, and put it back on the hanger`, kind: "jealous", cut: 1 }, w: 1.5 + r.devotion / 50, add: 0.05 });
-  const horny = Math.max(strength(p, "cumslut", "buttslut", "freeuse", "gangbang", "exhibitionism"), quirk === "perverted" ? 60 : 0, p.persona.paraphilia ? 70 : 0);
-  if (horny >= 45 && !/please you|Concubine/.test(p.assignment)) out.push({ d: { what: "was caught in a supply closet with one of the guards on his shift, and wasn't sorry", kind: "fucked", cut: 0.9 }, w: horny / 30, add: horny / 1000 });
   if (r.flight_risk > 0.15 || (p.bond.hope > 60 && daunted(p, s.memory[p.id]) < 0.4)) out.push({ d: { what: "slipped out past the service desk, spent the night down in the city and came back at dawn smelling of someone's bar", kind: "snuck out", cut: 0.8 }, w: 1 + r.flight_risk * 4, add: r.flight_risk * 0.12 });
   if (strength(p, "voyeur") >= 40 || p.persona.gregariousness > 0.75) out.push({ d: { what: "was found going through the papers on your desk", kind: "snooped", cut: 1 }, w: 1, add: 0.02 });
   if (sells || strength(p, "findom") >= 40) out.push({ d: { what: "skimmed her clients' tips and hid the money in her mattress", kind: "stole", cut: 0.9 }, w: 1.2, add: 0.03 });
@@ -166,17 +164,18 @@ function temptations(s: SaveState, p: Person, sells: boolean): { d: Misdeed; w: 
 }
 
 /** Did she misbehave this week, and what did it cost. Mutates her record when she did. */
-export function misbehave(s: SaveState, p: Person): Misdeed | null {
+export function misbehave(s: SaveState, p: Person, writer = false): Misdeed | null {
   if (p.age < 18 || s.player.owned_by === p.id) return null;
+  // Keep weekly decay independent of whether the offline incident deck is active.
   const o = obeys(s, p);
+  p.bond.indulged = Math.max(0, (p.bond.indulged ?? 0) * 0.96);
+  if (writer) return null;
   const flaw = p.persona.behavior?.flaw ? BEHAVIOR_FLAW_BY_ID[p.persona.behavior.flaw] : undefined;
   const sells = /whore|public servant/.test(p.assignment) || ["brothel", "arcade", "club"].includes(p.facility ?? "");
   const tempt = o.stance === "hollow" || o.stance === "free" ? [] : temptations(s, p, sells);
   const chance = clamp(BASE[o.stance] + (o.pushes ? 0.2 : 0) + (flaw && o.stance !== "hollow" && o.stance !== "free" ? 0.08 : 0)
     + Math.min(0.14, tempt.reduce((n, x) => n + x.add, 0)), 0, 0.7);
   const r = rng(`misbehave:${p.id}:${s.arcology.week}`);
-  // Spoiling drifts down on its own, slowly.
-  p.bond.indulged = Math.max(0, (p.bond.indulged ?? 0) * 0.96);
   if (!r.chance(chance)) return null;
   let d: Misdeed;
   // What she does comes from who she is first; a woman who simply won't do as she's told does the

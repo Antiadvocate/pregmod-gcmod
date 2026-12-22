@@ -207,6 +207,7 @@ g.fetch = async (_u: string, init: { body: string }) => {
   for (const lean of [true, false]) {
     w.models.lean_mode = lean;
     for (let i = 0; i < 4; i++) endWeek(w);
+    check("no scripted misdeeds reach the report in model mode", Object.values(w.people).every(p => !p.misbehaved));
     check("model weeks skip stock household events, lean=" + lean, !w.events.some(e => /^(cl_|hh_|visit$|flight$|rivalry$|breaking$)/.test(e.kind)) && !w.asks?.length && !w.threads?.some(t => t.pending !== undefined));
   }
   check("simulation makes no automatic calls", bodies.length === start);
@@ -231,6 +232,17 @@ g.fetch = async (_u: string, init: { body: string }) => {
   check("quiet is a valid choice", await generateWant(w, a, reasons, "") === null && !w.event_log?.["want:" + a.id]);
   reply = draft("She brings the broken piano key.", 999);
   check("reject an invented motive", await generateWant(w, a, reasons, "") === null);
+  for (const line of [
+    'Mei waits by the desk. "The guard. In the supply closet. That was me."',
+    'Mei brings the broken key. "Tell me what I am, Master."',
+    'Mei brings the broken key. "I am not sorry about the key. I am sorry about the rule. There’s a difference and I’m not going to pretend."',
+    'Mei comes in and stands at the desk. "The letter. That was me."',
+    '"That was me," she says.',
+    'Mei brings a key. "' + "The whole story again. ".repeat(16) + '"'
+  ]) {
+    reply = draft(line);
+    check("reject contextless, impossible or generic event: " + line.slice(0, 55), !(await generateWant(w, a, reasons, "")));
+  }
   reply = draft(a.name + " brings the broken piano key and asks for glue.");
   const e = await generateWant(w, a, reasons, "");
   const prompt = bodies.at(-1)!.messages[1].content;
@@ -241,6 +253,33 @@ g.fetch = async (_u: string, init: { body: string }) => {
   b.persona.goals = ["start my own livestream"];
   reply = draft(b.name + " asks for time to test her livestream.");
   check("a matching ambition can support the same theme", !!(await generateDynamicEvent(w, b)));
+}
+{
+  const { readOwnAnswer, playOwnAnswer } = await import("../src/engine/living.ts");
+  const { impossibleGuard, retiredIncident } = await import("../src/engine/eventContext.ts");
+  const { misbehave } = await import("../src/engine/compliance.ts");
+  const { didntFollow, asksForContext } = await import("../src/engine/style.ts");
+  const w = newGame({ seed: "confused", starting_slaves: 1 });
+  const p = Object.values(w.people)[0];
+  p.name = "Mei"; p.age = 25; p.bond.indulged = 20;
+  check("model mode retains weekly decay without inventing incidents", !misbehave(w, p, true) && p.bond.indulged < 20 && !p.misbehaved);
+  const question = "What the fuck are you talking about";
+  check("standalone questions are not decisions", asksForContext(question) && !!didntFollow(question) && asksForContext(question + "?") && !asksForContext("What happened? Fix it."));
+  const ev: import("../src/engine/types.ts").PendingEvent = { id: "mei", kind: "dynamic", person: p.id, seed: "Mei needs glue to fix a broken piano key.", options: [{id:"d0:kindness:",label:"Give her glue"}], week: w.arcology.week, severity:"minor" };
+  w.events = [ev];
+  const before = JSON.stringify([w.events, w.chronicle, p.bond]);
+  const count = bodies.length;
+  reply = "The piano key broke. Mei wants glue to fix it.";
+  const result = await readOwnAnswer(w, ev, question);
+  check("one short answer without an order, decision, or bookkeeper", result.clarification === reply && !result.id && !result.orders && bodies.length === count + 1);
+  reply = "You look up from the reports and say it flatly.";
+  check("a repeated player line is rejected", (await readOwnAnswer(w, ev, question)).clarification?.includes("still open") === true);
+  check("clarifying does not close the event or change history", !(await playOwnAnswer(w, ev, question)) && JSON.stringify([w.events, w.chronicle, p.bond]) === before);
+  ev.seed = "The guard. In the supply closet. That was me.";
+  const old = bodies.length;
+  check("legacy guard events need no invented explanation", !!(await readOwnAnswer(w, ev, question)).clarification?.includes("automated") && bodies.length === old);
+  check("real machines and assigned guards are still permitted", !impossibleGuard("The security machine scans the gate.") && !impossibleGuard("Mei is assigned to guard you."));
+  check("retired reports cannot feed another incident", retiredIncident("Mei was caught in a supply closet with one of the guards on his shift, and wasn't sorry."));
 }
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
