@@ -43,9 +43,9 @@ import { WARDROBE } from "../data/wardrobe";
 import { FLAW_BY_ID } from "../data/intimacy";
 import { changeRoom, roomWish } from "./rooms";
 import { chronicle, chronicleBrief } from "./chronicle";
-import { HOUSE_STYLE } from "./prompts";
+import { conversationCard, currentCast } from "./prompts";
 import { roomLine } from "./rooms";
-import { FC_VOICE } from "./register";
+import { DIALOGUE } from "./dialogue";
 
 export type AskKind = "intimate" | "comfort" | "household" | "personal" | "instruction";
 
@@ -588,36 +588,18 @@ export async function voiceAsk(s: SaveState, ask: Ask): Promise<string> {
   if (!modelsAvailable()) return ask.text;
   const p = s.people[ask.person];
   if (!p) return ask.text;
-  const rom = romanceOf(p);
-  const r = read(p, s.memory[p.id]);
   const w = askWorld(s);
   const habits = NORM_IDS.filter((k) => Math.abs(w.norms[k]) >= 25).map((k) => `${NORMS[k].name}: ${normLine(k, w.norms[k])}`);
   const doctrines = Object.entries(s.arcology.doctrines).filter(([, d]) => d.adoption >= 30).map(([id, d]) => `${DOCTRINE_BY_ID[id]?.noun ?? id} (${Math.round(d.adoption)}%)`);
-  const flaw = p.persona.flaw ? FLAW_BY_ID[p.persona.flaw.id]?.note : undefined;
   const res = await call({ narration: true, tag: "ask",
-    system: `You write one short scene for Free Cities, an adult text game about owning an arcology where slavery is legal. One of the owner's slaves wants something from them, and you're writing the moment she finally asks: where she catches the owner, why it's now that she's asking, which comes out of her record and what has already happened between them, and what she says in her own words, the way this particular person would say it, so that she's crude if she's crude and frightened if she's frightened and cold if she's cold. She lives in this arcology and knows its laws and its customs and how its slaves dress, so if what she wants goes against a law or a custom she knows that perfectly well, and it shows in how she asks. What she's asking for stays exactly what it is. Write three to six sentences in the second person and the present tense, with her line in quotes.
-
-${HOUSE_STYLE}
-
-Output JSON only: {"says":"the scene"}\n\n${FC_VOICE}`,
+    system: DIALOGUE + ' Show how she asks for the given thing. Preserve its exact meaning and leave the answer to the player. Only use recorded reasons. Output JSON only {"says":"her request"}.',
     user: [
-      `HER: ${p.name}, ${p.age}. ${p.persona.speech_pattern}`,
-      p.persona.portrait ? `WHO SHE IS, written at the pace she talks:\n${p.persona.portrait}` : p.persona.exchanges?.length ? `HOW SHE TALKS, from an ordinary exchange that's here for her voice rather than for its words: You: "${p.persona.exchanges[0].you}" / ${p.name}: "${p.persona.exchanges[0].her}"` : p.persona.voice?.example_lines?.length ? `SHE SOUNDS LIKE THIS: "${p.persona.voice.example_lines[0]}"` : "",
-      p.persona.voice?.never_says?.length ? `THINGS SHE NEVER SAYS: ${p.persona.voice.never_says.join(", ")}.` : "",
-      `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
-      p.persona.values?.length ? `WHAT SHE VALUES: ${p.persona.values.join(", ")}.` : "",
-      `WHAT SHE'S LIKE UNDER PRESSURE: ${p.persona.attachment.under_threat}`,
-      flaw ? `HER FLAW: ${flaw}` : "",
-      `HOW SHE FEELS ABOUT HER OWNER: her devotion is ${Math.round(r.devotion)} and her trust is ${Math.round(r.trust)}, on a scale from −100 to 100, and ${Math.round(r.fragility * 100)}% of her obedience is fear.`,
-      `HER STANDING WITH HER OWNER: ${rom.standing}, with ${Math.round(rom.dominion)} out of 100 say in the household.`,
-      powerBetween(s, p),
-      `HOW SHE IS: she's ${p.bond.read.label}, her mood is ${p.psyche.mood}, and she's wearing ${p.clothes}.`,
-      mannerLines(p).length ? `HOW SHE IS WITH PARTICULAR PEOPLE, which shows if what she's asking touches any of them: ${mannerLines(p).join(", and ")}.` : "",
+      conversationCard(s,p,ask.text),
+      currentCast(s,[p]),
       w.laws.length ? `LAWS OF THE ARCOLOGY: ${w.laws.map((l) => `the ${l.name} says "${l.text.replace(/\.$/, "")}"${l.exempt ? " (the owner's household is exempt)" : ""}`).join(". ")}.` : "",
       habits.length ? `HOW THE CITY BEHAVES: ${habits.join(" ")}` : "",
       doctrines.length ? `WHAT THE CITY BELIEVES: ${doctrines.join(", ")}` : "",
       w.slaveDress ? `WHAT SLAVES IN THE CITY WEAR: ${w.slaveDress}` : "",
-      roomLine(p),
       chronicleBrief(s, [p.id], 6),
       `WHAT SHE IS ASKING FOR: ${ask.text}`,
       ask.against ? `IT GOES AGAINST ${ask.against}, and she knows it.` : "",

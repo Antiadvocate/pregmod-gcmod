@@ -40,10 +40,10 @@ check("other women are never written in", !(m.others ?? []).includes(other.id));
 // The scene call, not the bookkeeper that follows it.
 const scenes = bodies.filter((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[]; temperature: number; presence_penalty?: number; max_tokens: number }[];
 const last = scenes.at(-1)!;
-check("the scene writer is told how a conversation goes", last.messages[0].content.includes("MATCH THE PLAYER'S PACING") && last.messages[0].content.includes(CONVERSATION.slice(0, 40)));
-check("calmer settings and room to finish", last.temperature <= 0.85 && (last.presence_penalty ?? 0) > 0 && last.max_tokens >= 1500, [last.temperature, last.presence_penalty, last.max_tokens]);
+check("a settled conversation need not continue", last.messages[0].content.includes("OPTIONS: QUIET") && !last.messages[0].content.includes(CONVERSATION));
+check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens === 900);
 check("what she's been overusing is named for the next reply", /TOO MUCH LATELY[\s\S]*"bon"/.test(overused(s, her, m)), overused(s, her, m));
-check("and it goes in the prompt", last.messages[1].content.includes("TOO MUCH LATELY"));
+check("diagnostics stay out of dialogue", !last.messages[1].content.includes("TOO MUCH LATELY"));
 
 her.persona.voice = { tics: ["'Bon.', under her breath"], example_lines: ["I am the bread, Master."] };
 her.persona.exchanges = [{ you: "How are you?", her: "Tired. The rain kept me up." }];
@@ -235,4 +235,42 @@ if (!hadLoc) delete g.location; else g.location = oldLoc;
   const { HOUSE_STYLE, CONVERSATION } = await import("../src/engine/prompts.ts");
   check("the narrator knows the arcology's soldiers carry rifles and drones, not swords", /THE OWNER.S FORCES lists further down/.test(HOUSE_STYLE) && /no faces, names, moods or opinions/.test(HOUSE_STYLE));
   check("and never writes the owner's orders for him", /rather than inventing the owner's line/.test(CONVERSATION) && /rather than putting a speech in the owner's mouth/.test(CONVERSATION));
+}
+
+// Compare the same person before and after direct edits, without regenerating
+// her voice, simulating a week or relying on a model to produce a lucky answer.
+{
+  const { characterFacts } = await import("../src/engine/characterFacts.ts");
+  const world = newGame({ seed: "edited-facts", starting_slaves: 4 } as never);
+  const [a,b] = Object.values(world.people).filter(x => x.age >= 18 && x.status === "owned");
+  const facts = (query = "") => characterFacts(world,a,query);
+  a.origin.acquired_how = "conjured";
+  a.origin.acquired_week = world.arcology.week;
+  a.ways = [{ week: world.arcology.week, text: "regular Friday lunches" }];
+  a.origin.background = "moved here at the market";
+  a.skills.combat = 0;
+  const first = facts();
+  check("a conjured woman has no inherited arrival story or invented routine", first.includes("conjured") && !first.includes("regular Friday lunches") && !first.includes("at the market"));
+  a.counters.firstContactWeek = world.arcology.week;
+  a.skills.combat = 89;
+  a.skills.management = { clinic: 80 };
+  check("combat, management and established habits are live", !first.includes("expert in combat") && facts().includes("expert in combat") && facts().includes("expert at clinic management") && facts().includes("regular Friday lunches"));
+  a.parents = { mother: b.id };
+  world.edges.push({ from: a.id, to: b.id, roles: ["mentor"], warmth: 0, trust: -80, attraction: 0, power: 0, weeks_known: 1 });
+  check("relationships stay directional and references resolve to names", facts().includes("mother " + b.name) && facts().includes("mentor, distrusts"));
+  a.health.injuries = [{what: "bruised elbow", severity:"grave", week:world.arcology.week}];
+  a.body.marks = [{kind:"tattoo", what:"blue heron", where:"right arm", week:world.arcology.week}];
+  a.legwear = "long stockings";
+  a.look = { glasses: true };
+  check("visible changes and severity are supplied", ["bruised elbow", "blue heron", "long stockings", "glasses"].every(x => facts().includes(x)));
+  const { conversationCard } = await import("../src/engine/prompts.ts");
+  check("both live narrator paths carry the new facts", conversationCard(world,a).includes("blue heron") && personCard(world,a).includes("expert at clinic management"));
+  a.health.injuries[0].healed_week = world.arcology.week;
+  check("healed injury drops out immediately", !facts().includes("bruised elbow"));
+  a.economics.income_last_week = 8175;
+  a.body.weight_kg = 62;
+  check("specific questions retrieve the matching data only", facts("What did you earn?").includes("8175") && !facts("How much do you weigh?").includes("8175") && facts("How much do you weigh?").includes("62 kg") && !facts("Hi").includes("62 kg"));
+  a.status = "free";
+  a.free_life = { how: "papers", district: "verge", job:"cook", fortune:-70, stance:"grateful" };
+  check("free citizens carry their current circumstances instead of the old ledger", facts("money").includes("struggling") && facts().includes("grateful") && !facts("money").includes("8175"));
 }

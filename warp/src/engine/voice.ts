@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
 /**
  * HOW SHE TALKS.
@@ -352,9 +353,10 @@ export function say(s: SaveState, p: Person, what: Said, r: Rng, extra: Record<s
   // Her own wording for this moment (engine/likeness), while she's still in the register it was
   // written in. The shared pools gave every woman in one register the same sentence, and those
   // sentences went on into the model's scenes as their opening lines.
-  const own = p.persona.own_lines?.reg === reg ? p.persona.own_lines.lines[what] : undefined;
+  const custom = setByYou(p,"own_lines");
+  const own = custom || p.persona.own_lines?.reg === reg ? p.persona.own_lines?.lines[what] : undefined;
   if (own?.length) pool = own;
-  if (what === "open" && !contactWeeks(s, p).length && !p.persona.speech_own && !hasSharedScene(s, p)) {
+  if (what === "open" && !(custom && own?.length) && !contactWeeks(s, p).length && !p.persona.speech_own && !hasSharedScene(s, p)) {
     pool = INTRO[reg];
   }
   const line = r.pick(pool.length ? pool : LINES.proper[what]);
@@ -382,7 +384,7 @@ export function setSpeech(p: Person, text: string): void {
  *  so on load the player's words take over, the same as if they'd been typed today. */
 export function claimSpeech(p: Person): void {
   const v = p.persona.voice;
-  if (p.persona.speech_own || !v) return;
+  if (setByYou(p,"speech_pattern") || setByYou(p,"voice") || setByYou(p,"exchanges") || !v) return;
   const asks = /slang|lingo|valley|teen|year[- ]old|swear|curs|crude|filler|casual/i.test(p.persona.speech_pattern ?? "");
   const bans = [...(v.never_says ?? []), v.diction ?? "", v.rhythm ?? ""].some((x) => /slang|filler|swear|curse|careful|formal|deliberate/i.test(x));
   if (asks && bans) setSpeech(p, p.persona.speech_pattern);

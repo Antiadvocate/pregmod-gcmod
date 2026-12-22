@@ -109,7 +109,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
     setStream(""); setBusy(false); setText("");
     if (!res.ok && res.error) setErr(res.error);
     // The picture after the words, so you're reading while it paints.
-    if (res.ok && autoPaint()) void paint();
+    if (res.ok && res.prose && autoPaint()) void paint();
   };
   const [painting, setPainting] = useState<number | null>(null);
   const [paintNote, setPaintNote] = useState("");

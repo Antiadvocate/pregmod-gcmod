@@ -123,6 +123,7 @@ export function spendPurse(p: Person, amount: number): number {
 
 /** For her card. */
 export function purseLine(p: Person): string {
+  if (p.status === "free") return purseOf(p) ? "Personal funds on hand ¤" + purseOf(p) : "";
   const a = allowanceOf(p), have = purseOf(p);
   // Said even when there's nothing to say, or the narrator gives her a wallet: a slave with no money
   // announced she was going to buy something.

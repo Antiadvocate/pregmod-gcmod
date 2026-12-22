@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 /**
  * GESTATION AND LINEAGE.
  *
@@ -254,11 +255,11 @@ export function tickChild(state: SaveState, p: Person): string[] {
     syncAgeFacts(p);
     p.body.height_cm = Math.round(clamp(p.body.height_cm + 6.5, 40, 190));
     if (raised) {
-      p.persona.education = clamp(p.persona.education + 6, 0, 100);
+      if (!setByYou(p,"education")) p.persona.education = clamp(p.persona.education + 6, 0, 100);
       p.psyche.capacity_born = +clamp(p.psyche.capacity_born + 0.1, -6, 6).toFixed(2);
       p.psyche.capacity = clamp(p.psyche.capacity + 0.1, -6, 6);
     } else {
-      p.persona.education = clamp(p.persona.education - 2, 0, 100);
+      if (!setByYou(p,"education")) p.persona.education = clamp(p.persona.education - 2, 0, 100);
       p.psyche.capacity_born = +clamp(p.psyche.capacity_born - 0.08, -6, 6).toFixed(2);
     }
     if (p.age === 18) notes.push(`${p.name} is eighteen. ${raised ? "She was raised in your nursery." : "She grew up without proper care."}`);

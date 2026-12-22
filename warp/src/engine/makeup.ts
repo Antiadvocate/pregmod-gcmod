@@ -113,7 +113,7 @@ export function healthLine(p: Person): string {
   else if (h.health <= -20) bits.push("she's unwell, pale and short of energy");
   else if (h.health >= 60) bits.push("she's in glowing good health");
   if (h.illness >= 1) bits.push(["", "she has a cold", "she's sick with a fever", "she's properly ill", "she's very ill", "she's gravely ill"][h.illness]);
-  const hurt = (h.injuries ?? []).filter((i) => !i.healed_week).map((i) => i.what);
+  const hurt = (h.injuries ?? []).filter((i) => i.healed_week == null).map((i) => i.what);
   if (hurt.length) bits.push(`she's hurt: ${hurt.join("; ")}`);
   if (h.recovery_weeks > 0) bits.push(`she's recovering from surgery for another ${h.recovery_weeks} week${h.recovery_weeks > 1 ? "s" : ""} and is sore and careful with herself`);
   if (h.drugs?.length) bits.push(`she's being given ${h.drugs.join(", ")}`);

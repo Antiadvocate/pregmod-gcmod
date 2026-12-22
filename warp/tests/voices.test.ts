@@ -1,9 +1,4 @@
-/**
- * EVERYONE SOUNDING ALIKE — the fixes from the character-voice handoff. Anxious housemates no
- * longer share one sentence; her card is prose at her own pace with no quoted samples; she decides
- * what she's after before the scene is written, and keeps after it; a reply far off her voice, or
- * nearer a housemate's, is written again; and the canned lines are her own.
- */
+/** Character identity, live conversation and provider compatibility. */
 import { check } from "./harness.ts";
 
 const store: Record<string, string> = {};
@@ -154,12 +149,12 @@ her.counters.talks = 1;
 const card = personCard(s, her, "");
 check("her card leads with who she is, in prose", /WHO SHE IS \(this is her/.test(card) && card.includes("She is the kind of woman"));
 check("with two of her anecdotes", /THINGS SHE HAS DONE[^\n]*Another time,/.test(card));
-check("and none of the fragments it replaces", !/PERSONALITY:|SPEECH STYLE:|OCCASIONAL HABITS|LIKES AND DISLIKES|PHRASES SHE NEVER USES/.test(card));
-check("her numbers stay with it: without them her sentences came out shorter", /HOW SHE TALKS, IN NUMBERS/.test(card));
+check("the portrait cannot displace live traits", card.includes("LIVE PERSONALITY") && card.includes(her.persona.core_traits[0]));
+check("no dialogue quotas under a portrait", !card.includes("HOW SHE TALKS, IN NUMBERS"));
 check("and no sample lines", !card.includes("Tired. The rain kept me up.") && !card.includes("I am the bread"));
 her.origin.nationality = "French";
 delete (her.persona as { speech?: unknown }).speech;
-check("her English is still said", !languageLine(her) || /English is her second language/.test(personCard(s, her, "")));
+check("her English is still said", !languageLine(her) || /English fluency/.test(personCard(s, her, "")));
 const a = portraitLines(s, her).join(), b = portraitLines(s, her).join();
 check("the anecdotes hold still within a scene", a === b);
 const shown = new Set<string>();
@@ -171,7 +166,7 @@ her.persona.speech_own = true; her.persona.speech_pattern = "valley girl, like, 
 check("what the player wrote about how she talks still goes on as written", personCard(s, her, "").includes("SPEECH STYLE: valley girl, like, totally"));
 her.persona.speech_own = undefined;
 const plain = personCard(s, two, "");
-check("a woman with no portrait yet keeps her old card, minus the samples", /PERSONALITY:/.test(plain) && /HOW SHE TALKS, IN NUMBERS/.test(plain) && !/SAMPLE EXCHANGE|VOICE SAMPLES/.test(plain));
+check("a woman with no portrait yet gets live behavior without samples or quotas", /PERSONALITY:/.test(plain) && plain.includes("LIVE PERSONALITY") && !/HOW SHE TALKS, IN NUMBERS/.test(plain) && !/SAMPLE EXCHANGE|VOICE SAMPLES/.test(plain));
 
 /* ── the canned lines are hers ─────────────────────────────────────────────────────────────── */
 // Returning speakers can use their generated openers. A stranger gets an introduction.
@@ -205,23 +200,107 @@ const m = momentsOf(s).find((x) => x.id === id)!;
 const asked = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
 check("the latest message appears only once", asked.split("Where were you?").length === 2);
 check("the pending first line is not a previous conversation", asked.includes("FIRST CONTACT"));
-check("the scene writer is asked what she's after, first", asked.includes("WHAT SHE'S AFTER (decide this first)"));
+check("the scene has her live priorities without a mandatory agenda", asked.includes("LIVE PERSONALITY") && !asked.includes("WHAT SHE'S AFTER (decide this first)"));
 check("the plan never reaches the player", !r1.prose.includes("<plan>") && !r1.prose.includes("WANTS:") && r1.prose.startsWith('"I was in the kitchen'), r1.prose);
 check("what she was after is kept on the scene", m.agenda?.[her.id] === "the key to the pantry", m.agenda);
-sceneReplies = [`"No." She shrugs. "Busy." "Kitchen." "Done now."${opts}`, `"I was busy in the kitchen again, Master, because that oven is a nightmare and I don't trust anyone else near it, and then I came straight here as soon as the loaves were out," she says.${opts}`];
+sceneReplies = ['"No."'];
 const n0 = bodies.length;
 const r2 = await playMoment(s, id, "And now?");
 const next = bodies.slice(n0).filter((x) => x.messages[0].content.includes("You continue a scene"));
 check("the next reply remembers the first exchange", !next[0].messages[1].content.includes("FIRST CONTACT"));
-check("the next turn tells her to keep after it", next[0].messages[1].content.includes("Last time she was after this: the key to the pantry"));
-check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
-check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
+check("a private plan does not force her to pursue the same subject", !next[0].messages[1].content.includes("the key to the pantry"));
+check("a complete one-word reply is kept without a style retry or forced choices", next.length === 1 && r2.prose === '"No."' && !m.options.length, r2.prose);
 
-sceneReplies = [`"No." "Busy." "Kitchen." "Done now."${opts}`, "<plan>nothing</plan>"];
+sceneReplies = ["<plan>nothing</plan>", '"Kitchen."'];
 let preview = "", resets = 0;
-const kept = await playMoment(s, id, "Where?", { onDelta: (chunk) => { preview += chunk; }, onReset: () => { resets++; } });
-check("each retry hides its own plan while streaming", resets === 1 && /Kitchen/.test(preview) && !preview.includes("<plan>"), { resets, preview });
-check("a plan-only voice rewrite cannot erase the first answer", /kitchen/i.test(kept.prose), kept.prose);
+const kept = await playMoment(s, id, "Where?", { onDelta: chunk => { preview += chunk; }, onReset: () => { resets++; } });
+check("a genuinely empty reply still retries without leaking a plan", resets === 1 && preview.includes("Kitchen") && !preview.includes("<plan>") && kept.prose === '"Kitchen."', { resets, preview });
+
+{
+  const { disposition, approachWeight, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
+  const { conversationCard } = await import("../src/engine/prompts.ts");
+  const { markSet } = await import("../src/engine/locks.ts");
+  const q = structuredClone(her);
+  q.persona.gregariousness = 0;
+  q.persona.interests = ["rewires old radios", "grows orchids"];
+  q.persona.talents = ["translates poetry"];
+  q.persona.goals = ["repair a clock"];
+  q.persona.speech = { ...dialsOf(q), words: 8 };
+  q.persona.speech_own = false;
+  q.body.voice = 1;
+  q.bond.fear = 0;
+  const quiet = disposition(q), weight = approachWeight(q), before = conversationCard(s,q);
+  const saved = JSON.stringify(q.persona.speech);
+  q.persona.gregariousness = 1;
+  markSet(q, "gregariousness");
+  const after = conversationCard(s,q);
+  check("one social edit changes initiative and event weight without rerolling speech", disposition(q).initiative > quiet.initiative && approachWeight(q) > weight && JSON.stringify(q.persona.speech) === saved);
+  check("the conversation and narrator see the same social edit", before.includes("Prefers her own company") && after.includes("Seeks company") && personCard(s,q).includes("Seeks company") && after.includes("translates poetry"));
+  check("outgoing can be terse", !disposition(q).expansive && characterVoice(q).includes("economical"));
+  q.persona.gregariousness = 0;
+  q.persona.speech.words = 85;
+  check("reserved can enjoy a particular subject", disposition(q).expansive && subjects(q,"How are the orchids?", "old radios")[0].text === "grows orchids");
+  const relaxed = disposition(q);
+  q.bond.fear = 100;
+  check("fear changes disclosure without rewriting temperament", disposition(q).disclosure < relaxed.disclosure);
+  q.persona.speech_own = true;
+  q.persona.speech_pattern = "quietly sardonic";
+  check("player speech keeps priority", characterVoice(q).includes("quietly sardonic") && !characterVoice(q).includes("English fluency"));
+}
+{
+  const { disposition, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
+  const { goingsCandidates } = await import("../src/engine/goings.ts");
+  const { reasonsOf } = await import("../src/engine/wants.ts");
+  const { eventChoice } = await import("../src/engine/eventChoice.ts");
+  const { temperamentOf } = await import("../src/engine/speech.ts");
+  const { dealingOf } = await import("../src/engine/tack.ts");
+  const w = newGame({ seed: "live-choices", starting_slaves: 2 });
+  const [q, other] = Object.values(w.people).filter(p => p.status === "owned");
+  const a = q.persona, t = temperamentOf(q), speech = dialsOf(q);
+  Object.assign(q.health, { energy: 100, illness: 0, recovery_weeks: 0, health: 90, injuries: [] });
+  Object.assign(q.psyche, { state: "intact", active_states: [], relaxation: 0 });
+  Object.assign(q.bond, { hope: 100, fear: 0, resentment: 0 });
+  Object.assign(a, { gregariousness: .5, values: [], interests: ["composes sonatas"],
+    goals: ["build a kiln"], talents: [], texture: [], conscience: 0 });
+  Object.assign(t, { openness: 0, conscientiousness: 1, agreeableness: 0 });
+  Object.assign(speech, { asks: 0, tangents: 0, directness: 1 });
+  dealingOf(q).sureness = 1;
+  const pursuit = () => goingsCandidates(w).find(g => g.kind === "pursuit" && g.main.id === q.id)!.weight;
+  const focused = disposition(q), longTerm = pursuit();
+  check("persistence favors an actual goal", subjects(q, "")[0].text === "build a kiln");
+  t.conscientiousness = 0;
+  check("conscientiousness changes which events get selected", pursuit() < longTerm);
+  t.openness = 1; speech.asks = 1; speech.tangents = 1;
+  check("a curious improviser volunteers her interest instead", subjects(q, "")[0].text === "composes sonatas" && disposition(q).curiosity > focused.curiosity);
+  check("a direct question still outranks recent chatter", subjects(q,"What kind of kiln?", "she composes sonatas")[0].kind === "goal");
+  w.chronicle = [];
+  check("the closest real event motive reaches the model", eventChoice(w,q,["Her sonatas are on the program."]).brief.includes("Consider motive 2 first"));
+  w.edges = [{ from: q.id, to: other.id, warmth: 80, trust: 0, attraction: 0, power: 0, roles: [], weeks_known: 2 }];
+  other.health.health = -50;
+  const friendWeight = () => reasonsOf(w,q).find(r => r.tag === "friend")!.weight;
+  const distant = friendWeight();
+  a.conscience = 1; t.agreeableness = 1;
+  check("concern for a sick friend changes both behavior and event priority", disposition(q).tact > focused.tact && friendWeight() > distant);
+  q.health.illness = 5;
+  check("illness reduces capacity for conversation", disposition(q).bandwidth < focused.bandwidth && characterVoice(q).includes("Conserves effort"));
+  q.health.illness = 0;
+  a.intelligence = "brilliant"; a.education = 5;
+  const practical = characterVoice(q);
+  a.education = 95;
+  check("schooling and reasoning are separate", practical.includes("concrete details") && characterVoice(q).includes("flawed premise"));
+  q.body.voice = 0;
+  check("a mute character keeps her priorities without a spoken style", characterVoice(q).includes("without speaking") && !characterVoice(q).includes("English fluency") && subjects(q, "")[0].kind === "interest");
+}
+sceneReplies = ['"Good. I’ll put the lock back together."', "OPTIONS: QUIET"];
+await playMoment(s,id,"Only you have a key. I'll knock.");
+const countBefore = bodies.length;
+let pausePreview = "";
+const pause = await playMoment(s,id,"Ok",{onDelta: c => { pausePreview += c; }});
+check("a settled exchange can go quiet without new prose, stats or a forced topic", pause.ok && !pause.prose && !pausePreview && m.open && !m.options.length && !!m.winding && bodies.length === countBefore + 1);
+sceneReplies = ['"Can I take it apart?"', "She removes the plate."];
+await playMoment(s,id,"What do you need?");
+const granted = await playMoment(s,id,"Ok");
+check("the same acknowledgement can authorize a pending action", granted.prose === "She removes the plate.");
 
 /* ── the prompt quotes no bad examples ─────────────────────────────────────────────────────── */
 check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|Stripped, Master/.test(HOUSE_STYLE + CONVERSATION));

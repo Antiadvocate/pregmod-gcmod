@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 /**
  * THE WEEK — the macro tick, and the only place the arcology's clock advances.
  *
@@ -169,7 +170,7 @@ export function endWeek(s: SaveState): WeekReport {
     const adds = upgradeAdds(fac?.upgrades, facDef);
     const load = { relaxation: base.relaxation + adds.relaxation, wear: base.wear + adds.wear, health: base.health + adds.health, energy: base.energy + adds.energy };
     if (adds.fear) p.bond.fear = clamp(p.bond.fear + adds.fear, 0, 100);
-    if (adds.education) p.persona.education = clamp(p.persona.education + adds.education, 0, 100);
+    if (adds.education && !setByYou(p,"education")) p.persona.education = clamp(p.persona.education + adds.education, 0, 100);
 
     const mgr = p.facility ? managed.get(p.facility) : undefined;
     const managedByThem = mgr && fac?.manager !== p.id;
@@ -245,7 +246,7 @@ export function endWeek(s: SaveState): WeekReport {
     // The academy is a district, and this is where it is felt: every level in the city makes every
     // woman in classes learn faster. A yield nobody can feel is a yield that should not exist.
     if (p.assignment === "classes" || fac?.kind === "schoolroom") {
-      p.persona.education = clamp(p.persona.education + 2.5 * aptitude * (1 + schooling), 0, 100);
+      if (!setByYou(p,"education")) p.persona.education = clamp(p.persona.education + 2.5 * aptitude * (1 + schooling), 0, 100);
     }
 
     // MANAGEMENT SKILL, for whoever is running something

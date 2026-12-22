@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 /**
  * MORE OF A PERSON — her behaviour, a trait with some grain to it, and what she's good at.
  *
@@ -62,7 +63,7 @@ const USES: Record<string, Tag> = {
 /** Roll what she hasn't got yet. */
 export function seedCharacter(p: Person, r: Rng = rng(`character:${p.id}`), fresh = true): void {
   const per = p.persona;
-  if (!per.behavior) {
+  if (!per.behavior && !setByYou(p,"behavior")) {
     const career = (p.origin.career ?? "").toLowerCase();
     // The life she had leans her one way.
     const lean: Record<string, string> = { nun: "devout", heiress: "arrogant", lawyer: "liberated", journalist: "liberated", "social worker": "liberated", student: "liberated", model: "arrogant", dominatrix: "arrogant", "gang member": "bitchy", mercenary: "arrogant", influencer: "arrogant" };
@@ -76,7 +77,7 @@ export function seedCharacter(p: Person, r: Rng = rng(`character:${p.id}`), fres
     } else if (roll < 0.72) per.behavior = { quirk: r.pick(BEHAVIOR_QUIRKS).id };
     else per.behavior = {};
   }
-  if (!per.talents) {
+  if (!per.talents && !setByYou(p,"talents")) {
     const career = (p.origin.career ?? "").toLowerCase();
     const mine = (TALENTS[career] ?? []).map(([t]) => t);
     const extra = r.chance(0.35) ? r.pick(EXTRA)[0] : undefined;
@@ -90,7 +91,7 @@ export function seedCharacter(p: Person, r: Rng = rng(`character:${p.id}`), fres
     if (!per.core_traits.includes(t) && per.core_traits.length) per.core_traits = [...per.core_traits.slice(0, -1), t];
     per.grain = true;
   }
-  varyAttachment(p);
+  if (!setByYou(p,"attachment")) varyAttachment(p);
 }
 
 /**

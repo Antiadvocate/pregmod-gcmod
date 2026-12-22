@@ -83,6 +83,29 @@ check("and she isn't read again next week", !dueToGrow(s).includes(p));
   check("released, the next reading moves one trait and keeps the rest", q.persona.core_traits.filter((x) => before.includes(x)).length >= before.length - 1, q.persona.core_traits);
 }
 
+{
+  const { compareReplies } = await import("../src/engine/editorPreview.ts");
+  const requests: {model:string; messages:{content:string}[]; temperature:number}[] = [];
+  const signal = new AbortController().signal;
+  g.fetch = async (_url:string, init:{body:string}) => {
+    requests.push(JSON.parse(init.body));
+    const content = requests.length === 1 ? "QUIET" : '"Can I show you something?"';
+    return new Response(JSON.stringify({choices:[{message:{content}}]}));
+  };
+  const model = "test/model", line = "Do you have a minute?";
+  await compareReplies(model,line,"same","same",signal);
+  const stopped = new AbortController();
+  stopped.abort();
+  await compareReplies(model,line,"first","second",stopped.signal);
+  check("identical and cancelled comparisons make no requests", !requests.length);
+  const pair = await compareReplies(model,line,"FIRST CARD","SECOND CARD",signal);
+  const sent = requests.map(x => x.messages[1].content);
+  check("same question and model, separate contexts without bookkeeping", requests.length === 2 &&
+    requests.every(x => x.model === model && x.temperature === 0) &&
+    sent.every(x => x.endsWith(line)) && sent[0].startsWith("FIRST CARD") &&
+    sent[1].startsWith("SECOND CARD") && !sent[1].includes("FIRST CARD"));
+  check("a silent preview is a valid result", pair[0] === "(No reply.)" && pair[1].includes("show you"));
+}
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

@@ -1,3 +1,5 @@
+import { characterFacts } from "./characterFacts";
+import { personality } from "./prompts";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
 import { acquaintance } from "./acquaintance";
@@ -157,9 +159,7 @@ export function dossier(s: SaveState, p: Person): string {
     `HOW SHE IS: she's ${condition(p)}, her arousal is ${Math.round(p.psyche.arousal)}, and her mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` What's on her mind is ${p.psyche.active_states.join(", ")}.` : ""}`,
     `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}), and ${Math.round(r.fragility * 100)}% of the obedience she shows you is really fear, while her resentment stands at ${Math.round(p.bond.resentment)} and her hope at ${Math.round(p.bond.hope)}.`,
     `HER STANDING: ${rom.standing}${rom.dominion > -80 ? `, with ${Math.round(rom.dominion)} out of 100 say in the household` : ""}.`,
-    `TALKS LIKE: ${p.persona.speech_pattern}`,
-    `HER TRAITS: ${p.persona.core_traits.map((t) => t.replace(/[.;]\s*$/, "")).join(", ")}.`,
-    p.persona.texture.length ? `LIKES AND DISLIKES: she ${p.persona.texture.join(", and she ")}.` : "",
+    personality(p, ""), characterFacts(s,p),
     mem?.episodic.length ? `RECORDED MEMORIES: ${mem.episodic.slice(-5).map(memoryLine).join(" | ")}` : "",
     p.acts && Object.keys(p.acts).length ? `WHAT HAS BEEN DONE TO HER: ${Object.entries(p.acts).map(([a, n]) => `${a} ×${n}`).join(", ")}` : "",
     deedsBrief(s, p.id) ? `WHAT HAS HAPPENED BETWEEN YOU. This is history rather than the present, so let it colour how she is now, but never pick it back up:\n${deedsBrief(s, p.id)}` : "",

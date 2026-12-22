@@ -185,7 +185,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     setLog((l) => [...l, ...entries]);
     setReplies(mo?.options ?? []);
     setBusy(false);
-    if (res.ok && autoPaint()) void paintInto((onProgress, onError) => paintMoment(save, m, { onProgress, onError }));
+    if (res.ok && res.prose && autoPaint()) void paintInto((onProgress, onError) => paintMoment(save, m, { onProgress, onError }));
   }
 
   const retry = () => {

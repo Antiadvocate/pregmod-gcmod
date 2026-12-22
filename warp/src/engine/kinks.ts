@@ -1,3 +1,4 @@
+import { setByYou } from "./locks";
 /**
  * WHAT SHE'S INTO, AND WHY IT'S HER.
  *
@@ -181,7 +182,7 @@ export function tickAwakening(s: SaveState): { person: string; text: string }[] 
   for (const p of house) for (const f of p.persona.fetishes) if (f.name !== "none") counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
   const out: { person: string; text: string }[] = [];
   for (const [i, p] of house.entries()) {
-    if (p.psyche.state === "broken") continue;
+    if (p.psyche.state === "broken" || setByYou(p,"fetishes")) continue;
     const have = p.persona.fetishes.filter((f) => f.name !== "none");
     if (have.length >= 3) continue;
     // Keyed on the save and her place in the house, not her id, so the same save plays the same.

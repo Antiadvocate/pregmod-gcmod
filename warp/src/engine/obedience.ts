@@ -238,10 +238,10 @@ export function applyTreatment(p: Person, t: Treatment, week: number): string {
   if (t.kind === "coercion" || t.kind === "cruelty") {
     b.indulged = clamp((b.indulged ?? 0) - s * 5, 0, 100);
     const bh = p.persona.behavior;
-    if (bh?.flaw) {
+    if (bh?.flaw && !setByYou(p,"behavior")) {
       bh.worn = (bh.worn ?? 0) + s * (t.kind === "coercion" ? 3 : 1.5);
       const def = BEHAVIOR_FLAW_BY_ID[bh.flaw];
-      if (def && bh.worn >= 60 && !setByYou(p, "behavior")) p.persona.behavior = { quirk: def.softens_to };
+      if (def && bh.worn >= 60) p.persona.behavior = { quirk: def.softens_to };
     }
   }
   p.bond.read = readCached(p);

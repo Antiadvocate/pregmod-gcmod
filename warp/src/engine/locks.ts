@@ -11,12 +11,15 @@ import type { Person } from "./types";
 
 /** The parts of her persona that can be locked, with what the player sees them called. */
 export const LOCKABLE: Record<string, string> = {
+  // During bulk edits the portrait must be protected before other fields invalidate it.
+  portrait: "written portrait", own_lines: "offline lines",
   core_traits: "core traits", values: "values", texture: "likes and dislikes", background: "background",
   speech_pattern: "speech", voice: "voice", exchanges: "sample talk", signature: "signature",
   life_history: "who she has become", interests: "what she does with her time", goals: "what she wants",
   taste: "her type", attachment: "attachment", behavior: "flaw or quirk", talents: "talents",
   quirk: "sexual quirk", flaw: "sexual flaw", paraphilia: "paraphilia", fetishes: "fetishes",
-  temperament: "temperament", intelligence: "intelligence", education: "education", attracted_to: "who she wants",
+  gregariousness: "sociability", conscience: "conscience", speech: "speech habits", dealing: "social tactics",
+  preferred_hole: "preference", anecdotes: "anecdotes", temperament: "temperament", intelligence: "intelligence", education: "education", attracted_to: "who she wants",
 };
 
 /** Whether the player set this part of her, so nothing else may change it. */
@@ -26,14 +29,17 @@ export function setByYou(p: Person, key: string): boolean {
 
 /** Mark a part of her as the player's. Her written portrait is redone from it at the next chance. */
 export function markSet(p: Person, key: string): void {
-  if (!(key in LOCKABLE)) return;
+  if (!Object.hasOwn(LOCKABLE, key)) return;
   const set = (p.persona.set_by_you ??= []);
   if (!set.includes(key)) set.push(key);
-  // The portrait stands in for her traits on her card, so one written before the edit goes.
-  if (["core_traits", "values", "texture", "speech_pattern", "voice", "signature", "life_history", "background"].includes(key)) {
-    delete p.persona.portrait;
-    p.persona.portrait_week = undefined;
+  // Only generated portraits are caches. Offline lines do not affect the portrait.
+  if (key === "own_lines") return;
+  if (!setByYou(p, "own_lines") && ["speech_pattern","speech","voice","exchanges","core_traits","temperament","dealing"].includes(key)) {
+    delete p.persona.own_lines;
   }
+  if (setByYou(p, "portrait")) return;
+  delete p.persona.portrait;
+  p.persona.portrait_week = undefined;
 }
 
 /** Let the game grow that part of her again. */
