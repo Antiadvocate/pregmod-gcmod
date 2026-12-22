@@ -1,3 +1,4 @@
+import { directionLine, requestedDirection, reversed, type Direction } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
  * MOMENTS — a reaction that doesn't end on one line.
@@ -50,9 +51,10 @@ import { directionBrief } from "./direction";
 import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
 import { unhedge, untic, unrepeat } from "./unfuss";
 
-export interface MomentLine { role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; disputed?: boolean; week?: number; /** Its picture, from a local sampler (engine/paint). */ image?: string }
+export interface MomentLine { direction?: Direction; role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; disputed?: boolean; week?: number; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
 export interface Moment {
+  preferenceStep?: number;
   id: string;
   person?: string;
   /** Other slaves in the scene with her. */
@@ -382,7 +384,11 @@ export async function playMoment(
   const inScene = p ? [p, ...others] : others;
   // Capture history before appending the current line. The player gets one turn.
   const prior = transcript(m);
-  if (reply) m.log.push({ role: "you", text: reply });
+  const last = m.log.findLast((l) => l.role === "you");
+  const direction = p && p.age >= 18 && !others.length && m.source !== "walk" && reply
+    ? requestedDirection(reply, last && last.week === s.arcology.week ? last.direction : undefined) : undefined;
+  const roles = p ? directionLine(s, p, direction) : "";
+  if (reply) m.log.push({ role: "you", text: reply, week: s.arcology.week, direction });
   // What you tell her about how to treat you outlasts the scene.
   if (reply) captureInstructions(s, reply, inScene);
   if (reply && p) captureAllowance(s, reply, inScene);
@@ -407,6 +413,9 @@ export async function playMoment(
 
   // A private scene stays private: nobody walks in and she doesn't mishear on a dice roll. Both used
   // to be thrown in from here to make the house feel alive, and read as the writer losing the plot.
+  // Free-form replies do not increment s.turn. Keep one focus for a few exchanges.
+  const step = (m.preferenceStep ??= momentsOf(s).filter((x) => x.person === m.person).length - 1)
+    + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
   const beats: string[] = [];
   const lost = didntFollow(reply);
   if (lost) beats.push(lost);
@@ -415,7 +424,7 @@ export async function playMoment(
   if (m.drift && p && !p.persona.speech_own && !m.others?.length && !walking) beats.push(m.drift);
   // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
   // up sitting on her hands: when the roll comes up she makes the move on him herself.
-  if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p)); m.urged = m.log.length; }
+  if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p, step, reply ?? m.title)); m.urged = m.log.length; }
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
   // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
@@ -423,7 +432,7 @@ export async function playMoment(
     m.where = undefined;
     m.agenda = undefined;
   }
-  const card = p ? personCard(s, p, reply ?? m.title) : "";
+  const card = p ? personCard(s, p, reply ?? m.title, step) : "";
   const theirs = p && !walking ? theirBusiness(s, p, m) : "";
   const city = !p && !walking;
   // The women of the house who can speak in it: each decides what she's after before the prose.
@@ -447,7 +456,7 @@ export async function playMoment(
     city ? cityContext(s) : "",
     card ? `## ${walking ? "WITH THE PLAYER" : "THE SLAVE"}\n${card}` : "",
     m.where ? whereLine(m.where, m.where.summoned) : "",
-    ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, reply ?? m.title)}`),
+    ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, reply ?? m.title, step)}`),
     p && others.length ? `## BETWEEN THEM\n${others.flatMap((o) => [bond(p, o), bond(o, p), pairFitLine(s, p, o), pairFitLine(s, o, p)]).filter(Boolean).join("\n")}\nRespect each person's ability to speak and act.` : "",
     castBrief(s, `${m.title}\n${prior}\n${reply ?? ""}`),
     `## THE SCENE SO FAR (${m.title})\n${coarsen(prior)}`,
@@ -465,6 +474,7 @@ export async function playMoment(
     theirs,
     stockLine(s),
     REGISTER_TAIL,
+    roles,
   ].filter(Boolean).join("\n\n");
 
   let shown = "";
@@ -477,7 +487,7 @@ export async function playMoment(
     system: walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
     model: s.models.narrator_model, fallback: s.models.fallback_model,
     maxTokens: 1800, temperature: 0.8, presence: 0.3, signal: opts?.signal,
-    onDelta: opts?.onDelta ? (c) => plan.push(c) : undefined,
+    onDelta: !direction && opts?.onDelta ? (c) => plan.push(c) : undefined,
     onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
   });
   // Every fresh generation starts with its own hidden plan, including engine retries.
@@ -514,7 +524,7 @@ export async function playMoment(
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${prior}\n${reply ?? ""}`;
-  const conflicts = (text: string) => continuitySlips(s, text, inScene);
+  const conflicts = (text: string) => [...continuitySlips(s, text, inScene), ...(reversed(text, direction) ? [roles] : [])];
   const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
   let slips = slipsIn(prose);
   if (slips.length) {
@@ -573,6 +583,10 @@ export async function playMoment(
       prose = unrepeat(prose, mine);
     }
   }
+  if (reversed(prose, direction)) {
+    m.options = fallbackOptions();
+    return { ok: false, prose: "", error: "The narrator kept reversing the roles. The scene was discarded. You can retry." };
+  }
   noteStock(s, prose);
   // Her quoted speech measured against her numbers; a big miss is named in the next prompt. With
   // others in the scene the quotes can't be told apart by speaker, so it's only measured alone.
@@ -602,10 +616,11 @@ export async function playMoment(
     const scene = { people: inScene, location };
     const book = await call({
       system: BOOKKEEPER_SYSTEM,
-      user: `${bookkeeperContext(s, scene)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${reply ?? m.title}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
+      user: `${bookkeeperContext(s, scene)}\n${roles}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${reply ?? m.title}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
       model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true, signal: opts?.signal,
     });
     diff = book.ok ? parseJson<Diff>(book.text) : null;
+    if (direction && diff) diff.strain = [];
     if (diff) applySceneDiff(s, scene, walking ? { ...diff, canon_add: [] } : diff, prose, reply ?? "");
   }
   if (p && reply && prose.trim()) recordContact(s, p);

@@ -1,3 +1,4 @@
+import { actDirection } from "./partnerRoles";
 /**
  * THE WRITER — what happened, written as a scene, with no model required.
  *
@@ -815,7 +816,8 @@ function pregnancyFound(o: ActOutcome): string {
 }
 
 function discoveryLine(p: Person, o: ActOutcome, r: Rng): string {
-  const f = p.persona.fetishes.find((x) => x.known && o.discovered?.includes(FETISH_BY_ID[x.name]?.name ?? "§"));
+  if (o.discoveredIds && o.discoveredIds.length > 1) return `You learn that ${o.discovered}.`;
+  const f = p.persona.fetishes.find((x) => x.known && (o.discoveredIds ? o.discoveredIds.includes(x.name) : o.discovered?.includes(FETISH_BY_ID[x.name]?.name ?? "§")));
   if (f) {
     const lines: Record<string, string[]> = {
       boobs: ["When you get your hands on {tits} she moans, because she has a thing for her breasts, and now you know it."],
@@ -880,6 +882,7 @@ export function writeAct(s: SaveState, p: Person, o: ActOutcome, opts?: { lead?:
   // The act.
   const core = text ? r.pick(text.core) : `${cap(act.what)}.`;
   const tender = act.group === "tenderness";
+  const receiving = actDirection(o.act);
   const served = act.group === "hers" || act.tags.includes("worship");
   const pain = act.group === "discipline" && (act.tags.includes("pain") || act.tags.includes("punishment") || act.tags.includes("orders"));
   const shown = act.group === "display";
@@ -891,7 +894,7 @@ export function writeAct(s: SaveState, p: Person, o: ActOutcome, opts?: { lead?:
     : shown ? r.pick(SHOWN_LANDED[o.landing])
     : r.pick(LANDED[o.landing]);
   // Scenes that already carry her reaction to the end of the night do not get a second one.
-  const selfContained = o.act === "sleeping together";
+  const selfContained = o.act === "sleeping together" || !!receiving;
   // Forced on her, it's written as forced (engine/compliance); terrified, she shakes through it.
   const hole = o.strain?.fit.hole;
   const made = (o.stance === "resists" || o.stance === "fights") && !tender && !served;
@@ -905,12 +908,12 @@ export function writeAct(s: SaveState, p: Person, o: ActOutcome, opts?: { lead?:
 
   // The end of it.
   const end: string[] = [];
-  if (o.first) { end.push(made ? "It's her first time, and this is how she'll remember it." : r.pick(tender || served ? FIRST_TENDER : FIRST)); tags.push("first time"); }
-  if (o.finished) { end.push(comeLine(p, o, r)); tags.push("she came"); }
+  if (o.first) { if (!receiving) end.push(made ? "It's her first time, and this is how she'll remember it." : r.pick(tender || served ? FIRST_TENDER : FIRST)); tags.push("first time"); }
+  if (o.finished) { if (!receiving) end.push(comeLine(p, o, r)); tags.push("she came"); }
   else if (p.psyche.arousal >= 70 && act.base.arousal > 0) { end.push(leftLine(p, r)); tags.push("left wanting"); }
   if (act.base.release >= 5 && text?.yours) {
     // Finding out she wants to be bred is found out BY finishing inside her, so that is how it ends.
-    const bred = !!o.discovered && p.persona.fetishes.some((f) => f.name === "pregnancy" && f.known);
+    const bred = o.discoveredIds?.includes("pregnancy");
     end.push(fill(bred ? text.yours[0] : r.pick(text.yours), w));
   }
   if (end.length) paras.push(end.join(" "));

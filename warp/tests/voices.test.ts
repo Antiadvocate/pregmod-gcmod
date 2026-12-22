@@ -230,7 +230,7 @@ check("or the euphemisms it bans", !/"womanhood"|"waves of pleasure"|"folds,"/.t
 
 // The main room and a private conversation can have entirely different witnesses.
 const { closeMoment, resumeMoment } = await import("../src/engine/moments.ts");
-const { applyDiff } = await import("../src/engine/turn.ts");
+const { applyDiff, runActTurn } = await import("../src/engine/turn.ts");
 const { digest } = await import("../src/engine/prompts.ts");
 s.scene.present = [two.id];
 closeMoment(s, id);
@@ -301,6 +301,25 @@ check("a past conversation can't revive a dead speaker", !(await playMoment(s, i
   check("a rejected callback does not become history", !follow.includes("You always ask me that"));
 }
 
+{
+  const w = newGame({ seed: "reverse", starting_slaves: 1, kit: "cock" });
+  const p = Object.values(w.people)[0];
+  p.age = 25; p.body.dick = 4; p.chastity.penis = false; p.health.drugs = [];
+  w.models.lean_mode = true;
+  p.body.balls = 3; p.health.recovery_weeks = 0;
+  sceneReplies = ["You enter her."];
+  const button = await runActTurn(w, p.id, "penetrative");
+  check("a reversed button scene uses the written version", !!button.written && button.prose.includes(button.written.paragraphs[0]) && !w.history.at(-1)?.prose.includes("You enter her.") && button.notes.some(x => x.includes("reversed")));
+  const id = openMoment(w, { person: p.id, title: "Private", source: "encounter", happened: "", ready: true });
+  sceneReplies = ["You enter her.", "She nods."];
+  const res = await playMoment(w, id, "I want you to penetrate me.");
+  check("a reversal is rewritten", res.prose.includes("She nods") && !res.prose.includes("You enter her"));
+  const count = bodies.length;
+  sceneReplies = ["You enter her.", "You enter her."];
+  const bad = await playMoment(w, id, "Keep going.");
+  check("continuation preserves the roles", bodies[count].messages[1].content.includes("PLAYER receives"));
+  check("persistent reversal never reaches the bookkeeper or transcript", !bad.ok && !bad.prose && !momentsOf(w)[0].log.some(l => l.text.includes("You enter her.")) && bodies.length === count + 2);
+}
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

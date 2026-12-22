@@ -1,3 +1,5 @@
+import { preferencePair } from "./kinks";
+import { matchesTaste } from "./intimacy";
 import { recordContact } from "./acquaintance";
 /**
  * AFTER, AND IN BETWEEN.
@@ -19,7 +21,7 @@ import { clamp, shove } from "./psyche";
 import { remember, learn } from "./memory";
 import { rng } from "./rng";
 import { say, registerOf, type Register } from "./voice";
-import { FETISH_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
+import { ACT_BY_ID, FETISH_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
 import { bodyWords } from "./writer";
 import { skill, practise } from "./player";
 
@@ -64,10 +66,14 @@ function seed(s: SaveState, p: Person, what: string): string {
 }
 
 /** What she would name if asked what she liked. Honest only if she trusts you enough to be. */
-function whatSheLiked(p: Person): { liked?: string; learned?: string } {
+function whatSheLiked(p: Person, s: SaveState): { liked?: string; learned?: string } {
   const r = read(p);
   if (r.trust < 5 && registerOf(p) !== "eager") return {};
-  const top = [...p.persona.fetishes].filter((f) => f.name !== "none").sort((a, b) => b.strength - a.strength)[0];
+  const last = s.history.at(-1);
+  const act = last?.present.includes(p.id) && last.week === s.arcology.week
+    ? Object.values(ACT_BY_ID).find(a => a.name === last.action) : undefined;
+  const relevant = act ? p.persona.fetishes.filter(f => matchesTaste(f.name, act)) : p.persona.fetishes;
+  const pair = preferencePair({ ...p, persona: { ...p.persona, fetishes: relevant } }, s.turn, "", 30);
   const phrases: Record<string, string> = {
     boobs: "your hands on my tits", buttslut: "when you're in my ass", cumslut: "tasting you",
     humiliation: "when people watch", submissive: "being told", dom: "being the one on top",
@@ -77,13 +83,15 @@ function whatSheLiked(p: Person): { liked?: string; learned?: string } {
     keyholder: "keeping you locked up while other men have me", spit: "spitting in your mouth", ballbusting: "the face you make when I knee you",
     findom: "you paying for it", sph: "laughing at your cock", cuckoldress: "you watching me with someone bigger",
     petplay: "being your pet", breathplay: "a hand on my throat", voyeur: "watching", tickling: "being tickled till I can't breathe",
-    furniture: "using you as a footstool",
+    furniture: "using you as a footstool", footworship: "the attention you give my feet",
   };
-  if (top && top.strength >= 30) {
-    const learned = top.known ? undefined : `${p.name} is a ${FETISH_BY_ID[top.name]?.name ?? top.name}.`;
-    top.known = true;
-    return { liked: phrases[top.name] ?? "that", learned };
+  if (pair.length) {
+    const newNames = pair.filter(f => !f.known).map(f => FETISH_BY_ID[f.name].name);
+    for (const f of pair) f.known = true;
+    const learned = newNames.length ? p.name + " likes " + newNames.join(" and ") + "." : undefined;
+    return { liked: pair.map(f => phrases[f.name] ?? FETISH_BY_ID[f.name].name).join(" and "), learned };
   }
+  if (act) return {};
   const hole = p.persona.preferred_hole;
   if (hole) {
     const learned = hole.known ? undefined : `${p.name} would rather you used ${HOLE_LABEL[hole.hole as Hole] ?? hole.hole}.`;
@@ -112,7 +120,7 @@ export function runFollowup(s: SaveState, id: string, fid: string): Beat {
       out = { you: "You tell her she did well.", said: say(s, p, "praise", r) };
       break;
     case "liked": {
-      const { liked, learned } = whatSheLiked(p);
+      const { liked, learned } = whatSheLiked(p, s);
       if (learned) remember(s.memory[p.id], { content: "she told you what she likes, and you listened", week, importance: 5, charge: "warm" });
       out = { you: "You ask her what she liked.", said: say(s, p, "liked", r, liked ? { liked: cap(liked) } : {}), learned };
       break;

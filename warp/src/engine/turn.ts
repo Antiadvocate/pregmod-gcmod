@@ -1,3 +1,4 @@
+import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
  * THE SCENE TURN — two models, one world, and a set of guards that assume both of them lie.
@@ -118,34 +119,39 @@ export async function runTurn(
   let tokensIn = 0, tokensOut = 0, cost = 0;
   let bookkeeping: TurnEntry["bookkeeping"] = "offline";
 
+  let roles = "", rejected = false;
   if (modelsAvailable()) {
     // Before the digest, so someone who walks in is in the room the narrator is shown.
     const beats = aliveBeats(s, action, mode);
+    const cast = present(s);
+    const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
+    if (direction) roles = "\n" + directionLine(s, cast[0], direction);
     const res = await call({ narration: true, tag: "scene",
       system: NARRATOR_SYSTEM,
-      user: `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}`,
+      user: `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
-      onDelta: opts?.onDelta,
+      onDelta: direction ? undefined : opts?.onDelta,
       onReset: opts?.onReset,
       signal: opts?.signal,
       maxTokens: 1200,
     });
     if (res.ok) {
       prose = plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
+      if (reversed(prose, direction)) { rejected = true; prose = ""; notes.push("The narrator reversed the roles. Kept the stage direction."); }
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
     } else {
       notes.push(`the narrator did not answer (${res.error ?? "unknown"}), so the turn stands as a stage direction`);
     }
   }
-  if (!prose) prose = offlineBeat(s, action, mode);
+  if (!prose) prose = roles ? "Player request — " + action : offlineBeat(s, action, mode);
 
   // ── the bookkeeper ────────────────────────────────────────────────────────────────────────
   let diff: Diff | null = null;
-  if (modelsAvailable()) {
+  if (modelsAvailable() && !rejected) {
     const res = await call({
       system: BOOKKEEPER_SYSTEM,
-      user: `${bookkeeperContext(s)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID, as a ${mode} action. Here "I" is the owner.\n${action}\n\nTHE PROSE, where "you" is the owner:\n${prose}`,
+      user: `${bookkeeperContext(s)}${roles}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID, as a ${mode} action. Here "I" is the owner.\n${action}\n\nTHE PROSE, where "you" is the owner:\n${prose}`,
       model: s.models.bookkeeper_model,
       fallback: s.models.fallback_model,
       json: true,
@@ -153,6 +159,7 @@ export async function runTurn(
     });
     if (res.ok) {
       diff = parseJson<Diff>(res.text);
+      if (roles && diff) diff.strain = [];
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
       bookkeeping = diff ? (isThin(diff, prose) ? "thin" : "ok") : "failed";
       if (!diff) notes.push("the bookkeeper returned nothing usable, so nobody remembers this turn until it is re-run");
@@ -228,6 +235,7 @@ export async function runActTurn(
   marksForAct(s, p, ACT_BY_ID[actId], !!outcome.finished);
   // Written before the model is asked, so there is always a scene on the page even while the
   // narrator is thinking, and a scene left behind if it never answers.
+  const direction = actDirection(actId);
   const written = writeAct(s, p, outcome, { lead: opts?.lead });
 
   s.turn++;
@@ -243,7 +251,7 @@ export async function runActTurn(
       user: `${digest(s, act.name, p.id)}\n\n${actDirective(s, p, outcome)}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
-      onDelta: opts?.onDelta,
+      onDelta: direction ? undefined : opts?.onDelta,
       onReset: opts?.onReset,
       signal: opts?.signal,
       maxTokens: 1500,
@@ -252,6 +260,7 @@ export async function runActTurn(
     });
     if (res.ok) {
       prose = plainer(finishLast(salvage(res.text)), `act:${s.turn}`);
+      if (reversed(prose, direction)) { prose = ""; notes.push("The narrator reversed the roles. Used the written scene."); }
       tokensIn = res.usage.prompt_tokens; tokensOut = res.usage.completion_tokens; cost = res.usage.cost ?? 0;
     } else notes.push(`the narrator did not answer (${res.error ?? "unknown"})`);
   }
@@ -262,7 +271,7 @@ export async function runActTurn(
     action: act.name, mode: "do", prose,
     summary: summarise(p, outcome),
     present: [...s.scene.present], location: s.scene.location, time: s.scene.time,
-    bookkeeping: modelsAvailable() ? "ok" : "offline",
+    bookkeeping: modelsAvailable() && !notes.length ? "ok" : "offline",
     tokens_in: tokensIn, tokens_out: tokensOut, cost,
   };
   s.history.push(entry);

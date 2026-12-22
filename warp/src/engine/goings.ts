@@ -1,3 +1,4 @@
+import { preferenceLine } from "./kinks";
 /**
  * GOINGS-ON — what happens between people, that you can walk into.
  *
@@ -175,7 +176,7 @@ export function goingsCandidates(s: SaveState): Going[] {
         wearingLine(p),
         whereFact(s, p, 4, `own:${p.id}:${week}`),
         urgeOf(s, p) >= 0.45 ? `She's wound up and has been for a while, and what she does with her own time this week has that in it, alone or, if he comes by, with the owner.` : "",
-        fetishPull(p) ? `Her fetish is ${fetishPull(p)!.name} at ${fetishPull(p)!.strength}, and with nobody but the owner to get it from it's on her mind this week, so her own time has some of it in it, how she sets things up or what she does when she's alone, and if he comes by she angles for it with him without quite asking, more the stronger it is.` : "",
+        preferenceLine(p, week) || (fetishPull(p) ? `Her fetish is ${fetishPull(p)!.name} at ${fetishPull(p)!.strength}, and with nobody but the owner to get it from it's on her mind this week, so her own time has some of it in it, how she sets things up or what she does when she's alone, and if he comes by she angles for it with him without quite asking, more the stronger it is.` : ""),
       ].filter(Boolean),
     });
     // When something big has happened, the city tells it about its own people (engine/citystory),

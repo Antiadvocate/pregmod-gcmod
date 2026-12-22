@@ -19,7 +19,7 @@
  *   · Her quirk makes her better at the work that fits it, her flaw worse at the work it clashes
  *     with, and the money says so.
  */
-import { leaningOf } from "./kinks";
+import { preferenceLine } from "./kinks";
 import type { Person, SaveState } from "./types";
 import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
 import { clamp, shove } from "./psyche";
@@ -180,7 +180,7 @@ function targets(s: SaveState, p: Person): string {
 const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckoldress", "petplay", "sph", "boots", "disciplinarian", "sissy", "mommydom", "footworship"]);
 
 /** What she wants and hates in bed, known or not, and who she is when sex happens. */
-export function desireLines(p: Person, s?: SaveState): string[] {
+export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.turn ?? 0): string[] {
   const out: string[] = [];
   const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and leave it to the owner to put a name to it once they've worked it out.";
   const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
@@ -189,8 +189,8 @@ export function desireLines(p: Person, s?: SaveState): string[] {
     const shows = f.strength >= 30 && FETISH_SHOWS[f.name] ? ` ${EVERYDAY.has(f.name) ? "Day to day as much as in bed" : "In bed"}, ${FETISH_SHOWS[f.name]}.` : ` ${d.note}`;
     out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows}${f.known ? "" : ` ${hide}`}`);
   }
-  const lean = leaningOf(p, s?.turn ?? 0);
-  if (lean) out.push(`SHE'S INTO MORE THAN ONE THING, and every one of them is hers, so ${fets.length > 2 ? "all of them" : "both of them"} belong in her scenes over time and not only the first one listed. If sex comes up in this one it leans toward ${FETISH_BY_ID[lean].name}, which is what she reaches for or asks for or steers toward first unless the owner wants something else, though the others can surface too when the moment suits them.`);
+  const blend = preferenceLine(p, step, subject);
+  if (blend) out.push(blend);
   const para = p.persona.paraphilia;
   if (para) out.push(`HER PARAPHILIA: ${para}. It isn't a preference any more but a need, because ${PARAPHILIA_SHOWS[para] ?? "she's restless and miserable without it, and she lights up when she gets it"}.`);
   const q = p.persona.quirk ? QUIRK_BY_ID[p.persona.quirk.id] : undefined;
@@ -199,7 +199,7 @@ export function desireLines(p: Person, s?: SaveState): string[] {
   if (fl) out.push(`HER SEXUAL FLAW: ${fl.id}. ${fl.note}${(p.persona.flaw!.worn ?? 0) > 60 ? " It's wearing down, though, and she minds it rather less than she used to." : ""}${p.persona.flaw!.known ? "" : ` ${hide}`}`);
   const strong = fets.some((f) => f.strength >= 30) || !!para;
   if (strong && p.psyche.state !== "broken") {
-    const parts = ["IN BED. This is a fact. When sex happens, or whenever she's turned on, her fetish and paraphilia above decide what she reaches for and what gets her off and what leaves her cold. Those things win over the quieter reading of her personality and voice, so a shy or careful or obedient woman can perfectly well be a dom in bed, and the contrast is half of what makes her interesting. It shows in what she does every time sex happens, whether or not anyone remarks on it."];
+    const parts = ["IN BED. This is a fact. Her desires can win over the quieter reading of her personality, but keep her own vocabulary, rhythm and limits. A preference shapes a reaction without changing who does what, physical ability, or history."];
     if (s && dominantInBed(p)) {
       const how = withOrders(obeys(s, p).stance, devotedDom(s, p));
       if (how) parts.push(how);
@@ -218,6 +218,8 @@ export function inBed(p: Person): string {
   if (p.persona.paraphilia) parts.push(`She has a paraphilia, ${p.persona.paraphilia}, which means ${PARAPHILIA_SHOWS[p.persona.paraphilia] ?? "it's a need rather than a preference"}.`);
   if (p.persona.quirk) parts.push(`Her sexual quirk is that she's a ${p.persona.quirk.id}.`);
   if (p.persona.flaw) parts.push(`Her sexual flaw is that she ${p.persona.flaw.id}.`);
+  if (parts.length && p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 30).length > 1)
+    parts.push("Let her interests influence each other in the same choice when they fit. Avoid reducing her to one trait.");
   return parts.join(" ");
 }
 
@@ -300,7 +302,8 @@ export function jobFit(s: SaveState, p: Person): { mult: number; why: string[] }
 }
 
 /** Mark that something she did fed a fetish of hers (engine/intimacy). */
-export function fed(p: Person, week: number): void {
+export function fed(p: Person, week: number, id: string): void {
+  p.counters[`fed:${id}`] = week;
   p.counters.fed = week;
 }
 
@@ -310,11 +313,15 @@ export function weeklyDesires(s: SaveState, p: Person): string | null {
   if (p.psyche.state === "broken") return null;
   const t = jobTags(s, p);
   const week = s.arcology.week;
-  const byYou = (p.counters.fed ?? -99) >= week - 1;
+  // Older saves only have an aggregate week. Only a single taste is unambiguous.
+  const legacy = p.persona.fetishes.filter((f) => f.name !== "none").length === 1
+    && !Object.keys(p.counters).some((k) => k.startsWith("fed:"));
   let line: string | null = null;
   for (const f of p.persona.fetishes) {
     if (f.name === "none" || f.strength < 30) continue;
     const def = FETISH_BY_ID[f.name];
+    const last = p.counters[`fed:${f.name}`] ?? (legacy ? p.counters.fed : undefined);
+    const byYou = (last ?? -99) >= week - 1;
     const isFed = byYou || (FEEDS[f.name] ?? []).some((x) => t.has(x));
     const para = !!def?.becomes && p.persona.paraphilia === def.becomes;
     if (isFed) {
