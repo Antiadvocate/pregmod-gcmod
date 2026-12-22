@@ -18,6 +18,9 @@ const TAG = /\b(?:says?|said) it (?:plain(?:ly)?|flat(?:ly)?|simply|straight|lik
 export function slopSlips(prose: string): string[] {
   const out: string[] = [];
   const said = (prose.match(QUOTE) ?? []).join(" ");
+  if (/\b(?:tell me (?:what|who) i am(?=[.!?,"”])|i(?:'m|’m| am) tired of guessing|there['’]s a difference and i['’]m not going to pretend|i['’]m not (?:sorry|angry) about [^.!?]{1,60}[.!?]\s*i['’]m (?:sorry|angry) about)\b/i.test(said)) {
+    out.push("Replace the abstract demand or rehearsed contrast with the specific thing she wants done now, in her own words.");
+  }
   const told = prose.replace(QUOTE, ". ");
   const chains = sentences(told).filter((x) => (x.match(/\band\b/gi) ?? []).length >= 4);
   if (chains.length >= 2 || chains.some((x) => (x.match(/\band\b/gi) ?? []).length >= 6)) {

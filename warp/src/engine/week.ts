@@ -189,7 +189,7 @@ export function endWeek(s: SaveState): WeekReport {
     const need = weeklyDesires(s, p);
     if (need) push(need, need.includes("happier") ? "good" : "bad", 6, p.id);
     // And whether she did what she was told this week (engine/compliance).
-    const misdeed = misbehave(s, p);
+    const misdeed = misbehave(s, p, writer);
     if (misdeed) {
       money.income = Math.round(money.income * misdeed.cut);
       push(`${p.name} ${misdeed.what}.`, "bad", 7, p.id);

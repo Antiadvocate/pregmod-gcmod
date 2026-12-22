@@ -37,6 +37,13 @@ export function finishLast(text: string): string {
 /** You said you didn't follow: the next reply explains, plainly, and adds nothing. Without this a
  *  model asked "fine about what?" answered with two more things nobody had heard of, and then
  *  settled the matter for the player and moved on. */
+// Match standalone questions only. A question followed by an order still goes through the normal reader.
+export function asksForContext(input: string) {
+  const line = input.toLowerCase().trim().replace(/[’]/g, "'").replace(/^[.?!…"“\s]+|[.?!…”"\s]+$/g, "")
+    .replace(/\b(?:the fuck|the hell|on earth|exactly)\b/g, "").replace(/\s+/g, " ").trim();
+  return /^(?:wait[, ]+)?(?:what|huh|what (?:are you|is (?:she|he)) (?:talking about|on about|asking|saying)|what (?:do you mean|happened|is going on|is this about|did i miss|are you asking for)|what's (?:going on|this about)|i (?:don't|do not) (?:follow|understand|get it|know what you're talking about)|explain(?: that| yourself)?|can you explain(?: that)?|why are you telling me this|wtf(?: are you talking about)?)$/.test(line);
+}
+
 const LOST = /\b(what do you mean|what are you (talking about|asking|saying|on about)|what (is|was) (she|he|this|that|it) (talking|on) about|i don'?t (understand|get it|follow|know what you mean)|makes? no sense|confus(ed|ing)|wait,? what|who (is|are) (they|them)|\w+ about what\s*[?.!]*\s*$)|^\s*(what|huh|sorry)\?+\s*$/i;
 
 /**
@@ -58,7 +65,7 @@ export function sentences(xs: string[]): string {
 }
 
 export function didntFollow(said: string | null | undefined): string {
-  if (!said || !LOST.test(said)) return "";
+  if (!said || (!LOST.test(said) && !asksForContext(said))) return "";
   return "THE PLAYER DIDN'T FOLLOW THAT. Before anything else, whoever said it explains it plainly in a sentence or two. They say who they meant by name, what happened, and what they want, using only what's on the cards and in the scene so far. If it had no basis there, they say they got muddled and drop it. Don't add anything new, like new people, worries, rumours or stakes, and don't settle it for the player.";
 }
 

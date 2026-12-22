@@ -179,7 +179,7 @@ Let her choose whether anything needs the player. Leave settled issues alone.
 
 ${HOUSE_STYLE}
 
-The people in it are the ones on her record, plus any nameless strangers the situation needs, and everyone is an adult.
+Everyone involved is an adult on her record. Respect the limits on her contact with others.
 
 Output ONE strict JSON object and nothing else:
 {"motive":1,"trigger":1,"title":"2-5 words","situation":"one or two short paragraphs, present tense, ending where you have to decide","options":[{"label":"what you do, 2-8 words","note":"a few plain words for the player, like "she won't forget it" or "costs you ¤2,000", and never the effect's description","effect":"one id from the list","value":"optional"}],"hook":"one line saying what this leaves open for later, or empty"}

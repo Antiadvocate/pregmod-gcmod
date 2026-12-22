@@ -1,3 +1,4 @@
+import { retiredIncident } from "./eventContext";
 /**
  * THIS WEEK, AS IT HAPPENED — one picture of the week that just ended, for every prompt that has
  * to tie something to it.
@@ -26,7 +27,7 @@ export function weekSnapshot(s: SaveState, report?: WeekReport | null): string {
   const week = s.arcology.week - 1;
   const out: string[] = [];
   const lines = (report?.lines ?? [])
-    .filter((l) => l.weight >= 5 && !l.facility?.startsWith("law:"))
+    .filter((l) => !retiredIncident(l.text) && l.weight >= 5 && !l.facility?.startsWith("law:"))
     .slice(0, 12)
     .map((l) => `· ${l.text.split(/\n/)[0].slice(0, 220)}`);
   if (lines.length) out.push(`WHAT HAPPENED IN THE ARCOLOGY:\n${lines.join("\n")}`);
@@ -76,7 +77,7 @@ export function aroundBrief(s: SaveState, opts: { since?: number; scene?: string
   for (const e of s.chronicle ?? []) if (e.week >= since) items.push({ week: e.week, text: e.text });
   for (const d of s.deeds ?? []) if (d.public && d.week >= since && !items.some((x) => x.text === d.summary)) items.push({ week: d.week, text: `${d.summary} (everyone knows)` });
   for (const h of s.world?.headlines ?? []) if (h.week >= since) items.push({ week: h.week, text: `News: ${h.text}` });
-  for (const r of s.reports ?? []) if (r.week >= since) for (const l of r.lines) if (l.weight >= 7 && !l.facility?.startsWith("law:")) items.push({ week: r.week, text: l.text.split(/\n/)[0] });
+  for (const r of s.reports ?? []) if (r.week >= since) for (const l of r.lines) if (!retiredIncident(l.text) && l.weight >= 7 && !l.facility?.startsWith("law:")) items.push({ week: r.week, text: l.text.split(/\n/)[0] });
   const seen = new Set<string>();
   const list = items.sort((a, b) => b.week - a.week).filter((x) => { const k = x.text.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10)
     .map((x) => `· week ${x.week}${x.week === week ? " (this week)" : ""}: ${x.text.slice(0, 220)}`);

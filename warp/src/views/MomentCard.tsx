@@ -1,3 +1,5 @@
+import { asksForContext } from "../engine/style";
+import { explainEvent } from "../engine/living";
 /**
  * A REACTION, PLAYED OUT.
  *
@@ -52,6 +54,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
   const [busy, setBusy] = useState(false);
   const [stream, setStream] = useState("");
   const [text, setText] = useState("");
+  const [context, setContext] = useState("");
   const [err, setErr] = useState("");
   const [folded, setFolded] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -74,6 +77,19 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
   const go = async (reply: string | null) => {
     if (busy) return;
     setBusy(true); setStream(""); setErr("");
+    setContext("");
+    if (m?.source === "event" && reply && asksForContext(reply)) {
+      const ctl = new AbortController();
+      stopper.current = ctl;
+      try {
+        const setup = m.log.filter(l => !l.disputed).slice(-6).map(l => l.text).join("\n");
+        const answer = await explainEvent(save, setup, reply, m.options ?? [], m.person, m.others?.[0], ctl.signal);
+        if (!ctl.signal.aborted && answer.clarification) { setContext(answer.clarification); setText(""); }
+      } catch {
+        if (!ctl.signal.aborted) setErr("Couldn't clarify the scene. Nothing changed.");
+      } finally { stopper.current = null; setBusy(false); }
+      return;
+    }
     // Keep the state from before this reply, so a stop or a retry can put it all back.
     mutate((s) => { snapshot(s); });
     const ctl = new AbortController();
@@ -168,6 +184,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
         {stream ? <p className="font-prose text-[15px] leading-relaxed mid whitespace-pre-line">{stream}</p> : null}
         {busy && !stream ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
         {busy && stopper.current ? <button className="btn btn-sm btn-danger" onClick={() => stopper.current?.abort()} title="Stop the model and throw this reply away"><Square size={12} /> stop</button> : null}
+        {context && <p className="text-[14px]" role="status">{context}</p>}
         {err ? <div className="text-[13px] bad">{err}</div> : null}
       </div>
       {bare && cast.length ? <div className="clear-both" /> : null}

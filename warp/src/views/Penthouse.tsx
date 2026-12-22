@@ -1,3 +1,4 @@
+import { impossibleGuard } from "../engine/eventContext";
 /** THE PENTHOUSE — what needs you this week, and the button that ends it.
  *
  *  Three bands. The week's numbers as one strip, with the problems under it. Then "Needs you":
@@ -70,6 +71,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
     bump((n) => n + 1);
   };
   // Whether each event's answer gets written out by the model; off just applies it.
+  const [clarifications, setClarifications] = useState<Record<string, string>>({});
   const [writeOff, setWriteOff] = useState<Record<string, boolean>>({});
   // Done: with a scene still open, it's written up first and what it changed is shown on the card,
   // which stays until you close it. With nothing to write up, the card goes.
@@ -352,6 +354,12 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
 
       {save.events.map((e) => {
         const person = e.person ? save.people[e.person] : undefined;
+        if (person && e.kind === "dynamic" && impossibleGuard(e.seed)) return (
+          <Card key={e.id} className="mb-3">
+            <p className="mb-2">{person.name} · This event assumed a human guard was on duty. Security here is automated.</p>
+            <Button size="sm" onClick={() => mutate(s => { s.events = s.events.filter(x => x.id !== e.id); })}>Dismiss without consequences</Button>
+          </Card>
+        );
         return (
           <Card key={e.id} className="mb-3">
             {person || e.severity === "major" ? (
@@ -371,9 +379,15 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
                 write out what happens
               </label>
             ) : null}
+            {clarifications[e.id] && <p className="mb-3 text-[14px]" role="status">{clarifications[e.id]}</p>}
             <Options options={choicesOf(e)} onPick={(o) => pick(e, o)} />
             {modelsAvailable() ? <AnswerOwn onSay={async (typed, signal) => {
               const r = await readOwnAnswer(save, e, typed, signal);
+              if (r.clarification) {
+                const text = r.clarification;
+                if (!signal.aborted) setClarifications(old => ({ ...old, [e.id]: text }));
+                return "";
+              }
               if (!r.id) return r.error ?? "couldn't do that";
               const live = save.events.find((x) => x.id === e.id);
               if (!live) return "";

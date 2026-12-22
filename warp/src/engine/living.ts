@@ -1,3 +1,6 @@
+import { impossibleGuard } from "./eventContext";
+import { conversationalVoice } from "./speech";
+import { slopSlips } from "./slop";
 /**
  * THE WEEK, WRITTEN — every event, request, letter and outcome put into words by the model, from
  * what is actually true and what has already happened.
@@ -36,7 +39,7 @@ import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { NOT_PAPERWORK, HOUSE_STYLE, BOOKKEEPER_SYSTEM, bookkeeperContext, currentCast, personCard } from "./prompts";
-import { PLAIN_RULES } from "./style";
+import { asksForContext, PLAIN_RULES } from "./style";
 import { chronicle, chronicleBrief, chronicleOf } from "./chronicle";
 import { DYNAMIC_EFFECTS, effectList, dossier, npcEffect, resolveDynamic } from "./dynamic";
 import { EVENT_BY_ID, resolveEvent } from "./events";
@@ -239,9 +242,29 @@ export function resolveAny(s: SaveState, e: PendingEvent, optionId: string): str
 }
 
 
-/** You answered an event in your own words: which of its choices that amounts to. */
-export function readOwnAnswer(s: SaveState, e: PendingEvent, typed: string, signal?: AbortSignal): Promise<{ id?: string; orders?: Order[]; error?: string }> {
-  return readOwnChoice(s, e.seed, choicesOf(e), typed, signal);
+/** Asking for context leaves the decision on the table, even if the writer fails. */
+export async function readOwnAnswer(s: SaveState, e: PendingEvent, typed: string, signal?: AbortSignal): Promise<{ id?: string; orders?: Order[]; error?: string; clarification?: string }> {
+  if (!asksForContext(typed)) return readOwnChoice(s, e.seed, choicesOf(e), typed, signal);
+  return explainEvent(s, e.seed, typed, choicesOf(e).map(o => o.label), e.person, e.other, signal);
+}
+
+export async function explainEvent(s: SaveState, seed: string, typed: string, options: string[], person?: string, other?: string, signal?: AbortSignal): Promise<{ clarification?: string; error?: string }> {
+  if (impossibleGuard(seed)) return { clarification: "This incident contradicts the setting. Security is automated. There was no human guard on duty. Your question changed nothing." };
+  const fallback = "There isn't enough context to explain this reliably. The decision is still open.";
+  if (!modelsAvailable()) return { clarification: fallback };
+  const p = person ? s.people[person] : undefined;
+  const res = await call({
+    tag: "clarify", signal, model: s.models.narrator_model, fallback: s.models.fallback_model,
+    system: "The player missed the context and has made no decision. In up to two short sentences explain what happened and what needs deciding. Use only the incident below. Distinguish claims from facts. If it never says why, say so. No stage directions, gestures, player dialogue, assumptions about the player, added history, motives, or consequences. Return plain text only.",
+    user: [p ? p.name + ". " + conversationalVoice(p) : "", "INCIDENT\n" + seed, "Available decisions\n" + options.join(" / "), "Question\n" + typed].join("\n"),
+    maxTokens: 130, temperature: 0.25,
+  });
+  if (signal?.aborted) return { error: "stopped" };
+  const text = res.ok ? res.text.trim() : "";
+  const cast = [person, other].flatMap(id => id && s.people[id] ? [s.people[id]] : []);
+  if (!text || text.split(/\s+/).length > 52 || impossibleGuard(text) || slopSlips('"' + text + '"').length ||
+      continuitySlips(s, text, cast).length || /\b(?:you (?:say|said|ask|asked|look|chose|decide|order)|she (?:blinks|shrugs|nods|touches)|i thought you knew)\b/i.test(text)) return { clarification: fallback };
+  return { clarification: text };
 }
 
 /** Any situation with choices (an event, a story chapter): which choice your own words amount to.
@@ -252,7 +275,7 @@ export async function readOwnChoice(s: SaveState, situation: string, opts: { id:
   return r.stopped ? { error: "stopped" } : { id: r.option.id, orders: r.orders };
 }
 
-const OUTCOME_SYSTEM = `You write what happens next in Free Cities, an adult text game about owning an arcology where slavery is legal. The player was shown a situation and made a choice. If the choice is in the player's own words, play out exactly what they said and did, in those words. The game has decided what came of it (WHAT CAME OF IT). Write it as it plays out: the scene, what people say and do, how they take it. Keep every fact and every number, and don't add consequences the game didn't decide. Write one to three short paragraphs in the second person and the present tense. Stop somewhere it could carry on, if the player wants to play it out further.
+const OUTCOME_SYSTEM = `You write what happens next in Free Cities, an adult text game about owning an arcology where slavery is legal. The player was shown a situation and made a choice. If the choice is in the player's own words, play out exactly what they said and did, in those words. The game has decided what came of it (WHAT CAME OF IT). Write it as it plays out: the scene, what people say and do, how they take it. Keep every fact and every number, and don't add consequences the game didn't decide. Write one to three short paragraphs in the second person and the present tense. Start with the direct result. The player has already read their own words. Do not quote them back, infer an expression or tone, repeat gestures from the setup, or close with a speech explaining a distinction. Stop as soon as the result is clear.
 
 ${HOUSE_STYLE}`;
 
@@ -295,7 +318,7 @@ export async function narrateOutcome(s: SaveState, o: { person?: string; others?
  * Returns the prose, or "" when no model wrote it (the caller falls back to the nearest choice).
  */
 export async function playOwnAnswer(s: SaveState, e: PendingEvent, typed: string): Promise<string> {
-  if (!ready(s) || !e.person) return "";
+  if (!ready(s) || !e.person || asksForContext(typed)) return "";
   const prose = await narrateOutcome(s, {
     person: e.person, others: e.other ? [e.other] : undefined, setup: e.seed, chose: typed, title: e.written?.title,
     happened: `The player answered in their own words, and that is exactly what happens, as they wrote it: ${typed}`,
