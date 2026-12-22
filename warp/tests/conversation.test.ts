@@ -199,6 +199,54 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   reply = "\"Bon. Fine, Master,\" she says. Bon. Bon, she puts the cup down.\n\nOPTIONS:\n- Ask more\n- Hold her\n- Kiss her\n- Leave";
 }
 
+{
+  const { changeRoom, roomLine } = await import("../src/engine/rooms.ts");
+  const { whereabouts } = await import("../src/engine/whereabouts.ts");
+  const { placeOf } = await import("../src/engine/places.ts");
+  const { reasonsOf } = await import("../src/engine/wants.ts");
+  const { conversationCard } = await import("../src/engine/prompts.ts");
+  const world = newGame({ seed: "old-suite", starting_slaves: 2 } as never);
+  world.models.narrator_model = "test/model";
+  world.arcology.cash = 500000;
+  const [a,b] = Object.values(world.people).filter(p => p.status === "owned");
+  a.assignment = "rest";
+  a.facility = undefined;
+  a.persona.interests = [];
+  changeRoom(world,a,{axis:"space",level:2});
+  a.today = { week: world.arcology.week, text: "still pleased about this: the owner gave me a small room of her own for my room" };
+  const old = { ...whereabouts(world,a), look:"a small bedroom with a bed and a lamp" };
+  const mid = openMoment(world,{person:a.id,title:"A visit",source:"encounter",where:old,happened:"You find her reading.",ready:true});
+  const stamp = world.arcology.week;
+  changeRoom(world,a,{axis:"space",level:4});
+  for (const axis of ["bath","bed","view","climate"] as const)
+    changeRoom(world,a,{axis,level:axis === "bed" || axis === "view" ? 3 : 2});
+  const card = conversationCard(world,a,"How is your room?");
+  check("the suite inventory is current and complete", ["spacious private suite","four-poster","deep tub","floor-to-ceiling","climate controlled"].every(x=>card.includes(x)));
+  check("prior room purchases remain stored without being replayed in chat", world.memory[a.id].episodic.some(e=>e.content.includes("for my room")) && !card.includes("the owner gave me") && !card.includes("a small room of her own"));
+  check("an upgrade isn't a continuing event", !JSON.stringify(reasonsOf(world,a)).includes("room was just changed"));
+  world.scene.present = [a.id];
+  world.scene.location = "her room";
+  check("normal visits and room-wide scenes resolve the same suite", whereabouts(world,a).look.includes("suite") && placeOf(world).look.includes("suite"));
+  check("room lookups don't change anyone else's address", !roomLine(b).includes("suite"));
+  bodies.length = 0;
+  reply = '"I like the view."';
+  await playMoment(world,mid,"How is the view?");
+  const packet = bodies[0] as { messages:{content:string}[] };
+  const sent = packet.messages[1].content;
+  check("resuming a pre-upgrade visit replaces the cached bedroom without replaying arrival",
+    sent.includes("spacious private suite") && !sent.includes("a small bedroom") && !sent.includes("When the player comes in"));
+  world.arcology.week += 5;
+  changeRoom(world,a,{extra:"lock"});
+  check("buying an accessory keeps the original suite date", roomLine(a).includes("since week " + stamp + "."));
+  const count = world.memory[a.id].episodic.length;
+  changeRoom(world,a,{axis:"space",level:4});
+  check("reapplying the same level creates no gift", world.memory[a.id].episodic.length === count && a.room?.spaceSince?.week === stamp);
+  delete a.room!.spaceSince;
+  check("legacy suites don't invent a move-in date", roomLine(a).includes("suite") && !roomLine(a).includes("since week"));
+  changeRoom(world,a,{axis:"space",level:0});
+  check("a downgrade removes the suite from live settings", !placeOf(world).look.includes("suite") && placeOf(world).privacy === "household" && !conversationCard(world,a).includes("private suite"));
+}
+
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

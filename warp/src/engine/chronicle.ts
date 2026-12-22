@@ -53,6 +53,11 @@ function stillMatters(s: SaveState, e: ChronicleEntry): boolean {
 
 const MAX = 240;
 
+// Room purchases remain in the ledger. Current inventory is supplied separately.
+export function storyEntry(e: ChronicleEntry): boolean {
+  return e.title !== "her room" || !!e.hook;
+}
+
 export function chronicleOf(s: SaveState): ChronicleEntry[] {
   return (s.chronicle ??= []);
 }
@@ -102,7 +107,7 @@ export function closeHooks(s: SaveState, keys: string[]): void {
 
 /** For a prompt: what has happened, and what is still hanging. Empty when there is nothing. */
 export function chronicleBrief(s: SaveState, keys: string[], n = 8): string {
-  const done = entriesFor(s, keys, n);
+  const done = entriesFor(s, keys, n).filter(storyEntry);
   if (!done.length) return "";
   const lines = done.map((e) => `· week ${e.week}: ${e.text}${e.hook && !e.closed && stillMatters(s, e) ? ` (Left open: ${e.hook})` : ""}`);
   return `WHAT HAS ALREADY HAPPENED, in the order it happened, which is history now, so build on it rather than playing any of it over again:\n${lines.join("\n")}`;

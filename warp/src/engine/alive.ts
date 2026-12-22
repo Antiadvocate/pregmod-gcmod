@@ -15,6 +15,7 @@
  */
 import type { Person, SaveState } from "./types";
 import { rng } from "./rng";
+import { isRoomReceipt } from "./rooms";
 import { liveThreads } from "./threads";
 
 const adult = (p: Person) => p.age >= 18;
@@ -25,19 +26,20 @@ const clip = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n).replace(/\
 
 /* ── what she woke up with ──────────────────────────────────────────────────────────────────── */
 
-/** One or two things she's carrying today, from what's true of her. Same all week. */
+/** One or two things she's carrying today, from what's true of her. Stable until the underlying facts change. */
 export function today(s: SaveState, p: Person): string {
   const week = s.arcology.week;
-  if (p.today?.week === week) return p.today.text;
+  const episodes = s.memory[p.id]?.episodic ?? [];
+  // Derive from live inputs even on a second visit in the same week.
   const got: { w: number; t: string }[] = [];
   const add = (w: number, t: string) => got.push({ w, t });
 
-  const hurt = p.health.injuries.filter((i) => !i.healed_week && week - i.week <= 2);
+  const hurt = p.health.injuries.filter((i) => i.healed_week == null && week - i.week <= 2);
   if (hurt.length) add(4, `still sore from ${hurt[0].what}`);
   if (p.health.energy < 25) add(3, "exhausted, running on nothing");
   if (p.psyche.arousal > 70) add(3, "horny and distracted, and it's getting in the way of everything");
   if (p.womb.fetuses.length && p.womb.weeks > 24) add(2, "heavy with the baby and uncomfortable in every chair");
-  const mem = (s.memory[p.id]?.episodic ?? []).filter((e) => week - e.week <= 1).sort((a, b) => b.importance - a.importance)[0];
+  const mem = episodes.filter((e) => week - e.week <= 1 && !isRoomReceipt(e)).sort((a, b) => b.importance - a.importance)[0];
   if (mem) {
     if (mem.charge === "sharp" || mem.charge === "cold") add(5, `still stung by this: ${clip(mem.content)}`);
     else if (mem.charge === "bright" || mem.charge === "warm") add(4, `still pleased about this: ${clip(mem.content)}`);
@@ -54,7 +56,6 @@ export function today(s: SaveState, p: Person): string {
 
   const pick = got.sort((a, b) => b.w - a.w).slice(0, 2).map((x) => x.t);
   const text = pick.length ? pick.join("; and ") : "";
-  p.today = { week, text };
   return text;
 }
 

@@ -12,6 +12,7 @@
     "test": "esbuild tests/run.ts --bundle --platform=node --format=esm --outfile=.test-bundle.mjs --log-level=warning && node .test-bundle.mjs",
     "voicecheck": "esbuild tools/voicecheck.ts --bundle --platform=node --format=esm --outfile=.voicecheck.mjs --log-level=warning && node .voicecheck.mjs",
     "voicejudge": "esbuild tools/voicejudge.ts --bundle --platform=node --format=esm --outfile=.vc.mjs --log-level=warning && node .vc.mjs",
+    "state-map": "esbuild tools/state-map.mjs --bundle --platform=node --format=esm --outfile=.state-map.mjs --log-level=warning && node .state-map.mjs",
     "art:manifest": "node tools/art-manifest.mjs"
   },
   "dependencies": {

@@ -25,7 +25,7 @@ import { romanceOf } from "./romance";
 import { lawsOf } from "./court";
 import { LAW_BY_ID } from "../data/laws";
 import { hotHooks } from "./chronicle";
-import { comfort, roomOf } from "./rooms";
+import { comfort } from "./rooms";
 import { isBanned } from "./bans";
 import { call, parseJson } from "../llm";
 import { coarsen, REGISTER_TAIL } from "./register";
@@ -123,11 +123,9 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   if (refused.length) add("refused", "You refused her something in the last two weeks.", 1.8);
 
   // Where she sleeps.
-  const rm = p.room ? roomOf(p) : undefined;
-  if (rm?.changed !== undefined && rm.changed >= week) add("room", "Her room was just changed.", 1.5);
   const others = Object.values(s.people).filter((o) => o.status === "owned" && o.id !== p.id);
   const mean = others.length ? others.reduce((n, o) => n + comfort(o), 0) / others.length : 0;
-  if (comfort(p) < mean - 3) add("room", "Her room is worse than the others', and she sees it every night.", 1.4, false);
+  if (comfort(p) < mean - 3) add("room", "Her living conditions are less comfortable than the household average.", 1.4, false);
 
   // What happened in the house this week that touches her.
   const about = s.rumors.filter((x) => x.about === p.id && x.week >= week);

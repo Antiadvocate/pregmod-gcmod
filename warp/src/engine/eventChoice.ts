@@ -1,3 +1,4 @@
+import { storyEntry } from "./chronicle";
 import { subjects } from "./dialogue";
 import { eventVoice, impossibleGuard, retiredIncident, unclearEvent } from "./eventContext";
 import { contactWeeks } from "./acquaintance";
@@ -27,7 +28,7 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
   if (!who.length) who.push("Her current mood: " + p.psyche.mood);
   const recent = (s.goings_seen ?? []).filter(x => s.arcology.week - x.week < 8);
   const triggers = [...new Set([
-    ...(s.chronicle ?? []).filter(e => e.keys.includes(p.id) && e.week >= s.arcology.week - 2).slice(-2).map(e => e.text),
+    ...(s.chronicle ?? []).filter(e => storyEntry(e) && e.keys.includes(p.id) && e.week >= s.arcology.week - 2).slice(-2).map(e => e.text),
     ...facts, ...p.psyche.active_states, "Current assignment: " + p.assignment
   ].filter(x => x && !retiredIncident(x)))].slice(0, 9);
   const numbered = (xs: string[]) => xs.map((x,i) => (i+1) + ". " + x.slice(0, 180)).join("\n");

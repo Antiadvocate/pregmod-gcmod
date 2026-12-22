@@ -1,3 +1,5 @@
+import { rulesFor } from "./houserules";
+import { roomSetting } from "./rooms";
 /**
  * WHERE SHE IS, AND WHAT SHE'S DOING.
  *
@@ -87,15 +89,24 @@ function workplace(s: SaveState, p: Person): { place: string; withYou?: boolean 
   }
 }
 
-const at = (id: string, doing: string, extra: Partial<Whereabouts> = {}): Whereabouts => {
+/** Keep the recorded location, but resolve its description again on resume.
+ * Old saves may carry the generic bedroom description even for a suite. */
+export function liveWhere<T extends Whereabouts>(p: Person, w: T): T {
+  if (w.place !== "her_room") return w;
+  const room = roomSetting(p);
+  return { ...w, look: room?.look ?? PLACE_BY_ID.her_room.look,
+    privacy: room && !room.privateRoom ? "household" : "private" };
+}
+
+const at = (p: Person, id: string, doing: string, extra: Partial<Whereabouts> = {}): Whereabouts => {
   const pl = PLACE_BY_ID[id] ?? PLACE_BY_ID.her_room;
-  return { place: pl.id, name: pl.name, look: pl.look, privacy: pl.privacy, doing, ...extra };
+  return liveWhere(p, { place: pl.id, name: pl.name, look: pl.look, privacy: pl.privacy, doing, ...extra });
 };
 
 /** Where her work is, whatever she's doing this minute. */
 export function workplaceOf(s: SaveState, p: Person): Whereabouts {
   const job = workplace(s, p);
-  return at(job.place, "at work", { withYou: job.withYou });
+  return at(p, job.place, "at work", { withYou: job.withYou });
 }
 
 /** Locked in a cell (or the arcade): she isn't anywhere else, and nothing about her happens
@@ -110,7 +121,7 @@ export function whereabouts(s: SaveState, p: Person, salt: string | number = s.t
   // Laid up after surgery: in bed, wherever she's recovering.
   if (sane(p.health.recovery_weeks) > 0) {
     const ward = p.facility === "clinic" || (p.assignment ?? "").startsWith("get treatment");
-    return at(ward ? (built(s, "clinic") ? "clinic_floor" : "town_clinic") : "her_room", "in bed, still recovering from her surgery");
+    return at(p, ward ? (built(s, "clinic") ? "clinic_floor" : "town_clinic") : "her_room", "in bed, still recovering from her surgery");
   }
   const job = workplace(s, p);
   const locked = lockedUp(p);
@@ -119,10 +130,10 @@ export function whereabouts(s: SaveState, p: Person, salt: string | number = s.t
   if (!locked && does.length && r.chance(job.withYou ? 0.25 : 0.35)) {
     const hobby = r.pick(does).replace(/^she\s+/i, "");
     const doing = ing(hobby);
-    return at(built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
+    return at(p, rulesFor(s,p).mobility !== "kept" && built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
   }
   const pool = AT[job.place] ?? AT.her_room;
-  return at(job.place, r.pick(pool), { withYou: job.withYou });
+  return at(p, job.place, r.pick(pool), { withYou: job.withYou });
 }
 
 const DOUBLE: Record<string, string> = { runs: "running", sits: "sitting", gets: "getting", puts: "putting", plans: "planning", swims: "swimming", jogs: "jogging", bets: "betting", knits: "knitting", grins: "grinning", sets: "setting", wins: "winning", begins: "beginning", stops: "stopping", drops: "dropping", slips: "slipping", rubs: "rubbing", hums: "humming", grabs: "grabbing", hugs: "hugging", chats: "chatting", skips: "skipping", strips: "stripping", flips: "flipping" };
@@ -165,7 +176,11 @@ export function inPlace(name: string): string {
 }
 
 /** For the narrator: where the scene is, and that it stays there. */
-export function whereLine(w: Whereabouts, summoned = false): string {
+export function whereLine(w: Whereabouts, summoned = false, continuing = false): string {
+  if (continuing) return "## WHERE THIS IS\n" + (summoned
+    ? "She is already with the player. Her earlier location was " + w.name + "."
+    : "The visit began " + inPlace(w.name) + " (" + w.look + ").") +
+    " Follow any subsequent movement in the conversation. Do not restart the visit.";
   if (summoned) return `## WHERE THIS IS\nThe player sent for her, and she has come to the player from ${w.name} where she was ${w.doing}. The scene is where the player is.`;
   return `## WHERE THIS IS\nThe scene is ${inPlace(w.name)}, which is ${w.look}. ${w.withYou ? "She's here because her place is with the player." : "The player has come to find her here."} When the player comes in she's ${w.doing}. The scene happens here, around what she's doing. She carries on with it, or stops for the player, and the place goes on around her${w.privacy === "public" ? ", with people about who see whatever happens" : w.privacy === "household" ? ", with others of the household nearby" : ""}. Background people belong to the place and stay in the background unless the player involves them. It moves somewhere else only if the player takes her or sends for her.`;
 }

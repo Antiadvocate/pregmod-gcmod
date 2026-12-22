@@ -24,6 +24,8 @@ export interface Room {
   /** The comfort she has got used to. */
   used_to: number;
   changed?: number;
+  /** A furniture purchase must never reset the move-in date. Older saves may not know it. */
+  spaceSince?: { level: number; week: number };
 }
 
 const AXIS_IDS = Object.keys(AXES) as RoomAxis[];
@@ -60,15 +62,36 @@ export function roomUpkeep(p: Person): number {
   return n;
 }
 
-/** Her room in one line, for every prompt she appears in. Empty while it's the default bunk. */
+/** Match the room editor without creating a room on read. */
+export function roomSetting(p: Person) {
+  if (p.status !== "owned" && p.status !== "indentured") return undefined;
+  const space = levelDef("space", p.room?.levels.space ?? 0);
+  const look = space.level === 4 ? "a spacious private suite in the spire" : space.name;
+  return { look, privateRoom: space.level >= 2 };
+}
+
+/** Inventory is persistent. A purchase memory, including one from this week,
+ *  never establishes that the player is making a gift during this exchange. */
 export function roomLine(p: Person): string {
-  if (!p.room) return "";
-  const r = roomOf(p);
-  const bits = AXIS_IDS.filter((a) => r.levels[a] !== 0).map((a) => levelDef(a, r.levels[a]).name);
-  const things = r.extras.map((id) => EXTRA_BY_ID[id]?.name).filter(Boolean);
-  const touches = r.touches.map((t) => t.text);
-  if (!bits.length && !things.length && !touches.length) return "";
-  return `HER ROOM, where she really lives. It has ${[...bits, ...things, ...touches].join(", ")}.`;
+  const setting = roomSetting(p);
+  if (!setting) return "";
+  const r = p.room;
+  const bits = AXIS_IDS.filter(a => a !== "space").map(a => levelDef(a,r?.levels[a] ?? 0).name);
+  const things = (r?.extras ?? []).map(id => EXTRA_BY_ID[id]?.name).filter(Boolean);
+  const touches = (r?.touches ?? []).map(t => t.text);
+  const since = r?.spaceSince && r.spaceSince.level === r.levels.space ? " since week " + r.spaceSince.week : "";
+  return "HER ROOM — " + p.name + " already lives in " + setting.look + since + ". " +
+    [...bits, ...things, ...touches].join(", ") +
+    ". These are existing conditions. Past upgrades are complete. Never replay a gift or an arrival.";
+}
+
+// Retain purchase history in the save. Generic top-k recall otherwise surfaces
+// receipts for superseded rooms even on unrelated turns. Includes legacy saves.
+export function isRoomReceipt(e: { content: string }): boolean {
+  const text = e.content;
+  return (text.startsWith("the owner gave me ") && text.endsWith(" for my room"))
+    || text.startsWith("the owner made my room worse: ")
+    || (text.startsWith("the owner put ") && text.endsWith(" in my room, just for me"));
 }
 
 export interface RoomOption { kind: "axis" | "extra" | "remove"; axis?: RoomAxis; id?: string; level?: number; name: string; cost: number; upkeep: number; note: string; blocked?: string }
@@ -102,10 +125,12 @@ export function changeRoom(s: SaveState, p: Person, o: { axis?: RoomAxis; level?
   let what = "";
   if (o.axis !== undefined && o.level !== undefined) {
     const to = levelDef(o.axis, o.level);
+    if (o.level !== to.level || o.level === r.levels[o.axis]) return "";
     const up = o.level > r.levels[o.axis];
     if (up && s.arcology.cash < to.cost) return `That costs ¤${to.cost.toLocaleString()}.`;
     if (up || to.level < 0) s.arcology.cash -= to.cost;
     r.levels[o.axis] = o.level;
+    if (o.axis === "space") r.spaceSince = { level: o.level, week };
     // A room of her own taken back takes the window and the tub with it.
     for (const [a, need] of Object.entries(NEEDS) as [RoomAxis, { axis: RoomAxis; level: number }][]) if (need.axis === o.axis && r.levels[o.axis] < need.level) r.levels[a] = Math.min(r.levels[a], 0);
     what = to.name;
@@ -119,9 +144,10 @@ export function changeRoom(s: SaveState, p: Person, o: { axis?: RoomAxis; level?
     if (x.arousal) p.psyche.arousal = clamp(p.psyche.arousal + x.arousal, 0, 100);
     what = x.name;
   } else if (o.remove) {
+    if (!r.extras.includes(o.remove)) return "";
     r.extras = r.extras.filter((id) => id !== o.remove);
     what = `no more ${EXTRA_BY_ID[o.remove]?.name ?? o.remove}`;
-  }
+  } else return "";
   r.changed = week;
   const gain = comfort(p) - before;
   const mem = s.memory[p.id];
@@ -172,7 +198,7 @@ export function tickRoom(s: SaveState, p: Person, householdMean: number): { upke
   if (c < householdMean - 3) p.bond.resentment = clamp(p.bond.resentment + 0.6, 0, 100);
   r.used_to += (c - r.used_to) * 0.2;
   const upkeep = roomUpkeep(p);
-  const line = gap > 1.5 && r.changed === s.arcology.week - 1 ? `${p.name} spent the week getting used to her new room.` : gap < -1.5 && r.changed === s.arcology.week - 1 ? `${p.name} hasn't got over what you took out of her room.` : undefined;
+  const line = gap > 1.5 && r.changed === s.arcology.week - 1 ? `${p.name} spent the week adjusting to the improvements in her quarters.` : gap < -1.5 && r.changed === s.arcology.week - 1 ? `${p.name} hasn't got over what you took out of her room.` : undefined;
   return { upkeep, line };
 }
 

@@ -275,7 +275,6 @@ function generateBody(r: Rng, nation: Nation, age: number, sex: "female" | "male
     appearance_now: "",
   };
   body.appearance_facts = describeBody(body, nation, age);
-  body.appearance_now = "wearing whatever she arrived in";
   return body;
 }
 
