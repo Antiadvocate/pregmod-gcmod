@@ -1,3 +1,4 @@
+import { roomSetting } from "./rooms";
 /**
  * MOVING AROUND, AND WHAT THE ROOM DOES TO HER ON THE WAY IN.
  *
@@ -22,7 +23,11 @@ import { PLACES, PLACE_BY_ID, PLACE_BY_NAME, type PlaceDef } from "../data/place
 import { clamp, shove } from "./psyche";
 
 export function placeOf(s: SaveState): PlaceDef {
-  return PLACE_BY_NAME[s.scene.location] ?? PLACE_BY_ID[s.scene.location] ?? PLACES[0];
+  const place = PLACE_BY_NAME[s.scene.location] ?? PLACE_BY_ID[s.scene.location] ?? PLACES[0];
+  if (place.id !== "her_room" || s.scene.present.length !== 1) return place;
+  const person = s.people[s.scene.present[0]];
+  const room = person && roomSetting(person);
+  return room ? { ...place, look: room.look, privacy: room.privateRoom ? "private" : "household" } : place;
 }
 
 /** Everywhere you can currently go: the rooms that exist, plus the facilities you have built. */

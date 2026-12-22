@@ -29,7 +29,7 @@ export interface PlaceDef {
 export const PLACES: PlaceDef[] = [
   { id: "penthouse", name: "the penthouse", look: "your penthouse office at the top of the arcology", privacy: "private" },
   { id: "suite", name: "the master suite", look: "your private suite, with a huge bed", privacy: "private", facility: "master_suite", needs_facility: true },
-  { id: "her_room", name: "her room", look: "a small bedroom with a bed and a lamp", privacy: "private" },
+  { id: "her_room", name: "her room", look: "her current living quarters", privacy: "private" },
   { id: "servants_hall", name: "the servants' hall", look: "the slave dormitory and laundry", privacy: "household", facility: "servants", needs_facility: true },
   { id: "concourse", name: "the concourse", look: "the main concourse, busy with citizens", privacy: "public", tags: ["public use", "exposure"] },
   { id: "promenade", name: "the promenade", look: "the red-light strip where whores stand and wait for customers", privacy: "public", tags: ["public use", "exposure"] },

@@ -67,7 +67,7 @@ import { threadBrief } from "./threads";
 import { getEdge } from "./social";
 import { ownerLine } from "./you";
 import { PLAIN_RULES, RECORD_RULES } from "./style";
-import { roomLine } from "./rooms";
+import { roomLine, roomSetting, isRoomReceipt } from "./rooms";
 
 import { dealingLine, liesLine } from "./tack";
 import { seasonedLine } from "./seasoned";
@@ -336,6 +336,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
         `${p.name}${p.surname ? " " + p.surname : ""} [${p.id}], ${p.age}, ${p.status}${owned ? " since week " + p.origin.acquired_week : ""}`,
         job, owned && p.facility && s.arcology.facilities[p.facility]?.name,
         lockedUp(p) && "confined", `from ${fromOf(s, p)}`, p.origin.career && "formerly " + p.origin.career,
+        owned && p.room && "Current residence (already assigned) " + roomSetting(p)?.look,
         p.clothes, b.hair_length ? b.hair_color + " hair" : "no hair", b.eye_color + " eyes",
         b.voice === 0 && "mute", b.eyes === "blind" && "blind", b.ears === "deaf" && "deaf",
         p.age >= 18 && (p.womb.fetuses.length ? `pregnant (${p.womb.weeks} weeks)` : "not pregnant"),
@@ -373,7 +374,7 @@ export function personality(p: Person, query: string, recent = "") {
 // Pair with currentCast at the end so the latest facts beat the transcript.
 export function conversationCard(s: SaveState, p: Person, query = "", step = s.turn, recent = "") {
   const a = p.persona, mem = s.memory[p.id], r = read(p, mem);
-  const memories = mem ? recall(mem, query || p.assignment, 3, s.arcology.week) : [];
+  const memories = mem ? recall({ ...mem, episodic: mem.episodic.filter(e => !isRoomReceipt(e)) }, query || p.assignment, 3, s.arcology.week) : [];
   const owned = p.status === "owned" || p.status === "indentured";
   return [
     "### " + p.name + " [" + p.id + "] " + p.pronouns,
@@ -405,7 +406,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
 export function personCard(s: SaveState, p: Person, query = "", step = s.turn): string {
   const r = read(p, s.memory[p.id]);
   const mem = s.memory[p.id];
-  const memories = mem ? recall(mem, query || p.assignment, 3, s.arcology.week) : [];
+  const memories = mem ? recall({ ...mem, episodic: mem.episodic.filter(e => !isRoomReceipt(e)) }, query || p.assignment, 3, s.arcology.week) : [];
   const edge = getEdge(s.edges, p.id, "owner");
 
   const lines: string[] = [];

@@ -44,7 +44,7 @@ import { captureInstructions } from "./agreements";
 import { captureAllowance } from "./allowance";
 import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
 import { townBrief } from "./town/brief";
-import { whereLine, type Whereabouts } from "./whereabouts";
+import { liveWhere, whereLine, type Whereabouts } from "./whereabouts";
 import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
 import { planFilter, takePlan } from "./agenda";
@@ -415,6 +415,7 @@ export async function playMoment(
     m.where = undefined;
     m.agenda = undefined;
   }
+  if (m.where && p) m.where = liveWhere(p, m.where);
   const city = !p && !walking;
   const speakers = personal ? inScene.filter(x => x.body.voice !== 0) : [];
   const card = p && walking ? personCard(s, p, reply ?? m.title, step) : "";
@@ -424,7 +425,7 @@ export async function playMoment(
     !m.pictured && cityPicture(s, { forces: false }),
     lastMoved < s.arcology.week && aroundBrief(s, { since: lastMoved, scene: m.title }),
     ...inScene.map(x => conversationCard(s,x,reply ?? m.title,step,prior)),
-    m.where && whereLine(m.where, m.where.summoned),
+    m.where && whereLine(m.where, m.where.summoned, !!prior.trim()),
     ...others.flatMap(o => [bond(p,o), bond(o,p), pairFitLine(s,p,o)]),
     "## THE SCENE SO FAR (" + m.title + ")\n" + prior,
     lastMoved < s.arcology.week && "The prior exchange was in week " + lastMoved + ". Its activities and circumstances may have changed.",
