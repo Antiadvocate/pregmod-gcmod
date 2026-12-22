@@ -6,21 +6,14 @@
  * So every conversation was about whatever had happened to her lately (Océane counted the days
  * since a surgery that was over), because there was nothing else on her card to talk about.
  *
- * Now each woman has two things she does with her own time and one or two things she wants in the
- * long run. This is a porn game, so each of them has a sexual edge, and each grows out of who she
- * is: her personality traits first (the eager-to-please one practises her deepthroat on whatever's
- * the right shape in the kitchen; the one who keeps score keeps a tally of who's been called to the
- * owner's bed), then what she's into, then the job she had before. The model writes them when she's
- * fleshed out (engine/forge) and again when she's re-read (engine/growth); until then, and with no
- * model, they come from the tables here, so a woman in an old save has them too.
+ * Seed a personal pursuit and an ambition independently of her relationship
+ * to the owner. Authored interests survive loading older saves.
  */
 import { setByYou } from "./locks";
 import type { Person } from "./types";
 import { rng, type Rng } from "./rng";
 import { OTHERS_RE } from "./alone";
 
-/** Version of these tables. A woman seeded by an older one is seeded again; the first were
- *  ordinary hobbies (seedlings, crosswords) with nothing sexual in them. */
 export const OWN_V = 2;
 
 type Life = { does: string[]; wants: string[] };
@@ -136,27 +129,40 @@ export function seedOwnLife(p: Person, r: Rng = rng(`ownlife:${p.id}`)): void {
     const xs = p.persona[field];
     if (xs && !setByYou(p, field)) p.persona[field] = xs.map(x => Object.hasOwn(retired, x) ? retired[x] : x);
   }
-  const fresh = (p.persona.own_v ?? 1) < OWN_V;
-  if (p.persona.interests?.length && p.persona.goals?.length && !fresh) return;
+  if (p.persona.interests?.length && p.persona.goals?.length) {
+    p.persona.own_v = OWN_V;
+    return;
+  }
   const traits = [...p.persona.core_traits, p.persona.speech_pattern ?? "", p.persona.quirk?.id ?? "", p.persona.flaw?.id ?? ""].join(" ").toLowerCase();
   const byTrait = BY_TRAIT.filter(([re]) => re.test(traits)).map(([, l]) => l);
   const byFetish = p.persona.fetishes.filter((f) => f.strength >= 30 && BY_FETISH[f.name]).sort((a, b) => b.strength - a.strength).map((f) => BY_FETISH[f.name]);
   const career = BY_CAREER[p.origin.career?.toLowerCase() ?? ""];
   const take = (groups: Life[], k: "does" | "wants") => r.shuffle(groups.flatMap((l) => l[k]));
 
-  if (!p.persona.interests?.length || fresh && !setByYou(p, "interests")) {
+  const personal = rng("pursuit:" + p.id);
+  const pursuits = [
+    ["sketches buildings from memory", "to draw a map of the city from memory"],
+    ["keeps seedlings growing in a cup", "to grow enough herbs to cook with"],
+    ["tries to reproduce songs by ear", "to write a song worth performing"],
+    ["works through logic puzzles", "to design a puzzle nobody solves on the first try"],
+    ["takes worn clothes apart to study the seams", "to design and sew a coat that fits perfectly"],
+    ["works out variations on cheap meals", "to put together a cookbook on a tiny budget"],
+  ];
+  const pursuit = personal.pick(pursuits);
+  const needsBoth = !p.persona.interests?.length && !setByYou(p, "interests");
+  if (!p.persona.interests?.length && !setByYou(p, "interests")) {
     // Her nature first, then what she's into or what she did before.
     const first = take(byTrait, "does")[0];
     const second = take([...byFetish.slice(0, 1), ...(career ? [career] : [])], "does").find((x) => x !== first);
     const picked = [first, second].filter((x): x is string => !!x);
     for (const x of r.shuffle([...DOES])) if (picked.length < 2 && !picked.includes(x)) picked.push(x);
-    p.persona.interests = picked;
+    p.persona.interests = [pursuit[0], ...picked];
   }
-  if (!p.persona.goals?.length || fresh && !setByYou(p, "goals")) {
+  if (!p.persona.goals?.length && !setByYou(p, "goals")) {
     const fromValues = (p.persona.values ?? []).map((v) => VALUE_WANTS.find(([re]) => re.test(v))?.[1]).filter((x): x is string => !!x);
     const first = take([...byTrait.slice(0, 2), ...byFetish.slice(0, 1)], "wants")[0] ?? career?.wants[0] ?? fromValues[0] ?? r.pick(WANTS);
     const second = [...fromValues, ...(career?.wants ?? []), ...r.shuffle([...WANTS])].find((x) => x !== first);
-    p.persona.goals = r.chance(0.5) && second ? [first, second] : [first];
+    p.persona.goals = needsBoth ? [pursuit[1], first] : second ? [first, second] : [first];
   }
   p.persona.own_v = OWN_V;
 }
@@ -181,8 +187,8 @@ export function ownLifeLines(p: Person, alone = false): string[] {
 
 /** What the model is asked for, in the forge and the re-reading. */
 export const OWN_LIFE_ASK = {
-  interests: "2 or 3 things she does with her own time, each with a sexual edge and grown out of her personality traits first, then her fetishes, then the job she had. They're things she does rather than things she likes. For example, for an eager-to-please one 'practises her deepthroat on whatever's the right shape in the kitchen', for one who keeps score 'keeps a tally of who's been called to the owner's bed', for a dancer 'practises her lap dance on the bedpost'",
-  goals: "1 or 2 things she wants for herself in the long run, with sex or desire in them, from her personality, e.g. 'to be called to the owner's bed more than anyone in the house', 'to fuck her way to her freedom papers', 'to have a slave of her own'",
+  interests: "2 or 3 concrete things she enjoys doing. Give her a pursuit independent of the owner, rooted in her background, skills or tastes. What part of it would she have her own opinion about? Respect her actual circumstances.",
+  goals: "1 or 2 specific things she hopes to achieve, including something she wants for herself. Do not invent a relationship, incident or shared history.",
 };
 
 /** Tidy what a model wrote: a few short plain lines. */

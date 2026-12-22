@@ -20,7 +20,7 @@ import { acquaintance } from "./acquaintance";
 import { setByYou, growTraits, LOCKABLE } from "./locks";
 import { bodyNow } from "./makeup";
 import { fromLine } from "./origins";
-import { speechLine } from "./speech";
+import { characterVoice } from "./dialogue";
 import type { Person, SaveState } from "./types";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
@@ -93,7 +93,7 @@ Rules that matter most:
 - IN BED is fact. Her core traits, voice and agenda must have room for it and say how it comes out, because a quiet, careful or obedient woman can be a dom or a sadist in bed. Write the contrast. Never write it away.
 - HER NATURE IS FIXED. Her fetishes, her paraphilia and her conscience are the game's, and scenes don't change them. The writer of those scenes sometimes went soft on her: a sadist stopping to check whether he could take it, an abuser pulling out because he begged, a cold woman going pink and apologising. That was the writer's slip, not who she is. Never write checking in, stopping when asked, gentleness, aftercare or apologies into her traits, history or signature when her nature says otherwise.
 - What's done is done. An operation, a punishment, a promise or a scene that already happened is in her past. It can have changed her, but she doesn't count the days since it, wait for it, or bring it up every time she talks. DONE TO HER BODY and the weeks on everything tell you what's over.
-- She has a life of her own besides the owner and what's been done to her. This is a porn game, so it has a sexual edge, and it grows out of her personality traits first, then her fetishes, then the job she had. "interests": ${OWN_LIFE_ASK.interests}. "goals": ${OWN_LIFE_ASK.goals}. Keep the ones on her card that still fit, and change what her weeks here would have changed.
+- She has a life of her own besides the owner and what's been done to her. Draw on her own skills, temperament and tastes. "interests": ${OWN_LIFE_ASK.interests}. "goals": ${OWN_LIFE_ASK.goals}. Keep the ones on her card that still fit, and change what her weeks here would have changed.
 - "exchanges" is three short exchanges with the owner, the kind that happen every day, in the relationship they actually have. THE POWER BETWEEN THEM and her STANDING ORDERS decide how she speaks to him. The owner says something ordinary ("How are you?", "Come here.", "What do you think of the new room?"), and she answers as herself. Vary the length the way a real person would: one answer is a few words, one runs on for three or four joined-up sentences, and at least one has her fumbling (a restart, a lost word, a correction, trailing off). At least one of the three is about sex or her body, in her own crude words ("My ass is still—it's still sore from Tuesday, Master, but you can, I mean, you can have it."). They set the mouth she talks with, so keep them human, not clipped.
 
 Also:
@@ -134,7 +134,7 @@ function brief(s: SaveState, p: Person): string {
     (mem?.facts ?? []).length ? `## WHAT SHE HAS LEARNED\nEach one has the week she learned it.\n${mem!.facts.map((f) => `· week ${f.week}: ${f.text}`).join("\n")}` : "",
     mem?.digest ? `## HER TIME HERE, IN SHORT, IN HER WORDS\n${mem.digest}` : "",
     `## WHAT HAS HAPPENED TO HER\nThese are the things that matter most, in order.\n${memories.join("\n")}`,
-    `## WHAT HER VOICE IS MADE OF\nShe's ${p.age}. Schooling: ${schooling(p.persona.education ?? 50)}. Her head: ${p.persona.intelligence}. Her nerves right now: ${nerves(p)}.\n${speechLine(p)}\nThose numbers are fixed and are the game's, like her body. Write her voice, speech_pattern and exchanges so they fit them.`,
+    `## WHAT HER VOICE IS MADE OF\nShe's ${p.age}. Schooling: ${schooling(p.persona.education ?? 50)}. Her head: ${p.persona.intelligence}. Her nerves right now: ${nerves(p)}.\n${characterVoice(p)}\nPreserve her established register. Show how her choices and opinions change with experience.`,
     othersTalk(s, p),
   ].filter(Boolean).join("\n\n");
 }

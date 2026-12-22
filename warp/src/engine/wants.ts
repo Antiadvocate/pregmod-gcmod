@@ -1,3 +1,4 @@
+import { approachWeight } from "./dialogue";
 import { retiredIncident } from "./eventContext";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
@@ -147,7 +148,7 @@ export function wantScore(s: SaveState, p: Person, reasons = reasonsOf(s, p)): n
   const last = (s.event_log ?? {})[`want:${p.id}`];
   const cool = last !== undefined && s.arcology.week - last < 4 ? 0.25 : 1;
   const voice = p.persona.attachment?.style === "anxious" ? 1.15 : p.persona.attachment?.style === "avoidant" ? 0.85 : 1;
-  return reasons.reduce((n, r) => n + r.weight, 0) * cool * voice;
+  return reasons.reduce((n, r) => n + r.weight, 0) * cool * voice * approachWeight(p);
 }
 
 export const WANT_THRESHOLD = 5;

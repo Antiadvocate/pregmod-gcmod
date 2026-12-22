@@ -1,3 +1,6 @@
+import { forcesBrief } from "./arms";
+import { DIALOGUE } from "./dialogue";
+import { conversationCard } from "./prompts";
 import { directionLine, requestedDirection, reversed, type Direction } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
@@ -5,7 +8,7 @@ import { recordContact } from "./acquaintance";
  *
  * Anything a slave does in answer to you — after an event, a household situation, a request, a
  * follow-up in bed, a question — can open a moment. With a model configured, the narrator writes
- * the moment out in full and offers four ways to answer; your reply (picked or typed) continues it,
+ * the response and may offer choices; your reply (picked or typed) continues it,
  * and the bookkeeper records what changed. A moment you walk away from stays open on her page and
  * on the Penthouse, and picks up where it left off, however many weeks later. Only you end one; the
  * game says when it thinks a scene has wound down, and leaves the call to you. An ended one can be
@@ -18,7 +21,6 @@ import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
 import { practiseFrom } from "./player";
 import { coarsen, REGISTER_TAIL } from "./register";
-import { forcesBrief } from "./arms";
 import { cultureBrief } from "./culture";
 import { lawsLine } from "./lawlife";
 import type { Person, SaveState } from "./types";
@@ -27,13 +29,12 @@ import { modelsAvailable } from "../config";
 import { castBrief, facesIn, keyOf, meet, parseCast } from "./faces";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief } from "./share";
-import { CONVERSATION, HOUSE_STYLE, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, householdLine, fearLine } from "./prompts";
+import { CONVERSATION, HOUSE_STYLE, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, fearLine } from "./prompts";
 import { didntFollow, finishLast } from "./style";
 import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
 import { applySceneDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
-import { say, slipBeat } from "./voice";
-import { dialGap, driftLine, liveDials, measure, spoken, voiceMiss } from "./speech";
+import { say } from "./voice";
 import { orderMissed } from "./orders";
 import { rng } from "./rng";
 import { applyTreatment, refresh } from "./obedience";
@@ -44,12 +45,11 @@ import { captureAllowance } from "./allowance";
 import { WALK_OPTIONS, WALK_SYSTEM, walkContext, walkOffline } from "./walk";
 import { townBrief } from "./town/brief";
 import { whereLine, type Whereabouts } from "./whereabouts";
-import { rulesLine, urgeLine, urgeOf } from "./houserules";
+import { rulesLine } from "./houserules";
 import { pairFitLine } from "./fit";
-import { agendaBrief, planFilter, takePlan } from "./agenda";
+import { planFilter, takePlan } from "./agenda";
 import { directionBrief } from "./direction";
-import { recordLie, rollTack, unbeat, unbutton, type TackKind } from "./tack";
-import { unhedge, untic, unrepeat } from "./unfuss";
+import type { TackKind } from "./tack";
 
 export interface MomentLine { direction?: Direction; role: "you" | "scene"; text: string; /** Facts the prose still broke after a rewrite (engine/continuity). */ slips?: string[]; disputed?: boolean; week?: number; /** Its picture, from a local sampler (engine/paint). */ image?: string }
 
@@ -114,17 +114,9 @@ export interface Moment {
   where?: Whereabouts & { summoned?: boolean };
 }
 
-export const MOMENT_SYSTEM = `You continue a scene in Free Cities, an adult text game about owning an arcology where slavery is legal. The player owns the slave in this scene.
-
-${HOUSE_STYLE}
-
-You've got the slave's card, which you can take as plain fact, along with the world and the scene so far, and what you're writing is whatever happens next in answer to the player's last line. If the last thing in the scene is only a short summary of something that just happened, write that moment out properly first, what she does and what she says and how she takes it, before you go on; GUIDELINES FOR SCENES AND DIALOGUE, below, says how long to write and how she talks. Whatever the owner does himself happens exactly the way the player wrote it, but whatever he tells HER to do happens only as far as HOW SHE TAKES ORDERS on her card allows, so a slave who resists stalls or begs or refuses or pulls away, and the reply stops right there, because whether to force it, call the guards or punish her is the owner's call to make and not yours. She gives in, comes round, enjoys it or thanks him only where her card says she would. The owner is written the way WHO THE OWNER IS describes them, in their own manner and their own words rather than as some stock cold slave-owner, and from the outside, so whatever they feel inside stays theirs. Everyone in the scene treats the owner the way their place really allows, which is under THE POWER BETWEEN YOU on each card, and that means an owned slave keeps her opinions of him to herself and only talks back or tells him off if her card says she's openly defiant.
-
-The scene is still going at the end of your reply, so stop at a point where the player can answer, which is once an order he gave has been carried out rather than somewhere partway through it. Each turn of the game is a week, so whatever the cards list as past (between you, what she remembers, what you have done) happened in earlier weeks and is over and done with; it shapes how people behave now, but this scene is its own, set wherever the scene so far puts it, rather than a carrying-on of some earlier scene or a drift back to wherever that one happened.
-
-${CONVERSATION}
-
-Then, on its own line, write OPTIONS: and under it exactly four lines, each starting with "- ". They give four clearly different things the player could say or do next, in the player's voice, under twelve words each, and of the four, one is kind, one is harsh, one is sexual and one moves things along or leaves; when she's resisting, the harsh one forces it or punishes her, whether that's holding her down, calling the guards, sending her to the cellblock or giving her a beating.`;
+export const MOMENT_SYSTEM = DIALOGUE + `
+A request happens only as far as HOW SHE TAKES ORDERS allows. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Give the context for news before reacting to it. Nobody has to speak just because they're present.
+When there's nothing to add after an exchange, return only OPTIONS: QUIET. Otherwise write the response alone. Only for a genuine decision, optionally append OPTIONS: on its own line followed by possible player replies starting with "- ".`;
 
 /** A scene with nobody of yours in it: a citizen, a trader, an official, a stranger. */
 export const CITY_SCENE_SYSTEM = `You continue a scene in Free Cities, an adult text game about owning an arcology where slavery is legal. The player owns the arcology. This scene isn't with one of the player's slaves. It's with whoever the situation is about, such as citizens, traders, officials, rivals, visitors or strangers.
@@ -416,38 +408,35 @@ export async function playMoment(
   // Free-form replies do not increment s.turn. Keep one focus for a few exchanges.
   const step = (m.preferenceStep ??= momentsOf(s).filter((x) => x.person === m.person).length - 1)
     + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
-  const beats: string[] = [];
   const lost = didntFollow(reply);
-  if (lost) beats.push(lost);
-  const slip = p && !walking ? slipBeat(p, `${m.id}:${m.log.length}`) : "";
-  if (slip) beats.push(slip);
-  if (m.drift && p && !p.persona.speech_own && !m.others?.length && !walking) beats.push(m.drift);
-  // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
-  // up sitting on her hands: when the roll comes up she makes the move on him herself.
-  if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p, step, reply ?? m.title)); m.urged = m.log.length; }
-  const habits = p ? overused(s, p, m) : "";
-  const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
+  const personal = !!p && !walking;
   // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
   if (lastMoved < s.arcology.week) {
     m.where = undefined;
     m.agenda = undefined;
   }
-  const card = p ? personCard(s, p, reply ?? m.title, step) : "";
-  const theirs = p && !walking ? theirBusiness(s, p, m) : "";
   const city = !p && !walking;
-  // The women of the house who can speak in it: each decides what she's after before the prose.
-  const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
-  // How each of them plays this reply is rolled here, by the engine, and told to the narrator as fact.
-  if (speakers.length) m.tack = Object.fromEntries(speakers.map((x) => [x.id, rollTack(x, `${m.id}:${x.id}:${m.log.length}`, m.tack?.[x.id])]));
+  const speakers = personal ? inScene.filter(x => x.body.voice !== 0) : [];
+  const card = p && walking ? personCard(s, p, reply ?? m.title, step) : "";
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
-  const user = [
+  const user = personal ? [
+    rulesLine(s),
+    !m.pictured && cityPicture(s, { forces: false }),
+    lastMoved < s.arcology.week && aroundBrief(s, { since: lastMoved, scene: m.title }),
+    ...inScene.map(x => conversationCard(s,x,reply ?? m.title,step,prior)),
+    m.where && whereLine(m.where, m.where.summoned),
+    ...others.flatMap(o => [bond(p,o), bond(o,p), pairFitLine(s,p,o)]),
+    "## THE SCENE SO FAR (" + m.title + ")\n" + prior,
+    lastMoved < s.arcology.week && "The prior exchange was in week " + lastMoved + ". Its activities and circumstances may have changed.",
+    changedLine(s,m), fearLine(s,inScene),
+    currentCast(s,inScene),
+    reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
+    lost, roles,
+  ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
     // prompt keeps it; the people, the scene so far and your reply come after.
     s.world ? `## THE WORLD\n${worldBrief(s)}` : "",
     walking ? "" : lawsLine(s),
-    walking || city ? "" : rulesLine(s),
-    walking || city ? "" : householdLine(s),
-    walking || city ? "" : forcesBrief(s),
     settledBrief(s, 8),
     weightBrief(s),
     ownedBrief(s),
@@ -465,13 +454,11 @@ export async function playMoment(
     m.pictured ? "" : cityPicture(s, { forces: false }),
     directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
     fearLine(s, inScene),
-    speakers.length ? agendaBrief(s, m, speakers) : "",
+
     lastMoved < s.arcology.week ? `The prior exchange was in week ${lastMoved}. Its activities and circumstances may have ended.` : "",
     currentCast(s, inScene),
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
-    beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
-    worn,
-    theirs,
+    lost,
     stockLine(s),
     REGISTER_TAIL,
     roles,
@@ -481,12 +468,13 @@ export async function playMoment(
   // Stream the prose only: the plan at the top and the options list are not for reading as they arrive.
   const plan = planFilter((c) => {
     shown += c;
+    if (personal && ("OPTIONS: QUIET".startsWith(shown.trim()) || shown.trim().startsWith("OPTIONS:"))) return;
     if (!/\n\s*(OPTIONS|\**CAST\**\s*:)/i.test(shown)) opts?.onDelta?.(c);
   });
   const ask = (extra = "") => call({ narration: true, tag: "moment",
     system: walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
     model: s.models.narrator_model, fallback: s.models.fallback_model,
-    maxTokens: 1800, temperature: 0.8, presence: 0.3, signal: opts?.signal,
+    maxTokens: personal ? 900 : 1800, temperature: 0.8, presence: personal ? 0 : 0.3, signal: opts?.signal,
     onDelta: !direction && opts?.onDelta ? (c) => plan.push(c) : undefined,
     onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
   });
@@ -505,12 +493,24 @@ export async function playMoment(
     m.options = fallbackOptions();
     return { ok: false, prose, error: res.error };
   }
+  // Silence is a completed response. No fabricated action, suggestion or stat change.
+  if (personal && reply && prior.trim() && !direction && !lost && res.text.trim() === "OPTIONS: QUIET") {
+    m.city = citySnap(s);
+    m.pictured = true;
+    m.chron = (s.chronicle ?? []).length;
+    m.options = [];
+    m.winding = "nothing more to add";
+    m.unexpanded = false;
+    m.agenda = undefined;
+    recordContact(s,p);
+    return { ok: true, prose: "" };
+  }
   let wants: Record<string, string> = {};
   const parse = (text: string) => {
-    const planned = takePlan(salvage(text), speakers);
+    const planned = takePlan(personal ? text.trim() : salvage(text), speakers);
     const { prose: uncast, cast } = parseCast(planned.prose);
     const { prose: raw, options } = splitOptions(uncast);
-    return { prose: coarsen(finishLast(raw || uncast.trim())), cast, options, wants: planned.wants, lies: planned.lies };
+    return { prose: personal ? (raw === "OPTIONS: QUIET" ? "" : raw) : coarsen(finishLast(raw || uncast.trim())), cast, options, wants: planned.wants, lies: planned.lies };
   };
   let { prose, cast, options, wants: firstWants, lies } = parse(res.text);
   wants = firstWants;
@@ -519,13 +519,14 @@ export async function playMoment(
     const again = await retry();
     if (again.ok && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
   }
+  if (personal && !prose.trim()) return { ok: false, prose: "", error: "The narrator returned no usable response. Try again." };
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${prior}\n${reply ?? ""}`;
   const conflicts = (text: string) => [...continuitySlips(s, text, inScene), ...(reversed(text, direction) ? [roles] : [])];
-  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
+  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(personal ? [] : slopSlips(text))];
   let slips = slipsIn(prose);
   if (slips.length) {
     const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
@@ -545,59 +546,19 @@ export async function playMoment(
       if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
-  // Her voice, checked in code instead of asked for in the prompt (engine/speech): sentences at
-  // half or double her length, or her speech nearer a housemate's numbers than her own, is written
-  // again once, same events, with the miss named. Only when she's alone in the scene with the owner,
-  // since with two women talking the quotes can't be told apart by speaker.
-  const housemates = Object.values(s.people).filter((x) => p && x.id !== p.id && x.age >= 18 && (x.status === "owned" || x.status === "indentured"));
-  const voiced = p && !walking && !others.length && speakers.length && !p.persona.speech_own && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
-  if (voiced && p) {
-    const again = await retry(`## HER VOICE CAME OUT WRONG\n${voiced} Write the reply again with the same events and the same options. Change only how she says it, so it comes out in her own voice.`);
-    if (again.ok) {
-      const next = parse(again.text);
-      const gap = (t: string) => dialGap(measure(spoken(t)), liveDials(p));
-      const quotes = spoken(next.prose);
-      const left = slipsIn(next.prose);
-      if (quotes.length && left.every((issue) => slips.includes(issue)) && !orderMissed(reply, next.prose)
-        && (!voiceMiss(p, quotes, housemates) || gap(next.prose) < gap(prose))) {
-        res = again;
-        ({ prose, cast, options, lies } = next);
-        slips = left;
-        if (Object.keys(next.wants).length) wants = next.wants;
-      }
-    }
-  }
-  // The neat last line taken off what she says, in code, since asking for it does nothing (engine/tack).
-  // And the film cut with it: the bare pauses, speech chopped into beats, the narrator explaining
-  // her. With two women talking, quotes can't be put back together safely, so only alone with her.
-  if (p && !walking && speakers.length === 1) prose = unbeat(prose);
-  if (p && !walking) prose = unbutton(prose, speakers.length === 1 ? speakers[0] : undefined, `${m.id}:${m.log.length}`);
   // Citizens on the street call him sir, not Master (engine/unclear).
   if (walking || city) prose = freeAddress(prose, s.player.address ?? "Master", s.player.pronouns, Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => x.name.split(" ")[0]));
-  // Her check-ins, her tics in every line, and the same gesture again (engine/unfuss).
-  if (p && !walking) {
-    prose = unhedge(prose);
-    if (speakers.length === 1) {
-      const mine = [...momentsOf(s).filter((x) => x.person === p.id && x !== m).slice(-2).flatMap((x) => x.log.filter((l) => l.role === "scene").slice(-2)), ...m.log.filter((l) => l.role === "scene").slice(-3)].map((l) => l.text);
-      prose = untic(prose, p, `${m.id}:${m.log.length}`, mine.at(-1) ?? "");
-      prose = unrepeat(prose, mine);
-    }
-  }
   if (reversed(prose, direction)) {
     m.options = fallbackOptions();
     return { ok: false, prose: "", error: "The narrator kept reversing the roles. The scene was discarded. You can retry." };
   }
   noteStock(s, prose);
-  // Her quoted speech measured against her numbers; a big miss is named in the next prompt. With
-  // others in the scene the quotes can't be told apart by speaker, so it's only measured alone.
-  m.drift = p && !p.persona.speech_own && !walking && !others.length ? driftLine(p, spoken(prose)) || undefined : undefined;
+  m.drift = undefined;
   // Run the final check before this exchange itself becomes evidence of contact.
   const remaining = conflicts(prose);
   const disputed = remaining.length > 0;
   if (!disputed) {
     if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
-    // A lie only counts when the dice said she lied: the plan sometimes fills the slot in regardless.
-    for (const x of speakers) if (m.tack?.[x.id] === "lie" && lies[x.id]) recordLie(s, x, lies[x.id].said, lies[x.id].truth);
     // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
     const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
     for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);
@@ -606,7 +567,7 @@ export async function playMoment(
     slips = [...new Set([...slips, ...remaining])];
   }
   m.log.push({ role: "scene", text: prose, week: s.arcology.week, ...(disputed ? { disputed: true } : {}), ...(slips.length ? { slips } : {}) });
-  m.options = !disputed && options.length >= 2 ? options : fallbackOptions();
+  m.options = personal ? (disputed ? [] : options) : options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
 
   // The bookkeeper turns the prose into what changed, with the room set to just her.

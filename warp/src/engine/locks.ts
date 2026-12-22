@@ -16,7 +16,8 @@ export const LOCKABLE: Record<string, string> = {
   life_history: "who she has become", interests: "what she does with her time", goals: "what she wants",
   taste: "her type", attachment: "attachment", behavior: "flaw or quirk", talents: "talents",
   quirk: "sexual quirk", flaw: "sexual flaw", paraphilia: "paraphilia", fetishes: "fetishes",
-  temperament: "temperament", intelligence: "intelligence", education: "education", attracted_to: "who she wants",
+  gregariousness: "sociability", conscience: "conscience", speech: "speech habits", dealing: "social tactics",
+  preferred_hole: "preference", anecdotes: "anecdotes", temperament: "temperament", intelligence: "intelligence", education: "education", attracted_to: "who she wants",
 };
 
 /** Whether the player set this part of her, so nothing else may change it. */
@@ -30,10 +31,8 @@ export function markSet(p: Person, key: string): void {
   const set = (p.persona.set_by_you ??= []);
   if (!set.includes(key)) set.push(key);
   // The portrait stands in for her traits on her card, so one written before the edit goes.
-  if (["core_traits", "values", "texture", "speech_pattern", "voice", "signature", "life_history", "background"].includes(key)) {
-    delete p.persona.portrait;
-    p.persona.portrait_week = undefined;
-  }
+  delete p.persona.portrait;
+  p.persona.portrait_week = undefined;
 }
 
 /** Let the game grow that part of her again. */

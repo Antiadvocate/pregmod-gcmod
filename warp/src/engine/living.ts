@@ -1,5 +1,6 @@
+import { DIALOGUE, characterVoice } from "./dialogue";
+import { conversationCard } from "./prompts";
 import { impossibleGuard } from "./eventContext";
-import { conversationalVoice } from "./speech";
 import { slopSlips } from "./slop";
 /**
  * THE WEEK, WRITTEN — every event, request, letter and outcome put into words by the model, from
@@ -256,7 +257,7 @@ export async function explainEvent(s: SaveState, seed: string, typed: string, op
   const res = await call({
     tag: "clarify", signal, model: s.models.narrator_model, fallback: s.models.fallback_model,
     system: "The player missed the context and has made no decision. In up to two short sentences explain what happened and what needs deciding. Use only the incident below. Distinguish claims from facts. If it never says why, say so. No stage directions, gestures, player dialogue, assumptions about the player, added history, motives, or consequences. Return plain text only.",
-    user: [p ? p.name + ". " + conversationalVoice(p) : "", "INCIDENT\n" + seed, "Available decisions\n" + options.join(" / "), "Question\n" + typed].join("\n"),
+    user: [p ? p.name + ". " + characterVoice(p) : "", "INCIDENT\n" + seed, "Available decisions\n" + options.join(" / "), "Question\n" + typed].join("\n"),
     maxTokens: 130, temperature: 0.25,
   });
   if (signal?.aborted) return { error: "stopped" };
@@ -285,25 +286,23 @@ export async function narrateOutcome(s: SaveState, o: { person?: string; others?
   const keys = [o.person ?? "", ...(o.others ?? [])].filter(Boolean);
   const p = o.person ? s.people[o.person] : undefined;
   const res = await call({ narration: true, tag: "outcome",
-    system: OUTCOME_SYSTEM,
+    system: p ? DIALOGUE + " Show the direct result. Retain every decided fact and number. Never add consequences." : OUTCOME_SYSTEM,
     user: [
-      p ? personCard(s, p, o.chose) : cityBrief(s),
-      ...(o.others ?? []).map((id) => s.people[id]).filter(Boolean).map((x) => `ALSO THERE: ${dossier(s, x as Person)}`),
+      p ? conversationCard(s, p, o.chose) : cityBrief(s),
+      ...(o.others ?? []).map((id) => s.people[id]).filter(Boolean).map((x) => `ALSO THERE: ${conversationCard(s, x as Person, o.chose)}`),
       keys.length ? chronicleBrief(s, keys, 6) : "",
       currentCast(s, keys.map((id) => s.people[id]).filter(Boolean)),
       `THE SITUATION: ${o.setup}`,
       `THE PLAYER CHOSE: ${o.chose}`,
       `WHAT CAME OF IT (facts): ${o.happened}`,
-      stockLine(s),
-      PLAIN_RULES,
-      p ? REGISTER_TAIL : "",
+      !p && stockLine(s), !p && PLAIN_RULES,
     ].filter(Boolean).join("\n\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     maxTokens: 900,
   });
   if (!res.ok) return "";
-  const text = coarsen(res.text).trim();
+  const text = (p ? res.text : coarsen(res.text)).trim();
   noteStock(s, text);
   return text;
 }

@@ -10,7 +10,8 @@ const meals = /\b(?:anorexi\w*|hunger strike|starv(?:e|es|ing) herself|(?:not|ba
 function motives(p: Person) {
   const a = p.persona;
   return [...new Set([...(a.goals ?? []).slice(0, 2), ...(a.values ?? []).slice(0, 2),
-    ...(a.interests ?? []).slice(0, 2), ...a.core_traits.slice(0, 3), ...p.psyche.active_states.slice(-2)]
+    ...(a.interests ?? []), ...a.core_traits, ...p.psyche.active_states.slice(-2),
+    ...(a.talents ?? []), ...a.texture, a.behavior?.quirk ?? "", a.voice?.agenda ?? ""]
     .filter(Boolean).map(x => x.slice(0, 140)))];
 }
 

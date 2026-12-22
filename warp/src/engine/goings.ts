@@ -1,3 +1,4 @@
+import { approachWeight } from "./dialogue";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 /**
  * GOINGS-ON — what happens between people, that you can walk into.
@@ -236,7 +237,7 @@ export function pickGoings(s: SaveState): Going[] {
     const left = pool.filter((g) => !used.has(g.main.id) && !(g.other && used.has(g.other.id)) && !out.includes(g));
     if (!left.length) break;
     // Someone already in an event this week can still be in one, but less likely.
-    const g = r.weighted(left, (x) => x.weight * (busy.has(x.main.id) ? 0.4 : 1));
+    const g = r.weighted(left, (x) => x.weight * approachWeight(x.main) * (busy.has(x.main.id) ? 0.4 : 1));
     out.push(g);
     used.add(g.main.id);
     if (g.other) used.add(g.other.id);

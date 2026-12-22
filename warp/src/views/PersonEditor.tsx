@@ -1,3 +1,5 @@
+import { socialRead, disposition } from "../engine/dialogue";
+import { conversationCard, currentCast } from "../engine/prompts";
 /**
  * THE FULL EDITOR — every field on a slave, for the Cheats screen.
  *
@@ -148,10 +150,18 @@ export default function PersonEditor({ target }: { target: Person }) {
         <Button size="sm" kind="ghost" onClick={() => { setRawMem(rawMem === null ? JSON.stringify(save.memory[id] ?? {}, null, 2) : null); setErr(""); }}>{rawMem === null ? "memory JSON" : "close memory"}</Button>
         <Button size="sm" kind="ghost" onClick={() => setCard(!card)}>{card ? "close card" : "what the model sees"}</Button>
       </div>
+      <label className="block text-sm mb-3">
+        Gregariousness {Math.round((target.persona.gregariousness ?? .5) * 100)}%
+        <input type="range" min={0} max={1} step={0.01} className="block w-full"
+          value={target.persona.gregariousness ?? .5}
+          onChange={e => write(["persona", "gregariousness"], Number(e.target.value))} />
+        {socialRead(target)} Initiative {Math.round(disposition(target).initiative * 100)}/100.
+      </label>
       {card ? (
         <div className="mb-4">
-          <div className="text-[13px] dim mb-1">Her card, exactly as a scene with her gets it, updated while you edit.</div>
-          <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-snug p-2 rounded-lg max-h-[60vh] overflow-y-auto" style={{ background: "var(--ink-2)" }}>{personCard(save, target, "")}</pre>
+          <div className="text-[13px] dim mb-1">Conversation preview without a topic or prior dialogue</div>
+          <pre className="whitespace-pre-wrap break-words font-mono text-[12px] leading-snug p-2 rounded-lg max-h-[60vh] overflow-y-auto" style={{ background: "var(--ink-2)" }}>{conversationCard(save, target) + "\n\n" + currentCast(save, [target])}</pre>
+          <details><summary>Full narrator card</summary><pre className="whitespace-pre-wrap break-words text-xs">{personCard(save, target)}</pre></details>
         </div>
       ) : null}
       {(target.persona.set_by_you ?? []).length || target.persona.speech_own ? (

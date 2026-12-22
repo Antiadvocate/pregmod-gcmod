@@ -40,10 +40,10 @@ check("other women are never written in", !(m.others ?? []).includes(other.id));
 // The scene call, not the bookkeeper that follows it.
 const scenes = bodies.filter((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[]; temperature: number; presence_penalty?: number; max_tokens: number }[];
 const last = scenes.at(-1)!;
-check("the scene writer is told how a conversation goes", last.messages[0].content.includes("MATCH THE PLAYER'S PACING") && last.messages[0].content.includes(CONVERSATION.slice(0, 40)));
-check("calmer settings and room to finish", last.temperature <= 0.85 && (last.presence_penalty ?? 0) > 0 && last.max_tokens >= 1500, [last.temperature, last.presence_penalty, last.max_tokens]);
+check("a settled conversation need not continue", last.messages[0].content.includes("OPTIONS: QUIET") && !last.messages[0].content.includes(CONVERSATION));
+check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens === 900);
 check("what she's been overusing is named for the next reply", /TOO MUCH LATELY[\s\S]*"bon"/.test(overused(s, her, m)), overused(s, her, m));
-check("and it goes in the prompt", last.messages[1].content.includes("TOO MUCH LATELY"));
+check("diagnostics stay out of dialogue", !last.messages[1].content.includes("TOO MUCH LATELY"));
 
 her.persona.voice = { tics: ["'Bon.', under her breath"], example_lines: ["I am the bread, Master."] };
 her.persona.exchanges = [{ you: "How are you?", her: "Tired. The rain kept me up." }];

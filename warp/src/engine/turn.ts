@@ -1,3 +1,5 @@
+import { DIALOGUE } from "./dialogue";
+import { conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
@@ -122,13 +124,20 @@ export async function runTurn(
   let roles = "", rejected = false;
   if (modelsAvailable()) {
     // Before the digest, so someone who walks in is in the room the narrator is shown.
-    const beats = aliveBeats(s, action, mode);
+    const conversational = mode === "say" && present(s).length > 0;
+    const beats = conversational ? "" : aliveBeats(s, action, mode);
     const cast = present(s);
     const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
     if (direction) roles = "\n" + directionLine(s, cast[0], direction);
     const res = await call({ narration: true, tag: "scene",
-      system: NARRATOR_SYSTEM,
-      user: `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
+      system: conversational ? DIALOGUE : NARRATOR_SYSTEM,
+      user: conversational ? [
+        s.scene.location, ...cast.map(p => conversationCard(s,p,action)),
+        ...s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
+          h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
+          .slice(-3).map(h => h.action + "\n" + h.prose),
+        currentCast(s,cast), MODE_FRAME[mode](action), roles,
+      ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
       onDelta: direction ? undefined : opts?.onDelta,
@@ -137,7 +146,7 @@ export async function runTurn(
       maxTokens: 1200,
     });
     if (res.ok) {
-      prose = plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
+      prose = conversational ? salvage(res.text).trim() : plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
       if (reversed(prose, direction)) { rejected = true; prose = ""; notes.push("The narrator reversed the roles. Kept the stage direction."); }
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
     } else {
