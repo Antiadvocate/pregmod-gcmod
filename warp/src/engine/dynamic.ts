@@ -199,7 +199,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   if (!p || p.age < 18 || hasPending(s, p.id)) return null;
 
   const hooks = hotHooks(s, [p.id]).slice(0, 3);
-  const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook), ...(s.memory[p.id]?.episodic ?? []).slice(-3).map(m => m.content)]);
+  const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook ?? ""), ...(s.memory[p.id]?.episodic ?? []).slice(-3).map(m => m.content)]);
   const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
     system: SYSTEM,
