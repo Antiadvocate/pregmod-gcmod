@@ -44,6 +44,20 @@ check("a line somebody wrote for her is left alone", old.persona.attachment.unde
 /* ── the plan, off the front of a reply ────────────────────────────────────────────────────── */
 const her = women[1], two = women[2];
 const first = (p: typeof her) => p.name.split(" ")[0];
+const ann = { ...her, name: "Ann" }, anna = { ...two, name: "Anna" };
+const separate = takePlan("<plan>Anna | WANTS: Ann to leave | LIE: busy => free</plan>", [ann, anna]);
+check("similar names and mentions in goals don't steal a speaker's plan", separate.wants[two.id] === "Ann to leave" && !separate.wants[her.id] && separate.lies[two.id]?.truth === "free");
+const twins = [ann, { ...two, name: "Ann" }];
+const shared = takePlan(`<plan>ANN [${two.id}] | WANTS: lunch\nAnn | WANTS: dinner</plan>`, twins);
+check("duplicate first names require a label and never guess", shared.wants[two.id] === "lunch" && !shared.wants[her.id]);
+const { conversationalVoice } = await import("../src/engine/speech.ts");
+const ordinary = { ...her, body: { ...her.body, voice: 2 as const }, persona: { ...her.persona, speech_own: false } };
+const cue = conversationalVoice(ordinary);
+check("voice survives reloading", !!cue && cue === conversationalVoice(JSON.parse(JSON.stringify(ordinary))));
+check("similar women get different ways to make a point", new Set(Array.from({ length: 32 }, (_, i) => conversationalVoice({ ...ordinary, id: "similar" + i }))).size >= 4);
+check("custom speech wins", !conversationalVoice({ ...ordinary, persona: { ...ordinary.persona, speech_own: true } }));
+check("mute women get no spoken cue", !conversationalVoice({ ...ordinary, body: { ...ordinary.body, voice: 0 } }));
+
 const planned = takePlan(`<plan>\n${first(her)} | WANTS: a day off to see the market | KEEPING BACK: she broke the vase | NOTICED: he hasn't slept\n</plan>\n\n"Master," she says.`, [her, two]);
 check("the plan comes off the prose", planned.prose === `"Master," she says.`, planned.prose);
 check("and what she's after is kept, by her id", planned.wants[her.id] === "a day off to see the market", planned.wants);
@@ -168,6 +182,10 @@ g.fetch = async (_u: string, init: { body: string }) => {
   bodies.push(body);
   const sys = body.messages[0].content as string;
   const content = sys.includes("You are the Bookkeeper") ? "{}" : sceneReplies.shift() ?? "She waits.\n\nOPTIONS:\n- a\n- b\n- c\n- d";
+  if (body.stream) {
+    const frames = content.split(/(?=OPTIONS:)/).map((chunk) => "data: " + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + "\n\n");
+    return new Response(frames.join("") + "data: [DONE]\n\n");
+  }
   return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
 };
 her.persona.speech = { ...dialsOf(her), sentence: 20, words: 60, fumble: 0.1, swearing: 0 };
@@ -188,6 +206,12 @@ const next = bodies.slice(n0).filter((x) => x.messages[0].content.includes("You 
 check("the next turn tells her to keep after it", next[0].messages[1].content.includes("Last time she was after this: the key to the pantry"));
 check("a reply far off her voice is written again once", next.length === 2 && next[1].messages[1].content.includes("HER VOICE CAME OUT WRONG"), next.length);
 check("and the one in her voice is kept", r2.prose.startsWith('"I was busy in the kitchen'), r2.prose);
+
+sceneReplies = [`"No." "Busy." "Kitchen." "Done now."${opts}`, "<plan>nothing</plan>"];
+let preview = "", resets = 0;
+const kept = await playMoment(s, id, "Where?", { onDelta: (chunk) => { preview += chunk; }, onReset: () => { resets++; } });
+check("each retry hides its own plan while streaming", resets === 1 && /Kitchen/.test(preview) && !preview.includes("<plan>"), { resets, preview });
+check("a plan-only voice rewrite cannot erase the first answer", /kitchen/i.test(kept.prose), kept.prose);
 
 /* ── the prompt quotes no bad examples ─────────────────────────────────────────────────────── */
 check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|Stripped, Master/.test(HOUSE_STYLE + CONVERSATION));

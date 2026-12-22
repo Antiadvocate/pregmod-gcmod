@@ -68,16 +68,20 @@ check("stopping doesn't fall through to the fallback model", !stopped.ok && stop
 // Stop works while a call is still waiting behind others, an urgent call goes first, and a dead
 // request doesn't hold up everything behind it.
 {
-  let release: () => void = () => {};
+  // The queue can wait 400 ms between calls. Synchronize with fetch instead of
+  // releasing a no-op after 20 ms and leaving the actual request hung.
+  let release!: () => void;
+  let started!: () => void;
+  const ready = new Promise<void>((resolve) => { started = resolve; });
   const order: string[] = [];
   g.fetch = async (_u: string, init: { body: string; signal?: AbortSignal }) => {
     const who = JSON.parse(init.body).messages[1].content as string;
     order.push(who);
-    if (who === "slow") await new Promise<void>((r) => { release = r; init.signal?.addEventListener("abort", () => r()); });
+    if (who === "slow") await new Promise<void>((r) => { release = r; started(); init.signal?.addEventListener("abort", () => r()); });
     return new Response(JSON.stringify({ choices: [{ message: { content: who } }] }), { status: 200 });
   };
   const slow = call({ system: "s", user: "slow", model: "m/x" });
-  await new Promise((r) => setTimeout(r, 20));
+  await ready;
   const bg = call({ system: "s", user: "background", model: "m/x" });
   const ctl = new AbortController();
   const stuck = call({ system: "s", user: "waiting", model: "m/x", signal: ctl.signal, urgent: true });

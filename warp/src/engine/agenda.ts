@@ -15,6 +15,7 @@
  * until she gets it or gives it up, which is behaviour no rule wrote.
  */
 import type { Person, SaveState } from "./types";
+import { conversationalVoice } from "./speech";
 import { rng } from "./rng";
 import { FETISH_BY_ID, FLAW_BY_ID } from "../data/intimacy";
 import { BEHAVIOR_FLAW_BY_ID } from "../data/behavior";
@@ -63,13 +64,20 @@ export function agendaMaterial(s: SaveState, p: Person, seed: string): string[] 
   return out;
 }
 
+// Keep a short name when unique. Shared names get an explicit plan-only label.
+function planName(p: Person, people: Person[]): string {
+  const first = p.name.trim().split(/\s+/)[0];
+  return people.some((q) => q !== p && q.name.trim().split(/\s+/)[0].toLowerCase() === first.toLowerCase())
+    ? first + " [" + p.id + "]" : first;
+}
+
 /** For the scene prompt: the plan to write first, and her material, and anyone else's. */
 export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }[]; agenda?: Record<string, string>; tack?: Record<string, TackKind> }, people: Person[]): string {
   if (!people.length) return "";
   // A new few things every three of your lines, so a long scene isn't one note held.
   const step = Math.floor(m.log.filter((l) => l.role === "you").length / 3);
   const blocks = people.map((p) => {
-    const first = p.name.split(" ")[0];
+    const first = planName(p, people);
     // Too frightened to want anything out loud. What she was after before doesn't carry over: a
     // woman who just watched you kill a man doesn't come back round to her shift rota.
     if (cowed(p)) return [
@@ -78,9 +86,11 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
       `· So what she WANTS out of this is just to get through it in one piece: to do as she's told, to not catch your eye, and to not end up being the next one. If there's anything else she wants, and there probably is, it only shows in what she does with her body and where she looks, because she isn't about to push for it, or explain herself, or bargain, or ask, or offer you anything you didn't ask for, and whatever she was after earlier has stopped mattering next to this.`,
     ].join("\n");
     const stuff = agendaMaterial(s, p, `${m.id}:${p.id}:${step}`);
+    const voice = conversationalVoice(p);
     const last = m.agenda?.[p.id];
     return [
       `FOR ${first.toUpperCase()}:`,
+      voice ? `· ${voice}` : "",
       ...stuff.map((x) => `· ${x}`),
       `· How her head works: ${MIND[p.persona.intelligence] ?? MIND.average}`,
       m.tack?.[p.id] ? `· How she plays it this time: ${tackLine(p, m.tack[p.id], `${m.id}:${p.id}:${m.log.length}`)}` : "",
@@ -89,8 +99,9 @@ export function agendaBrief(s: SaveState, m: { id: string; log: { role: string }
   });
   return `## WHAT SHE'S AFTER (decide this first)
 Start your reply with a block between <plan> and </plan>. The player never sees it. In it, one line for each of the owner's women who speaks in this reply, like this:
-NAME | WANTS: what she wants out of this exchange, which can be something the owner hasn't brought up | KEEPING BACK: what she isn't saying | NOTICED: one thing she has noticed, as far as her head reaches | LIE: what she tells him => what's really so
-The LIE part is only there when her block below says she lies this time, and it's left off altogether when it doesn't. Build the line from the scene and from what's below, and then write the scene with it in hand: unless her block says she's too frightened to, she goes after what she wants in whatever way her place allows (asking, hinting, bargaining, sulking, flirting, changing the subject, or simply doing it), what she keeps back stays back unless it slips, and what she noticed shows in what she says or does. Each block also says how she plays it this time, and that has been settled already, the way the weather has, so the scene is written with her playing it that way even where the straighter or more helpful answer would have been the easier one to write.
+Copy the label after FOR exactly in the plan only.
+NAME | WANTS: her aim | KEEPING BACK: what she leaves unsaid | NOTICED: one detail in this scene that matters to her aim | LIE: what she tells him => what's really so
+Include LIE only when directed. Follow each woman's chosen approach and limits below. Let her aim shape which part of the player's words she picks up on, sidesteps or acts on. Keep the rest private. In company let them react to each other instead of taking turns answering the same question.
 
 ${blocks.join("\n\n")}`;
 }
@@ -113,7 +124,9 @@ export function takePlan(text: string, people: Person[]): { prose: string; wants
   for (const line of body.split("\n")) {
     const w = /WANTS:\s*([^|]+)/i.exec(line);
     if (!w) continue;
-    const who = people.find((p) => line.toLowerCase().includes(p.name.split(" ")[0].toLowerCase())) ?? (people.length === 1 ? people[0] : undefined);
+    // Only the speaker field identifies her. Names in the wish may belong to someone else.
+    const label = line.slice(0, w.index).replace(/^[\s*•-]+|[\s*|:–—-]+$/g, "").toLowerCase();
+    const who = people.length === 1 ? people[0] : people.find((p) => planName(p, people).toLowerCase() === label);
     if (!who) continue;
     wants[who.id] = w[1].trim().replace(/[.;,\s]+$/, "").slice(0, 200);
     const l = /LIE:\s*([^|]+?)\s*(?:=>|->|→)\s*([^|]+)/i.exec(line);

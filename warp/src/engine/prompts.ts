@@ -212,11 +212,9 @@ HER PAST COMES OUT A LITTLE AT A TIME. Asked where she grew up or what she did b
 
 LET HER FUMBLE, IF SHE'S THE KIND WHO DOES. Some women stumble when they talk and most don't, and her card says which she is and how her stumbling sounds, whether that's a lost word, a word in her own language before the English one, or everything tumbling out at once, so a woman whose card says she speaks cleanly speaks cleanly, scared or not. Stumbling is the texture of her talking rather than a way of keeping the player from the answer, so a nervous woman stumbles over getting it out but still gets it out in the first breath or two.
 
-KEEP DIALOGUE NATURAL. Real people talk in normal everyday sentences, and in this house those sentences have cock and cunt and ass and cum and sweat and fuck in them whenever that's how she talks. In casual talk they chat and complain and ask and tease and answer, and they say what they mean in the plainest words they've got, which for most people aren't very fancy words at all.
+EVERY WOMAN SOUNDS LIKE HERSELF. Use her grammar and vocabulary in every line she says. Let her answer the part she cares about. Two people hearing the same news can take it quite differently. Let one miss the point or disagree without setting up a punchline. A shared memory can be half a sentence if both people know the rest.
 
-EVERY WOMAN SOUNDS LIKE HERSELF. Her voice is the thing that tells the player who's talking, so it's in every line she says and not saved up for special occasions: the words she reaches for, her accent and her grammar if English isn't her first language, how long she runs on, what she swears with, what she notices and what she always comes back to, and the trade she had before, which leaves its vocabulary in her mouth the way it does in anyone's. Cover the names in a scene with two women in it and the player should still be able to tell which of them said what. Fear and anger bend her voice without wiping it out, so a frightened German whore and a frightened Southern porn star are frightened in two different ways and in two different Englishes, and the narrator's own idea of how a nervous woman talks belongs to nobody in the house.
-
-QUIRKS AND DETAILS. Her bigger, showier habits, a gesture she makes or a catchphrase she has, turn up now and then rather than in every exchange, the way a real habit only shows sometimes, while the smaller things that make up how she talks are there all the time, and things like freckles or dimples or the colour of her eyes come up only when the moment actually puts them in front of somebody.
+Keep the talk ordinary. Skip the polished reversals, matching lists of three, speeches about what someone deserves, and tidy lessons at the end. Leave room for a plain yes, a genuine laugh or a petty complaint. Skip routine stage directions between lines. A gesture belongs here if it changes what happens. Keep private motives off the page.
 
 HOW A TURN ENDS. A turn ends on her line or on what she does, and leaves the next move to the player. Now and then, once in four turns or so and only when it genuinely fits, she might ask what the player wants next or whether something's all right, but most of the time she's got her own business to get on with and she isn't forever checking in.
 
@@ -337,13 +335,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
   const drawn = portraitLines(s, p);
   if (drawn.length) {
     lines.push(...drawn);
-    // Her pace sits right under her portrait, so the two are read together as one voice. Where the
-    // portrait names the word she starts with, the rolled opener (often "Look") is dropped, since two
-    // women who both start with "Look" sound like the same woman.
-    const said = drawn.join(" ");
-    let pace = speechLine(p);
-    if (/\bstarts? (?:with|off with)\b|\bopens with\b/i.test(said)) pace = pace.replace(/ ?She often starts with "[^"]*"[.,]?/, "");
-    if (!p.persona.speech_own) lines.push(pace);
+    if (!p.persona.speech_own) lines.push(speechLine(p));
     // Traits the player set are on her card even under a portrait, and they win over it.
     if (setByYou(p, "core_traits")) lines.push(`PERSONALITY, as the player set it, which is who she is, so where the portrait above leans another way this wins: ${p.persona.core_traits.join("; ")}`);
   }
@@ -400,7 +392,7 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
     lines.push(`PERSONALITY${setByYou(p, "core_traits") ? ", as the player set it, which is exactly who she is" : ""}: ${p.persona.core_traits.join("; ")}`);
     lines.push(p.persona.speech_own
       ? `SPEECH STYLE: ${p.persona.speech_pattern}. The player set this, so it's exactly how she talks, and it wins over anything else here about her voice and over the general advice on filler words.`
-      : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
+      : `SPEECH STYLE: ${p.persona.speech_pattern}${v?.diction ? `. ${v.diction}` : ""}${v?.syntax ? ` ${v.syntax}` : ""}${v?.rhythm ? ` ${v.rhythm}` : ""} If anything below about her voice disagrees with the first part of this, the first part wins.`);
     lines.push(speechLine(p));
     if (v?.tics?.length) lines.push(`OCCASIONAL HABITS (now and then, at most once a scene): ${v.tics.join("; ")}.`);
   } else {

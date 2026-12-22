@@ -403,7 +403,7 @@ export async function playMoment(
   if (lost) beats.push(lost);
   const slip = p && !walking ? slipBeat(p, `${m.id}:${m.log.length}`) : "";
   if (slip) beats.push(slip);
-  if (m.drift && p && !walking) beats.push(m.drift);
+  if (m.drift && p && !p.persona.speech_own && !m.others?.length && !walking) beats.push(m.drift);
   // Her body, decided here and not left to the writer, which keeps even a woman who is plainly wound
   // up sitting on her hands: when the roll comes up she makes the move on him herself.
   if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p)); m.urged = m.log.length; }
@@ -465,6 +465,13 @@ export async function playMoment(
     onDelta: opts?.onDelta ? (c) => plan.push(c) : undefined,
     onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
   });
+  // Every fresh generation starts with its own hidden plan, including engine retries.
+  const retry = (extra = "") => {
+    shown = "";
+    plan.reset();
+    opts?.onReset?.();
+    return ask(extra);
+  };
   let res = await ask();
   if (!res.ok) {
     const prose = fallback();
@@ -483,7 +490,7 @@ export async function playMoment(
   wants = firstWants;
   // Only the hidden plan came back, or nothing: ask once more instead of showing an empty reply.
   if (!prose.trim()) {
-    const again = await ask();
+    const again = await retry();
     if (again.ok && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
   }
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
@@ -495,24 +502,20 @@ export async function playMoment(
   const slipsIn = (text: string) => [...continuitySlips(s, text, inScene), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...slopSlips(text)];
   let slips = slipsIn(prose);
   if (slips.length) {
-    shown = "";
-    opts?.onReset?.();
-    const again = await ask(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
+    const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
     if (again.ok) {
       const next = parse(again.text);
       const left = slipsIn(next.prose);
-      if (left.length <= slips.length) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
+      if (next.prose.trim() && left.length <= slips.length) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
   const missed = orderMissed(reply, prose);
   if (missed) {
-    shown = "";
-    opts?.onReset?.();
-    const again = await ask(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
+    const again = await retry(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
-      if (!orderMissed(reply, next.prose) || orderMissed(reply, prose) === orderMissed(reply, next.prose)) { res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      if (next.prose.trim() && !orderMissed(reply, next.prose)) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
     }
   }
   // Her voice, checked in code instead of asked for in the prompt (engine/speech): sentences at
@@ -520,15 +523,21 @@ export async function playMoment(
   // again once, same events, with the miss named. Only when she's alone in the scene with the owner,
   // since with two women talking the quotes can't be told apart by speaker.
   const housemates = Object.values(s.people).filter((x) => p && x.id !== p.id && x.age >= 18 && (x.status === "owned" || x.status === "indentured"));
-  const voiced = p && !walking && !others.length && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
+  const voiced = p && !walking && !others.length && speakers.length && !p.persona.speech_own && !s.models.lean_mode ? voiceMiss(p, spoken(prose), housemates) : "";
   if (voiced && p) {
-    shown = "";
-    opts?.onReset?.();
-    const again = await ask(`## HER VOICE CAME OUT WRONG\n${voiced} Write the reply again with the same events and the same options. Change only how she says it, so it comes out in her own voice.`);
+    const again = await retry(`## HER VOICE CAME OUT WRONG\n${voiced} Write the reply again with the same events and the same options. Change only how she says it, so it comes out in her own voice.`);
     if (again.ok) {
       const next = parse(again.text);
       const gap = (t: string) => dialGap(measure(spoken(t)), liveDials(p));
-      if (!voiceMiss(p, spoken(next.prose), housemates) || gap(next.prose) < gap(prose)) { res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      const quotes = spoken(next.prose);
+      const left = slipsIn(next.prose);
+      if (quotes.length && left.every((issue) => slips.includes(issue)) && !orderMissed(reply, next.prose)
+        && (!voiceMiss(p, quotes, housemates) || gap(next.prose) < gap(prose))) {
+        res = again;
+        ({ prose, cast, options, lies } = next);
+        slips = left;
+        if (Object.keys(next.wants).length) wants = next.wants;
+      }
     }
   }
   if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
@@ -557,7 +566,7 @@ export async function playMoment(
   noteStock(s, prose);
   // Her quoted speech measured against her numbers; a big miss is named in the next prompt. With
   // others in the scene the quotes can't be told apart by speaker, so it's only measured alone.
-  m.drift = p && !walking && !others.length ? driftLine(p, spoken(prose)) || undefined : undefined;
+  m.drift = p && !p.persona.speech_own && !walking && !others.length ? driftLine(p, spoken(prose)) || undefined : undefined;
   m.log.push({ role: "scene", text: prose, ...(slips.length ? { slips } : {}) });
   m.options = options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
