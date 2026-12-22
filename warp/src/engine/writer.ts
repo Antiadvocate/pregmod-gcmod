@@ -132,7 +132,7 @@ const GREET: Record<Register, string[]> = {
  *  coming to you when you've sent for her (engine/whereabouts). */
 export function arrivalLead(p: Person, w: Whereabouts, summoned: boolean, r: Rng): string {
   const first = p.name.split(" ")[0];
-  const greet = r.pick(GREET[registerOf(p)]);
+  const greet = p.body.eyes === "blind" ? "She waits for you to speak." : r.pick(GREET[registerOf(p)]);
   if (summoned) return `${first} comes when she's sent for, from ${w.name}, where she was ${w.doing}. ${greet}`;
   if (w.withYou) return `${first} is ${inPlace(w.name)}, ${w.doing}. ${greet}`;
   return `You find ${first} ${inPlace(w.name)}, ${w.doing}. ${greet}`;

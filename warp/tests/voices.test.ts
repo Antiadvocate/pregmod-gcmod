@@ -174,10 +174,14 @@ const plain = personCard(s, two, "");
 check("a woman with no portrait yet keeps her old card, minus the samples", /PERSONALITY:/.test(plain) && /HOW SHE TALKS, IN NUMBERS/.test(plain) && !/SAMPLE EXCHANGE|VOICE SAMPLES/.test(plain));
 
 /* ── the canned lines are hers ─────────────────────────────────────────────────────────────── */
+// Returning speakers can use their generated openers. A stranger gets an introduction.
+her.counters.talks = 1;
 const said = new Set(Array.from({ length: 12 }, (_, i) => say(s, her, "open", rng(`o${i}`))));
 check("her stock opener is her own", [...said].every((x) => x.startsWith("You wanted me,") || x.startsWith("Here,")), [...said]);
 her.persona.own_lines = { ...her.persona.own_lines!, reg: registerOf(her) === "timid" ? "warm" : "timid" };
 check("and only while she's in the register it was written for", ![...new Set(Array.from({ length: 12 }, (_, i) => say(s, her, "open", rng(`o${i}`))))].some((x) => x.startsWith("You wanted me,")));
+
+delete her.counters.talks;
 
 /* ── a scene: the plan, kept; her voice, checked ───────────────────────────────────────────── */
 g.fetch = async (_u: string, init: { body: string }) => {
@@ -199,6 +203,7 @@ const id = openMoment(s, { person: her.id, title: "With her", source: "encounter
 const r1 = await playMoment(s, id, "Where were you?");
 const m = momentsOf(s).find((x) => x.id === id)!;
 const asked = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+check("the latest message appears only once", asked.split("Where were you?").length === 2);
 check("the pending first line is not a previous conversation", asked.includes("FIRST CONTACT"));
 check("the scene writer is asked what she's after, first", asked.includes("WHAT SHE'S AFTER (decide this first)"));
 check("the plan never reaches the player", !r1.prose.includes("<plan>") && !r1.prose.includes("WANTS:") && r1.prose.startsWith('"I was in the kitchen'), r1.prose);
@@ -251,6 +256,50 @@ check("a contradicted age stays out of memory and canon", !s.memory[two.id].epis
 her.status = "dead";
 const callsBefore = bodies.length;
 check("a past conversation can't revive a dead speaker", !(await playMoment(s, id, "Hello")).ok && bodies.length === callsBefore);
+
+// The greeting is generated locally before the model sees the first prompt.
+{
+  const { spawn } = await import("../src/engine/cheats.ts");
+  const { recordContact } = await import("../src/engine/acquaintance.ts");
+  const { learn } = await import("../src/engine/memory.ts");
+  const { reasonsOf } = await import("../src/engine/wants.ts");
+  const w = newGame({ seed: "audit-introduction", starting_slaves: 1 } as never);
+  w.arcology.week = 42;
+  const [newcomer, absent] = spawn(w, { count: 2, age: 27, devoted: true });
+  newcomer.persona.own_lines = { reg: registerOf(newcomer), lines: { open: ["You again."] } };
+  check("a legacy greeting cannot invent a prior visit", say(w, newcomer, "open", rng("arrival")) !== "You again.");
+  recordContact(w, newcomer);
+  check("the same woman's own greeting returns after an exchange", say(w, newcomer, "open", rng("arrival")) === "You again.");
+  newcomer.origin.career = "accountant";
+  newcomer.skills.oral = newcomer.skills.anal = 90;
+  check("experience cannot rewrite a past career", !reasonsOf(w, newcomer).some((r) => r.why.includes("living as a accountant")));
+  w.scene.present = [newcomer.id];
+  absent.purse = 300;
+  applyDiff(w, {
+    spent: [{ id: absent.id, amount: 250, what: "lunch" }],
+    agreements: [{ id: absent.id, calls: "Captain", rule: "calls you Captain" }],
+    facts_learned: [{ id: newcomer.id, fact: "The owner prefers oolong tea." }, { id: absent.id, fact: "The owner prefers oolong tea." }],
+  }, "She listens.", "Call me Captain.");
+  check("private scenes cannot spend a bystander's money or give her orders", absent.purse === 300 && !absent.agreements?.some((a) => a.calls === "Captain"));
+  for (let i = 0; i < 6; i++) learn(w.memory[newcomer.id], "Another fact " + i, 42);
+  const q = "What do you remember about oolong?";
+  check("a relevant fact outranks unrelated recent ones", personCard(w, newcomer, q).includes("prefers oolong tea"));
+  check("a private fact stays with the witness", !personCard(w, absent, q).includes("prefers oolong tea"));
+  newcomer.body.voice = 0; newcomer.body.eyes = "blind";
+  check("the offline greeting respects lost sight and speech", say(w, newcomer, "open", rng("mute")) === "She waits in silence.");
+  const stranger = spawn(w, { age: 28 })[0];
+  const freshId = openMoment(w, { person: stranger.id, title: "Arrival", source: "encounter", happened: "", ready: true });
+  w.models.lean_mode = true;
+  const claim = '"You always ask me that."';
+  sceneReplies = [claim, claim];
+  await playMoment(w, freshId, "Hello.");
+  const freshScene = momentsOf(w).find((x) => x.id === freshId)!;
+  check("a repeated false callback is flagged in the visible log", !!freshScene.log.at(-1)?.disputed);
+  sceneReplies = ["She nods."];
+  await playMoment(w, freshId, "Go on.");
+  const follow = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+  check("a rejected callback does not become history", !follow.includes("You always ask me that"));
+}
 
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;

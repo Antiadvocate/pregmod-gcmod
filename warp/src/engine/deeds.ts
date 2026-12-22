@@ -289,7 +289,7 @@ ${RECORD_RULES}`;
 function transcript(m: Moment, before?: string): string {
   // A scene picked back up is read from where it was picked up; what it left the last time it ended
   // is already counted, and is only there so the reader knows what this part follows on from.
-  const log = since(m);
+  const log = since(m).filter((l) => !l.disputed);
   const lastScenes = new Set(log.map((l, i) => (l.role === "scene" ? i : -1)).filter((i) => i >= 0).slice(-3));
   const body = log.map((l, i) => (l.role === "you" ? `PLAYER: ${l.text}` : lastScenes.has(i) || i === 1 ? l.text : "")).filter(Boolean).join("\n\n").slice(-6000);
   return before ? `(Earlier in this scene, already counted, so don't count it again: ${before})\n\n${body}` : body;

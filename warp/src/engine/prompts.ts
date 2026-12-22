@@ -1,4 +1,4 @@
-import { acquaintance, contactWeeks } from "./acquaintance";
+import { acquaintance } from "./acquaintance";
 /**
  * THE PROMPT IS A COMPILED STATE DOCUMENT, NOT A CHAT LOG.
  *
@@ -39,7 +39,7 @@ import { mannerBrief } from "./manner";
 import { coarsen } from "./register";
 import { forcesBrief } from "./arms";
 import { othersBrief } from "./household";
-import { memoryLine, dedupeLines } from "./memory";
+import { memoryLine, dedupeLines, relevantFacts } from "./memory";
 import { assWord } from "./generate";
 import { anusWord } from "./genitals";
 import { describeTraits } from "./fleshcraft";
@@ -120,8 +120,9 @@ ${PLAIN_RULES}`;
  * feels about her place; knowing him is time spent with him, and the two are said separately.
  */
 export function knownLine(s: SaveState, p: Person): string {
-  const level = contactWeeks(s, p).length ? "" : " Hardly at all.";
-  return `HOW WELL SHE KNOWS YOU.${level} ${acquaintance(s, p)} Training, devotion and trust affect her attitude. They give her no private knowledge of you.`;
+  const history = acquaintance(s, p);
+  const level = history.startsWith("FIRST CONTACT") ? " Hardly at all." : "";
+  return `HOW WELL SHE KNOWS YOU.${level} ${history} Training, devotion and trust affect her attitude. They give her no private knowledge of you.`;
 }
 
 /** A young woman sounds young. The general rule says so, but a card full of careful diction outvotes
@@ -469,6 +470,8 @@ export function personCard(s: SaveState, p: Person, query = ""): string {
 
   lines.push(`HOW SHE ADDRESSES YOU: ${s.player.owned_by === p.id ? (s.reign?.your_name ?? "whatever she likes") : calledBy(s, p)}${s.player.owned_by === p.id ? "" : " (she always uses this title unless she is openly defying you)"}.`);
   if (mem?.digest) lines.push(`HER TIME HERE, IN SHORT, in her words: ${mem.digest}`);
+  const facts = mem ? relevantFacts(mem, query, s.arcology.week) : "";
+  if (facts) lines.push(`WHAT SHE LEARNED (dated, current state wins): ${facts}`);
   if (memories.length) lines.push(`RELEVANT MEMORIES: ${memories.map(memoryLine).join(" | ")}`);
   if (p.psyche.state !== "intact") lines.push(`MENTAL STATE: She is ${p.psyche.state}${p.psyche.break_mode ? ` (${p.psyche.break_mode})` : ""}. Make sure her behavior reflects this rather than writing her as unaffected.`);
   // The only slave in the house: anything on her card that assumes other girls goes (engine/alone).

@@ -1,3 +1,4 @@
+import { acquaintance } from "./acquaintance";
 /**
  * WHO SHE HAS BECOME.
  *
@@ -125,10 +126,12 @@ function brief(s: SaveState, p: Person): string {
     surgeryPast(s, p, 999) ? `## DONE TO HER BODY\nThis is over and in the past.\n${surgeryPast(s, p, 999)}` : "",
     `## HER OWN LIFE, AS HER CARD HAS IT NOW\nWhat she does with her time is ${(p.persona.interests ?? []).join(", ") || "nothing written yet"}.\nWhat she wants in the long run is ${(p.persona.goals ?? []).join(", ") || "nothing written yet"}.\nShe ${p.persona.texture.join(", and she ")}.\nShe works as ${p.assignment}. Before she was taken, she was ${p.origin.career}.`,
     hardNature(s, p) ? `## HER NATURE, WHICH IS FIXED\n${[bed, conscienceLine(p)].filter(Boolean).join("\n")}\nWhatever the memories below say, she is this. Gentleness in them was the writer's, not hers.` : "",
+    acquaintance(s, p),
+    "Time here can change her without a single conversation. Never turn a hypothetical exchange into her history.",
     `## WHERE SHE STANDS WITH THE OWNER (week ${s.arcology.week})\nShe stands as ${rom.standing}. Toward the owner she's ${r.label}, ${r.trust_label}.${bed ? `\nIN BED, which is a fact: ${bed}` : ""}\n${powerBetween(s, p)}`,
     agreementsBrief(s, p),
     mannerLines(p).length ? `## HOW SHE IS WITH OTHER PEOPLE\n${mannerLines(p).join("\n")}` : "",
-    (mem?.facts ?? []).length ? `## WHAT SHE KNOWS ABOUT THE OWNER\nEach one has the week she learned it.\n${mem!.facts.map((f) => `· week ${f.week}: ${f.text}`).join("\n")}` : "",
+    (mem?.facts ?? []).length ? `## WHAT SHE HAS LEARNED\nEach one has the week she learned it.\n${mem!.facts.map((f) => `· week ${f.week}: ${f.text}`).join("\n")}` : "",
     mem?.digest ? `## HER TIME HERE, IN SHORT, IN HER WORDS\n${mem.digest}` : "",
     `## WHAT HAS HAPPENED TO HER\nThese are the things that matter most, in order.\n${memories.join("\n")}`,
     `## WHAT HER VOICE IS MADE OF\nShe's ${p.age}. Schooling: ${schooling(p.persona.education ?? 50)}. Her head: ${p.persona.intelligence}. Her nerves right now: ${nerves(p)}.\n${speechLine(p)}\nThose numbers are fixed and are the game's, like her body. Write her voice, speech_pattern and exchanges so they fit them.`,

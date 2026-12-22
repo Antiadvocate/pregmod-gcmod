@@ -1,3 +1,4 @@
+import { acquaintance } from "./acquaintance";
 /**
  * THE FORGE, MODEL HALF — the interior, written over a person who already exists.
  *
@@ -61,7 +62,7 @@ export async function enrichPerson(s: SaveState, p: Person, voiceOnly = false): 
   if (!modelsAvailable()) return false;
   const res = await call({
     system: `${FORGE_SYSTEM}\n\n${FC_VOICE}`,
-    user: sketch(p),
+    user: [sketch(p), acquaintance(s, p), "Example exchanges are hypothetical. Her defining memory predates this household and cannot include the player."].join("\n"),
     model: s.models.forge_model,
     fallback: s.models.fallback_model,
     json: true,
@@ -93,7 +94,7 @@ export async function enrichPerson(s: SaveState, p: Person, voiceOnly = false): 
     const mem = s.memory[p.id];
     if (mem) remember(mem, {
       content: String(out.defining_memory.content).slice(0, 240),
-      week: Math.max(0, s.arcology.week - 1),
+      week: Math.max(0, (p.origin.acquired_week ?? s.arcology.week) - 1),
       importance: Math.min(10, Number(out.defining_memory.importance ?? 8)),
       charge: (["warm", "cold", "sharp", "dull", "bright"].includes(String(out.defining_memory.charge)) ? out.defining_memory.charge : "sharp") as "sharp",
       source: "lived",

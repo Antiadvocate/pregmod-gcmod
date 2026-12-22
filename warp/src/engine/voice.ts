@@ -1,3 +1,4 @@
+import { contactWeeks, hasSharedScene } from "./acquaintance";
 /**
  * HOW SHE TALKS.
  *
@@ -324,11 +325,28 @@ export function fill(t: string, vars: Record<string, string>): string {
   return t.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
 }
 
+// This is the first line the player reads, before a narrator has even been asked.
+// Avoid a greeting that presupposes a visit, a summons, or a private nickname.
+const INTRO: Record<Register, string[]> = {
+  hollow: ["Yes, {you}.", "I'm here, {you}."],
+  timid: ["Is it all right if I stand here, {you}?", "I'm {name}, {you}. Sorry, did you need me?"],
+  resentful: ["{you}. What do you need?", "I'm {name}, {you}. What now?"],
+  sullen: ["What is it?", "All right. I'm listening."],
+  proper: ["Good day, {you}. I'm {name}.", "How can I help, {you}?"],
+  devoted: ["I'm {name}, {you}. Where would you like me to start?", "I'm glad to meet you, {you}."],
+  warm: ["Hi, I'm {name}.", "Hello, {you}. It's good to meet you."],
+  eager: ["Oh, hi, {you}! I'm {name}.", "What do you need, {you}? I can start now."],
+  bratty: ["Do I introduce myself or do you already have my name?", "So you're the one in charge?"],
+  crude: ["Well, shit. Hello.", "I'm {name}. What do you want?"],
+  commanding: ["Come closer. I'd like a good look at you.", "Tell me what you're here for."],
+};
+
 /** One spoken line, in her register, with the fillers resolved. */
 export function say(s: SaveState, p: Person, what: Said, r: Rng, extra: Record<string, string> = {}): string {
   const reg = registerOf(p);
   let pool = LINES[reg][what];
   // A woman who does not talk cannot say anything, whatever register she is in.
+  if (p.body.voice === 0 && p.body.eyes === "blind") return "She waits in silence.";
   if (p.body.voice === 0) return r.pick(["She shakes her head.", "She nods.", "She meets your eye and says nothing, because she cannot."]);
   if (what === "liked" && !extra.liked) pool = pool.filter((l) => !l.includes("{liked}"));
   // Her own wording for this moment (engine/likeness), while she's still in the register it was
@@ -336,6 +354,9 @@ export function say(s: SaveState, p: Person, what: Said, r: Rng, extra: Record<s
   // sentences went on into the model's scenes as their opening lines.
   const own = p.persona.own_lines?.reg === reg ? p.persona.own_lines.lines[what] : undefined;
   if (own?.length) pool = own;
+  if (what === "open" && !contactWeeks(s, p).length && !p.persona.speech_own && !hasSharedScene(s, p)) {
+    pool = INTRO[reg];
+  }
   const line = r.pick(pool.length ? pool : LINES.proper[what]);
   const pname = s.player.name && s.player.name !== "you" ? s.player.name : addressFor(s, "proper");
   return fill(line, { you: addressFor(s, reg, p), name: p.name, pname, ...extra });

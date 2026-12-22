@@ -361,7 +361,7 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
   const reliable = (id: string, text: string) => {
     const p = s.people[id];
     if (!p || !text || inventsLaw(s, text)) return false;
-    if (!disputed) return true;
+    if (!disputed && !/\b(?:years? old|always|last time|pregnant|known each other|been here|owned me)\b/i.test(text)) return true;
     return !continuitySlips(s, `"${text}"`, [p]).length;
   };
   // Nothing that adds clauses, exemptions or amendments to a law gets recorded as true.
@@ -460,7 +460,7 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
   for (const x of d.strain ?? []) {
     const p = s.people[x.id];
     const hole = x.hole === "vagina" || x.hole === "anus" || x.hole === "throat" ? x.hole : undefined;
-    if (!p || !hole || (hole === "vagina" && p.body.vagina === null)) continue;
+    if (!p || !witness(x.id) || !hole || (hole === "vagina" && p.body.vagina === null)) continue;
     // Whose it was: one of yours with a cock, or the owner.
     const by = x.by && x.by !== "owner" ? s.people[x.by] : undefined;
     // A limp owner's cock never went in, whatever the prose said.
@@ -499,14 +499,15 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
 
   // Standing orders she agreed to, kept for every scene after this one.
   for (const a of (d.agreements ?? []).slice(0, 3)) {
-    if (!a?.rule) continue;
+    if (!a?.rule || (a.id !== "household" && !witness(a.id))) continue;
     const rule = clipRule(String(a.rule));
     const calls = a.calls ? String(a.calls).slice(0, 32) : undefined;
-    if (said !== undefined && !calls && !ownerSaidIt(rule, said)) continue;
+    if (said !== undefined && (calls ? !said.toLowerCase().includes(calls.toLowerCase()) : !ownerSaidIt(rule, said))) continue;
     if (a.id === "household") { keep(houseRules(s), { rule, week: s.arcology.week, by: "you", calls }); if (calls) s.player.address = calls; }
     else if (s.people[a.id]) keep(agreementsOf(s.people[a.id]), { rule, week: s.arcology.week, by: "you", calls });
   }
   for (const a of d.agreements_drop ?? []) {
+    if (!a?.rule || (a.id !== "household" && !witness(a.id))) continue;
     const list = a.id === "household" ? houseRules(s) : s.people[a.id] ? agreementsOf(s.people[a.id]) : null;
     if (list) { const i = list.findIndex((x) => x.rule.toLowerCase().includes(String(a.rule).toLowerCase().slice(0, 20))); if (i >= 0) list.splice(i, 1); }
   }
@@ -521,13 +522,13 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
   // What she paid for herself, out of her own allowance.
   for (const x of (d.spent ?? []).slice(0, 3)) {
     const p = x?.id ? s.people[x.id] : undefined;
-    if (p && Number(x.amount) > 0) spendPurse(p, Number(x.amount));
+    if (p && witness(p.id) && Number(x.amount) > 0) spendPurse(p, Number(x.amount));
   }
 
   // How she is with a particular person, kept for every scene after this one.
   for (const m of (d.manner ?? []).slice(0, 4)) {
     const p = m?.id ? s.people[m.id] : undefined;
-    if (!p || !m.toward || !m.how) continue;
+    if (!p || !witness(p.id) || !m.toward || !m.how) continue;
     setManner(s, p, String(m.toward), String(m.how), "scene");
     // Someone she's settled how she is with is someone: put them on file, so her card keeps them
     // (it drops names nobody in the save has; engine/manner).

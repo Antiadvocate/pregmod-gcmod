@@ -12,8 +12,12 @@ export function contactWeeks(s: SaveState, p: Person): number[] {
   if (weeks.size) return [...weeks].sort((a, b) => a - b);
   for (const m of s.moments ?? []) {
     if (m.person !== p.id) continue;
-    if (m.log.some((l, i) => l.role === "scene" && l.text.trim() && m.log[i - 1]?.role === "you")) add(m.updated ?? m.week);
+    for (const [i, line] of m.log.entries()) {
+      if (line.role === "scene" && line.text.trim() && m.log[i - 1]?.role === "you") add(line.week ?? m.week);
+    }
   }
+  // Ended scenes outlive their rolling transcripts. A witness is not the subject.
+  for (const deed of s.deeds ?? []) if (deed.person === p.id) add(deed.week);
   for (const h of s.history ?? []) {
     if (h.mode === "say" && h.present?.length === 1 && h.present[0] === p.id && h.prose?.trim()) add(h.week);
   }
@@ -26,12 +30,18 @@ export function recordContact(s: SaveState, p: Person): void {
   p.counters.lastContactWeek = s.arcology.week;
 }
 
+export function hasSharedScene(s: SaveState, p: Person): boolean {
+  return (!!p.romance && ["courted", "betrothed", "wife", "keeper"].includes(p.romance.standing))
+      || !!s.deeds?.some((d) => d.witnesses?.includes(p.id))
+      || (s.moments ?? []).some((m) => m.others?.includes(p.id) && m.log.some((l, i) => l.role === "scene" && m.log[i - 1]?.role === "you"))
+      || !!s.history?.some((h) => h.mode !== "think" && h.present?.includes(p.id));
+}
+
 export function acquaintance(s: SaveState, p: Person): string {
   const weeks = contactWeeks(s, p);
   if (!weeks.length) {
-    const seen = (s.moments ?? []).some((m) => m.others?.includes(p.id) && m.log.some((l, i) => l.role === "scene" && m.log[i - 1]?.role === "you"))
-      || s.history?.some((h) => h.mode !== "think" && h.present?.includes(p.id));
-    if (seen) return "Only shared scenes on record. She can recognize the player without knowing their private habits.";
+    if (p.romance && ["courted", "betrothed", "wife", "keeper"].includes(p.romance.standing)) return `Established relationship: ${p.romance.standing}. Keep its history to recorded events.`;
+    if (hasSharedScene(s, p)) return "Only shared scenes on record. She can recognize the player without knowing their private habits.";
     return "FIRST CONTACT on record. No shared past to draw on. She can be eager, wary or blunt, but must discover the player's tastes and habits from what happens. No assumed routines, pet names or callbacks.";
   }
   if (weeks.length === 1) return "Contact recorded in week " + weeks[0] + " only. Continue from actual exchanges, with no assumed routine or long-standing intimacy.";
