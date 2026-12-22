@@ -1,3 +1,4 @@
+import { rulesFor } from "../houserules";
 /**
  * SCHEDULE — where anyone is at any day and time of day, as a pure function.
  *
@@ -236,10 +237,14 @@ function whereHousehold(s: SaveState, id: string, c: Clock): { spot: string; doi
   if (lockedUp(p)) {
     return { spot: workSpot, doing: c.block === 0 || c.block === 5 ? pick(r, SLEEP_HOUSE) : whereabouts(s, p, `${c.week}:${c.day}:${c.block}`).doing };
   }
+  if (p.health.recovery_weeks > 0) {
+    const rest = whereabouts(s, p);
+    return { spot: has("room-" + rest.place) ?? bed, doing: rest.doing };
+  }
   if (c.block === 0 || c.block === 5) return { spot: bed, doing: pick(r, SLEEP_HOUSE) };
   if (c.block === 4) {
     const hall = has("room-servants_hall");
-    return { spot: hall && r() < 0.5 ? hall : bed, doing: pick(r, OWN_TIME) };
+    return { spot: hall && rulesFor(s,p).mobility !== "kept" && r() < 0.5 ? hall : bed, doing: pick(r, OWN_TIME) };
   }
   const w = whereabouts(s, p, `${c.week}:${c.day}:${c.block}`);
   return { spot: workSpot, doing: w.place === wp.place && !w.own ? w.doing : "going about her work" };
@@ -264,7 +269,7 @@ function stateSignature(s: SaveState): string {
   const folk: string[] = [];
   for (const [id, f] of Object.entries(s.town?.folk ?? {})) if (f.fate || f.off) folk.push(`${id}:${f.fate ?? ""}:${f.off?.until ?? ""}:${f.off?.spot ?? ""}:${f.off?.why ?? ""}`);
   const house: string[] = [];
-  for (const p of Object.values(s.people ?? {})) if (p.status === "owned" || p.status === "indentured") house.push(`${p.id}:${p.assignment}:${p.facility ?? ""}`);
+  for (const p of Object.values(s.people ?? {})) if (p.status === "owned" || p.status === "indentured") house.push(JSON.stringify([p.id, p.assignment, p.facility, p.health.recovery_weeks, rulesFor(s,p).mobility, p.persona.interests]));
   const fac = Object.entries(s.arcology?.facilities ?? {}).filter(([, f]) => (f?.level ?? 0) > 0).map(([k]) => k).join(",");
   return `${residentsSignature(s)}|${folk.join(";")}|${house.join(";")}|${fac}`;
 }

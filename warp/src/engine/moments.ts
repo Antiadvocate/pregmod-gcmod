@@ -445,7 +445,7 @@ export async function playMoment(
     walking && m.spot ? townBrief(s, m.spot, m.with) : "",
     city ? cityContext(s) : "",
     card ? `## ${walking ? "WITH THE PLAYER" : "THE SLAVE"}\n${card}` : "",
-    m.where ? whereLine(m.where, m.where.summoned) : "",
+    m.where ? whereLine(m.where, m.where.summoned, !!prior.trim()) : "",
     ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, reply ?? m.title, step)}`),
     p && others.length ? `## BETWEEN THEM\n${others.flatMap((o) => [bond(p, o), bond(o, p), pairFitLine(s, p, o), pairFitLine(s, o, p)]).filter(Boolean).join("\n")}\nRespect each person's ability to speak and act.` : "",
     castBrief(s, `${m.title}\n${prior}\n${reply ?? ""}`),

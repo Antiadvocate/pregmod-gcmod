@@ -125,7 +125,7 @@ export function contactLine(s: SaveState, p: Person): string {
 /** What she has on, said so an event can't dress her. */
 export function wearingLine(p: Person): string {
   const c = (p.clothes ?? "").toLowerCase();
-  if (!c || /^no clothing|naked|nude|nothing/.test(c)) return `${p.name.split(" ")[0]} is naked, as she is all the time now, so there's no shirt or dress or towel on her in it.`;
+  if (!c || /^no clothing|naked|nude|nothing/.test(c)) return `${p.name.split(" ")[0]} is naked right now, so there's no shirt or dress or towel on her in it.`;
   return `What ${p.name.split(" ")[0]} has on: ${p.clothes}.`;
 }
 

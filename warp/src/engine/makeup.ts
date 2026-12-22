@@ -58,6 +58,13 @@ export function marksLine(p: Person): string {
 }
 
 /** What's on her besides her clothes: collar, shoes and any chastity. */
+// Old saves also carry an arrival outfit in a free-form note. The wardrobe wins.
+export function outfitLine(p: Person): string {
+  const note = p.body.appearance_now?.trim();
+  const detail = note && !/^(wearing|naked|nude)\b/i.test(note) ? " Appearance note: " + note : "";
+  return "Wearing " + p.clothes + "." + detail;
+}
+
 export function gearLine(p: Person): string {
   const bits: string[] = [];
   if (p.collar && !/^(none|no collar|nothing)$/i.test(p.collar)) bits.push(`a ${p.collar.replace(/^an? /i, "")} collar around her neck`);
@@ -111,7 +118,7 @@ export function healthLine(p: Person): string {
   const h = p.health, bits: string[] = [];
   if (h.health <= -50) bits.push("she's seriously ill and it shows in everything she does");
   else if (h.health <= -20) bits.push("she's unwell, pale and short of energy");
-  else if (h.health >= 60) bits.push("she's in glowing good health");
+  else if (h.health >= 60 && !h.illness && !h.recovery_weeks && !h.injuries?.some(i => i.healed_week == null)) bits.push("she's in glowing good health");
   if (h.illness >= 1) bits.push(["", "she has a cold", "she's sick with a fever", "she's properly ill", "she's very ill", "she's gravely ill"][h.illness]);
   const hurt = (h.injuries ?? []).filter((i) => i.healed_week == null).map((i) => i.what);
   if (hurt.length) bits.push(`she's hurt: ${hurt.join("; ")}`);

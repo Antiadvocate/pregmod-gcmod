@@ -1,5 +1,8 @@
+import { purseLine } from "./allowance";
+import { contactLine } from "./houserules";
+import { today } from "./alive";
 import { characterFacts } from "./characterFacts";
-import { personality } from "./prompts";
+import { personality, sensesLine } from "./prompts";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
 import { acquaintance } from "./acquaintance";
@@ -25,7 +28,7 @@ import { acquaintance } from "./acquaintance";
  * it likes about what is happening in the room and it still cannot invent a state change, break an
  * invariant, reach a person it was not given, or touch anybody the age gate excludes.
  */
-import { bodyNow } from "./makeup";
+import { bodyNow, outfitLine, gearLine, healthLine } from "./makeup";
 import { fromLine } from "./origins";
 import { powerBetween } from "./self";
 import { coarsen, REGISTER_TAIL } from "./register";
@@ -136,14 +139,20 @@ export function pickSubject(s: SaveState): Person | null {
 
 /** The dossier the model gets. Everything specific, nothing generic — a model handed "a slave"
  *  writes the average of every slave it has ever read, and a model handed THIS record writes her. */
-export function dossier(s: SaveState, p: Person): string {
+export function dossier(s: SaveState, p: Person, topic = ""): string {
   const r = read(p, s.memory[p.id]);
   const rom = romanceOf(p);
   const mem = s.memory[p.id];
   const fetish = p.persona.fetishes.filter((f) => f.name !== "none").map((f) => `${f.name} (${f.strength}${f.known ? ", you know" : ", you do not know yet"})`).join(", ");
+  const history = mem?.episodic.filter(e => !isRoomReceipt(e)).slice(-5) ?? [];
+  const facility = p.facility && s.arcology.facilities[p.facility]?.name;
   const lines = [
     `HER: ${p.name}, ${p.age}, from ${fromLine(undefined, p)}. Was a ${p.origin.career}. ${p.origin.background}`,
-    `BODY: ${bodyNow(p)} Currently: ${p.body.appearance_now}. Wearing ${p.clothes}.`,
+    p.persona.background !== p.origin.background && p.persona.background,
+    p.persona.signature, p.persona.life_history,
+    "BODY: " + bodyNow(p) + " " + outfitLine(p),
+    gearLine(p), sensesLine(p), healthLine(p), today(s,p), purseLine(p),
+    (p.status === "owned" || p.status === "indentured") && contactLine(s,p),
     `GENITALS: ${describeGenitals(p)}`,
     `ANATOMY, which is a hard rule: ${anatomyLock(p)}`,
     agreementsBrief(s, p),
@@ -154,13 +163,13 @@ export function dossier(s: SaveState, p: Person): string {
     p.womb.fetuses.length ? `${p.womb.weeks} weeks pregnant.` : "",
     p.body.lactation ? "Lactating." : "",
     roomLine(p),
-    `WHAT SHE'S DOING: ${p.assignment}${p.facility ? ` in the ${s.arcology.facilities[p.facility]?.name}` : ""}.`,
+    "WHAT SHE'S DOING: " + (p.status === "free" ? p.free_life?.job ?? "independent" : p.assignment + (facility ? " in the " + facility : "")) + ".",
     `WHAT SHE'S INTO: ${fetish || "no particular fetish"}${p.persona.quirk ? `, and the quirk she's known for is ${p.persona.quirk.id}` : ""}${p.persona.flaw ? `, and her flaw, the thing that gets her into trouble, is that she ${p.persona.flaw.id}` : ""}${p.persona.paraphilia ? `, and on top of all that she has a PARAPHILIA, ${p.persona.paraphilia}, which is more a need than a taste` : ""}.`,
     `HOW SHE IS: she's ${condition(p)}, her arousal is ${Math.round(p.psyche.arousal)}, and her mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` What's on her mind is ${p.psyche.active_states.join(", ")}.` : ""}`,
     `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}), and ${Math.round(r.fragility * 100)}% of the obedience she shows you is really fear, while her resentment stands at ${Math.round(p.bond.resentment)} and her hope at ${Math.round(p.bond.hope)}.`,
     `HER STANDING: ${rom.standing}${rom.dominion > -80 ? `, with ${Math.round(rom.dominion)} out of 100 say in the household` : ""}.`,
-    personality(p, ""), characterFacts(s,p),
-    mem?.episodic.length ? `RECORDED MEMORIES: ${mem.episodic.filter(e => !isRoomReceipt(e)).slice(-5).map(memoryLine).join(" | ")}` : "",
+    personality(p, topic), characterFacts(s,p,topic),
+    history.length && "RECORDED MEMORIES: " + history.map(memoryLine).join(" | "),
     p.acts && Object.keys(p.acts).length ? `WHAT HAS BEEN DONE TO HER: ${Object.entries(p.acts).map(([a, n]) => `${a} ×${n}`).join(", ")}` : "",
     deedsBrief(s, p.id) ? `WHAT HAS HAPPENED BETWEEN YOU. This is history rather than the present, so let it colour how she is now, but never pick it back up:\n${deedsBrief(s, p.id)}` : "",
     s.world ? `THE WORLD: ${worldBrief(s).replace(/\n/g, " ")}` : "",
@@ -199,11 +208,11 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
   if (!p || p.age < 18 || hasPending(s, p.id)) return null;
 
   const hooks = hotHooks(s, [p.id]).slice(0, 3);
-  const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook ?? ""), ...(s.memory[p.id]?.episodic ?? []).slice(-3).map(m => m.content)]);
+  const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook ?? ""), ...(s.memory[p.id]?.episodic ?? []).filter(e => !isRoomReceipt(e)).slice(-3).map(m => m.content)]);
   const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
     system: SYSTEM,
-    user: `${dossier(s, p)}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}\n\n${choice.brief}`,
+    user: `${dossier(s, p, [hint, ...hooks.map(h => h.hook)].join(" "))}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}\n\n${choice.brief}`,
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
     json: true,

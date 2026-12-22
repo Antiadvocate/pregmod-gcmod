@@ -18,7 +18,7 @@ import { acquaintance } from "./acquaintance";
  * character card, the card wins, and the guards in turn.ts will enforce it.
  */
 import { setByYou } from "./locks";
-import { bodyNow, gearLine, marksLine as makeupMarks, mindLines, healthLine, fertilityLine, standingLine } from "./makeup";
+import { bodyNow, outfitLine, gearLine, marksLine as makeupMarks, mindLines, healthLine, fertilityLine, standingLine } from "./makeup";
 import { featuresLine } from "./features";
 import { placeOf } from "./places";
 import { OWN_LIFE_ASK, ownLifeLines } from "./ownlife";
@@ -335,7 +335,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
       return [
         `${p.name}${p.surname ? " " + p.surname : ""} [${p.id}], ${p.age}, ${p.status}${owned ? " since week " + p.origin.acquired_week : ""}`,
         job, owned && p.facility && s.arcology.facilities[p.facility]?.name,
-        lockedUp(p) && "confined", `from ${fromOf(s, p)}`, p.origin.career && "formerly " + p.origin.career,
+        owned && lockedUp(p) && "confined", `from ${fromOf(s, p)}`, p.origin.career && "formerly " + p.origin.career,
         owned && p.room && "Current residence (already assigned) " + roomSetting(p)?.look,
         p.clothes, b.hair_length ? b.hair_color + " hair" : "no hair", b.eye_color + " eyes",
         b.voice === 0 && "mute", b.eyes === "blind" && "blind", b.ears === "deaf" && "deaf",
@@ -381,7 +381,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     setByYou(p,"portrait") && a.portrait,
     a.background, a.signature, a.life_history,
     characterFacts(s,p,query),
-    p.body.appearance_now, p.romance?.standing && (owned || p.romance.standing !== "property") && "Relationship " + p.romance.standing,
+    outfitLine(p), p.romance?.standing && (owned || p.romance.standing !== "property") && "Relationship " + p.romance.standing,
     "Current state " + p.psyche.state + ", energy " + p.health.energy + "/100, arousal " + p.psyche.arousal + "/100",
     isAlone(s) && owned && "Only household member in service. No other housemates or shared routines.",
     a.anecdotes?.length && setByYou(p, "anecdotes") && a.anecdotes.join(" "),
@@ -441,8 +441,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   if (dread) lines.push(dread);
   const cold = conscienceLine(p);
   if (cold) lines.push(cold);
-  const now = p.body.appearance_now && !/^wearing\b/i.test(p.body.appearance_now) ? `Right now: ${p.body.appearance_now}. ` : "";
-  lines.push(`BODY: ${bodyNow(p)} ${now}Wearing ${p.clothes}.`);
+  lines.push("BODY: " + bodyNow(p) + " " + outfitLine(p));
   lines.push(gearLine(p));
   { const marks = makeupMarks(p); if (marks) lines.push(marks); }
   lines.push(`GENITALS (canon—never contradict): ${describeGenitals(p)}`);
@@ -460,9 +459,11 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   if (chest) lines.push(chest);
   { const h = healthLine(p); if (h) lines.push(h); }
   { const f = fertilityLine(p); if (f) lines.push(f); }
-  lines.push(lockedUp(p)
+  const job = p.status === "free" ? p.free_life?.job ?? "independent" : p.assignment;
+  const facility = (p.status === "owned" || p.status === "indentured") && p.facility && s.arcology.facilities[p.facility]?.name;
+  lines.push(p.status !== "free" && lockedUp(p)
     ? `ASSIGNMENT: ${p.assignment}. She's locked up, behind a door she can't open from her side, and she stays there until you say otherwise, so wherever anything happens to her, it happens in the cell or through its bars, or because you've had her brought out in front of you, and she doesn't turn up anywhere else in the arcology on her own, however much she might like to.`
-    : `ASSIGNMENT: ${p.assignment}.`);
+    : "ASSIGNMENT: " + job + (facility ? " in " + facility : "") + ".");
   lines.push(purseLine(p));
   const known = knownLine(s, p);
   if (known) lines.push(known);

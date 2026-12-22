@@ -124,12 +124,12 @@ export function characterVoice(p: Person) {
     band(d.formality, "casual", "ordinary register", "formal"),
     band(d.directness, "hints", "tactful", "blunt"),
     band(d.vocabulary, "everyday words", "", "precise vocabulary"),
-    d.spread > .65 && "uneven rhythm", d.fumble > .24 && "sometimes loses her thread",
+    band(d.spread, "even cadence", "", "varies sentence length sharply"), d.fumble > .24 && "sometimes loses her thread",
     d.humour > .65 && "finds the funny side", d.humour < .25 && "earnest",
     d.asks > .65 && "curious about others", d.asks < .25 && "rarely asks back",
     d.swearing > 2 ? "swears easily" : d.swearing === 0 && "avoids swearing",
     d.second && d.second.language + " first language, English fluency " + Math.round(d.second.fluency * 100) + "%",
-    d.tangents > .65 && "follows associations within a subject",
+    band(d.tangents, "stays on the exact point", "", "follows associations within a subject"),
     x.pressure > .45 && (d.stress === "clams" ? "shuts down under pressure" : "talks through nerves"),
   ].filter(Boolean);
   const habits = [...(v?.tics ?? []), ...(d.fillers ?? []), d.opener].filter(Boolean);

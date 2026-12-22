@@ -1,3 +1,4 @@
+import { rulesFor } from "./houserules";
 import { roomSetting } from "./rooms";
 /**
  * WHERE SHE IS, AND WHAT SHE'S DOING.
@@ -129,7 +130,7 @@ export function whereabouts(s: SaveState, p: Person, salt: string | number = s.t
   if (!locked && does.length && r.chance(job.withYou ? 0.25 : 0.35)) {
     const hobby = r.pick(does).replace(/^she\s+/i, "");
     const doing = ing(hobby);
-    return at(p, built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
+    return at(p, rulesFor(s,p).mobility !== "kept" && built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
   }
   const pool = AT[job.place] ?? AT.her_room;
   return at(p, job.place, r.pick(pool), { withYou: job.withYou });

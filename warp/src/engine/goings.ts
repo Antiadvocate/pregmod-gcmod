@@ -1,3 +1,4 @@
+import { roomSetting } from "./rooms";
 import { disposition } from "./dialogue";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 /**
@@ -32,7 +33,7 @@ import { ACT_BY_ID } from "../data/intimacy";
 import { getEdge } from "./social";
 import { latitudeOf } from "./voice";
 import { romanceOf } from "./romance";
-import { workplaceOf, inPlace } from "./whereabouts";
+import { workplaceOf, inPlace, lockedUp } from "./whereabouts";
 import { tiedTo, file, tie, note, partIn } from "./others";
 import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
@@ -201,13 +202,17 @@ export function whereFact(s: SaveState, p: Person, block: Block, key: string): s
   const week = s.arcology.week;
   const day = rng(`${key}:day`).int(0, 6);
   const at = whereIs(s, p.id, { week, day, block });
-  const kept = rulesFor(s, p).mobility === "kept";
+  const kept = rulesFor(s, p).mobility === "kept" && !p.health.recovery_weeks && !lockedUp(p) && (block === 0 || block >= 4);
   const spotId = kept ? (spotById(s, "room-her_room") ? "room-her_room" : at?.spot) : at?.spot;
   const spot = spotId ? spotById(s, spotId) : undefined;
   if (!spot) return "";
-  const others = whoIsAt(s, spot.id, { week, day, block }).filter((x) => x.id !== p.id).slice(0, 6).map((x) => `${nameOf(s, x.id)} (${x.doing})`);
+  // The town uses one map node for all bedrooms. It is not a shared guest list.
+  const bedroom = spot.id === "room-her_room";
+  const room = bedroom ? roomSetting(p) : undefined;
+  const others = room?.privateRoom ? [] : whoIsAt(s, spot.id, { week, day, block }).filter((x) => x.id !== p.id &&
+    (!bedroom || (s.people[x.id] && roomSetting(s.people[x.id])?.privateRoom === false))).slice(0, 6).map((x) => `${nameOf(s, x.id)} (${x.doing})`);
   const when = ["the small hours", "the morning", "midday", "the afternoon", "the evening", "late at night"][block];
-  return `WHERE SHE IS when this happens: ${spot.name} in ${when}${kept ? ", because she's kept to her room and can't leave it" : ""}, which is ${spot.look}${at && !kept ? `, ${at.doing}` : ""}. ${others.length ? `The only other people there are ${others.join(", ")}` : "Nobody else is there"}, and the owner can be there if this is about him. Nobody else is in it, so no guard, drone or passer-by turns up to give her someone to talk to.`;
+  return `WHERE SHE IS when this happens: ${spot.name} in ${when}${kept ? ", because she's kept to her room and can't leave it" : ""}, which is ${room?.look ?? spot.look}${at && !kept ? `, ${at.doing}` : ""}. ${others.length ? `The only other people there are ${others.join(", ")}` : "Nobody else is there"}, and the owner can be there if this is about him. Nobody else is in it, so no guard, drone or passer-by turns up to give her someone to talk to.`;
 }
 
 /**

@@ -26,17 +26,15 @@ const clip = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n).replace(/\
 
 /* ── what she woke up with ──────────────────────────────────────────────────────────────────── */
 
-/** One or two things she's carrying today, from what's true of her. Same all week. */
+/** One or two things she's carrying today, from what's true of her. Stable until the underlying facts change. */
 export function today(s: SaveState, p: Person): string {
   const week = s.arcology.week;
   const episodes = s.memory[p.id]?.episodic ?? [];
-  // Old saves can cache a superseded room purchase in this week's mood.
-  const cached = p.today;
-  if (cached?.week === week && !episodes.some(e => isRoomReceipt(e) && cached.text.includes(clip(e.content)))) return cached.text;
+  // Derive from live inputs even on a second visit in the same week.
   const got: { w: number; t: string }[] = [];
   const add = (w: number, t: string) => got.push({ w, t });
 
-  const hurt = p.health.injuries.filter((i) => !i.healed_week && week - i.week <= 2);
+  const hurt = p.health.injuries.filter((i) => i.healed_week == null && week - i.week <= 2);
   if (hurt.length) add(4, `still sore from ${hurt[0].what}`);
   if (p.health.energy < 25) add(3, "exhausted, running on nothing");
   if (p.psyche.arousal > 70) add(3, "horny and distracted, and it's getting in the way of everything");
@@ -58,7 +56,6 @@ export function today(s: SaveState, p: Person): string {
 
   const pick = got.sort((a, b) => b.w - a.w).slice(0, 2).map((x) => x.t);
   const text = pick.length ? pick.join("; and ") : "";
-  p.today = { week, text };
   return text;
 }
 
