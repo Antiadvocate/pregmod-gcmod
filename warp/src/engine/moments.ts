@@ -25,11 +25,11 @@ import { modelsAvailable } from "../config";
 import { castBrief, facesIn, keyOf, meet, parseCast } from "./faces";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief } from "./share";
-import { CONVERSATION, HOUSE_STYLE, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, householdLine, fearLine } from "./prompts";
+import { CONVERSATION, HOUSE_STYLE, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, householdLine, fearLine } from "./prompts";
 import { didntFollow, finishLast } from "./style";
 import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
-import { applyDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
+import { applySceneDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
 import { say, slipBeat } from "./voice";
 import { dialGap, driftLine, liveDials, measure, spoken, voiceMiss } from "./speech";
 import { orderMissed } from "./orders";
@@ -331,7 +331,7 @@ export function resumeMoment(s: SaveState, id: string): boolean {
   m.ended = undefined;
   m.winding = undefined;
   m.flat = 0;
-  m.updated = s.arcology.week;
+  // Keep the week of the last actual exchange until playMoment computes the gap.
   return true;
 }
 
@@ -371,6 +371,9 @@ export async function playMoment(
 ): Promise<{ ok: boolean; prose: string; error?: string }> {
   const m = momentsOf(s).find((x) => x.id === id);
   if (!m) return { ok: false, prose: "", error: "no such moment" };
+  if (m.person && (!s.people[m.person] || ["sold", "dead"].includes(s.people[m.person].status))) {
+    return { ok: false, prose: "", error: "This character is no longer available. The earlier conversation is still in the log." };
+  }
   // Answering an ended scene is picking it back up.
   if (!m.open) resumeMoment(s, id);
   const p = m.person ? s.people[m.person] : undefined;
@@ -409,10 +412,16 @@ export async function playMoment(
   if (p && !walking && (p.status === "owned" || p.status === "indentured") && (m.urged === undefined || m.log.length - m.urged >= 4) && rng(`${m.id}:urge:${m.log.length}`)() < urgeOf(s, p)) { beats.push(urgeLine(s, p)); m.urged = m.log.length; }
   const habits = p ? overused(s, p, m) : "";
   const worn = [habits, againLine(s, m, [...habits.matchAll(/"([^"]+)"/g)].map((x) => x[1].toLowerCase()))].filter(Boolean).join("\n\n");
+  // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
+  if (lastMoved < s.arcology.week) {
+    m.where = undefined;
+    m.agenda = undefined;
+  }
   const card = p ? personCard(s, p, reply ?? m.title) : "";
   const theirs = p && !walking ? theirBusiness(s, p, m) : "";
   const city = !p && !walking;
-  const others = (m.others ?? []).map((id) => s.people[id]).filter(Boolean) as Person[];
+  const others = [...new Set(m.others ?? [])].map((id) => s.people[id]).filter((x): x is Person => !!x && x !== p && x.status !== "dead" && x.status !== "sold");
+  const inScene = p ? [p, ...others] : others;
   // The women of the house who can speak in it: each decides what she's after before the prose.
   const speakers = p && !walking ? [p, ...others].filter((x) => x.body.voice !== 0) : [];
   // How each of them plays this reply is rolled here, by the engine, and told to the narrator as fact.
@@ -434,8 +443,8 @@ export async function playMoment(
     city ? cityContext(s) : "",
     card ? `## ${walking ? "WITH THE PLAYER" : "THE SLAVE"}\n${card}` : "",
     m.where ? whereLine(m.where, m.where.summoned) : "",
-    ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, m.title)}`),
-    p && others.length ? `## BETWEEN THEM\n${others.flatMap((o) => [bond(p, o), bond(o, p), pairFitLine(s, p, o), pairFitLine(s, o, p)]).filter(Boolean).join("\n")}\nBoth of them talk and act in the scene, each in her own voice.` : "",
+    ...others.map((o) => `## ALSO IN THE SCENE\n${personCard(s, o, reply ?? m.title)}`),
+    p && others.length ? `## BETWEEN THEM\n${others.flatMap((o) => [bond(p, o), bond(o, p), pairFitLine(s, p, o), pairFitLine(s, o, p)]).filter(Boolean).join("\n")}\nRespect each person's ability to speak and act.` : "",
     castBrief(s, `${m.title}\n${transcript(m)}\n${reply ?? ""}`),
     `## THE SCENE SO FAR (${m.title})\n${coarsen(transcript(m))}`,
     lastMoved < s.arcology.week ? aroundBrief(s, { since: lastMoved, scene: m.title }) : elsewhere(s, m),
@@ -444,6 +453,8 @@ export async function playMoment(
     directionBrief(s, "scene", `moment:${m.id}:${m.log.length}`),
     fearLine(s, [p, ...others].filter((x): x is Person => !!x)),
     speakers.length ? agendaBrief(s, m, speakers) : "",
+    lastMoved < s.arcology.week ? `The prior exchange was in week ${lastMoved}. Its activities and circumstances may have ended.` : "",
+    currentCast(s, inScene),
     reply ? `## THE PLAYER'S REPLY\n${reply}` : `## WRITE THIS MOMENT OUT IN FULL, then offer the options.`,
     beats.length ? `## THIS TIME\n${beats.join("\n")}` : "",
     worn,
@@ -495,7 +506,6 @@ export async function playMoment(
   }
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
   // named; if that still breaks it, the scene keeps the better draft and says what slipped.
-  const inScene = [p, ...others].filter((x): x is Person => !!x);
   // And whether the owner can follow it: one or two people answering him, and nothing talked about
   // as though he'd already been told what it was (engine/unclear).
   const before = `${transcript(m)}\n${reply ?? ""}`;
@@ -574,19 +584,15 @@ export async function playMoment(
   // The bookkeeper turns the prose into what changed, with the room set to just her.
   let diff: Diff | null = null;
   if (p) {
+    const location = m.where?.summoned ? s.scene.location : m.where?.name ?? (walking ? m.spot ?? "on a walk" : "private conversation");
+    const scene = { people: inScene, location };
     const book = await call({
       system: BOOKKEEPER_SYSTEM,
-      user: `${bookkeeperContext(s)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${reply ?? m.title}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
+      user: `${bookkeeperContext(s, scene)}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${reply ?? m.title}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
       model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true, signal: opts?.signal,
     });
     diff = book.ok ? parseJson<Diff>(book.text) : null;
-    if (diff) {
-      const before = s.scene.present;
-      s.scene.present = [p.id, ...others.map((o) => o.id)];
-      applyDiff(s, { ...diff, present_add: [], present_remove: [], location: undefined, ...(walking ? { canon_add: [] } : {}) }, prose, reply ?? "");
-      s.scene.present = before;
-      refresh(p, s.memory[p.id]);
-    }
+    if (diff) applySceneDiff(s, scene, walking ? { ...diff, canon_add: [] } : diff, prose, reply ?? "");
   }
   m.chron = (s.chronicle ?? []).length;
   m.city = citySnap(s);

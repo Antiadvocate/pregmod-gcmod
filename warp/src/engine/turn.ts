@@ -18,6 +18,7 @@ import { fitOf, ownerLimp, ownerSize } from "./fit";
 import { applyMarks, marksForAct } from "./marks";
 import { walkIn, walkInLine, misreads, misreadLine } from "./alive";
 import { coarsen, REGISTER_TAIL } from "./register";
+import { continuitySlips } from "./continuity";
 import { inventsLaw } from "./lawguard";
 import { clipRule, captureInstructions, keep, houseRules, agreementsOf } from "./agreements";
 import { setManner } from "./manner";
@@ -335,15 +336,39 @@ export function ownerSaidIt(rule: string, said: string): boolean {
   return n >= 2 || (a.size > 0 && n / a.size >= 0.4);
 }
 
+// A side conversation has its own witnesses and location. Never leave its room
+// or previous-occupant list on the main scene, even if a malformed diff throws.
+export function applySceneDiff(s: SaveState, scene: { people: Person[]; location: string }, diff: Diff, prose: string, said: string): void {
+  const before = s.scene;
+  s.scene = { ...before, present: scene.people.map((p) => p.id), location: scene.location };
+  try {
+    applyDiff(s, { ...diff, present_add: [], present_remove: [], location: undefined }, prose, said);
+  } finally {
+    s.scene = before;
+  }
+  s.scene.present = s.scene.present.filter((id) => s.people[id]?.status !== "dead");
+  for (const p of scene.people) refresh(p, s.memory[p.id]);
+}
+
 export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): string[] {
   const notes: string[] = [];
+  // A writer can still contradict the save after a retry. Don't teach that
+  // contradiction to the next turn as a first-person memory or permanent fact.
+  const witnesses = present(s);
+  const disputed = !!witnesses.length && continuitySlips(s, prose, witnesses).length > 0;
+  const reliable = (id: string, text: string) => {
+    const p = s.people[id];
+    if (!p || !text || inventsLaw(s, text)) return false;
+    if (!disputed) return true;
+    return !continuitySlips(s, `"${text}"`, [p]).length;
+  };
   // Nothing that adds clauses, exemptions or amendments to a law gets recorded as true.
   d = {
     ...d,
-    canon_add: d.canon_add?.filter((c) => !inventsLaw(s, c)),
+    canon_add: disputed ? [] : d.canon_add?.filter((c) => !inventsLaw(s, c)),
     rumors: d.rumors?.filter((r) => !inventsLaw(s, r.content)),
-    memories: d.memories?.filter((m) => !inventsLaw(s, m.content)),
-    facts_learned: d.facts_learned?.filter((f) => !inventsLaw(s, f.fact)),
+    memories: d.memories?.filter((m) => reliable(m.id, m.content)),
+    facts_learned: d.facts_learned?.filter((f) => reliable(f.id, f.fact)),
   };
   const wasPresent = new Set(s.scene.present);
   // Where the world is going: what the owner did to it this turn, and what the scene showed of it.
@@ -460,7 +485,7 @@ export function applyDiff(s: SaveState, d: Diff, prose: string, said?: string): 
 
   for (const b of d.body ?? []) {
     const p = s.people[b.id];
-    if (!p) continue;
+    if (!p || !witness(b.id) || typeof b.value !== "string" || disputed) continue;
     if (b.field === "appearance_now") p.body.appearance_now = b.value.slice(0, 200);
     else if (b.field === "clothes") p.clothes = b.value.slice(0, 60);
     else if (b.field === "collar") p.collar = b.value.slice(0, 60);

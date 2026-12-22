@@ -218,6 +218,35 @@ check("the house style quotes no clipped-dialogue examples", !/Lagos|tailor's|St
 check("or the riddle-talk it warns about", !/I am the bread|nobody asks the water/.test(HOUSE_STYLE + CONVERSATION));
 check("or the euphemisms it bans", !/"womanhood"|"waves of pleasure"|"folds,"/.test(HOUSE_STYLE));
 
+// The main room and a private conversation can have entirely different witnesses.
+const { closeMoment, resumeMoment } = await import("../src/engine/moments.ts");
+const { applyDiff } = await import("../src/engine/turn.ts");
+const { digest } = await import("../src/engine/prompts.ts");
+s.scene.present = [two.id];
+closeMoment(s, id);
+const previousWeek = s.arcology.week;
+s.arcology.week += 3;
+resumeMoment(s, id);
+her.clothes = "green raincoat";
+her.psyche.mood = "impatient";
+sceneReplies = [`She nods.${opts}`];
+await playMoment(s, id, "Still there?");
+const latest = bodies.filter((x) => x.messages[0].content.includes("You continue a scene")).at(-1)!.messages[1].content;
+const book = bodies.filter((x) => x.messages[0].content.includes("You are the Bookkeeper")).at(-1)!.messages[1].content;
+check("resuming keeps the old week distinct from now", latest.includes(`prior exchange was in week ${previousWeek}`));
+const live = latest.split("## CURRENT FACTS").at(-1)!;
+check("the last facts before the reply reflect current dress and mood", live.includes("green raincoat") && live.includes("impatient") && live.includes("THE PLAYER'S REPLY"));
+check("only actual participants reach the private bookkeeper", book.includes(`Present: ${her.id}.`) && !book.includes(`· ${two.id} =`));
+check("the main room still has its own cast", s.scene.present.join() === two.id && digest(s).split("## CURRENT FACTS").at(-1)!.includes(`[${two.id}]`));
+applyDiff(s, { body: [{ id: her.id, field: "clothes", value: "pink coat" }] }, "She nods.");
+check("an absent woman's clothing stays put", her.clothes === "green raincoat");
+const falseAge = `I am ${two.age + 4} years old.`;
+applyDiff(s, { memories: [{ id: two.id, content: falseAge }], canon_add: [falseAge] }, `"${falseAge}"`);
+check("a contradicted age stays out of memory and canon", !s.memory[two.id].episodic.some((e) => e.content === falseAge) && !s.canon.includes(falseAge));
+her.status = "dead";
+const callsBefore = bodies.length;
+check("a past conversation can't revive a dead speaker", !(await playMoment(s, id, "Hello")).ok && bodies.length === callsBefore);
+
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;
