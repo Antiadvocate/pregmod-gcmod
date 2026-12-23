@@ -1,5 +1,5 @@
 import type { Person, SaveState, PendingEvent } from "./types";
-import { FETISH_BY_ID } from "../data/intimacy";
+import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
 import { cowed } from "./agreements";
 import { disposition } from "./dialogue";
@@ -85,14 +85,14 @@ export function pursuitBrief(s:SaveState,p:Person):string {
   const a=p.pursuit;
   if(a?.stopped)return "Player boundary: leave private pursuits alone. No hints, proposals or workarounds.";
   if(a && a.until>s.arcology.week)return "The previous approach is closed for now. Give it space. Do not bring it up.";
-  const list=tastes(p);
+  const list=tastes(p).filter(([id])=>!isBanned(s,FETISH_BY_ID[id].name));
   if(!list.length)return "";
   const plan=activePlan(s,p);
   const cues=list.filter(([id,n])=>n>=40 && styles[id]).map(([id])=>styles[id]);
   return [
     cues.length && "Private inclinations, subordinate to her actual role and confidence: "+cues.join(", ")+". Blend compatible impulses into one decision, never recite them.",
-    !plan && "Respond to what was said. No assumed intimacy or private initiative.",
-    plan && !plan.ready && "Still considering this privately. Do not make an offer or reopen the subject yet.",
+    !plan && "Respond to what was said. Show her disposition now without assuming familiarity or proposing intimacy.",
+    plan && !plan.ready && "Still considering this privately. Keep the private proposal to herself for now.",
     plan?.ready && "Private aim: "+FETISH_BY_ID[plan.focus].name+". "+steps[plan.stage],
     plan?.ready && a?.intention && "Her own unfinished intention (not an event): "+a.intention,
     plan?.ready && a?.last?.proposal && "Earlier proposal, week "+a.last.week+": "+a.last.proposal+" / response: "+a.last.result,
@@ -143,4 +143,85 @@ export function answerProposal(s:SaveState,e:PendingEvent,id:string) {
     return "You welcomed this step. Nothing further was agreed.";
   } else signalPursuit(s,p,"later",e.seed);
   return id==="plan:stop"?"You closed the subject.":"The proposal was set aside.";
+}
+
+// The weekly plan controls proposals. Temperament is visible even on a first meeting.
+// Give the writer an immediate objective and a way to pursue it, never dialogue.
+const motives: Record<Exclude<FetishId,"none">,string> = {
+  boobs: "enjoy being admired and decide how to present herself",
+  buttslut: "express a specific physical preference when intimacy is already on the table",
+  cumslut: "have a definite opinion about how an intimate encounter ends",
+  humiliation: "enjoy being the butt of a joke within established limits",
+  masochist: "prefer a demanding challenge and choose her own limit",
+  sadist: "enjoy setting a tough challenge and watching the effort it takes",
+  pregnancy: "give particular weight to future family plans without assuming a pregnancy",
+  armpits: "notice how close she can comfortably get and whether her scent is welcome",
+  musk: "prefer her natural scent and take an interest in the response to it",
+  facesitting: "prefer the upper position and control of physical distance",
+  assworship: "enjoy drawing attention to her figure and decide who gets a better view",
+  spit: "enjoy testing reactions to deliberately impolite manners",
+  ballbusting: "enjoy a contest of nerve and judging a boast",
+  breathplay: "value precise communication about trust and limits in private",
+  tickling: "invite playful teasing and enjoy being made to laugh",
+  scat: "notice how someone handles an embarrassing bodily subject if one arises",
+  watersports: "be unusually frank about bodily needs when relevant",
+  trampling: "enjoy the height difference and taking the higher position",
+  bondage: "prefer handing over control for a clearly limited task",
+  spanking: "respond to a correction by testing how strict the standard really is",
+  freeuse: "enjoy spontaneity within an agreement, never presume one",
+  sissy: "want a say in the player's styling and enjoy choosing something feminine",
+  cei: "like holding the player responsible for finishing what they started",
+  degradation: "prefer a blunt private appraisal over polite reassurance",
+  ravishment: "like a partner taking the initiative within explicitly agreed limits",
+  lactation: "seek a practical way to nurture someone without inventing a bodily state",
+  latex: "care about the fit, texture and finish of something she might wear",
+  knifeplay: "enjoy suspense in a situation she trusts",
+  wax: "notice warmth and enjoy the suspense of waiting for a sensation",
+  gangbang: "prefer being the focus of a group when others are actually present",
+  chastity: "want someone she trusts to decide when she earns a privilege",
+  mommydom: "take a small decision off the player's hands and give them something manageable to do in return",
+  dom: "set the pace by choosing what happens next within her authority",
+  disciplinarian: "pick one concrete standard, correct a slip or reward getting it right",
+  cuckoldress: "enjoy making the player compete for her attention even with her own interests; no invented third party",
+  sph: "puncture a boast with a playful comparison if invited; keep private judgements private",
+  submissive: "seek a precise direction and take pride in carrying it out",
+  footworship: "notice what the player notices about her feet and decide whether to invite attention",
+  boots: "take particular interest in footwear, its condition and who tends it",
+  findom: "take the lead in choosing how a real indulgence gets paid for",
+  goddess: "expect a small courtesy and visibly enjoy receiving it",
+  keyholder: "want to be the one entrusted with a decision about timing",
+  praise: "seek specific approval and do more of what earned it",
+  denial: "prefer being kept waiting by someone she trusts",
+  rigger: "take charge of practical preparation and check comfort",
+  exhibitionism: "choose to be seen doing something she takes pride in",
+  voyeur: "prefer a chance to watch over being the centre of attention",
+  petplay: "seek attention by doing a small task for a reward",
+  furniture: "take pleasure in deciding where someone can be useful",
+  pegging: "prefer leading physically and choosing the position herself, regardless of the player's gender",
+};
+export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string {
+  if (p.age<18 || (!eligible(p) && s.player.owned_by!==p.id) || onHold(s,p) || cowed(p) || p.health.recovery_weeks ||
+      p.health.illness>=3 || p.health.energy<25 || directBoundary(input)) return "";
+  const list=tastes(p).filter(([id])=>!isBanned(s,FETISH_BY_ID[id].name));
+  if (!list.length) return "";
+  const plan=activePlan(s,p);
+  const lead=list.find(([id])=>plan?.ready && plan.focus===id) ?? list[0];
+  const rest=list.filter(([id])=>id!==lead[0]);
+  const secondary=rest.filter(([,n])=>n>=40);
+  const accent=secondary.length ? secondary[Math.abs(step)%secondary.length] : rest[0];
+  const cue=([id,n]:[string,number])=>{
+    const def=FETISH_BY_ID[id];
+    return def.id==="none" ? "" : def.name+" ("+n+"): "+motives[def.id];
+  };
+  const quiet=p.body.voice===0 || (p.rules?.speech ?? s.slave_rules?.speech ?? "free")!=="free";
+  return [
+    "PRIVATE DIRECTION for "+p.name+" this reply. Answer the actual player first.",
+    "Her pull — "+cue(lead),
+    accent && "How she goes about it — "+cue(accent),
+    quiet ? "Keep speech restrictions. Use a permitted nonverbal choice." :
+    lead[1]>=70 ? "Make this visibly change one thing she chooses, offers, or asks for now, even at introductions. In a job discussion let her pick a responsibility she would relish." :
+    lead[1]>=40 ? "Let this bias a specific choice when there's an opening." :
+    "A slight preference, only if directly relevant.",
+    "If the impulses conflict, follow the lead. Use one natural move within her role. Follow up on the response to her last move instead of repeating it. No echo, self-analysis or labels. Keep private tastes implicit in ordinary conversation. No assumed history, permission or outcomes. A refusal, change of subject or goodbye ends the move."
+  ].filter(Boolean).join("\n");
 }

@@ -153,13 +153,16 @@ export interface Saga {
   told?: number;
   /** How many times it has been started over, for the record. */
   restarts?: number;
+  requested?: boolean;
   ended?: { week: number; path?: string; text: string };
 }
 
 export interface SagaState { list: Saga[]; used: string[]; next_start: number }
 
 export const sagasOf = (s: SaveState): SagaState => (s.sagas ??= { list: [], used: [], next_start: s.arcology.week + 2 });
-export const running = (s: SaveState) => sagasOf(s).list.filter((x) => x.status !== "ended");
+// Keep old automatic offers in the save, but never let them block a requested story.
+export const running = (s: SaveState) => sagasOf(s).list.filter(x => x.status === "running" ||
+  (x.status === "unwritten" && (s.story?.presets || x.requested || x.restarts || x.seed.kind === "own" || /(^|:)with:/.test(x.seed.id))));
 /** Chapters (or openings) waiting to be read. */
 export const waiting = (s: SaveState) => running(s).filter((x) => x.due <= s.arcology.week);
 /** What's written in the background this week: the next chapter of a story you've begun. One that's
@@ -289,6 +292,7 @@ export function rerollSaga(s: SaveState, id: string): boolean {
   if (!pool.length) return false;
   const seed = rng(`saga-reroll:${id}:${st.used.length}`).weighted(pool, (q) => q.weight).seed;
   st.used.push(seed.id);
+  x.requested = true;
   x.seed = seed;
   return true;
 }
@@ -324,11 +328,11 @@ export function storyWith(s: SaveState, personId: string, idea = ""): Saga | nul
   if (open) return open;
   const st = sagasOf(s);
   const week = s.arcology.week;
-  const best = seedsFor(s).filter((x) => x.seed.people?.includes(personId)).sort((a, b) => b.weight - a.weight)[0]?.seed;
+  const best = s.story?.presets === true && seedsFor(s).filter((x) => x.seed.people?.includes(personId)).sort((a, b) => b.weight - a.weight)[0]?.seed;
   const seed: SagaSeed = best
     ? { ...best, id: `${best.id}:with:${week}` }
-    : { id: `with:${personId}:${week}`, kind: "slave", people: [personId], text: `${p.name} works as ${p.assignment}. The player wants a story with her: what she wants and what she's into, who in the arcology wants her or gets in her way, and what the owner lets happen.` };
-  const x: Saga = { id: `saga_${week}_${st.list.length}`, seed, status: "unwritten", title: "", premise: "", stakes: "", acts: [], act: 0, cast: [], facts: [], paths: [], history: [], due: week, started: week };
+    : { id: `with:${personId}:${week}`, kind: "slave", people: [personId], text: `${p.name} works as ${p.assignment}. Build from her current motives, preferences and circumstances. Establish any new developments on the page.` };
+  const x: Saga = { requested: true, id: `saga_${week}_${st.list.length}`, seed, status: "unwritten", title: "", premise: "", stakes: "", acts: [], act: 0, cast: [], facts: [], paths: [], history: [], due: week, started: week };
   st.list.push(x);
   st.used.push(seed.id);
   if (idea.trim()) {
@@ -355,7 +359,7 @@ export function tickSagas(s: SaveState, can = true): string[] {
   const st = sagasOf(s);
   const week = s.arcology.week;
   const lines: string[] = [];
-  if (can && week >= st.next_start && running(s).length < MAX_RUNNING) {
+  if (can && s.story?.presets === true && week >= st.next_start && running(s).length < MAX_RUNNING) {
     const seed = pickSeed(s);
     if (seed) {
       st.used.push(seed.id);

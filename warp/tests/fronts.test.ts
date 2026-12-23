@@ -28,12 +28,15 @@ function play(s: ReturnType<typeof newGame>, weeks: number, seen: Set<string>) {
   const seen = new Set<string>();
   play(s, 30, seen);
   check("no written arc starts unless the game chose them", Object.keys(s.story!.arcs).length === 0 && !s.story!.pending, Object.keys(s.story!.arcs));
-  check("the watch brings you the city", seen.has("watch_case"), [...seen]);
+  check("no automatic watch cases or fixed chains in default play", ![...seen].some(k=>/^(watch_case|front_|reign_|cuck_)/.test(k)) && !s.asks?.length, [...seen]);
+  s.story!.presets=true;
+  play(s, 10, seen);
+  check("the watch brings you the city in preset games", seen.has("watch_case"), [...seen]);
 }
 
 {
   // A city with nothing left to lose, and a household that hates you.
-  const s = newGame({ seed: "fronts-unrest", starting_slaves: 6 });
+  const s = newGame({ seed: "fronts-unrest", presets: true, starting_slaves: 6 });
   for (let w = 0; w < 8; w++) endWeek(s);
   s.events = [];
   const seen = new Set<string>();
@@ -66,7 +69,7 @@ function play(s: ReturnType<typeof newGame>, weeks: number, seen: Set<string>) {
 
 {
   // A rich, weak owner next to a strong, greedy neighbour ends up at war without starting one.
-  const s = newGame({ seed: "fronts-war", starting_slaves: 4 });
+  const s = newGame({ seed: "fronts-war", presets: true, starting_slaves: 4 });
   for (let w = 0; w < 10; w++) endWeek(s);
   let war = false;
   for (let w = 0; w < 40 && !war; w++) {

@@ -1,4 +1,4 @@
-import { activePlan, signalPursuit } from "../engine/pursuits";
+import { activePlan, onHold, signalPursuit } from "../engine/pursuits";
 import { actDirection } from "../engine/partnerRoles";
 /**
  * WITH HER.
@@ -18,12 +18,13 @@ import { Composer } from "../lib/Composer";
 import { ACTS, ACT_BY_ID, FETISH_BY_ID } from "../data/intimacy";
 import { affinity, canDo, type ActOutcome } from "../engine/intimacy";
 import { runActTurn } from "../engine/turn";
-import { followupsFor, runFollowup, talk, TOPICS, type Followup } from "../engine/encounter";
+import { creditTalk, followupsFor, runFollowup, talk, TOPICS, type Followup } from "../engine/encounter";
 import { PLACE_BY_ID, PLACE_BY_NAME } from "../data/places";
 import { inPlace, whereabouts } from "../engine/whereabouts";
 import { registerOf, REGISTER_LABEL, say } from "../engine/voice";
 import { band } from "../engine/psyche";
 import { rng } from "../engine/rng";
+import { setByYou } from "../engine/locks";
 import { arrivalLead } from "../engine/writer";
 import { POSE_BY_ID, poseForAct, restingPose, type Pose } from "../lib/rig";
 import { modelsAvailable } from "../config";
@@ -92,6 +93,8 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   const opening = (sent: boolean): Entry[] => {
     if (!p || !spot) return [];
     const r = rng(`open:${id}:${save.turn}`);
+    if (modelsAvailable() && !(setByYou(p,"own_lines") && p.persona.own_lines?.lines.open?.length))
+      return [{ k: "prose", text: arrivalLead(p, spot, sent, r, false).trim() }];
     return [{ k: "prose", text: arrivalLead(p, spot, sent, r) }, { k: p.body.voice === 0 ? "prose" : "said", text: say(save, p, "open", r) }];
   };
   const asLines = (es: Entry[]): MomentLine[] => [{ role: "scene", text: es.map((e) => (e.k === "said" ? `"${e.text.replace(/^"|"$/g, "")}"` : "text" in e ? e.text : "")).filter(Boolean).join(" ") }];
@@ -177,7 +180,9 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
       return;
     }
     lastCall.current = modelsAvailable() ? { reply, logLen } : null;
-    mutate(() => {});
+    mutate(s => {
+      if (res.ok && res.prose && TOPICS.some(t => t.label === reply) && s.people[id]) creditTalk(s,s.people[id]);
+    });
     setStream("");
     const entries: Entry[] = res.prose.split(/\n\n+/).filter(Boolean).map((t) => ({ k: "prose" as const, text: t }));
     if (!res.ok && res.error) entries.push({ k: "note", text: res.error });
@@ -376,6 +381,14 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   }
 
   function doTalk(topic: string) {
+    if (modelsAvailable()) {
+      const prompt = TOPICS.find(t => t.id === topic)?.label;
+      if (prompt && !busy) {
+        setNext([]);
+        void carryOn(prompt);
+      }
+      return;
+    }
     let beat: ReturnType<typeof talk> | null = null;
     mutate((s) => { beat = talk(s, id, topic); });
     const b = beat as ReturnType<typeof talk> | null;
@@ -386,8 +399,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     setLog((l) => [...l, ...entries]);
     setNext([]);
     record([{ role: "you", text: b.you }, { role: "scene", text: b.said ? `"${b.said.replace(/^"|"$/g, "")}"` : "" }]);
-    if (modelsAvailable()) void carryOn(null);
-    else setReplies([`Ask ${p.name} to say more`, "Tell her that's enough", "Kiss her"]);
+    setReplies([`Ask ${p.name} to say more`, "Tell her that's enough", "Kiss her"]);
   }
 
   const pursuit=activePlan(save,p);
@@ -413,13 +425,13 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
       </header>
         {knownFetish.length || p.persona.flaw?.known ? (
           <div className="px-2 shrink-0 max-h-20 overflow-y-auto flex flex-wrap gap-1 justify-center">
-            {knownFetish.map((f) => <span key={f.name} className="chip good">{FETISH_BY_ID[f.name]?.name}</span>)}
+            {knownFetish.map((f) => <span key={f.name} className="chip good">{FETISH_BY_ID[f.name]?.name} · {f.strength}</span>)}
             {p.persona.flaw?.known ? <span className="chip bad">{p.persona.flaw.id}</span> : null}
           </div>
         ) : null}
 
-      {p.age>=18 && (p.pursuit?.stopped || pursuit || p.pursuit?.last) && !typing && <details className="px-3 py-1 text-xs shrink-0">
-        <summary className="cursor-pointer">Personal initiative · {p.pursuit?.stopped ? "closed" : pursuit ? ["Considering","Exploring","Discussing","Proposing"][pursuit.stage] : "on hold"}</summary>
+      {p.age>=18 && (p.status==="owned" || p.status==="indentured") && (knownFetish.length>0 || p.pursuit?.stopped || pursuit || p.pursuit?.last) && !typing && <details className="px-3 py-1 text-xs shrink-0">
+        <summary className="cursor-pointer">Personal initiative · {p.pursuit?.stopped ? "closed" : pursuit ? ["Considering","Exploring","Discussing","Proposing"][pursuit.stage] : onHold(save,p) ? "on hold" : "no proposal"}</summary>
         <div className="flex flex-wrap gap-2 py-1">
           {p.pursuit?.stopped ? <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"resume"))}>Reopen</button> : <>
             {pursuit?.ready && <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"encourage"))}>Encourage one step</button>}

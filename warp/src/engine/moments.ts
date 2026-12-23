@@ -1,4 +1,4 @@
-import { directBoundary, signalPursuit } from "./pursuits";
+import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -434,6 +434,7 @@ export async function playMoment(
     changedLine(s,m), fearLine(s,inScene),
     currentCast(s,inScene),
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
+    ...inScene.map(x => interactionBeat(s,x,reply ?? "",step)),
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a

@@ -248,7 +248,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
 }
 
 {
-  const { activePlan, pursuitBrief, tickPursuit, signalPursuit }=await import("../src/engine/pursuits.ts");
+  const { activePlan, pursuitBrief, tickPursuit, signalPursuit, interactionBeat }=await import("../src/engine/pursuits.ts");
   const {generateWant,reasonsOf}=await import("../src/engine/wants.ts");
   const {resolveDynamic}=await import("../src/engine/dynamic.ts");
   const {recordContact}=await import("../src/engine/acquaintance.ts");
@@ -259,6 +259,31 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   a.health.energy=95;a.health.illness=0;a.health.recovery_weeks=0;
   a.rules={speech:"free"};a.agreements=[];
   a.persona.fetishes=["mommydom","dom","disciplinarian","sph","cuckoldress"].map((name,i)=>({name,strength:100-i*10,known:true}));
+  const visit=structuredClone(w);
+  const first=openMoment(visit,{person:a.id,title:"First visit",source:"encounter",happened:"You meet.",ready:true});
+  bodies.length=0;
+  reply='"I can take the rota."';
+  await playMoment(visit,first,"Would you like an office job?");
+  const input=(bodies[0] as {messages:{content:string}[]}).messages[1].content;
+  const tail=input.slice(input.lastIndexOf("Would you like an office job?"));
+  check("first reply gets a concrete goal and a second influence after player input",tail.includes("off the player's hands") && tail.includes("set the pace"));
+  check("all five tastes can influence decisions",["small decision","set the pace","concrete standard","compete","boast"].every(word=>
+    [0,1,2,3].some(n=>interactionBeat(w,a,"Hi",n).includes(word))));
+  const {FETISHES}=await import("../src/data/intimacy.ts");
+  check("each individual preference has a decision cue",FETISHES.filter(f=>f.id!=="none").every(f=>{
+    const person=structuredClone(a);
+    person.persona.fetishes=[{name:f.id,strength:80,known:true}];
+    const beat=interactionBeat(w,person,"Hi");
+    return beat.includes(f.name+" (80): ") && !beat.includes("undefined");
+  }));
+  const edited=structuredClone(a);
+  edited.persona.fetishes=[{name:"submissive",strength:80,known:true}];
+  check("edits change initiative immediately",interactionBeat(w,edited,"Hi").includes("precise direction"));
+  edited.persona.fetishes[0].strength=15;
+  check("weak preferences stay subtle",interactionBeat(w,edited,"Hi").includes("slight preference"));
+  check("an immediate refusal suppresses direction",!interactionBeat(w,a,"Stop."));
+  signalPursuit(visit,visit.people[a.id],"later");
+  check("paused preferences stay quiet",!interactionBeat(visit,visit.people[a.id],"Hi"));
   tickPursuit(w,a);
   check("first contact does not fabricate a relationship",!activePlan(w,a));
   recordContact(w,a);

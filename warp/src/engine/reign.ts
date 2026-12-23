@@ -542,7 +542,7 @@ function tickLover(s: SaveState, h: Person, r: Reign, rnd: ReturnType<typeof rng
   const f = (n: string) => h.persona.fetishes.find((x) => x.name === n)?.strength ?? 0;
   if (!r.cuck) {
     const appetite = (["cruel", "playful", "vengeful"].includes(r.style) ? 0.12 : 0.04) + (f("dom") + f("sadist") + f("humiliation")) / 800;
-    if (since >= 6 && !busy && r.style !== "reluctant" && rnd.chance(appetite)) {
+    if (s.story?.presets && since >= 6 && !busy && r.style !== "reluctant" && rnd.chance(appetite)) {
       r.cuck = pickLover(s, h);
       fireEvent(s, "cuck_lover", { person: h });
       out.push(line(`${h.name} has something to tell you about someone else.`, "warning", 9, h.id));
@@ -559,7 +559,7 @@ function tickLover(s: SaveState, h: Person, r: Reign, rnd: ReturnType<typeof rng
     tryConception(s, h, k.id ?? null, nights);
   }
   const gap = week - k.last;
-  const next = !busy && (
+  const next = s.story?.presets && !busy && (
     (k.stage === 1 && gap >= 2 && fireEvent(s, "cuck_room", { person: h })) ||
     (k.stage === 2 && gap >= 3 && fireEvent(s, "cuck_bed", { person: h })) ||
     (k.stage === 3 && gap >= 4 && r.shown !== "private" && fireEvent(s, "cuck_public", { person: h })) ||
@@ -597,7 +597,7 @@ export function tickReign(s: SaveState): ReportLine[] {
 
   // The set points.
   const beat = (id: string, at: number, ok = true) => {
-    if (!ok || since < at || r!.beats.includes(id) || s.events.some((e) => e.kind.startsWith("reign_"))) return false;
+    if (!s.story?.presets || !ok || since < at || r!.beats.includes(id) || s.events.some((e) => e.kind.startsWith("reign_"))) return false;
     r!.beats.push(id);
     return !!fireEvent(s, id, { person: h });
   };
@@ -613,7 +613,7 @@ export function tickReign(s: SaveState): ReportLine[] {
     const w = pickWant(s, h);
     wantNow(s, r, w.text, w.public);
     out.push(line(`${h.name} wants you.`, "warning", 8, h.id));
-  } else if (since >= 2 && week - (r.last_order ?? -9) >= 2 && !s.events.some((e) => e.kind.startsWith("reign_")) && rnd.chance(0.7)) {
+  } else if (s.story?.presets && since >= 2 && week - (r.last_order ?? -9) >= 2 && !s.events.some((e) => e.kind.startsWith("reign_")) && rnd.chance(0.7)) {
     r.last_order = week;
     fireEvent(s, "reign_order", { person: h });
     out.push(line(`${h.name} has an order for you.`, "warning", 7, h.id));

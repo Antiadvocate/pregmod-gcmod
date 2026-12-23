@@ -103,7 +103,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
   const chain = chainEvent(save);
   const her = subjectOf(save);
   const canGesture = gestureAvailable(save);
-  const threads = liveThreads(save);
+  const threads = save.story?.presets === true ? liveThreads(save) : [];
   const waiting = threads.filter((t) => t.pending !== undefined);
 
   const flags = people

@@ -517,7 +517,7 @@ export function pressure(s: SaveState): number {
 
 /** Choose this week's events. Never more than two, because a week that is all events is a week
  *  where nothing you decided mattered. */
-export function selectEvents(s: SaveState, opts: { writer?: boolean } = {}): PendingEvent[] {
+export function selectEvents(s: SaveState, opts: { writer?: boolean; requestedOnly?: boolean } = {}): PendingEvent[] {
   const p = pressure(s);
   const r = rng(`events:${s.arcology.week}`);
   const pool: { def: EventDef; c: { person?: Person; facility?: string }; w: number }[] = [];
@@ -527,11 +527,13 @@ export function selectEvents(s: SaveState, opts: { writer?: boolean } = {}): Pen
   const recent = (s.event_log ??= {});
   const waiting = new Set(s.events.map((e) => e.kind));
   for (const def of EVENTS) {
+    // Explicit business settings and laws the player enacted still have consequences.
+    if (opts.requestedOnly && !(isBusiness(def.id) || def.id.startsWith("law_"))) continue;
     if (!def.endogenous && s.models.tension === 0) continue;
     if (def.classic || waiting.has(def.id) || !businessAllowed(s, def.id)) continue;
     for (const c of def.candidates(s)) {
       // Personal risks are inputs for the character writer, never a preselected action.
-      if (opts.writer && c.person) continue;
+      if ((opts.writer || opts.requestedOnly) && c.person) continue;
       const key = c.person ? `${def.id}:${c.person.id}` : def.id;
       // Something about the wider world happens to you once in a long while, not every six weeks
       // because your bank balance still qualifies.

@@ -352,6 +352,20 @@ export function newStory(s: SaveState, origin: string, seed: string, supplicatio
 /** Whether the hand-written arcs run in this game. */
 export const presetsOn = (st?: StoryState): boolean => st?.presets === true;
 
+export function setPresets(s: SaveState, enabled: boolean): void {
+  const st = s.story;
+  if (!st || enabled === presetsOn(st)) return;
+  st.presets = enabled;
+  if (enabled) {
+    st.deck = rng("deck:" + st.seed).shuffle(allArcs().filter(a => a.kind === "deck" && !st.arcs[a.id]).map(a => a.id));
+    st.next_draw = s.arcology.week + 3;
+  } else {
+    closePresets(s);
+    s.asks = [];
+    for (const t of s.threads ?? []) delete t.pending;
+  }
+}
+
 /** A game that doesn't run the written arcs closes any it was in the middle of, so nothing from them
  *  is left waiting. Arcs a choice of yours started (a marriage) are left alone. */
 export function closePresets(s: SaveState): void {

@@ -68,7 +68,7 @@ import { tickAllowance } from "./allowance";
 import { tickRomance, keeperRunsTheWeek, theKeeper, romanceOf, inHousehold } from "./romance";
 import { collectAsks } from "./asks";
 import { tickReversal } from "./reversal";
-import { tickStory } from "./story";
+import { presetsOn, tickStory } from "./story";
 import { tickEndowment } from "./endowment";
 import { tickFew } from "./fewslaves";
 import { tickMarriage } from "./marriage";
@@ -114,6 +114,8 @@ export function endWeek(s: SaveState): WeekReport {
   const week = s.arcology.week;
   // Lean mode waits for the player to ask for an event. It never opts into the offline deck.
   const writer = modelsAvailable();
+  const presets = presetsOn(s.story);
+  const scripted = presets && !writer;
   const led = new Ledger();
   const lines: ReportLine[] = [];
   const problems: string[] = [];
@@ -192,7 +194,7 @@ export function endWeek(s: SaveState): WeekReport {
     const need = weeklyDesires(s, p);
     if (need) push(need, need.includes("happier") ? "good" : "bad", 6, p.id);
     // And whether she did what she was told this week (engine/compliance).
-    const misdeed = misbehave(s, p, writer);
+    const misdeed = misbehave(s, p, !scripted);
     if (misdeed) {
       money.income = Math.round(money.income * misdeed.cut);
       push(`${p.name} ${misdeed.what}.`, "bad", 7, p.id);
@@ -359,9 +361,9 @@ export function endWeek(s: SaveState): WeekReport {
   // THREADS. Last of the household passes, because a detector has to read the week that just
   // happened rather than the one before it — and the trace it records is what next week's
   // detectors will read a trend out of.
-  const threads = tickThreads(s, writer);
+  const threads = tickThreads(s, !scripted);
   lines.push(...threads.lines);
-  if (!writer) for (const t of threads.opened) {
+  if (scripted) for (const t of threads.opened) {
     const def = THREAD_BY_KIND[t.kind];
     if (def) push(`${def.blurb}`, "warning", 10);
   }
@@ -420,7 +422,7 @@ export function endWeek(s: SaveState): WeekReport {
   for (const l of tickGenome(s)) push(l, "neutral", 5);
   for (const l of tickMenials(s, led, menialResistance(s))) push(l, "warning", 5);
   syncStoryCast(s);
-  for (const l of tickSagas(s, modelsAvailable())) push(l, "warning", 11);
+  for (const l of tickSagas(s, writer)) push(l, "warning", 11);
   pruneFaces(s);
   // Whoever a scene filed this week under a second spelling, or as one of the player's own, is folded back.
   settleFaces(s);
@@ -429,7 +431,7 @@ export function endWeek(s: SaveState): WeekReport {
   for (const e of tickDeeds(s)) push(e.text, "warning", 8, e.person);
   // The city's habits move with what it saw you do this week, and the court writes them down.
   // What they did with each other this week, and a dispute for you now and then.
-  if (!writer) for (const l of tickHousehold(s)) push(l, "neutral", 4);
+  if (scripted) for (const l of tickHousehold(s)) push(l, "neutral", 4);
   const camp = tickCampaigns(s);
   if (camp.cash) led.entry("doctrine", "your campaigns", camp.cash);
   for (const l of camp.lines) push(l, "neutral", 4);
@@ -521,13 +523,13 @@ export function endWeek(s: SaveState): WeekReport {
   // What the household wants from you this week. Two, at most, and the ones with the most standing
   // to ask go first — a screen of twelve requests is a queue, and a queue is not a decision.
   // With a model writing the week, requests come out of engine/wants (only when she has reasons);
-  // without one, the game's own two a week.
-  s.asks = writer ? [] : collectAsks(s);
+  // the fallback deck requires an explicit preset game.
+  s.asks = scripted ? collectAsks(s) : [];
   for (const ask of s.asks) {
     const who = s.people[ask.person];
     if (who) push(`${who.name} wants something.`, "neutral", 7, who.id);
   }
-  const fresh = [...selectEvents(s, { writer }), ...(writer ? [] : selectClassics(s))];
+  const fresh = [...selectEvents(s, { writer, requestedOnly: !presets }), ...(scripted ? selectClassics(s) : [])];
   // An event about someone who's gone (dead, sold) can't be about her any more.
   const here = (e: { person?: string }) => !e.person || ["owned", "indentured", "free"].includes(s.people[e.person]?.status ?? "");
   s.events = [...s.events.filter((e) => week - e.week < 2 && here(e)), ...fresh];
@@ -536,7 +538,7 @@ export function endWeek(s: SaveState): WeekReport {
   purgeBanned(s);
   oneEach(s);
   // Only offline games need a scripted fallback.
-  if (!writer) { try { const mine = ensureSlaveEvent(s); if (mine) fresh.push(mine); } catch (e) { console.error(e); } }
+  if (scripted) { try { const mine = ensureSlaveEvent(s); if (mine) fresh.push(mine); } catch (e) { console.error(e); } }
   for (const e of fresh) {
     push(e.seed, e.severity === "major" ? "warning" : "neutral", 10, e.person);
   }
