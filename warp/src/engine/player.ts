@@ -9,7 +9,8 @@
  * So it is computed and shown. Not as a score: as the sentence your household would say about you
  * if you were not in the room.
  */
-import type { SaveState } from "./types";
+import { disposition } from "./dialogue";
+import type { Person, SaveState } from "./types";
 import { read } from "./obedience";
 import { clamp } from "./psyche";
 
@@ -108,10 +109,10 @@ export function skillWord(n: number): string {
 }
 
 const SOCIAL_SHOWS: Record<string, [string, string]> = {
-  charisma: ["people want to agree with them, so they listen, laugh at the right moment and come round to the owner's way of seeing things more often than not", "they don't win people over, so a pitch falls flat and a plea gets a polite no"],
-  seduction: ["they know exactly what they're doing with a body, so their touch, timing and words land, and partners want more", "they're clumsy in bed and misread what lands and what doesn't"],
+  charisma: ["people tend to hear them out while retaining their own opinions", "they don't win people over, so a pitch falls flat and a plea gets a polite no"],
+  seduction: ["they can convey attraction skillfully when the attention is welcome", "they're clumsy in bed and misread what lands and what doesn't"],
   intimidation: ["people go quiet when they lean on them, a look is enough, and their threats are believed", "their threats don't frighten anyone much"],
-  insight: ["they read people, noticing the lie, the flinch, and the thing she wants and won't say, and the scene shows them noticing", "they miss what people are hiding"],
+  insight: ["small observable cues can be shown in narration when they pay attention", "they miss what people are hiding"],
 };
 
 /** WHAT THE OWNER IS GOOD AT, for every model call: the social skills read as how people respond to
@@ -131,8 +132,13 @@ export function skillsBrief(s: SaveState): string {
     const n = s.player.skills[c.id] ?? 0;
     lines.push(`They have a skill of their own, ${c.name}, at ${Math.round(n)} out of 100 (${skillWord(n)}), and in their words it's this: "${c.does}" It's as real in this world as anything else, and when they use it it works about as well as that number says, so at ${Math.round(n)} it ${n >= 65 ? "almost always works, and people who've seen it are wary of it" : n >= 40 ? "usually works, though not on everyone" : n >= 20 ? "works sometimes, unreliably, and takes effort" : "rarely works yet"}.`);
   }
+  const rest=PLAYER_SKILLS.filter(({id})=>{
+    const n=s.player.skills[id];
+    return n!=null && (SOCIAL_SHOWS[id] ? n>=12 && n<40 : n<50);
+  });
+  if(rest.length) lines.push("Other ratings: "+rest.map(x=>x.name+" "+Math.round(s.player.skills[x.id])).join(", ")+".");
   if (!lines.length) return "";
-  return `WHAT THE OWNER IS GOOD AT. These skills run from 0 to 100, and they decide how things go when the owner tries them, much the way a die roll would, so a high number mostly comes off and a low one mostly lets them down.\n${lines.map((l) => `· ${l}`).join("\n")}`;
+  return `WHAT THE OWNER IS GOOD AT. These skills run from 0 to 100, and apply only when used. A current attempt result takes priority over these general tendencies. Keep abilities private unless demonstrated or already known.\n${lines.map((l) => `· ${l}`).join("\n")}`;
 }
 
 /** THE SKILLS, AND THE PLACES EACH OF THEM IS READ.
@@ -221,6 +227,62 @@ export function tickTraining(s: SaveState): string[] {
   delete s.player.training;
   const name = allSkills(s).find((x) => x.id === t.skill)?.name ?? t.skill;
   return [`Your ${TIERS[t.tier].name.toLowerCase()} in ${name.toLowerCase()} is finished. You're at ${Math.round(s.player.skills[t.skill])}.`];
+}
+
+// Match an attempt in the current line. Don't treat "she's charming" or
+// "are you a doctor?" as the player attempting a skill.
+const attempts: Record<string,RegExp> = {
+  insight: /\b(?:read (?:her|his|their|your) (?:face|expression|mood)|watch .*?closely|study .*?face|what (?:aren't|aren’t|are) you (?:telling me|hiding)|are you (?:really|sure you're) (?:ok|okay|fine)|tell if .*?lying|look for (?:a )?(?:tell|sign))\b/i,
+  intimidation: /\b(?:threaten|intimidate|glare at|or else|last warning|this is your final warning)\b/i,
+  seduction: /\b(?:flirt with|seduce|ask (?:you|her|him) out|go on a date|kiss (?:you|her|him) slowly)\b/i,
+  trading: /\b(?:haggle|bargain|counteroffer|lower (?:the|your) price|make (?:a|an) (?:deal|offer))\b/i,
+  diplomacy: /\b(?:negotiate|mediate|offer a truce|find common ground|work out a compromise)\b/i,
+  engineering: /\b(?:repair|rewire|troubleshoot|debug|design (?:a|the) (?:circuit|bridge|system))\b/i,
+  medicine: /\b(?:diagnose|examine (?:the|your|her) (?:injury|wound)|treat (?:the|your|her) (?:injury|wound))\b/i,
+  hacking: /\b(?:hack into|trace the signal|audit the network)\b/i,
+  command: /\b(?:issue orders|direct the team|rally|take command)\b/i,
+  slaving: /\b(?:assess (?:her|his|their) training|train (?:her|him|them) in)\b/i,
+  charisma: /\b(?:persuade|convince|charm|reason with|hear me out|trust me|give me a chance|give it a try|let me explain|be honest with me|you can tell me|talk to me|tell me how you feel|what's (?:really )?wrong|how are you feeling|what do you (?:really )?think|what is bothering you|how was your day|want to talk about it|can i help)\b/i,
+};
+
+const reactions: Record<string,[string,string,string]> = {
+  charisma:["She volunteers one relevant concern or honest opinion she would usually hold back.","She considers the point but keeps one reservation.","She stays guarded and gives only the direct answer."],
+  insight:["Show one concrete tell of her current mood in narration, grounded in the record.","Show an ambiguous observable cue. Leave its meaning open.","Her expression gives nothing away. Reveal no hidden motive."],
+  intimidation:["She takes the warning seriously and weighs her response.","She pauses but holds her position.","She sees little reason to change her position."],
+  seduction:["If welcome, she recognizes and responds to the flirtation in her own style.","She notices but reserves judgment.","The approach falls flat."],
+  trading:["She takes the offer seriously and explains what would make it work.","She wants a better reason or terms.","She holds to her position."],
+  diplomacy:["She identifies a point of agreement.","She considers a compromise with reservations.","Her objection stands."],
+};
+const competence = ["The attempt is skillful. Show the immediate feasible effect.","The attempt makes limited progress. Show what remains uncertain.","The attempt falls short. Show the immediate obstacle."];
+
+// One deterministic result per person and attempt. Retries reuse the result.
+// Resistance changes with the listener. Technical competence is independent.
+export function conversationCheck(s:SaveState,p:Person,input:string) {
+  const line=input.toLowerCase().replace(/’/g,"'");
+  if(!line || /\b(?:don't|do not|won't|never|stop|quit|refuse to|not trying to)\b/.test(line)) return;
+  const custom=s.player.custom_skills ?? [];
+  const named=allSkills(s).filter(x=>x.name.trim()).sort((a,b)=>b.name.length-a.name.length)
+    .find(x=>{
+      const needle="(?:use|using|try|apply|activate) (?:my |the )?"+x.name.toLowerCase().replace(/[.*+?^$()|[\]\\]/g,"\\$&");
+      return new RegExp("\\b"+needle+"(?=$|[\\s.,!?])").test(line);
+    });
+  const id=named?.id ?? Object.keys(attempts).find(key=>attempts[key].test(line));
+  if(!id || (id==="seduction" && p.age<18)) return;
+  const ability=named ?? PLAYER_SKILLS.find(x=>x.id===id);
+  if(!ability) return;
+  const d=disposition(p);
+  const resistance=id==="insight" ? d.tact :
+    id==="intimidation" ? d.challenge :
+    reactions[id] ? (1-d.disclosure+d.challenge)/2 : .5;
+  const threshold=Math.round(30+40*resistance);
+  const score=clamp(s.player.skills[id]??0,0,100);
+  const tier=score>=threshold+10 ? 0 : score<threshold-10 ? 2 : 1;
+  const effect=(reactions[id]??competence)[tier];
+  const context=custom.find(x=>x.id===id)?.does;
+  return {id,tier,threshold,effect,
+    cue:"Current attempt with "+p.name+" ("+ability.name+", "+Math.round(score)+"/100). "+
+      (context ? "Ability description: "+JSON.stringify(context)+". " : "")+effect+
+      " Show this through the response. Keep scores private. Respect existing facts, refusals, physical limits and choices. No automatic agreement, consent or permanent changes."};
 }
 
 /** WHAT YOU REACH FOR WHEN YOU TALK. A typed line that uses a skill by name, or in the obvious
