@@ -304,6 +304,20 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     check("the plan stays offscreen",response.prose.includes("Got a minute") && !response.prose.includes("follow her lead"));
     const second=await send("How do I do that for you? Exactly...?",'<plan>WANTS: ten minutes together | OPEN: yes</plan>"Come with me."');
     check("the next reply remembers a wish as a wish",second.user.includes("private wish") && second.user.includes("follow her lead"));
+    const {personalFloor}=await import("../src/engine/pursuits.ts");
+    const {floorFor}=await import("../src/engine/speaking.ts");
+    const goal=(line:string,i:number)=>personalFloor(office,mia,line,floorFor(mia,line),i).direction;
+    const objectives=Array.from({length:8},(_,i)=>goal("Did you need me for anything?",i));
+    check("dominance shapes the approach while specific goals get their own turns",
+      ["attracted to someone else","size comparisons","specific forfeit","look after the player"].every(x=>objectives.some(y=>y.includes(x))) &&
+      objectives.every(y=>y.includes("You choose the terms")) && objectives.filter(y=>y.includes("size comparisons")).length===3);
+    check("follow-up keeps the same goal without a new small talk assignment",
+      second.user.includes("Your own aim:") && second.user.includes("Continue only the part") &&
+      second.user.includes("attracted to someone else") && !second.user.includes("Take the lead. Her interest"));
+    check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Your own aim:")));
+    const paused=structuredClone(mia);
+    paused.pursuit!.stopped=true;
+    check("paused goals cannot return from a greeting",!personalFloor(office,paused,"Hey you",floorFor(paused,"Hey you"),0).direction.includes("Your own aim:"));
     mia.psyche.arousal=0;
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     const third=await send("Oh ok. Let's go together now...",'She opens the door.');

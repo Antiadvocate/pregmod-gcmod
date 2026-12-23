@@ -1,6 +1,6 @@
 import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
-import { motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -411,8 +411,12 @@ export async function playMoment(
   // A private scene stays private: nobody walks in and she doesn't mishear on a dice roll. Both used
   // to be thrown in from here to make the house feel alive, and read as the writer losing the plot.
   // Free-form replies do not increment s.turn. Keep one focus for a few exchanges.
-  const step = (m.preferenceStep ??= momentsOf(s).filter((x) => x.person === m.person).length - 1)
-    + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
+  // Once the rolling history fills up its length stops changing.
+  if (m.preferenceStep == null) {
+    m.preferenceStep = p?.counters.preferenceVisits ?? momentsOf(s).filter(x=>x.person===m.person).length-1;
+    if (p && !walking) p.counters.preferenceVisits=m.preferenceStep+1;
+  }
+  const step = m.preferenceStep + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
   const lost = didntFollow(reply);
   const personal = !!p && !walking;
   // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
@@ -429,9 +433,11 @@ export async function playMoment(
   const blocked = !reply || lost || LEAVING.test(reply) || directBoundary(reply);
   const key = solo && p && !blocked && speakers.length===1 ? motiveKey(p) : undefined;
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
-  const floor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
+  const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
     {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
-  const motives = personal && !floor?.correction && !lost && !direction
+  const floor = baseFloor && p && reply && !blocked
+    ? personalFloor(s,p,reply,baseFloor,m.preferenceStep ?? 0,!!previous) : baseFloor;
+  const motives = personal && !floor?.correction && (!reply || !blocked) && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
   const user = personal ? [
     rulesLine(s),

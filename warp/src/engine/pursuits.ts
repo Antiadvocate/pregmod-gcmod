@@ -1,7 +1,8 @@
 import type { Person, SaveState, PendingEvent } from "./types";
 import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
-import { cowed } from "./agreements";
+import type { Floor } from "./speaking";
+import { brief, cowed } from "./agreements";
 import { disposition } from "./dialogue";
 import { isBanned } from "./bans";
 
@@ -209,15 +210,64 @@ export function motiveKey(p:Person) {
   return JSON.stringify([tastes(p),p.assignment,p.status,p.pursuit?.stage,p.pursuit?.last]);
 }
 
-export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string {
+function pulls(s:SaveState,p:Person,input:string) {
   if (p.age<18 || (!eligible(p) && s.player.owned_by!==p.id) || onHold(s,p) || cowed(p) || p.health.recovery_weeks ||
-      p.health.illness>=3 || p.health.energy<25 || directBoundary(input)) return "";
+      p.health.illness>=3 || p.health.energy<25 || directBoundary(input)) return;
   const list=tastes(p).filter(([id])=>!isBanned(s,FETISH_BY_ID[id].name));
-  if (!list.length) return "";
+  if (!list.length) return;
   const plan=activePlan(s,p);
   // Only a step the player welcomed outranks current preferences. An old unstarted
   // proposal can still have the alphabetical tie-break from a pre-update save.
   const lead=list.find(([id])=>plan?.ready && plan.stage>0 && plan.focus===id) ?? list[0];
+  return {list,lead,plan};
+}
+
+// A way of relating can be stronger than every concrete wish. It shapes how
+// she asks, but shouldn't crowd out what she wants to ask about.
+const aims:Partial<Record<FetishId,string>>={
+  cuckoldress:"You like the idea of the player watching you flirt. Find out how they would feel seeing you attracted to someone else. No actual third person unless on record.",
+  sph:"Find out whether the player would welcome private teasing about intimate size comparisons. No judgments or measurements.",
+  mommydom:"Offer to look after the player on your terms. Pick one small comfort they could accept right here and decide exactly how you would provide it.",
+  disciplinarian:"You want to set a playful rule for a real activity here. Include the specific forfeit for breaking it. It only applies if they agree.",
+  dom:"Choose a specific decision you want the player to let you make for them.",
+};
+
+// Use a stable visit index, independent of the changing speech/gesture seed.
+// A welcomed proposal wins. Otherwise strength sets the pool of live aims.
+export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,visit:number,ongoing=false):Floor {
+  if(f.mute || f.correction || brief(p) || !available(s,p) ||
+    /^(?:ok(?:ay)?|yes|no|sure|thanks?|got it|bye|goodbye|alright|fine|go ahead)[.! ]*$/i.test(input.trim()))return f;
+  const state=pulls(s,p,input);
+  if(!state)return f;
+  const {list,lead,plan}=state;
+  const d=disposition(p);
+  const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
+  const hot=p.psyche.arousal>=70;
+  if(d.pressure>=.6 || lead[1]<40 || (!invited && !ongoing && !(hot && (lead[1]>=90 || d.initiative>.55))))return f;
+  const style=lead[0]==="dom" || lead[0]==="submissive";
+  const candidates=list.filter(([id,n])=>n>=40 && (!style || id!==lead[0]));
+  const peak=candidates[0]?.[1] ?? 0;
+  // Strong interests return more often. Lesser ones still get a turn.
+  const options=[...candidates.filter(([,n])=>n===peak),...candidates.filter(([,n])=>n>=peak*.7),...candidates];
+  const [id,n]=(plan?.ready && plan.stage>0 || !options.length) ? lead : options[Math.abs(visit)%options.length];
+  const target=FETISH_BY_ID[id];
+  if(target.id==="none")return f;
+  const aim=aims[target.id] ?? motives[target.id];
+  const manner=FETISH_BY_ID[lead[0]].id;
+  const how=manner==="dom" && id!=="dom" ? " You choose the terms. Express that through the choice itself. Keep control implicit." :
+    id!==lead[0] && manner!=="none" ? " Approach it your way: "+motives[manner]+"." : "";
+  const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
+    invited || (hot && n>=90) ? "Make the wish recognizable in one candid remark or optional invitation." :
+    "Test interest with one small opening.";
+  return {...f,words:Math.max(32,f.words),tokens:Math.max(256,f.tokens),
+    direction:"Answer the player first. Your own aim: "+aim+how+" "+pace+
+    " Use everyday words. Keep the planning language private. No setup, abstract metaphors, either-or quiz or speech about power. Generic orders alone miss the point. If they change subjects, decline or need care, let the aim wait. Privacy matters. In public be discreet and never invent witnesses, objects or prior arrangements. A wish grants no permission. Leave the choice with them."};
+}
+
+export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string {
+  const state=pulls(s,p,input);
+  if(!state)return "";
+  const {list,lead}=state;
   const rest=list.filter(([id,n])=>id!==lead[0] && n>=40);
   const strong=rest.filter(([,n])=>n>=70);
   const accents=strong.slice(0,2);

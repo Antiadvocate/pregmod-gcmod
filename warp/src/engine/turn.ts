@@ -1,7 +1,7 @@
 import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
-import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
@@ -140,7 +140,8 @@ export async function runTurn(
     const recent = conversational ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)) : [];
-    const floor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.arcology.week) : baseFloor;
     const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
       system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
