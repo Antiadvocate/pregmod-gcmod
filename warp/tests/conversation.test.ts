@@ -267,7 +267,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const input=(bodies[0] as {messages:{content:string}[]}).messages[1].content;
   const tail=input.slice(input.lastIndexOf("Would you like an office job?"));
   check("first reply gets a concrete goal and a second influence after player input",tail.includes("off the player's hands") && tail.includes("set the pace"));
-  check("all five tastes can influence decisions",["small decision","set the pace","concrete standard","compete","boast"].every(word=>
+  check("all five tastes can influence decisions",["small decision","set the pace","concrete standard","attraction to someone else","size comparison"].every(word=>
     [0,1,2,3].some(n=>interactionBeat(w,a,"Hi",n).includes(word))));
   const {FETISHES}=await import("../src/data/intimacy.ts");
   check("each individual preference has a decision cue",FETISHES.filter(f=>f.id!=="none").every(f=>{
@@ -276,6 +276,39 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const beat=interactionBeat(w,person,"Hi");
     return beat.includes(f.name+" (80): ") && !beat.includes("undefined");
   }));
+  {
+    const {whereabouts,liveWhere}=await import("../src/engine/whereabouts.ts");
+    const office=structuredClone(w);
+    const mia=office.people[a.id];
+    mia.name="Mia"; mia.assignment="work in an office"; mia.facility=undefined;
+    mia.persona.interests=[];
+    mia.persona.fetishes=["mommydom","dom","sph","cuckoldress","disciplinarian"].map((name,i)=>({name,strength:[90,300,200,200,90][i],known:true}));
+    mia.psyche.arousal=90;
+    const where=whereabouts(office,mia,0);
+    check("office arrivals contain no scripted incident",where.place==="office" && Array.from({length:40},(_,i)=>whereabouts(office,mia,i)).every(x=>["reading at her desk","typing at her desk","getting coffee"].includes(x.doing)));
+    check("old arrival snapshots cannot create another incident",liveWhere(mia,{...where,doing:"kept late in her boss's office, her blouse buttoned wrong"}).doing==="at her desk");
+    recordContact(office,mia);
+    tickPursuit(office,mia);
+    check("strength above 100 survives the weekly choice",mia.pursuit?.focus==="dom");
+    const mid=openMoment(office,{person:mia.id,where,source:"encounter",title:"Visit",happened:"You find Mia at work.",ready:true});
+    const send=async(line:string,result:string)=>{
+      bodies.length=0;reply=result;
+      const response=await playMoment(office,mid,line);
+      const user=(bodies[0] as {messages:{content:string}[]}).messages[1].content;
+      return {user,response};
+    };
+    const {user,response}=await send("Hey there. Work still ok?",'<plan>WANTS: to see if he will follow her lead | OPEN: yes</plan>"Fine. Got a minute?"');
+    const cue=user.slice(user.lastIndexOf("Hey there. Work still ok?"));
+    check("Mia's actual values retain their order in conversation",cue.includes("Strongest pull: dom (300)") && cue.includes("size humiliation (200)") && cue.includes("cuckoldress (200)"));
+    check("arousal affects the move independently of intensity",cue.includes("High arousal") && !user.includes("a responsibility she would relish") && !user.includes("300/100"));
+    check("the plan stays offscreen",response.prose.includes("Got a minute") && !response.prose.includes("follow her lead"));
+    const second=await send("How do I do that for you? Exactly...?",'<plan>WANTS: ten minutes together | OPEN: yes</plan>"Come with me."');
+    check("the next reply remembers a wish as a wish",second.user.includes("private wish") && second.user.includes("follow her lead"));
+    mia.psyche.arousal=0;
+    mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
+    const third=await send("Oh ok. Let's go together now...",'She opens the door.');
+    check("live edits replace the previous objective",third.user.includes("Low arousal") && third.user.includes("Strongest pull: praise") && !third.user.includes("ten minutes together"));
+  }
   const edited=structuredClone(a);
   edited.persona.fetishes=[{name:"submissive",strength:80,known:true}];
   check("edits change initiative immediately",interactionBeat(w,edited,"Hi").includes("precise direction"));

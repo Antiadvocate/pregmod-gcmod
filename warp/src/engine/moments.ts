@@ -1,4 +1,4 @@
-import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -82,6 +82,7 @@ export interface Moment {
   drift?: string;
   /** What each woman in it was last after, by id, from the plan the narrator writes first. See engine/agenda. */
   agenda?: Record<string, string>;
+  agendaKey?: string;
   /** How each woman in it played her last reply, by id, so she doesn't play two the same way running. See engine/tack. */
   tack?: Record<string, TackKind>;
   /** Picked back up after it ended: where the next ending starts reading from, so what the first
@@ -117,7 +118,7 @@ export interface Moment {
 
 export const MOMENT_SYSTEM = DIALOGUE + `
 A request happens only as far as HOW SHE TAKES ORDERS allows. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Give the context for news before reacting to it. Nobody has to speak just because they're present.
-When there's nothing to add after an exchange, return only OPTIONS: QUIET. Otherwise write the response alone. Only for a genuine decision, optionally append OPTIONS: on its own line followed by possible player replies starting with "- ".`;
+When there's nothing to add after an exchange, return only OPTIONS: QUIET. Otherwise write only the response after any requested private plan. Only for a genuine decision, optionally append OPTIONS: on its own line followed by possible player replies starting with "- ".`;
 
 /** A scene with nobody of yours in it: a citizen, a trader, an official, a stranger. */
 export const CITY_SCENE_SYSTEM = `You continue a scene in Free Cities, an adult text game about owning an arcology where slavery is legal. The player owns the arcology. This scene isn't with one of the player's slaves. It's with whoever the situation is about, such as citizens, traders, officials, rivals, visitors or strangers.
@@ -422,6 +423,11 @@ export async function playMoment(
   const speakers = personal ? inScene.filter(x => x.body.voice !== 0) : [];
   const card = p && walking ? personCard(s, p, reply ?? m.title, step) : "";
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
+  const motives = personal && !lost && !direction
+    ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
+  const planning = personal && p && !others.length && speakers.length===1 && motives.length && reply;
+  const key = planning && p ? motiveKey(p) : undefined;
+  const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const user = personal ? [
     rulesLine(s),
     !m.pictured && cityPicture(s, { forces: false }),
@@ -434,7 +440,10 @@ export async function playMoment(
     changedLine(s,m), fearLine(s,inScene),
     currentCast(s,inScene),
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
-    ...inScene.map(x => interactionBeat(s,x,reply ?? "",step)),
+    ...motives,
+    previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
+    planning && "If she has a personal aim, start with <plan>WANTS: her immediate wish in a few words | OPEN: yes/no</plan> then write what the player sees. Use yes only for a visible move awaiting the player’s response. A wish is never evidence that something happened.",
+    reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -538,7 +547,7 @@ export async function playMoment(
       const next = parse(again.text);
       const left = slipsIn(next.prose);
       const was = conflicts(prose).length, now = conflicts(next.prose).length;
-      if (next.prose.trim() && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; if (Object.keys(next.wants).length) wants = next.wants; }
+      if (next.prose.trim() && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
@@ -547,7 +556,7 @@ export async function playMoment(
     const again = await retry(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
-      if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); if (Object.keys(next.wants).length) wants = next.wants; }
+      if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); wants = next.wants; }
     }
   }
   // Citizens on the street call him sir, not Master (engine/unclear).
@@ -561,8 +570,13 @@ export async function playMoment(
   // Run the final check before this exchange itself becomes evidence of contact.
   const remaining = conflicts(prose);
   const disputed = remaining.length > 0;
+  if (personal && disputed) m.agenda = undefined;
   if (!disputed) {
-    if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
+    if (personal) {
+      m.agenda = Object.keys(wants).length ? wants : undefined;
+      const planText = res.text.trim().split("</plan>",1)[0];
+      m.agendaKey = planText.startsWith("<plan>") && planText.toLowerCase().includes("| open: yes") ? key : undefined;
+    } else if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
     // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
     const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
     for (const c of cast) if (!ours.has(keyOf(c.name))) meet(s, c);

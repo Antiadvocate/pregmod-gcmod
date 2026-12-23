@@ -350,10 +350,10 @@ export function currentCast(s: SaveState, people: Person[]): string {
 
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
 // Shared by the editor, the scene narrator and private conversations.
-export function privateProfile(p: Person,step: number,query: string) {
+export function privateProfile(p: Person,step: number,query: string, blend = true) {
   const a = p.persona;
   return p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p), "libido " + p.psyche.libido,
-      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + "/100" + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, preferenceLine(p,step,query),
+      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, blend && preferenceLine(p,step,query),
       a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
       a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
       a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / ");
@@ -401,7 +401,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     today(s,p), p.psyche.active_states.join(", "), dreadLine(s,p),
     owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
-    !onHold(s,p) && privateProfile(p,step,query),
+    !onHold(s,p) && privateProfile(p,step,query,false),
     deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
     mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
     mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),

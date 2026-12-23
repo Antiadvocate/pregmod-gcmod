@@ -50,7 +50,7 @@ const AT: Record<string, string[]> = {
   pit_floor: ["training in the sand", "having her hands taped at the edge of the arena"],
   farmyard_floor: ["on her knees in the soil beds", "carrying feed to the pens", "checking the grow lights"],
   nursery_floor: ["rocking a baby", "picking toys up off the floor of the play area"],
-  office: ["at her desk in the skirt the office dress code keeps short, with a manager reading over her shoulder", "bent over the copier while one of the managers stands too close behind her", "on her knees under a manager's desk", "kept late in her boss's office, her blouse buttoned wrong", "pouring coffee for a meeting, in a blouse the dress code says stays open"],
+  office: ["reading at her desk", "typing at her desk", "getting coffee"],
   classroom: ["at a desk taking notes", "standing at the board working through a problem"],
   schoolroom_floor: ["at her lessons, at a desk near the front", "reciting for the tutor"],
   barracks_floor: ["drilling on the mat", "cleaning a rifle at the weapons rack"],
@@ -89,9 +89,14 @@ function workplace(s: SaveState, p: Person): { place: string; withYou?: boolean 
   }
 }
 
+// Exact snapshots from the retired table. Preserve activities supplied by a scene.
+const oldOffice = new Set(["at her desk in the skirt the office dress code keeps short, with a manager reading over her shoulder", "bent over the copier while one of the managers stands too close behind her", "on her knees under a manager's desk", "kept late in her boss's office, her blouse buttoned wrong", "pouring coffee for a meeting, in a blouse the dress code says stays open"]);
+
 /** Keep the recorded location, but resolve its description again on resume.
  * Old saves may carry the generic bedroom description even for a suite. */
 export function liveWhere<T extends Whereabouts>(p: Person, w: T): T {
+  // Old office snapshots selected a whole incident from the location table.
+  if (w.place === "office" && oldOffice.has(w.doing)) return { ...w, doing: "at her desk" };
   if (w.place !== "her_room") return w;
   const room = roomSetting(p);
   return { ...w, look: room?.look ?? PLACE_BY_ID.her_room.look,
