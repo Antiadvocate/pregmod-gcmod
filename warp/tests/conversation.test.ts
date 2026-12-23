@@ -452,6 +452,20 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
   if(e){
     w.events.push(e);
+    const {replyToProposal}=await import("../src/engine/moments.ts");
+    const counter=structuredClone(w);
+    const beforeReply=JSON.stringify(counter.people[a.id].pursuit);
+    const question="Could we talk about that after dinner instead?";
+    const mid=replyToProposal(counter,e.id,question);
+    const conversation=momentsOf(counter).find(m=>m.id===mid);
+    check("a custom next step carries the actual invitation and exact reply into chat",!!conversation && conversation.queuedReply===question && conversation.log[0].text===e.seed.trim() && conversation.person===a.id);
+    check("a counteroffer does not accept, defer or double-submit",JSON.stringify(counter.people[a.id].pursuit)===beforeReply && !counter.events.some(x=>x.id===e.id) && !replyToProposal(counter,e.id,"Yes"));
+    const yes=structuredClone(w);
+    check("an explicit typed yes accepts only one step",!!replyToProposal(yes,e.id,"Yes, please.") && yes.people[a.id].pursuit?.stage===1);
+    const stop=structuredClone(w);
+    check("a typed boundary still stops the invitation",!!replyToProposal(stop,e.id,"Stop.") && !!stop.people[a.id].pursuit?.stopped);
+    const later=structuredClone(w);
+    check("a typed pause still defers the invitation",!!replyToProposal(later,e.id,"Not now") && later.people[a.id].pursuit?.last?.result==="later");
     resolveDynamic(w,e,"plan:yes");
     const {initiativeStatus,onHold}=await import("../src/engine/pursuits.ts");
     check("a welcomed idea remains active during the scheduling cooldown",!onHold(w,a) && initiativeStatus(w,a).startsWith("Next check"));

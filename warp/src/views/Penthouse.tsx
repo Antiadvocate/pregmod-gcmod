@@ -1,4 +1,3 @@
-import { directBoundary } from "../engine/pursuits";
 import { impossibleGuard } from "../engine/eventContext";
 /** THE PENTHOUSE — what needs you this week, and the button that ends it.
  *
@@ -8,7 +7,7 @@ import { impossibleGuard } from "../engine/eventContext";
  *  decisions of the week a screen and a half down. The end-of-week button floats over all of it
  *  and says how many things are still open. */
 import { applyOrders, type Order } from "../engine/ownwords";
-import { momentsOf, openMoment } from "../engine/moments";
+import { momentsOf, openMoment, replyToProposal } from "../engine/moments";
 import { collarOffered, concludeMoment } from "../engine/deeds";
 import AssistantCard from "./Assistant";
 import MomentCard, { CollarOffer, DeedCard, Reaction as MomentReaction, OpenMoments } from "./MomentCard";
@@ -332,10 +331,10 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       {outcomes.map((o) => (
         <Card key={o.id} className="mb-3 fade-in">
           {o.setup ? <Setup text={o.setup} /> : null}
-          <div className="player-line !mt-0 !mb-3">{o.chose}</div>
+          {o.chose && <div className="player-line !mt-0 !mb-3">{o.chose}</div>}
           <div className="space-y-3">
-            {o.writing || (!o.text && o.deed === undefined) ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> writing what happens</div> : null}
-            {o.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed">{para}</p>)}
+            {o.writing || (!o.text && !o.moment && o.deed === undefined) ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> writing what happens</div> : null}
+            {o.text && o.text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[15px] leading-relaxed">{para}</p>)}
             {o.facts ? <p className="text-[13px] dim">{o.facts.split(/\n\n+/)[0]}</p> : null}
             {o.chips?.length ? <div className="flex flex-wrap gap-1">{o.chips.map((c, i) => <span key={i} className={`chip ${c.good ? "good" : "bad"}`}>{c.text}</span>)}</div> : null}
           </div>
@@ -382,12 +381,17 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
             ) : null}
             {clarifications[e.id] && <p className="mb-3 text-[14px]" role="status">{clarifications[e.id]}</p>}
             <Options options={choicesOf(e)} onPick={(o) => pick(e, o)} />
-            {modelsAvailable() ? <AnswerOwn onSay={async (typed, signal) => {
-              if(e.proposal) {
-                if(!directBoundary(typed)) return "Choose the step, pause or close it with the buttons above.";
-                pick(e,{id:"plan:stop",label:typed});
+            {e.proposal ? <div className="mt-3">
+              <div className="text-[13px] font-medium">Your own reply</div>
+              <AnswerOwn placeholder="Ask a question, suggest a change, or answer" onSay={async typed=>{
+                let mid:string|undefined;
+                mutate(s=>{mid=replyToProposal(s,e.id,typed);});
+                if(!mid)return "This invitation is no longer available.";
+                setOutcomes(xs=>[...xs,{id:e.id,person:e.person,setup:e.seed,chose:"",text:"",own:true,moment:mid,chips:[]}]);
                 return "";
-              }
+              }} />
+              <p className="text-[12px] dim mt-1">Questions and counteroffers open a conversation without accepting this step.</p>
+            </div> : modelsAvailable() ? <AnswerOwn onSay={async (typed, signal) => {
               const r = await readOwnAnswer(save, e, typed, signal);
               if (r.clarification) {
                 const text = r.clarification;

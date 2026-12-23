@@ -288,8 +288,11 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,_turn:st
   const activePreferences=ordered.map(([id])=>id);
   const timing=cues.imminent && direct.some(([id])=>id==="denial");
   const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
-  const hot=p.psyche.arousal>=70;
-  const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
+  const smallTalk=!f.continuation && !direct.length && (
+    /^(?:hi|hey|hello|good (?:morning|evening|afternoon))(?:[ ,]+[\p{L}'’-]+){0,2}[.!? ]*$/iu.test(input.trim()) ||
+    /\b(?:how (?:was|is|has|did) (?:your|the) (?:day|week|shift)|how your (?:day|week|shift) (?:has been|went|was)|(?:a|new|another) (?:job|role)|work still ok|what (?:job|role|work))\b/i.test(input));
+  const hot=!smallTalk && p.psyche.arousal>=70;
+  const heat=p.psyche.arousal>=70 ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
   const direction=[
     f.continuation || !canStart || !invited && !direct.length && !hot ? f.direction : "Answer the player's actual question or action first.",
     heat,
@@ -299,6 +302,7 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,_turn:st
     sizeQuestion && "The player's current size is "+dickWord(bodySize)+". Answer in her own voice using only what she can perceive or knows. No invented comparisons.",
     timing && "The player is warning of an imminent climax. Address timing NOW. Express her desire to pause or delay in character, before the moment passes. The player decides their own response.",
     !direct.length && accepted && p.pursuit?.intention && "Her next idea, still unagreed: "+p.pursuit.intention,
+    smallTalk ? "Stay on the social or work topic. Arousal is background only. Give her own view or a real preference about the subject. No new physical approach or invented memories." :
     !canStart ? "React within her actual limits. No new proposition or assumed familiarity." :
       ongoing || f.continuation ? "Develop the exchange already underway. Never repeat an offer." :
       invited || hot ? "When there is room, let her initiate a specific next move of her own. Make what she wants clear in what she does or asks." :
