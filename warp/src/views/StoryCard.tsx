@@ -18,6 +18,7 @@ import Portrait from "./Portrait";
 import { facesIn, personOf } from "../engine/faces";
 import { readOwnChoice } from "../engine/living";
 import { modelsAvailable } from "../config";
+import { ProsePara, proseParagraphs } from "./Rewrite";
 import { AnswerOwn } from "./AnswerOwn";
 
 export default function StoryCard() {
@@ -137,7 +138,7 @@ function Faces({ text }: { text: string }) {
 function Prose({ text }: { text: string }) {
   return (
     <div className="space-y-3">
-      {text.split(/\n\n+/).map((para, i) => <p key={i} className="font-prose text-[16px] leading-relaxed" style={{ color: "#e6dfd1" }}>{para}</p>)}
+      {proseParagraphs(text).map((para, i) => <ProsePara key={i} text={para} className="text-[16px]" style={{ color: "#e6dfd1" }} />)}
     </div>
   );
 }

@@ -9,6 +9,42 @@ import { PenLine } from "lucide-react";
 import { Button, cx } from "../lib/ui";
 import { getYourVoice, setYourVoice } from "../config";
 
+// Keep a multi-paragraph speech together so its opening and closing
+// quotes survive. Return exact substrings for the rewrite/replay paths.
+export function proseParagraphs(text: string): string[] {
+  const paragraphs: string[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/^(?:"[^"]*"|“[^”]*”)|\n\n+/gm)) {
+    if (!match[0].startsWith("\n\n")) continue;
+    paragraphs.push(text.slice(start, match.index));
+    start = match.index + match[0].length;
+  }
+  paragraphs.push(text.slice(start));
+  return paragraphs;
+}
+
+// Narrator and speaker fields arrive on separate lines. Older scenes can
+// also have quoted dialogue embedded in a paragraph of narration.
+function proseRuns(text: string) {
+  const runs: { speech: boolean; text: string }[] = [];
+  const add = (value: string, speech: boolean) => {
+    if (value.trim()) runs.push({ text: value.trim(), speech });
+  };
+  let pos = 0;
+  for (const m of text.matchAll(/(?:^|\s)("[^"]+"|“[^”]+”)(?=\s|$)/g)) {
+    const end = m.index + m[0].length;
+    const start = end - m[1].length;
+    // Preserve quoted terms and measurements inside narrative sentences.
+    if (start && !/[.!?:…\n]\s*$/.test(text.slice(0, start)) &&
+        !/[.!?…]["”]$/.test(m[1])) continue;
+    add(text.slice(pos, start), false);
+    add(m[1], true);
+    pos = end;
+  }
+  add(text.slice(pos), false);
+  return runs;
+}
+
 export function ProsePara({ text, onRewrite, className, style }: { text: string; onRewrite?: (rewrite: string) => void; className?: string; style?: React.CSSProperties }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
@@ -24,14 +60,19 @@ export function ProsePara({ text, onRewrite, className, style }: { text: string;
       </div>
     );
   }
+  const runs = proseRuns(text);
   return (
     <p className={cx("font-prose leading-relaxed", className)} style={style}>
-      {text}
-      {onRewrite ? (
-        <button className="ml-1.5 align-baseline dim opacity-50 hover:opacity-100" title="Rewrite this the way it should read" aria-label="rewrite this paragraph" onClick={() => { setDraft(text); setEditing(true); }}>
-          <PenLine size={11} className="inline" />
-        </button>
-      ) : null}
+      {runs.map((run, i) => (
+        <span key={i} className={cx("scene-run", run.speech && "said-line")}>
+          {run.text}
+          {onRewrite && i === runs.length - 1 ? (
+            <button className="ml-1.5 align-baseline dim opacity-50 hover:opacity-100" title="Rewrite this the way it should read" aria-label="rewrite this paragraph" onClick={() => { setDraft(text); setEditing(true); }}>
+              <PenLine size={11} className="inline" />
+            </button>
+          ) : null}
+        </span>
+      ))}
     </p>
   );
 }

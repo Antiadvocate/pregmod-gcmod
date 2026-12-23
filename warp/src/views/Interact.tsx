@@ -37,7 +37,7 @@ import { obeys } from "../engine/compliance";
 import type { Moment } from "../lib/expression";
 import { RoomBackdrop } from "../lib/rooms";
 import { keepLine, rewriteInMoment, saveRewrite } from "../engine/yourvoice";
-import { ProsePara, VoiceSwitch } from "./Rewrite";
+import { ProsePara, proseParagraphs, VoiceSwitch } from "./Rewrite";
 import SceneImage from "./SceneImage";
 import { autoPaint, paintFrame, paintMoment } from "../engine/paint";
 import { getLocalImage } from "../config";
@@ -184,7 +184,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
       if (res.ok && res.prose && TOPICS.some(t => t.label === reply) && s.people[id]) creditTalk(s,s.people[id]);
     });
     setStream("");
-    const entries: Entry[] = res.prose.split(/\n\n+/).filter(Boolean).map((t) => ({ k: "prose" as const, text: t }));
+    const entries: Entry[] = proseParagraphs(res.prose).filter(Boolean).map((t) => ({ k: "prose" as const, text: t }));
     if (!res.ok && res.error) entries.push({ k: "note", text: res.error });
     const mo = save.moments?.find((x) => x.id === m);
     if (mo?.winding) entries.push({ k: "note", text: `This might have wound down (${mo.winding}). Keep going, or press Done when you are.` });
@@ -331,7 +331,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     const entries: Entry[] = [];
     // A model's prose replaces the written scene; the written line she says stays either way.
     if (modelsAvailable() && res.prose && res.prose !== res.written?.paragraphs.join("\n\n")) {
-      for (const para of res.prose.split(/\n\n+/)) entries.push({ k: "prose", text: para });
+      for (const para of proseParagraphs(res.prose)) entries.push({ k: "prose", text: para });
     } else if (res.written) {
       for (const para of res.written.paragraphs) entries.push({ k: "prose", text: para });
       if (res.written.said) entries.push({ k: "said", text: res.written.said });
@@ -457,7 +457,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
             <button className="chip !text-[13px]" onClick={() => sendFor(!summoned)}>{summoned ? `Go to her ${inPlace(spot.name)} instead` : "Send for her instead"}</button>
           </div>
         ) : null}
-        {stream ? <p className="font-prose text-[16px] leading-relaxed mid">{stream}</p> : null}
+        {stream ? <ProsePara text={stream} className="text-[16px] mid" /> : null}
         {busy ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
       </div>
 
