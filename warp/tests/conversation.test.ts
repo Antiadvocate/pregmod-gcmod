@@ -456,6 +456,26 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const speaker=lean.people[a.id];
     const calls=bodies.length;
     check("lean mode offers an eligible character without generating anything",characterCandidates(lean).some(p=>p.id===a.id) && bodies.length===calls);
+    const {weeklyCheckIn,takeCheckIn}=await import("../src/engine/living.ts");
+    const quietWeek=structuredClone(lean);
+    quietWeek.people={[a.id]:quietWeek.people[a.id]};
+    quietWeek.events=[];
+    quietWeek.asks=[];
+    quietWeek.reports.push({week:quietWeek.arcology.week-1} as never);
+    const local=weeklyCheckIn(quietWeek);
+    check("a quiet single-character week offers a conversation without a background call",local?.person===a.id && bodies.length===calls);
+    if(local){
+      const blocked=structuredClone(quietWeek);
+      blocked.events.push({id:"already",person:a.id} as never);
+      check("a pending event takes priority over a check-in",!weeklyCheckIn(blocked) && !takeCheckIn(blocked,local.id));
+      blocked.events=[];
+      signalPursuit(blocked,blocked.people[a.id],"stop");
+      check("closed approaches stay closed",!weeklyCheckIn(blocked));
+      check("taking or skipping a check-in lasts through a reload",!!takeCheckIn(quietWeek,local.id) && !weeklyCheckIn(JSON.parse(JSON.stringify(quietWeek))) && !takeCheckIn(quietWeek,local.id));
+      check("local conversation does not spend the generated event opportunity",characterCandidates(quietWeek).some(p=>p.id===a.id));
+      quietWeek.arcology.week++;
+      check("next week can offer a fresh check-in",weeklyCheckIn(quietWeek)?.person===a.id);
+    }
     const selector=eventChoice(lean,speaker,["A chance to talk."]);
     check("numeric strings are accepted but out-of-range choices still fail",
       selector.accepts({motive:"1",trigger:"1"},"She holds out a hand.") && !selector.accepts({motive:"999",trigger:"1"},"She holds out a hand."));
