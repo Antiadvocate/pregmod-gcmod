@@ -264,7 +264,7 @@ async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reaso
     "Her initiative: "+reason.why,
     "Complete private profile (ID, role, strength, motivation):\n"+profile,
     history && "Previous decision record: "+JSON.stringify(history),
-    "In evidence, fill each relevant ID with what she actually does or asks because of it. Omit unused IDs. Never copy the profile into evidence.",
+    "For each ID actually expressed, describe how her invitation embodies that specific adult dynamic and who takes which role. A shared object, word or routine activity alone is insufficient. Omit unrelated IDs. Never copy the profile into evidence.",
     history && "NEW MEETING in week "+week+". They start apart. The ONLY result of that earlier proposal was a yes to the idea. Nothing is in progress. Treat privateWish as a desire, discarding any assumptions inside it. Have her take a fresh step she can do alone, before the player moves or speaks. It must make sense if they have had no contact since that answer. Do not recap, repeat a request or give feedback on things the player never did.",
     ids.length > 1 && "Show several compatible interests through the same action. Give each a distinct reason to matter.",
     JSON.stringify({
