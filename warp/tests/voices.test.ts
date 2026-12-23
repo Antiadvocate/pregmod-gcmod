@@ -300,6 +300,15 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   check("narration never supplies a player turn",!!readExchange(JSON.stringify({before:"Player: yes"}),next).invalid);
   check("long action survives without speech",readExchange(JSON.stringify({act:movement}),next).prose===movement);
   check("malformed dialogue is never rendered",!!readExchange('{"say":"cut off',terse).invalid);
+  const formatted=readExchange(JSON.stringify({before:'*She points to "FM".*',say:'**“Ready?”**',act:17,aim:"private"}),terse);
+  check("a stray number or emphasis cannot erase a readable reply",formatted.prose==='She points to "FM".\n"Ready?"');
+  check("local models can send paragraphs and dialogue aliases",readExchange('{"narration":["One.","Two."],"dialogue":"Three."}',terse).prose==='One.\nTwo.\n"Three."');
+  check("literal newlines and a missing final brace recover",readExchange('{"before":"One.\nTwo.", "say":"Three."',terse).prose==='One.\nTwo.\n"Three."');
+  check("plain fenced replies survive",readExchange('```text\n"Ready?"\n```',terse).prose==='"Ready?"');
+  check("malformed prefixed JSON stays private",!!readExchange('Here: {"aim":"secret","say":"cut',terse).invalid);
+  check("formatted player turns stay out",!!readExchange('{"act":"**Player:** yes"}',terse).invalid);
+  check("mute speakers cannot talk through narration",!!readExchange('{"act":"She says “yes.”"}',{...terse,mute:true}).invalid);
+  check("metadata alone is not silence",!!readExchange('{"aim":"secret","act":17}',terse).invalid);
   const grounded=readExchange(JSON.stringify({basis:"Coffee is ready.",say:"It's ready.",act:""}),terse);
   check("supporting facts stay out of the rendered line",grounded.prose==='"It\'s ready."' && !grounded.pending);
   check("quiet is a valid choice",!!readExchange('{"say":"","act":""}',terse).quiet);
@@ -307,13 +316,19 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   const mid=openMoment(w,{person:actor.id,title:"Visit",source:"encounter",happened:"You arrive.",ready:true});
   const start=bodies.length;
   let shown="";
-  sceneReplies=[JSON.stringify({say:"I am standing here with a cup in my hand because I wanted to explain this all to you again.",act:17,pending:"lost message"}),JSON.stringify({say:"Still gorgeous, though.",act:"",pending:"another date"})];
+  sceneReplies=[JSON.stringify({aim:"I am standing here with a cup in my hand because I wanted to explain this all to you again.",act:17,pending:"lost message"}),JSON.stringify({say:"Still gorgeous, though.",act:"",pending:"another date"})];
   const answer=await playMoment(w,mid,correction,{onDelta:c=>{shown+=c;}});
   const sent=bodies.slice(start);
   check("a malformed answer is replaced before display",answer.prose==='"Still gorgeous, though."' && shown===answer.prose && sent.length===3,answer);
   check("draft and private aim never leak to the bookkeeper",!JSON.stringify(sent).includes("lost message") && !JSON.stringify(sent).includes("another date") && !JSON.stringify(sent).includes("cup in my hand"));
   check("the latest correction takes priority over pursuing an opening",!sent[0].messages[1].content.includes("PRIVATE MOTIVE for"));
   check("roleplay asks for one turn in structured fields",sent[0].messages[0].content.includes("one JSON object") && !sent[0].messages[1].content.includes("spoken words") && sent[0].messages[0].content.includes("before"));
+  const recoveredStart=bodies.length;
+  shown="";
+  sceneReplies=[JSON.stringify({before:"*She nods.*",say:"“Ready?”",act:17})];
+  const recovered=await playMoment(w,mid,"Are you ready?",{onDelta:c=>{shown+=c;}});
+  check("format recovery displays the first draft once without a second generation",
+    recovered.prose==='She nods.\n"Ready?"' && shown===recovered.prose && bodies.length===recoveredStart+2,recovered);
   sceneReplies=[JSON.stringify({say:"",act:""})];
   const quiet=await playMoment(w,mid,"Ok.");
   check("structured silence creates no new spoken line",quiet.ok && !quiet.prose);
