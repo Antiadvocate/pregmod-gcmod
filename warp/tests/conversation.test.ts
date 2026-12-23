@@ -343,7 +343,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
       objectives.some(y=>y.includes("attracted to someone else") && y.includes("size comparisons")) &&
       objectives.some(y=>y.includes("specific forfeit") && y.includes("look after the player")));
     check("retrying a turn preserves its draw",objectives.every((x,i)=>x===goal("Did you need me for anything?",i)));
-    check("follow-up draws again and keeps the open wish",current.preferenceTurn===2 &&
+    check("follow-up advances the turn and keeps the open wish",current.preferenceTurn===2 &&
       second.user.includes("private wish") && !second.user.includes("Take the lead. Her interest"));
     check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Current emphasis:")));
     const paused=structuredClone(mia);
@@ -364,6 +364,23 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     check("the entire profile informs one goal even if only a subset fires",!!blend.profile && ["size humiliation","cuckoldress","orgasm denial","gangbang"].every(x=>blend.profile?.includes(x)));
     cam.persona.fetishes=[{name:"denial",strength:90,known:true}];
     check("standalone denial has the character directing the player",!!ask("Hey there",0).profile?.includes("she leads the player"));
+    const cuePerson=structuredClone(cam);
+    cuePerson.persona.fetishes=["denial","chastity","dom","pregnancy"].map(name=>({name,strength:90,known:true}));
+    const respond=(text:string,i:number,prior="")=>personalFloor(specific,cuePerson,text,floorFor(cuePerson,text,{recent:prior,step:i}),i,false,prior);
+    const warning="If I keep going I'll probably cum";
+    check("an imminent cue overrides every missed roll and joins complementary preferences",Array.from({length:100},(_,i)=>respond(warning,i)).every(f=>
+      ["denial","chastity","dom"].every(id=>f.activePreferences?.includes(id)) && !f.activePreferences?.includes("pregnancy") && f.direction.includes("Address timing NOW")));
+    check("continuation carries the unresolved cue",respond("Continue.",4,warning).direction.includes("Address timing NOW"));
+    check("ambiguous timing depends on context",respond("I'm close.",1,"We discussed intimacy").direction.includes("Address timing NOW") &&
+      ["I'm close.","Can I finish the report?","I finished work."].every(t=>!respond(t,2).direction.includes("Address timing NOW")));
+    check("completed action is never rewound",respond("I just climaxed.",3,warning).direction.includes("Do not rewind") && !respond("I just climaxed.",3,warning).activePreferences?.length);
+    check("boundaries override timing",!respond("Stop.",4,warning).direction.includes("Address timing NOW"));
+    const {actionPreferences,eventPreferences}=await import("../src/engine/pursuits.ts");
+    check("action narration handles the same timing cue",actionPreferences(specific,cuePerson,warning).includes("Address timing NOW"));
+    const eventCue=eventPreferences(specific,cuePerson,["She wants to discuss orgasm denial"]);
+    check("event context joins relevant preferences",eventCue.includes("denial") && eventCue.includes("chastity"));
+    cuePerson.persona.fetishes=[];
+    check("editing removes both contextual and event cues",!respond(warning,0).direction.includes("Address timing NOW") && !eventPreferences(specific,cuePerson,[warning]));
     const {preferenceRole}=await import("../src/data/intimacy.ts");
     const {dominantInBed}=await import("../src/engine/sexlife.ts");
     cam.persona.paraphilia=undefined;
@@ -422,7 +439,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const {proposalBlend}=await import("../src/engine/pursuits.ts");
   const ids=proposalBlend(w,a,a.pursuit!.focus!);
   const idea="two taps for a kiss";
-  reply=JSON.stringify({title:"A kiss",situation:"At the window she offers her hand.",dialogue:"Let me take care of you. Can I decide when we kiss?",invitation:"when we kiss",offer:"Agree to a kiss",intention:idea,evidence:{[ids[0]]:"Let me take care of you",[ids[1]]:"Can I decide when we kiss?"}});
+  reply=JSON.stringify({title:"A kiss",situation:"At the window she offers her hand.",dialogue:"Let me take care of you. Can I decide when we kiss?",invitation:"offers her hand",offer:"Agree to a kiss",intention:idea,evidence:{[ids[0]]:"Let me take care of you",[ids[1]]:"Can I decide when we kiss?",[ids[2]]:"take care of you"}});
   const e=await generateWant(w,a,[reason],"");
   check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
   if(e){
@@ -443,7 +460,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     next.people={[a.id]:nextPerson};
     const picked=pickWants(next)[0];
     bodies.length=0;
-    reply=JSON.stringify({title:"A signal",situation:"In the study she holds out two fingers.",dialogue:"How about two taps for a kiss? I'll choose the moment. I want to look after you.",invitation:"How about two taps for a kiss?",offer:"Agree on two taps",intention:"Ask about a second signal",evidence:{[ids[0]]:"I want to look after you",[ids[1]]:"I'll choose the moment"}});
+    reply=JSON.stringify({title:"A signal",situation:"In the study she holds out two fingers.",dialogue:"How about two taps for a kiss? I'll choose the moment. I want to look after you.",invitation:"How about two taps for a kiss?",offer:"Agree on two taps",intention:"Ask about a second signal",evidence:{[ids[0]]:"I want to look after you",[ids[1]]:"I'll choose the moment",[ids[2]]:"look after you"}});
     const follow=picked && await generateWant(next,nextPerson,picked.reasons,"");
     check("a weekly follow-up uses her private intention and same pair without a player message",JSON.stringify(bodies[0]??"").includes(idea) && follow?.proposal?.stage===1 && follow.proposal.blend?.join()===ids.join());
     const alternate=structuredClone(a);

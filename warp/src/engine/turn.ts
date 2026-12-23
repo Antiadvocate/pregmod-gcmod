@@ -1,7 +1,7 @@
 import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
-import { motiveKey, personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { actionPreferences, motiveKey, personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
 import { sceneFrame, conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
@@ -137,11 +137,14 @@ export async function runTurn(
     const cast = present(s);
     const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
     if (direction) roles = "\n" + directionLine(s, cast[0], direction);
-    const recent = conversational ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
+    const recentTurns = conversational || mode==="do" ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
-          .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)) : [];
+          .slice(-3) : [];
+    const recent=recentTurns.map(h => h.action + "\n" + historyForDialogue(h.prose));
     const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
-    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,`say:${s.turn}`) : baseFloor;
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,`say:${s.arcology.week}:${s.scene.location}`,false,recentTurns.at(-1)?.action ?? "") : baseFloor;
+    const actionCue=cast.length===1 && (mode==="do" || mode==="say" && direction)
+      ? actionPreferences(s,cast[0],action,recentTurns.at(-1)?.action) : "";
     const aimKey=floor?.profile ? JSON.stringify([s.arcology.week,s.scene.location,cast[0].id,motiveKey(cast[0]),floor.profile]) : undefined;
     const priorAim=aimKey && s.scene.privateAim?.key===aimKey ? s.scene.privateAim.text : undefined;
     let wish:string|undefined;
@@ -150,10 +153,10 @@ export async function runTurn(
       user: conversational ? [
         sceneFrame(s), ...cast.map(p => conversationCard(s,p,action)),
         ...recent,
-        currentCast(s,cast), MODE_FRAME[mode](action), roles,
-        ...cast.map(p => floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
+        currentCast(s,cast), MODE_FRAME[mode](action), roles, actionCue,
+        ...cast.map(p => actionCue || floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
         floor && instruction(floor,cast[0].name,priorAim),
-      ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
+      ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n${actionCue}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
       onDelta: floor || direction ? undefined : opts?.onDelta,

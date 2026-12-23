@@ -121,7 +121,10 @@ export function proposalBlend(s:SaveState,p:Person,focus:string) {
   const rest=list.filter(([id])=>id!==focus);
   if(!rest.length)return [focus];
   const roll=rng(JSON.stringify([s.story?.seed??s.id,p.id,s.arcology.week,focus]));
-  return [focus,roll.weighted(rest,([,n])=>n)[0]];
+  const partner=roll.weighted(rest,([id,n])=>n*(affinity(id,focus)?3:1))[0];
+  const others=rest.filter(([id])=>id!==partner && (affinity(id,focus)||affinity(id,partner)));
+  const third=preferenceDraw(others,JSON.stringify([p.id,s.arcology.week,focus,partner]))[0];
+  return third ? [focus,partner,third[0]] : [focus,partner];
 }
 
 export function proposalProfile(p:Person,ids:string[]) {
@@ -271,7 +274,64 @@ export function preferenceDraw(list:readonly [string,number][], seed:string) {
   return list.filter(([id,n])=>n>0 && rng(seed+":"+id).chance(n/(n+150)));
 }
 
-export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:string|number,ongoing=false):Floor {
+// A scene has stable background interests. A live opportunity takes precedence
+// over that draw. Never treat a preference as permission or a past event.
+const related:string[][]=[
+  ["denial","chastity","keyholder","dom","disciplinarian"],
+  ["sph","humiliation","degradation","cuckoldress"],
+  ["cuckoldress","gangbang","voyeur","exhibitionism"],
+  ["footworship","boots","goddess","trampling"],
+  ["disciplinarian","praise","mommydom","spanking"],
+  ["bondage","rigger","dom","petplay"],
+  ["submissive","masochist","cumslut"],
+];
+const affinity=(a:string,b:string)=>related.some(g=>g.includes(a)&&g.includes(b));
+function contextIds(list:[string,number][],text:string,prior=""){
+  const ids=new Set<string>();
+  const line=text.toLowerCase().replace(/’/g,"'");
+  const words=" "+line.replace(/[^a-z]+/g," ")+" ";
+  for(const [id] of list){
+    const name=FETISH_BY_ID[id].name.toLowerCase();
+    if(words.includes(" "+name+" ") || words.includes(" "+id+" "))ids.add(id);
+  }
+  const intimate=/\b(?:orgasm|climax|cum|aroused|denial play|intimacy|sex|making love)\b/i.test(prior+" "+line);
+  const imminent=/\b(?:about to|going to|gonna|i'll(?: probably)?|might|may|almost|ready to|let me|can i|may i) (?:cum|climax|orgasm)\b/.test(line) ||
+    intimate && /\b(?:i'm|i am|getting|i'll|can i|about to) (?:so |really |very |probably )?(?:close|finish)[.!?, "'”]*$/.test(line);
+  const completed=/\bi (?:just |already )?(?:climaxed|orgasmed|cum)\b/.test(line) ||
+    intimate && /\bi(?:'ve)? (?:just |already )?(?:came|finished|come)[.!?, "'”]*$/.test(line);
+  if(imminent && !completed)for(const id of ["denial","chastity","keyholder"])ids.add(id);
+  if(/\b(?:her|your) (?:feet|soles|toes|boots)\b/.test(line))ids.add("footworship");
+  if(/\b(?:tease me|make fun of my size)\b/.test(line))ids.add("sph");
+  return {ids,imminent:imminent && !completed,completed};
+}
+
+// Ordinary events can reflect her priorities without inventing an incident
+// or revealing private interests to other people in the scene.
+export function eventPreferences(s:SaveState,p:Person,facts:string[]) {
+  if(!available(s,p) || onHold(s,p) || brief(p))return "";
+  const list=tastes(p).filter(([id])=>!isBanned(s,FETISH_BY_ID[id].name));
+  const {ids}=contextIds(list,facts.join(" "));
+  const plan=activePlan(s,p);
+  const focus=list.find(([id])=>ids.has(id))?.[0] ?? (plan?.ready ? plan.focus : undefined);
+  if(!focus)return "";
+  const blend=plan?.ready && plan.focus===focus ? proposalBlend(s,p,focus) :
+    [focus,...list.filter(([id])=>id!==focus && (ids.has(id)||affinity(id,focus))).slice(0,2).map(([id])=>id)];
+  return "Private motives for "+p.name+" only. When relevant to the actual event, combine these in one decision. Keep unrelated business on topic. No new incident, agreement, witness or implied completion.\n"+
+    proposalProfile(p,blend)+(plan?.ready && plan.stage && p.pursuit?.intention ? "\nStill only a possibility: "+p.pursuit.intention : "");
+}
+
+// Reuse the conversational priorities for visible actions without asking
+// the narrator to write dialogue or overwriting the explicit actor roles.
+export function actionPreferences(s:SaveState,p:Person,input:string,prior=""){
+  if(!available(s,p) || onHold(s,p) || directBoundary(input))return "";
+  const cues=contextIds(tastes(p),input,prior);
+  if(!cues.ids.size && !cues.completed)return "";
+  const decision=personalFloor(s,p,input,{tokens:0,direction:"",mute:false,correction:false},
+    `say:${s.arcology.week}:${s.scene.location}`,false,prior);
+  return decision.activePreferences?.length || cues.completed ? decision.direction : "";
+}
+
+export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:string|number,ongoing=false,recentPlayer=""):Floor {
 
   if(f.mute || f.correction || !available(s,p))return f;
   if(brief(p) ||
@@ -286,6 +346,16 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
     return FETISH_BY_ID[id].name+" ("+n+", "+role+")";
   }).join(", ");
   const draws=preferenceDraw(list,JSON.stringify([s.story?.seed ?? s.id,p.id,turn]));
+  const now=contextIds(list,input,recentPlayer);
+  const cues=f.continuation && !now.completed && !directBoundary(recentPlayer) ? contextIds(list,recentPlayer) : now;
+  const relevant=list.filter(([id])=>cues.ids.has(id));
+  if(cues.completed)draws.splice(0,draws.length);
+  const leading=relevant[0]?.[0];
+  if(leading && !cues.completed){
+    const companion=list.find(([id])=>!cues.ids.has(id) && affinity(leading,id));
+    // Focus on the opportunity rather than injecting unrelated topics.
+    draws.splice(0,draws.length,...relevant,...(companion ? [companion] : []));
+  }
   // A direct question makes an existing preference relevant even on a
   // missed roll. The player's anatomy is a scene fact, not automatic knowledge.
   const size=list.find(([id])=>id==="sph");
@@ -293,10 +363,10 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const sizeQuestion=size && bodySize && bodySize>0 &&
     /\b(?:my size|size of (?:my|it)|my (?:dick|penis|cock) size|am i (?:too )?(?:small|big|tiny))\b/i.test(input) &&
     !/\b(?:clothes|clothing|wear|shoe|shirt|suit|dress|ring|glove|height|weight|pants|boots?|room)\b/i.test(input);
-  if(sizeQuestion && !draws.some(([id])=>id==="sph"))draws.unshift(size);
+  if(!cues.completed && sizeQuestion && !draws.some(([id])=>id==="sph"))draws.unshift(size);
   const accepted=plan?.ready && plan.stage>0 ? plan : undefined;
   // A welcomed plan survives a new draw. Other interests can still join it.
-  if(accepted)for(const id of p.pursuit?.blend ?? [accepted.focus]){
+  if(accepted && !cues.completed)for(const id of p.pursuit?.blend ?? [accepted.focus]){
     const item=list.find(([k])=>k===id);
     if(item && !draws.some(([k])=>k===id))draws.push(item);
   }
@@ -310,19 +380,22 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
     if(key==="dom" && draws.length>1)return ["You choose the terms. Keep control implicit."];
     return [aims[key] ?? motives[key]];
   });
-  if(!mix.length && !accepted)return {...f,profile,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
+  if(!mix.length && !accepted && !cues.completed)return {...f,profile,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
   const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
   const hot=p.psyche.arousal>=70;
   const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
   const strong=draws.some(([,n])=>n>=90);
-  const thread=accepted ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage]+
+  const thread=accepted && !cues.completed ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage]+
     (p.pursuit?.intention ? " Her next idea, still unagreed: "+p.pursuit.intention : "") : "";
-  const aim=[thread,...mix].filter(Boolean).join(" ");
-  const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
+  const timing=cues.imminent && relevant.some(([id])=>id==="denial")
+    ? "The player is warning of an imminent climax. Address timing NOW, before moving on. Express her preference to pause or delay in character. Respect their choice. Never decide the player's outcome."
+    : cues.completed ? "The player described a completed action. Do not rewind it or treat it as an upcoming choice." : "";
+  const aim=[timing,thread,...mix].filter(Boolean).join(" ");
+  const pace=cues.completed ? "Stay with the aftermath. No new invitation." : ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
     invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :
     "Keep it subtle. Let it color the response only where relevant.";
   if(f.continuation)return {...f,profile,activePreferences,direction:f.direction+" Let these preferences shape how she continues only where relevant. Stay with what is underway. "+aim};
-  if(sizeQuestion)return {...f,profile,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
+  if(sizeQuestion && !timing)return {...f,profile,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
   return {...f,profile,activePreferences,
     direction:"Answer the player first. "+heat+" Current emphasis: "+aim+" "+pace+
     " These are influences on one intention, never separate assignments. No need for an offer on every turn. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
