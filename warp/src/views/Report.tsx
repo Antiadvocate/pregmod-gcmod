@@ -6,6 +6,7 @@
  *
  *  The week's result sits on top as one number and one bar. Under it, three tabs: the recap (what
  *  happened to your people, then to the arcology), the city's scenes, and the ledger. */
+import { weeklyCheckIn } from "../engine/living";
 import { useState } from "react";
 import { AlertCircle, AlertTriangle, Circle, TrendingUp } from "lucide-react";
 import SubTabs from "./SubTabs";
@@ -109,7 +110,7 @@ function InOut({ report }: { report: WeekReport }) {
   );
 }
 
-export default function Report() {
+export default function Report({onEvents}:{onEvents?:()=>void}) {
   const { save } = useGame();
   const [idx, setIdx] = useState(0);
   const reports = [...save.reports].reverse();
@@ -127,6 +128,8 @@ export default function Report() {
   const net = report.cash_end - report.cash_start;
   const rep = Math.round(report.rep_end - report.rep_start);
   // An event still waiting on you is a card on the Penthouse; its text here would be the same words twice.
+  const characterEvents=idx===0 ? save.events.filter(e=>e.person && save.people[e.person]).length : 0;
+  const checkIn=idx===0 && !characterEvents ? weeklyCheckIn(save) : undefined;
   const pending = new Set(save.events.map((e) => e.seed));
   const lines = report.lines.filter((l) => !isEcho(l.text) && !pending.has(l.text));
   const aboutPeople = lines.filter((l) => l.person && save.people[l.person]);
@@ -134,6 +137,12 @@ export default function Report() {
 
   return (
     <>
+      {onEvents && (characterEvents>0 || checkIn) ? <Card className="mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <span>{checkIn ? save.people[checkIn.person].name+" wants to talk" : characterEvents===1 ? "One character event is waiting" : characterEvents+" character events are waiting"}</span>
+          <Button size="sm" kind="primary" onClick={onEvents}>Open Penthouse</Button>
+        </div>
+      </Card> : null}
       {reports.length > 1 ? (
         <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar">
           {reports.slice(0, 12).map((r, i) => (
