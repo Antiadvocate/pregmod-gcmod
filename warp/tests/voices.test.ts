@@ -243,6 +243,36 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
 }
 
 {
+  const {floorFor,readExchange}=await import("../src/engine/speaking.ts");
+  const w=structuredClone(s), actor=w.people[her.id];
+  actor.body.voice=1;
+  actor.persona.interests=["restores radios"];
+  actor.persona.speech={...dialsOf(actor),words:95};
+  actor.psyche.state="intact"; actor.health.energy=99; actor.health.illness=0;
+  actor.psyche.relaxation=2; actor.bond.fear=0; actor.agreements=[];
+  const correction="I didn't ask why you're telling me. Anything else you want to post hoc explain?";
+  const terse=floorFor(actor,correction);
+  check("criticism gives the player back the floor",terse.words===12 && terse.correction);
+  check("a talker has space for an interest",floorFor(actor,"Tell me about radios").words>floorFor(actor,"Hello").words);
+  check("malformed dialogue is never rendered",!!readExchange('{"say":"cut off',terse).invalid);
+  check("quiet is a valid choice",!!readExchange('{"say":"","act":""}',terse).quiet);
+  check("a change in the room can stand alone",readExchange('{"act":"She opens the window."}',terse).prose==="She opens the window.");
+  const mid=openMoment(w,{person:actor.id,title:"Visit",source:"encounter",happened:"You arrive.",ready:true});
+  const start=bodies.length;
+  let shown="";
+  sceneReplies=[JSON.stringify({say:"I am standing here with a cup in my hand because I wanted to explain this all to you again.",pending:"lost message"}),JSON.stringify({say:"Still gorgeous, though.",act:"",pending:"another date"})];
+  const answer=await playMoment(w,mid,correction,{onDelta:c=>{shown+=c;}});
+  const sent=bodies.slice(start);
+  check("a whole overlong answer is replaced before display",answer.prose==='"Still gorgeous, though."' && shown===answer.prose && sent.length===3,answer);
+  check("draft and private aim never leak to the bookkeeper",!JSON.stringify(sent).includes("lost message") && !JSON.stringify(sent).includes("another date") && !JSON.stringify(sent).includes("cup in my hand"));
+  check("the latest correction takes priority over pursuing an opening",!sent[0].messages[1].content.includes("PRIVATE MOTIVE for"));
+  check("roleplay asks for one turn in structured fields",sent[0].messages[0].content.includes("one JSON object") && sent[0].messages[1].content.includes("12 spoken words"));
+  sceneReplies=[JSON.stringify({say:"",act:""})];
+  const quiet=await playMoment(w,mid,"Ok.");
+  check("structured silence creates no new spoken line",quiet.ok && !quiet.prose);
+}
+
+{
   const { disposition, approachWeight, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
   const { conversationCard } = await import("../src/engine/prompts.ts");
   const { markSet } = await import("../src/engine/locks.ts");

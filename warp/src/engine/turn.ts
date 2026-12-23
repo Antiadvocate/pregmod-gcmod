@@ -1,3 +1,4 @@
+import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
 import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
@@ -135,33 +136,40 @@ export async function runTurn(
     const cast = present(s);
     const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
     if (direction) roles = "\n" + directionLine(s, cast[0], direction);
-    const request = { narration: true, tag: "scene",
-      system: conversational ? DIALOGUE : NARRATOR_SYSTEM,
+    const floor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action) : undefined;
+    const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
+      system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
         s.scene.location, ...cast.map(p => conversationCard(s,p,action)),
         ...s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)),
         currentCast(s,cast), MODE_FRAME[mode](action), roles,
-        ...cast.map(p => interactionBeat(s,p,action,s.turn)),
+        ...cast.map(p => floor?.correction ? "" : interactionBeat(s,p,action,s.turn)),
+        floor && instruction(floor,cast[0].name),
       ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
-      onDelta: direction ? undefined : opts?.onDelta,
+      onDelta: floor || direction ? undefined : opts?.onDelta,
       onReset: opts?.onReset,
       signal: opts?.signal,
-      maxTokens: 1200,
+      maxTokens: floor?.tokens ?? 1200,
     } as const;
+    const decode = (text:string) => {
+      if (!floor) return salvage(text).trim();
+      const result = readExchange(text,floor);
+      return result.quiet ? "(No reply.)" : floor.mute && result.prose.includes('"') ? "" : result.prose;
+    };
     const res = await call(request);
     if (res.ok) {
-      prose = conversational ? salvage(res.text).trim() : plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
-      if (conversational && staleDelivery(prose)) {
+      prose = conversational ? decode(res.text) : plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
+      if (conversational && (!prose || staleDelivery(prose))) {
         opts?.onReset?.();
         const again = await call({ ...request, user: request.user + "\n\n" + freshDelivery });
         if (again.ok) {
           tokensIn += again.usage.prompt_tokens; tokensOut += again.usage.completion_tokens; cost += again.usage.cost ?? 0;
         }
-        prose = again.ok ? salvage(again.text).trim() : "";
+        prose = again.ok ? decode(again.text) : "";
         if (!prose || staleDelivery(prose)) {
           opts?.onReset?.();
           rejected = true;
@@ -170,6 +178,8 @@ export async function runTurn(
         }
       }
       if (!rejected && reversed(prose, direction)) { rejected = true; prose = ""; notes.push("The narrator reversed the roles. Kept the stage direction."); }
+      if (floor && !rejected && prose!=="(No reply.)") opts?.onDelta?.(prose);
+      if (floor && prose==="(No reply.)") rejected=true;
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
     } else {
       notes.push(`the narrator did not answer (${res.error ?? "unknown"}), so the turn stands as a stage direction`);

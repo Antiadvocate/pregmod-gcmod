@@ -41,7 +41,7 @@ check("other women are never written in", !(m.others ?? []).includes(other.id));
 const scenes = bodies.filter((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[]; temperature: number; presence_penalty?: number; max_tokens: number }[];
 const last = scenes.at(-1)!;
 check("a settled conversation need not continue", last.messages[0].content.includes("OPTIONS: QUIET") && !last.messages[0].content.includes(CONVERSATION));
-check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens === 900);
+check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens <= 360);
 check("what she's been overusing is named for the next reply", /TOO MUCH LATELY[\s\S]*"bon"/.test(overused(s, her, m)), overused(s, her, m));
 check("diagnostics stay out of dialogue", !last.messages[1].content.includes("TOO MUCH LATELY"));
 

@@ -76,6 +76,8 @@ export interface CallOptions {
   model: string;
   fallback?: string;
   json?: boolean;
+  /** Short character turns reserve the response budget for visible words. */
+  shortDialogue?: boolean;
   maxTokens?: number;
   temperature?: number;
   signal?: AbortSignal;
@@ -287,7 +289,8 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
   if (!t.local) body.usage = { include: true };
   // Thinking: OpenRouter takes a unified `reasoning` field; local servers (llama.cpp, KoboldCpp,
   // LM Studio) take the chat template's enable_thinking switch for Qwen-style models.
-  const thinking = getThinking();
+  const current = getThinking();
+  const thinking = opts.shortDialogue && current === "model" && t.model.startsWith("deepseek/deepseek-v4.1-flash") ? "off" : current;
   if (thinking !== "model") {
     if (t.local) body.chat_template_kwargs = { enable_thinking: thinking !== "off" };
     else body.reasoning = thinking === "off" ? { enabled: false } : { effort: "low" };
@@ -333,14 +336,14 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
     // Narration cut off at the limit is asked again as well: the thinking had eaten the room, and what
     // came back was a scene that stopped mid-sentence, or only the hidden plan and no scene at all.
     const cutOff = (j: typeof json) => j?.choices?.[0]?.finish_reason === "length" && (opts.json || opts.narration || !String(j?.choices?.[0]?.message?.content ?? "").trim());
-    for (let tries = 0; cutOff(json) && !t.local && tries < 2; tries++) {
+    for (let tries = 0; cutOff(json) && !opts.shortDialogue && !t.local && tries < 2; tries++) {
       body.reasoning = { enabled: false };
       body.max_tokens = Math.min(16000, Number(body.max_tokens) * 2);
       const again = await send();
       if (!again.ok) break;
       json = await again.json();
     }
-    const text = String(json?.choices?.[0]?.message?.content ?? "");
+    const text = opts.shortDialogue && cutOff(json) ? "" : String(json?.choices?.[0]?.message?.content ?? "");
     return {
       ok: true, text: opts.json ? text : stripThinking(text), model: opts.model,
       usage: usageOf(json?.usage),
