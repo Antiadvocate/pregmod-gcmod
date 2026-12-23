@@ -217,6 +217,64 @@ const kept = await playMoment(s, id, "Where?", { onDelta: chunk => { preview += 
 check("a genuinely empty reply still retries without leaking a plan", resets === 1 && preview.includes("Kitchen") && !preview.includes("<plan>") && kept.prose === '"Kitchen."', { resets, preview });
 
 {
+  const w=structuredClone(s);
+  const before=bodies.length;
+  const bad='<plan>WANTS: the entire ledger</plan>"Say it plain." She rehearses the filing order again.\n\nOPTIONS:\n- Take the ledger';
+  sceneReplies=[bad,'"Come with me."'];
+  const result=await playMoment(w,id,"Work still ok?");
+  const calls=bodies.slice(before);
+  check("a stock phrase triggers a whole new reply",result.prose==='"Come with me."' && calls.filter(c=>c.messages[0].content.includes("You continue a scene")).length===2);
+  check("discarded details never reach memory, options or the rewrite",!JSON.stringify([momentsOf(w),calls]).includes("the entire ledger") && !JSON.stringify([momentsOf(w),calls]).includes("filing order"));
+  sceneReplies=[bad,'She says it plainly. "Fine."'];
+  const start=bodies.length;
+  const failed=await playMoment(w,id,"Ready?");
+  check("a second failure stops before bookkeeping",!failed.ok && !failed.prose && bodies.length===start+2 && !JSON.stringify(momentsOf(w)).includes("filing order"));
+  sceneReplies=['"Fine."'];
+  const count=bodies.length;
+  await playMoment(w,id,"Say it plain.");
+  check("player words are unaffected",bodies[count].messages[1].content.includes("Say it plain.") && bodies.slice(count).filter(c=>c.messages[0].content.includes("You continue a scene")).length===1);
+  const {runTurn}=await import("../src/engine/turn.ts");
+  w.scene.present=[her.id];
+  sceneReplies=['"Say it plain."','"Coffee?"'];
+  const room=await runTurn(w,"Morning.","say");
+  check("room dialogue replaces the entire draft too",room.prose==='"Coffee?"' && w.history.at(-1)?.prose===room.prose);
+  const {historyForDialogue}=await import("../src/engine/slop.ts");
+  check("past narration keeps the event without repeating the delivery cue",historyForDialogue("She says it plain. The window closes.")==="She says it. The window closes.");
+}
+
+{
+  const {floorFor,readExchange}=await import("../src/engine/speaking.ts");
+  const w=structuredClone(s), actor=w.people[her.id];
+  actor.body.voice=1;
+  actor.persona.interests=["restores radios"];
+  actor.persona.speech={...dialsOf(actor),words:95};
+  actor.psyche.state="intact"; actor.health.energy=99; actor.health.illness=0;
+  actor.psyche.relaxation=2; actor.bond.fear=0; actor.agreements=[];
+  const correction="I didn't ask why you're telling me. Anything else you want to post hoc explain?";
+  const terse=floorFor(actor,correction);
+  check("criticism gives the player back the floor",terse.words===12 && terse.correction);
+  check("a talker has space for an interest",floorFor(actor,"Tell me about radios").words>floorFor(actor,"Hello").words);
+  check("malformed dialogue is never rendered",!!readExchange('{"say":"cut off',terse).invalid);
+  const grounded=readExchange(JSON.stringify({basis:"Coffee is ready.",say:"It's ready.",act:""}),terse);
+  check("supporting facts stay out of the rendered line",grounded.prose==='"It\'s ready."' && !grounded.pending);
+  check("quiet is a valid choice",!!readExchange('{"say":"","act":""}',terse).quiet);
+  check("a change in the room can stand alone",readExchange('{"act":"She opens the window."}',terse).prose==="She opens the window.");
+  const mid=openMoment(w,{person:actor.id,title:"Visit",source:"encounter",happened:"You arrive.",ready:true});
+  const start=bodies.length;
+  let shown="";
+  sceneReplies=[JSON.stringify({say:"I am standing here with a cup in my hand because I wanted to explain this all to you again.",pending:"lost message"}),JSON.stringify({say:"Still gorgeous, though.",act:"",pending:"another date"})];
+  const answer=await playMoment(w,mid,correction,{onDelta:c=>{shown+=c;}});
+  const sent=bodies.slice(start);
+  check("a whole overlong answer is replaced before display",answer.prose==='"Still gorgeous, though."' && shown===answer.prose && sent.length===3,answer);
+  check("draft and private aim never leak to the bookkeeper",!JSON.stringify(sent).includes("lost message") && !JSON.stringify(sent).includes("another date") && !JSON.stringify(sent).includes("cup in my hand"));
+  check("the latest correction takes priority over pursuing an opening",!sent[0].messages[1].content.includes("PRIVATE MOTIVE for"));
+  check("roleplay asks for one turn in structured fields",sent[0].messages[0].content.includes("one JSON object") && sent[0].messages[1].content.includes("12 spoken words"));
+  sceneReplies=[JSON.stringify({say:"",act:""})];
+  const quiet=await playMoment(w,mid,"Ok.");
+  check("structured silence creates no new spoken line",quiet.ok && !quiet.prose);
+}
+
+{
   const { disposition, approachWeight, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
   const { conversationCard } = await import("../src/engine/prompts.ts");
   const { markSet } = await import("../src/engine/locks.ts");

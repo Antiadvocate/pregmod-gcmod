@@ -6,7 +6,8 @@ import { nextRung } from "./romance";
 import { roomUpkeep, comfort } from "./rooms";
 import { eventChoice } from "./eventChoice";
 import { call } from "../llm";
-import { DIALOGUE, disposition, socialRead, subjects } from "./dialogue";
+import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
+import { disposition, socialRead, subjects } from "./dialogue";
 import { conversationCard, currentCast, personCard } from "./prompts";
 import { feetOf } from "./genitals";
 import { romanceOf } from "./romance";
@@ -50,7 +51,7 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
     event: owned ? [dossier(s,p,query),eventChoice(s,p,[]).brief].join("\n") : "",
     social: socialRead(p),
     topics: subjects(p, query).slice(0, 2).map(x => x.text).join(" · "),
-    conversation: [conversationCard(s, p, query), currentCast(s, [p])].join("\n\n"),
+    conversation: [conversationCard(s, p, query), currentCast(s, [p]), instruction(floorFor(p,query),p.name)].join("\n\n"),
     narrator: personCard(s, p, query),
   };
 }
@@ -77,13 +78,15 @@ export async function compareReplies(model: string, query: string, before: strin
     if (signal.aborted) return [];
     const result = await call({
       model, signal, tag: "dialogue preview", narration: true,
-      temperature: 0, maxTokens: 480,
-      system: DIALOGUE + " Return just her response. If she has nothing to add, write QUIET.",
+      temperature: 0, maxTokens: 360, json:true, shortDialogue:true,
+      system: SPEAKER,
       user: card + "\n\n## THE PLAYER'S REPLY\n" + query.trim(),
     });
     if (signal.aborted) return [];
     if (!result.ok || !result.text.trim()) throw new Error(result.error || "No usable reply from the narrator.");
-    replies.push(result.text.trim() === "QUIET" ? "(No reply.)" : result.text.trim());
+    const answer=readExchange(result.text,{words:85,tokens:360,direction:"",mute:false,correction:false});
+    if(answer.invalid) throw new Error("No usable reply in the comparison.");
+    replies.push(answer.quiet ? "(No reply.)" : answer.prose);
   }
   return replies;
 }

@@ -34,3 +34,14 @@ export function slopSlips(prose: string): string[] {
   if (dashes >= 2) out.push("Speech keeps breaking off on a dash to restart itself, which is a written habit and not how she talks, so let her finish what she starts, or stop and say nothing more.");
   return out;
 }
+
+// A tell in generated prose invalidates the draft as a whole, including the
+// intent and choices the narrator made up for it. Never scan player input.
+const manner = /\b(?:say(?:s|ing)?|said)\s+it\s+plain(?:ly)?\b/i;
+export const staleDelivery = (text:string) => manner.test(text);
+export const freshDelivery = "Discard the entire draft, including its invented business and gestures. Start again from this person's immediate interest in the player. Answer the last line in her own vocabulary. Let a single line stand if it does the job. Skip commentary about how anyone speaks, instructions on delivery, and a closing recap.";
+
+// Reduce imitation in old saves. Only change the model's view of prior prose.
+export function historyForDialogue(text:string) {
+  return text.replace(/\b(say(?:s|ing)?|said)\s+it\s+plain(?:ly)?\b/gi, "$1 it");
+}

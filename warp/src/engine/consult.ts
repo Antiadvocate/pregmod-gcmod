@@ -11,6 +11,7 @@
  * deliberate: a channel where you can ask a woman what she thinks without it becoming an event is
  * a different and much more useful thing than another scene, and the genre has never had one.
  */
+import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import type { SaveState } from "./types";
 import { call } from "../llm";
 import { modelsAvailable } from "../config";
@@ -30,16 +31,19 @@ export async function askHer(s: SaveState, personId: string, question: string): 
   const view = { ...s, people: { ...s.people, [p.id]: structuredClone(p) },
     memory: { ...s.memory, [p.id]: structuredClone(s.memory[p.id]) } };
   const who = view.people[p.id];
+  const floor=floorFor(who,question);
   const res = await call({
-    system: SYSTEM,
-    user: [conversationCard(view,who,question), currentCast(view,[who]),
+    system: SPEAKER+"\n"+SYSTEM, json:true, shortDialogue:true,
+    user: [conversationCard(view,who,question), currentCast(view,[who]), instruction(floor,who.name),
       "Place " + s.arcology.name, "Player's question\n" + question].join("\n\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
-    maxTokens: 400,
+    maxTokens: floor.tokens,
     temperature: 0.95,
   });
 
   if (!res.ok) return { ok: false, says: `The model didn't answer. (${res.error ?? "no model"})` };
-  return { ok: true, says: res.text.trim() };
+  const answer=readExchange(res.text,floor);
+  if (answer.invalid || (floor.mute && answer.prose.includes('"'))) return {ok:false,says:"No usable reply. Try again."};
+  return { ok: true, says: answer.quiet ? "(No reply.)" : answer.prose };
 }

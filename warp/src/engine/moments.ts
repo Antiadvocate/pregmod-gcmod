@@ -1,3 +1,4 @@
+import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
@@ -16,7 +17,7 @@ import { recordContact } from "./acquaintance";
  * picked back up. With no model, the written game answers in her voice and still offers you the next
  * thing to say.
  */
-import { slopSlips } from "./slop";
+import { freshDelivery, historyForDialogue, staleDelivery, slopSlips } from "./slop";
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
@@ -341,7 +342,7 @@ export function closeMoment(s: SaveState, id: string): void {
  *  scene doesn't resend every line every turn; what happened in the middle is already in her
  *  memory and the deeds. */
 function transcript(m: Moment, keep = 6): string {
-  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : l.text);
+  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : historyForDialogue(l.text));
   // The head is everything the game handed over: the situation, your choice, what came of it.
   const top = Math.max(2, m.seeded ?? 2);
   if (m.log.length <= keep + top) return m.log.map(line).join("\n\n");
@@ -423,9 +424,10 @@ export async function playMoment(
   const speakers = personal ? inScene.filter(x => x.body.voice !== 0) : [];
   const card = p && walking ? personCard(s, p, reply ?? m.title, step) : "";
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
-  const motives = personal && !lost && !direction
+  const floor = personal && p && reply && !direction && !others.length ? floorFor(p,reply) : undefined;
+  const motives = personal && !floor?.correction && !lost && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
-  const planning = personal && p && !others.length && speakers.length===1 && motives.length && reply;
+  const planning = floor && speakers.length===1 && motives.length;
   const key = planning && p ? motiveKey(p) : undefined;
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const user = personal ? [
@@ -442,8 +444,8 @@ export async function playMoment(
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
     ...motives,
     previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
-    planning && "If she has a personal aim, start with <plan>WANTS: her immediate wish in a few words | OPEN: yes/no</plan> then write what the player sees. Use yes only for a visible move awaiting the player’s response. A wish is never evidence that something happened.",
-    reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
+    floor && instruction(floor,p.name),
+    !floor && reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -484,13 +486,18 @@ export async function playMoment(
     if (personal && ("OPTIONS: QUIET".startsWith(shown.trim()) || shown.trim().startsWith("OPTIONS:"))) return;
     if (!/\n\s*(OPTIONS|\**CAST\**\s*:)/i.test(shown)) opts?.onDelta?.(c);
   });
-  const ask = (extra = "") => call({ narration: true, tag: "moment",
-    system: walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
+  const ask = async (extra = "") => {
+    const result = await call({ narration: true, tag: "moment", json: !!floor, shortDialogue: !!floor,
+    system: floor ? SPEAKER : walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
     model: s.models.narrator_model, fallback: s.models.fallback_model,
-    maxTokens: personal ? 900 : 1800, temperature: 0.8, presence: personal ? 0 : 0.3, signal: opts?.signal,
-    onDelta: !direction && opts?.onDelta ? (c) => plan.push(c) : undefined,
+    maxTokens: floor?.tokens ?? (personal ? 900 : 1800), temperature: 0.8, presence: personal ? 0 : 0.3, signal: opts?.signal,
+    onDelta: !floor && !direction && opts?.onDelta ? (c) => plan.push(c) : undefined,
     onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
-  });
+    });
+    if (!floor || !result.ok) return { ...result, pending: undefined as string|undefined };
+    const line = readExchange(result.text,floor);
+    return { ...result, text: line.quiet ? "OPTIONS: QUIET" : line.prose, pending: line.pending };
+  };
   // Every fresh generation starts with its own hidden plan, including engine retries.
   const retry = (extra = "") => {
     shown = "";
@@ -507,7 +514,7 @@ export async function playMoment(
     return { ok: false, prose, error: res.error };
   }
   // Silence is a completed response. No fabricated action, suggestion or stat change.
-  if (personal && reply && prior.trim() && !direction && !lost && res.text.trim() === "OPTIONS: QUIET") {
+  if (personal && reply && (floor || prior.trim()) && !direction && !lost && res.text.trim() === "OPTIONS: QUIET") {
     m.city = citySnap(s);
     m.pictured = true;
     m.chron = (s.chronicle ?? []).length;
@@ -529,8 +536,8 @@ export async function playMoment(
   wants = firstWants;
   // Only the hidden plan came back, or nothing: ask once more instead of showing an empty reply.
   if (!prose.trim()) {
-    const again = await retry();
-    if (again.ok && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
+    const again = await retry(floor ? "Return one short JSON answer with say and act. Stay inside the word limits." : "");
+    if (again.ok && again.text!=="OPTIONS: QUIET" && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
   }
   if (personal && !prose.trim()) return { ok: false, prose: "", error: "The narrator returned no usable response. Try again." };
   // Checked in code against what the game knows (engine/continuity). One rewrite with the fact
@@ -539,25 +546,30 @@ export async function playMoment(
   // as though he'd already been told what it was (engine/unclear).
   const before = `${prior}\n${reply ?? ""}`;
   const conflicts = (text: string) => [...continuitySlips(s, text, inScene), ...(reversed(text, direction) ? [roles] : [])];
-  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(personal ? [] : slopSlips(text))];
+  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(staleDelivery(text) ? [freshDelivery] : personal ? [] : slopSlips(text))];
   let slips = slipsIn(prose);
   if (slips.length) {
     const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
-    if (again.ok) {
+    if (again.ok && again.text!=="OPTIONS: QUIET") {
       const next = parse(again.text);
       const left = slipsIn(next.prose);
       const was = conflicts(prose).length, now = conflicts(next.prose).length;
-      if (next.prose.trim() && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
+      if (next.prose.trim() && !staleDelivery(next.prose) && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
-  const missed = orderMissed(reply, prose);
+  const missed = !staleDelivery(prose) && orderMissed(reply, prose);
   if (missed) {
     const again = await retry(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
-    if (again.ok) {
+    if (again.ok && again.text!=="OPTIONS: QUIET") {
       const next = parse(again.text);
       if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); wants = next.wants; }
     }
+  }
+  if (staleDelivery(prose)) {
+    opts?.onReset?.();
+    m.options = [];
+    return { ok:false, prose:"", error:"The narrator repeated a stock line. The draft was discarded. You can retry." };
   }
   // Citizens on the street call him sir, not Master (engine/unclear).
   if (walking || city) prose = freeAddress(prose, s.player.address ?? "Master", s.player.pronouns, Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => x.name.split(" ")[0]));
@@ -565,6 +577,7 @@ export async function playMoment(
     m.options = fallbackOptions();
     return { ok: false, prose: "", error: "The narrator kept reversing the roles. The scene was discarded. You can retry." };
   }
+  if (floor && !opts?.signal?.aborted) opts?.onDelta?.(prose);
   noteStock(s, prose);
   m.drift = undefined;
   // Run the final check before this exchange itself becomes evidence of contact.
@@ -573,9 +586,9 @@ export async function playMoment(
   if (personal && disputed) m.agenda = undefined;
   if (!disputed) {
     if (personal) {
-      m.agenda = Object.keys(wants).length ? wants : undefined;
+      m.agenda = res.pending && p && key ? { [p.id]:res.pending } : Object.keys(wants).length ? wants : undefined;
       const planText = res.text.trim().split("</plan>",1)[0];
-      m.agendaKey = planText.startsWith("<plan>") && planText.toLowerCase().includes("| open: yes") ? key : undefined;
+      m.agendaKey = res.pending || planText.startsWith("<plan>") && planText.toLowerCase().includes("| open: yes") ? key : undefined;
     } else if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
     // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
     const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
