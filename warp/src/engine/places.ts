@@ -40,7 +40,8 @@ export function occupants(s: SaveState, place: PlaceDef): Person[] {
   return Object.values(s.people).filter((p) => {
     if (p.status !== "owned" && p.status !== "indentured") return false;
     if (place.facility) return p.facility === place.facility;
-    if (place.id === "promenade") return p.assignment === "whore" || p.assignment === "public servant";
+    if (place.id === "concourse") return p.assignment === "public servant" || p.assignment === "recruit girls";
+    if (place.id === "promenade") return p.assignment === "whore";
     if (place.id === "penthouse" || place.id === "her_room") return !p.facility && (p.assignment === "please you" || p.assignment === "fucktoy" || p.assignment === "rest");
     return false;
   });

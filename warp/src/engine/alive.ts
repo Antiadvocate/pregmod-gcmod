@@ -81,7 +81,7 @@ export function walkIn(s: SaveState, inScene: string[], key: string, chance = 0.
     }
     const thread = liveThreads(s).find((t) => Object.values(t.cast).includes(p.id));
     if (thread) { pool.push({ p, why: `it's to do with what's been going on with her lately`, w: 1.5 }); continue; }
-    if (/servant|clean|serve/i.test(p.assignment)) { pool.push({ p, why: `she's come in to clean, and didn't know anyone was here`, w: 1.2 }); continue; }
+    if (p.assignment === "house servant" || p.assignment === "work as a servant") { pool.push({ p, why: `she's come in to clean, and didn't know anyone was here`, w: 1.2 }); continue; }
     pool.push({ p, why: `she's looking for someone else`, w: 0.4 });
   }
   if (!pool.length) return null;

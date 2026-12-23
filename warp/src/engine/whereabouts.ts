@@ -135,9 +135,11 @@ export function whereabouts(s: SaveState, p: Person, salt: string | number = s.t
   if (!locked && does.length && r.chance(job.withYou ? 0.25 : 0.35)) {
     const hobby = r.pick(does).replace(/^she\s+/i, "");
     const doing = ing(hobby);
-    return at(p, rulesFor(s,p).mobility !== "kept" && built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
+    return at(p, !/\b(?:in her room|bedpost|her bed)\b/i.test(hobby) && rulesFor(s,p).mobility !== "kept" && built(s, "servants") && r.chance(0.4) ? "servants_hall" : "her_room", doing ? `on her own time, ${doing}` : `on her own time (she ${hobby})`, { own: true });
   }
-  const pool = AT[job.place] ?? AT.her_room;
+  const pool = job.place === "concourse" && p.assignment === "public servant"
+    ? ["waiting for the next citizen on her public service shift", "speaking with a citizen about her services by the fountain"]
+    : AT[job.place] ?? AT.her_room;
   return at(p, job.place, r.pick(pool), { withYou: job.withYou });
 }
 

@@ -278,6 +278,22 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   }));
   {
     const {whereabouts,liveWhere}=await import("../src/engine/whereabouts.ts");
+    const {passingBy}=await import("../src/engine/passing.ts");
+    const {currentCast}=await import("../src/engine/prompts.ts");
+    const {occupants}=await import("../src/engine/places.ts");
+    const {PLACE_BY_ID}=await import("../src/data/places.ts");
+    const publicWorld=structuredClone(w);
+    const worker=publicWorld.people[a.id];
+    publicWorld.people={[a.id]:worker};
+    worker.assignment="public servant";worker.facility=undefined;worker.persona.interests=[];
+    worker.origin.career="dancer";
+    check("passing and workplace agree on public service",Array.from({length:50},(_,i)=>i).every(i=>
+      passingBy(publicWorld,i)?.doing.includes("concourse") && whereabouts(publicWorld,worker,i).place==="concourse"));
+    check("public service is on the concourse map",occupants(publicWorld,PLACE_BY_ID.concourse).includes(worker) && !occupants(publicWorld,PLACE_BY_ID.promenade).includes(worker));
+    const facts=currentCast(publicWorld,[worker]);
+    check("current facts distinguish career, assignment and security",["formerly dancer","free of charge","automated"].every(x=>facts.includes(x)));
+    worker.assignment="house servant";
+    check("household jobs still clean",/scrubbing|laundry|polishing/.test(passingBy(publicWorld,1)!.doing));
     const office=structuredClone(w);
     const mia=office.people[a.id];
     mia.name="Mia"; mia.assignment="work in an office"; mia.facility=undefined;
@@ -402,6 +418,11 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const reason=reasonsOf(w,a).find(r=>r.tag==="pursuit")!;
   check("the goal can compete for a weekly event",!!reason);
   reply=JSON.stringify({motive:1,trigger:1,title:"The new rota",situation:"At the desk, she draws a line through two overlapping shifts. “Can I fix the rota for you?”",offer:"Show me your changes",intention:"Try arranging the next shift together",options:[]});
+  check("a shift change is not evidence of an intimate approach",!await generateWant(w,a,[reason],""));
+  const {proposalBlend}=await import("../src/engine/pursuits.ts");
+  const ids=proposalBlend(w,a,a.pursuit!.focus!);
+  const idea="two taps for a kiss";
+  reply=JSON.stringify({title:"A kiss",situation:"At the window she offers her hand.",dialogue:"Let me take care of you. Can I decide when we kiss?",invitation:"when we kiss",offer:"Agree to a kiss",intention:idea,evidence:{[ids[0]]:"Let me take care of you",[ids[1]]:"Can I decide when we kiss?"}});
   const e=await generateWant(w,a,[reason],"");
   check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
   if(e){
@@ -409,9 +430,22 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     resolveDynamic(w,e,"plan:yes");
     check("one response advances once and persists after reload",JSON.parse(JSON.stringify(a)).pursuit.stage===1 && !resolveDynamic(w,e,"plan:yes"));
     w.arcology.week++;tickPursuit(w,a);
-    check("the next idea persists privately during the wait",!!a.pursuit?.intention?.includes("arranging the next shift") && !pursuitBrief(w,a).includes("arranging the next shift"));
+    check("the next idea persists privately during the wait",!!a.pursuit?.intention?.includes(idea) && !pursuitBrief(w,a).includes(idea));
     for(let i=0;i<3;i++){w.arcology.week++;tickPursuit(w,a)}
-    check("the plan returns when ready, without inventing completion",pursuitBrief(w,a).includes("arranging the next shift"));
+    check("the plan returns when ready, without inventing completion",pursuitBrief(w,a).includes(idea));
+    const {personalFloor}=await import("../src/engine/pursuits.ts");
+    const {floorFor}=await import("../src/engine/speaking.ts");
+    const resumed=personalFloor(w,a,"Hi",floorFor(a,"Hi"),"resumed");
+    check("welcomed preferences and next intention reach direct dialogue",ids.every(id=>resumed.activePreferences?.includes(id)) && resumed.direction?.includes(idea));
+    const next=structuredClone(w);
+    const nextPerson=next.people[a.id];
+    const {pickWants}=await import("../src/engine/wants.ts");
+    next.people={[a.id]:nextPerson};
+    const picked=pickWants(next)[0];
+    bodies.length=0;
+    reply=JSON.stringify({title:"A signal",situation:"In the study she holds out two fingers.",dialogue:"How about two taps for a kiss? I'll choose the moment. I want to look after you.",invitation:"How about two taps for a kiss?",offer:"Agree on two taps",intention:"Ask about a second signal",evidence:{[ids[0]]:"I want to look after you",[ids[1]]:"I'll choose the moment"}});
+    const follow=picked && await generateWant(next,nextPerson,picked.reasons,"");
+    check("a weekly follow-up uses her private intention and same pair without a player message",JSON.stringify(bodies[0]??"").includes(idea) && follow?.proposal?.stage===1 && follow.proposal.blend?.join()===ids.join());
     const alternate=structuredClone(a);
     signalPursuit(w,alternate,"later");
     signalPursuit(w,alternate,"later");

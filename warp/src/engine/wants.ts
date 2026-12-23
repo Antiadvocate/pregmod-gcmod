@@ -1,5 +1,6 @@
-import { activePlan, pursuitReason, onHold } from "./pursuits";
-import { approachWeight, disposition } from "./dialogue";
+import { hasPending } from "./pending";
+import { proposalBlend, proposalProfile, activePlan, pursuitReason, onHold } from "./pursuits";
+import { approachWeight, characterVoice, disposition } from "./dialogue";
 import { retiredIncident } from "./eventContext";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
@@ -30,7 +31,7 @@ import { comfort } from "./rooms";
 import { isBanned } from "./bans";
 import { call, parseJson } from "../llm";
 import { coarsen, REGISTER_TAIL } from "./register";
-import { HOUSE_STYLE, NOT_PAPERWORK, personCard } from "./prompts";
+import { currentCast, sceneFrame, HOUSE_STYLE, NOT_PAPERWORK, personCard } from "./prompts";
 import { PLAIN_RULES } from "./style";
 import { chronicleBrief } from "./chronicle";
 import { DYNAMIC_EFFECTS, effectList } from "./dynamic";
@@ -156,12 +157,18 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   return out.sort((a, b) => b.weight - a.weight);
 }
 
-/** How much she has going on, with the cooldown: nobody carries the week two weeks running. */
+/** How much she has going on, with a cooldown for unrelated requests. */
 export function wantScore(s: SaveState, p: Person, reasons = reasonsOf(s, p)): number {
   const last = (s.event_log ?? {})[`want:${p.id}`];
   const cool = last !== undefined && s.arcology.week - last < 4 ? 0.25 : 1;
   const voice = p.persona.attachment?.style === "anxious" ? 1.15 : p.persona.attachment?.style === "avoidant" ? 0.85 : 1;
-  return reasons.reduce((n, r) => n + r.weight, 0) * cool * voice * approachWeight(p);
+  const score=reasons.reduce((n, r) => n + r.weight, 0) * cool * voice * approachWeight(p);
+  // A ready initiative is sufficient on its own, even for a reserved speaker.
+  // Once welcomed, the plan's own pace controls the wait between steps.
+  if(!reasons.some(r=>r.tag==="pursuit"))return score;
+  if(last===s.arcology.week)return 0;
+  if(p.pursuit?.stage)return Math.max(score,WANT_THRESHOLD*1.5);
+  return cool===1 ? Math.max(score,WANT_THRESHOLD) : score;
 }
 
 export const WANT_THRESHOLD = 5;
@@ -170,7 +177,7 @@ export const WANT_THRESHOLD = 5;
  *  house is boiling. */
 export function pickWants(s: SaveState): { p: Person; reasons: Reason[]; score: number }[] {
   const pool = Object.values(s.people)
-    .filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !p.governs && p.psyche.state !== "broken")
+    .filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !p.governs && p.psyche.state !== "broken" && !hasPending(s,p.id))
     .map((p) => { const reasons = reasonsOf(s, p); return { p, reasons, score: wantScore(s, p, reasons) }; })
     // Something has to have happened: how things have been for weeks is not, on its own, an event.
     .filter((x) => x.score >= WANT_THRESHOLD && (x.reasons.length >= 2 || x.reasons.some(r=>r.tag==="pursuit")) && (x.reasons.some((r) => r.fresh) || x.score >= WANT_THRESHOLD * 1.6))
@@ -200,10 +207,82 @@ ${HOUSE_STYLE}
 Output ONE strict JSON object and nothing else:
 {"motive":1,"trigger":1,"title":"2-5 words","situation":"...","options":[{"label":"what you do, 2-9 words","note":"a few plain words for the player, like \"she won't forget it\" or \"costs you ¤2,000\", and never the effect's description","effect":"effect id","value":"optional"}],"hook":"what this leaves open for later, or empty"}`;
 
+// The model invents the scene. Only the active preferences and the
+// previously welcomed step come from the simulation.
+export const INITIATIVE_SYSTEM = `Write a character-initiated event between adults. No player prompt. She wants sexual intimacy with the player. Have her initiate a specific romantic or sexual advance combining both preferences. Make attraction unmistakable in the invitation AND her next intention. A test of obedience, pose, countdown, or waiting by itself does not qualify. Express each through something she does or proposes. No generic power talk, errands or metaphors.
+Keep it non-graphic, second person, present tense. Respect boundaries, privacy and restrictions. No invented history, people, props or player actions. A prior welcome covers only that offer. Build on it with a new activity. Stop for a decision.
+Return JSON only. If unsuitable return {"quiet":true}.`;
+
+type InitiativeDraft={dialogue?:string;invitation?:string;title?:string;situation?:string;offer?:string;intention?:string;evidence?:Record<string,string>;quiet?:boolean};
+
+async function generateInitiative(s:SaveState,p:Person,reason:Reason,plan:NonNullable<ReturnType<typeof activePlan>>) : Promise<PendingEvent|null> {
+  const blend=proposalBlend(s,p,plan.focus);
+  if(!blend.length || hasPending(s,p.id))return null;
+  const choice=eventChoice(s,p,[reason.why]);
+  const trigger=choice.triggerNumber(reason.why);
+  const week=s.arcology.week;
+  const profile=proposalProfile(p,blend);
+  const user=[
+    sceneFrame(s),currentCast(s,[p]),
+    characterVoice(p),rulesLine(s),
+    "Her current circumstances: "+p.assignment+", "+p.psyche.mood+". "+p.persona.core_traits.join(", "),
+    "Her initiative: "+reason.why, "Combine these preferences:\n"+profile,
+    plan.stage>0 && p.pursuit?.last?.result==="encourage" && "Already welcomed, never offer this activity again this week: "+p.pursuit.last.proposal,
+    plan.stage>0 && !p.pursuit?.nextPhrase && p.pursuit?.intention && "Her next intention: "+p.pursuit.intention,
+    plan.stage>0 && p.pursuit?.nextPhrase && "Use this exact phrase in her dialogue as the central offer this week: "+JSON.stringify(p.pursuit.nextPhrase)+". The invitation field must match it. Choose a DIFFERENT intention for the future. If it no longer fits return quiet.",
+    JSON.stringify({
+      title:"Short title",situation:"A complete sentence locating her and showing her first move.",
+      dialogue:"In her own words, name the intimate contact she wants between them, what she enjoys about it and invite the player.",
+      invitation:p.pursuit?.nextPhrase || "Copy a short physical action phrase from dialogue",
+      evidence:Object.fromEntries(blend.map(id=>[id,"Copy 2-6 words verbatim from dialogue showing this preference"])),
+      offer:"Short option welcoming only this invitation",
+      intention:"A different intimate touch or kiss to propose later, in her voice. 3-7 words, no time prefix. Same roles."
+    }),
+  ].filter(Boolean).join("\n");
+  const res=await call({narration:true,tag:"want",system:INITIATIVE_SYSTEM,user,model:s.models.narrator_model,
+    fallback:s.models.fallback_model,json:true,shortDialogue:true,maxTokens:1400,temperature:.85});
+  if(!res.ok)return null;
+  const out=parseJson<InitiativeDraft>(res.text);
+  if(typeof out?.dialogue!=="string" || !out.dialogue.trim() || typeof out.situation!=="string" || !out.situation.trim())return null;
+  out.situation=out.situation.trim()+"\n\n“"+out.dialogue.trim().replace(/^["“]|["”]$/g,"")+"”";
+  const live=activePlan(s,p);
+  if(!live?.ready || live.focus!==plan.focus || live.stage!==plan.stage || s.arcology.week!==week ||
+    hasPending(s,p.id) || profile!==proposalProfile(p,proposalBlend(s,p,live.focus)) ||
+    out.quiet || out.situation.length>2400 ||
+    typeof out.offer!=="string" || !out.offer.trim() || typeof out.intention!=="string" || !out.intention.trim())return null;
+  // Typographic substitutions by the narration layer can differ between JSON fields.
+  const words=(q:string)=>q.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+  const scene=" "+words(out.dialogue)+" ";
+  const quoted=(q:string)=>!!words(q) && scene.includes(" "+words(q)+" ");
+  if(typeof out.invitation!=="string" || out.invitation.trim().length<6 || !quoted(out.invitation))return null;
+  if(plan.stage && p.pursuit?.last?.proposal && quoted(p.pursuit.last.proposal))return null;
+  if(plan.stage && p.pursuit?.nextPhrase && !quoted(p.pursuit.nextPhrase))return null;
+  if(!words(out.intention) || quoted(out.intention))return null;
+  const evidence=blend.map(id=>out.evidence?.[id]);
+  if(evidence.some(q=>typeof q!=="string" || q.trim().length<4 || !quoted(q)) || new Set(evidence.map(q=>words(q!))).size!==blend.length)return null;
+  if(!choice.accepts({trigger,motive:1},out.situation) || continuitySlips(s,out.situation,[p]).length ||
+     isBanned(s,[out.title,out.situation,out.offer,out.intention].join(" ")))return null;
+  const title=String(out.title||"A proposal").slice(0,60);
+  (s.event_log??={})["want:"+p.id]=week;
+  s.event_log["want:last"]=week;
+  choice.remember("want:"+p.id,out.situation,title);
+  return {id:"want-"+week+"-"+p.id,kind:"dynamic",person:p.id,week,severity:"notable",
+    seed:out.situation,written:{model:res.model,title},
+    proposal:{invitation:out.invitation,focus:plan.focus,stage:plan.stage,intention:out.intention.trim().slice(0,140),blend},
+    options:[
+      {id:"plan:yes",label:out.offer.trim().slice(0,90),note:"Encourage this step only"},
+      {id:"plan:later",label:"Not now",note:p.pursuit?.last?.result==="later"?"Close after a second deferral":"Pause for four weeks"},
+      {id:"plan:stop",label:"Drop it",note:"Stop private approaches until you reopen them"}
+    ]};
+}
+
 /** Write her event. Null when there's no model or it came back unusable. */
 export async function generateWant(s: SaveState, p: Person, reasons: Reason[], snapshot: string): Promise<PendingEvent | null> {
   const plan=activePlan(s,p);
-  const aim=reasons.slice(0,6).find(r=>r.tag==="pursuit");
+  const aim=reasons.find(r=>r.tag==="pursuit");
+  if(aim && plan?.ready && (aim===reasons[0] || plan.stage>0))return generateInitiative(s,p,aim,plan);
+  reasons=reasons.filter(r=>r.tag!=="pursuit");
+  if(!reasons.length)return null;
   const choice = eventChoice(s, p, reasons.slice(0, 6).map(r => r.why));
   const res = await call({ narration: true, tag: "want",
     system: WANT_SYSTEM,
@@ -221,7 +300,6 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
       PLAIN_RULES,
       REGISTER_TAIL,
       choice.brief,
-      aim && plan?.ready && "If you choose personal initiative, use its trigger number and motive 1. Make one reversible offer rooted in her real circumstances. Only show what she does now. Add JSON fields offer (short player response accepting just this step) and intention (her concrete private next idea IF welcomed, under 140 characters, no assumed outcome). Never assume the player agreed. The game supplies deferral and refusal.",
     ].filter(Boolean).join("\n\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
@@ -234,24 +312,6 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
   if (typeof out?.situation !== "string" || !Array.isArray(out.options) || !choice.accepts(out, out.situation)) return null;
   if (isBanned(s, [out.title, out.situation, out.hook].join(" ")) || continuitySlips(s, out.situation, [p]).length) return null;
   const selected = reasons.find(r => r.why === choice.selectedTrigger(out));
-  if (selected?.tag==="pursuit") {
-    const live=activePlan(s,p);
-    if (out.motive!==1 || !plan?.ready || !live?.ready || plan.focus!==live.focus || plan.stage!==live.stage ||
-        typeof out.offer!=="string" || !out.offer.trim() || typeof out.intention!=="string" || !out.intention.trim() ||
-        isBanned(s,out.offer+" "+out.intention)) return null;
-    const week=s.arcology.week;
-    (s.event_log??={})["want:"+p.id]=week;
-    s.event_log["want:last"]=week;
-    choice.remember("want:"+p.id,out.situation,out.title);
-    return {id:"want-"+week+"-"+p.id,kind:"dynamic",person:p.id,week,severity:"notable",
-      seed:out.situation.slice(0,2400), written:{model:res.model,title:String(out.title||"A proposal").slice(0,60)},
-      proposal:{focus:plan.focus,stage:plan.stage,intention:out.intention.trim().slice(0,140)},
-      options:[
-        {id:"plan:yes",label:out.offer.trim().slice(0,90),note:"Encourage this step only"},
-        {id:"plan:later",label:"Not now",note:p.pursuit?.last?.result==="later"?"Close after a second deferral":"Pause for four weeks"},
-        {id:"plan:stop",label:"Drop it",note:"Stop private approaches until you reopen them"}
-      ]};
-  }
   const known = (id: string) => !!DYNAMIC_EFFECTS[id];
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
   const options = kept
