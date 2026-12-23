@@ -1,5 +1,5 @@
-import { preferencePair } from "./kinks";
-import { matchesTaste } from "./intimacy";
+import { matchesTaste, preferenceList } from "./preferenceList";
+import { onHold } from "./pursuits";
 import { recordContact } from "./acquaintance";
 /**
  * AFTER, AND IN BETWEEN.
@@ -21,7 +21,7 @@ import { clamp, shove } from "./psyche";
 import { remember, learn } from "./memory";
 import { rng } from "./rng";
 import { say, registerOf, type Register } from "./voice";
-import { ACT_BY_ID, FETISH_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
+import { ACT_BY_ID, FETISH_BY_ID, FLAW_BY_ID, HOLE_LABEL, type Hole } from "../data/intimacy";
 import { bodyWords } from "./writer";
 import { skill, practise } from "./player";
 
@@ -65,15 +65,19 @@ function seed(s: SaveState, p: Person, what: string): string {
   return `beat:${p.id}:${what}:${s.turn}:${p.acts ? Object.values(p.acts).reduce((a, b) => a + b, 0) : 0}`;
 }
 
+function lastAct(p: Person, s: SaveState) {
+  const last = s.history.at(-1);
+  return last?.present.includes(p.id) && last.week === s.arcology.week
+    ? Object.values(ACT_BY_ID).find(a => a.name === last.action) : undefined;
+}
+
 /** What she would name if asked what she liked. Honest only if she trusts you enough to be. */
 function whatSheLiked(p: Person, s: SaveState): { liked?: string; learned?: string } {
   const r = read(p);
   if (r.trust < 5 && registerOf(p) !== "eager") return {};
-  const last = s.history.at(-1);
-  const act = last?.present.includes(p.id) && last.week === s.arcology.week
-    ? Object.values(ACT_BY_ID).find(a => a.name === last.action) : undefined;
-  const relevant = act ? p.persona.fetishes.filter(f => matchesTaste(f.name, act)) : p.persona.fetishes;
-  const pair = preferencePair({ ...p, persona: { ...p.persona, fetishes: relevant } }, s.turn, "", 30);
+  const act = lastAct(p,s);
+  // Asking about the last act cannot establish that an unrelated taste was met.
+  const relevant = act && !onHold(s,p) ? preferenceList(s,p).filter(f => matchesTaste(f.name,act)) : [];
   const phrases: Record<string, string> = {
     boobs: "your hands on my tits", buttslut: "when you're in my ass", cumslut: "tasting you",
     humiliation: "making you blush", submissive: "being told", dom: "being the one on top",
@@ -85,11 +89,11 @@ function whatSheLiked(p: Person, s: SaveState): { liked?: string; learned?: stri
     petplay: "having you as my pet", breathplay: "setting the pace", voyeur: "watching you", tickling: "making you laugh",
     furniture: "using you as a footstool", footworship: "the attention you give my feet",
   };
-  if (pair.length) {
-    const newNames = pair.filter(f => !f.known).map(f => FETISH_BY_ID[f.name].name);
-    for (const f of pair) f.known = true;
+  if (relevant.length) {
+    const newNames = relevant.filter(f => !f.known).map(f => FETISH_BY_ID[f.name].name);
+    for (const f of relevant) f.known = true;
     const learned = newNames.length ? p.name + " likes " + newNames.join(" and ") + "." : undefined;
-    return { liked: pair.map(f => phrases[f.name] ?? FETISH_BY_ID[f.name].name).join(" and "), learned };
+    return { liked: relevant.map(f => phrases[f.name] ?? FETISH_BY_ID[f.name].name).join(" and "), learned };
   }
   if (act) return {};
   const hole = p.persona.preferred_hole;
@@ -344,11 +348,20 @@ export function talk(s: SaveState, id: string, topic: string): Beat {
     default:
       said = say(s, p, "talk_open", r);
   }
-  // Insight notices what she didn't say: the taste she's hiding, or the thing she can't stand.
-  if (!learned && !noticed && sees > 0 && rng(`read:${p.id}:${s.turn}:${topic}`).chance(sees * 0.35)) {
-    const f = p.persona.fetishes.find((x) => !x.known && x.name !== "none" && x.strength >= 30);
-    if (f) { f.known = true; noticed = `The way she talks gives her away: ${p.name} is into ${FETISH_BY_ID[f.name]?.name ?? f.name}.`; }
-    else if (p.persona.flaw && !p.persona.flaw.known) { p.persona.flaw.known = true; noticed = `You can read it in her: ${p.name} ${p.persona.flaw.id}.`; }
+  // Insight needs evidence. A random conversation about her old job cannot
+  // reveal an unrelated private preference or flaw.
+  if (!onHold(s,p) && !learned && !noticed && sees >= 0.4 && (topic === "want" || topic === "secret")) {
+    const act = lastAct(p,s);
+    if (act) {
+      const hidden = preferenceList(s,p).filter(x => !x.known && matchesTaste(x.name,act));
+      if (hidden.length) {
+        for (const f of hidden) f.known = true;
+        noticed = `You noticed what ${p.name} enjoyed: ${hidden.map(f => FETISH_BY_ID[f.name].name).join(" and ")}.`;
+      } else if (p.persona.flaw && !p.persona.flaw.known && FLAW_BY_ID[p.persona.flaw.id]?.hates.some(t=>t===act.id || act.tags.includes(t))) {
+        p.persona.flaw.known = true;
+        noticed = `You can read it in her: ${p.name} ${p.persona.flaw.id}.`;
+      }
+    }
   }
   if (noticed) practise(s, "insight", 0.6);
   if (learned) learn(s.memory[p.id], `told the owner: ${learned}`, week);

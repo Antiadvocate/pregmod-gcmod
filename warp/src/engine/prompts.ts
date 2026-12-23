@@ -1,3 +1,4 @@
+import { preferenceList } from "./preferenceList";
 import { preferenceRole } from "../data/intimacy";
 import { onHold } from "./pursuits";
 import { characterFacts } from "./characterFacts";
@@ -362,10 +363,10 @@ export function currentCast(s: SaveState, people: Person[]): string {
 
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
 // Shared by the editor, the scene narrator and private conversations.
-export function privateProfile(p: Person,step: number,query: string, blend = true) {
+export function privateProfile(p: Person,step: number,query: string, blend = true,s?:SaveState) {
   const a = p.persona;
   return p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p), "libido " + p.psyche.libido,
-      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + (preferenceRole(f.name)==="player" ? " (player leads)" : preferenceRole(f.name)==="character" ? " (she leads the player)" : "") + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, blend && preferenceLine(p,step,query),
+      preferenceList(s,p).map(f => f.name + " " + f.strength + (preferenceRole(f.name)==="player" ? " (player leads)" : preferenceRole(f.name)==="character" ? " (she leads the player)" : "") + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, blend && preferenceLine(p,step,query,s),
       a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
       a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
       a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / ");
@@ -413,7 +414,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     today(s,p), p.psyche.active_states.join(", "), dreadLine(s,p),
     owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
-    !onHold(s,p) && privateProfile(p,step,query,false),
+    !onHold(s,p) && privateProfile(p,step,query,false,s),
     deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
     mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
     mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
@@ -502,7 +503,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   if (orders) lines.push(orders);
   lines.push(...characterLines(p), ...mindLines(p));
   { const st = standingLine(p); if (st) lines.push(st); }
-  lines.push(!onHold(s,p) && privateProfile(p,step,query) || "", ...desireLines(p, s, query, step), ...natureLines(s, p));
+  lines.push(!onHold(s,p) && privateProfile(p,step,query,true,s) || "", ...desireLines(p, s, query, step), ...(!onHold(s,p) ? natureLines(s,p) : []));
   if (s.player.owned_by !== p.id || p.body.dick) { lines.push(...fitLines(s, p)); const hers = herFitLine(s, p); if (hers) lines.push(hers); }
   lines.push(`CURRENT STATE: ${condition(p)}; mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` Currently on her mind: ${p.psyche.active_states.join(", ")}.` : ""}`);
   if (edge?.roles.length) lines.push(`ROLES: ${edge.roles.join(", ")}`);

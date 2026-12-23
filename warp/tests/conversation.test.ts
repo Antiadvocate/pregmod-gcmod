@@ -316,7 +316,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const {user,response}=await send("Hey there. Work still ok?",'<plan>WANTS: to see if he will follow her lead | OPEN: yes</plan>"Fine. Got a minute?"');
     const cue=user.slice(user.lastIndexOf("Hey there. Work still ok?"));
     const current=momentsOf(office).find(m=>m.id===mid)!;
-    check("a completed reply advances the preference draw",current.preferenceTurn===1 && !cue.includes("Strongest pull:"));
+    check("a completed reply advances the scene",current.preferenceTurn===1 && !cue.includes("Strongest pull:"));
     check("arousal affects the move independently of intensity",cue.includes("High arousal") && !user.includes("a responsibility she would relish") && !user.includes("300/100"));
     check("the plan stays offscreen",response.prose.includes("Got a minute") && !response.prose.includes("follow her lead"));
     const second=await send("How do I do that for you? Exactly...?",'<plan>WANTS: ten minutes together | OPEN: yes</plan>"Come with me."');
@@ -324,25 +324,32 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const {personalFloor}=await import("../src/engine/pursuits.ts");
     const {floorFor}=await import("../src/engine/speaking.ts");
     const goal=(line:string,i:number)=>personalFloor(office,mia,line,floorFor(mia,line),i).direction;
-    const {preferenceDraw}=await import("../src/engine/pursuits.ts");
-    const weights=mia.persona.fetishes.map(f=>[f.name,f.strength] as [string,number]);
-    const counts:Record<string,number>={};
-    let all=0,none=0;
-    for(let i=0;i<10000;i++){
-      const picks=preferenceDraw(weights,"trial:"+i);
-      if(!picks.length)none++;
-      if(picks.length===weights.length)all++;
-      for(const [id] of picks)counts[id]=(counts[id]??0)+1;
-    }
-    check("independent probabilities match live strengths, including values over 100",
-      weights.every(([id,n])=>Math.abs(counts[id]/10000-n/(n+150))<.02), counts);
-    check("even all five together and a quiet turn are possible",all>0 && none>0);
-    check("no minimum strength and zero stays off",Array.from({length:500},(_,i)=>preferenceDraw([["a",10],["b",0]],"low:"+i)).some(x=>x.length) && !preferenceDraw([["b",0]],"zero").length);
-    const objectives=Array.from({length:50},(_,i)=>goal("Did you need me for anything?",i));
-    check("specific goals overlap within the same conversation",
-      objectives.some(y=>y.includes("attracted to someone else") && y.includes("size comparisons")) &&
-      objectives.some(y=>y.includes("specific forfeit") && y.includes("look after the player")));
-    check("retrying a turn preserves its draw",objectives.every((x,i)=>x===goal("Did you need me for anything?",i)));
+    const {preferenceList}=await import("../src/engine/preferenceList.ts");
+    const full=mia.persona.fetishes.map(f=>f.name);
+    const objective=goal("Did you need me for anything?",0);
+    check("all five goals reach the same decision",["attraction to someone else","size comparisons","specific forfeit","look after the player","set the pace"].every(x=>objective.includes(x)));
+    check("no seed, turn or list order can roll out a goal",Array.from({length:30},(_,i)=>i).every(i=>{
+      const model=structuredClone(office);
+      if(model.story) model.story.seed="trial:"+i;
+      const who=model.people[a.id];
+      if(i%2)who.persona.fetishes.reverse();
+      const f=personalFloor(model,who,"Did you need me for anything?",floorFor(who,"Did you need me for anything?"),i);
+      return f.direction===objective && full.every(id=>f.activePreferences?.includes(id));
+    }));
+    const expanded=structuredClone(mia);
+    expanded.persona.fetishes=FETISHES.map((f,i)=>({name:f.id,strength:i+1,known:false}));
+    expanded.persona.fetishes.push({name:"praise",strength:300,known:true});
+    const all=preferenceList(office,expanded);
+    check("all positive entries including low and undiscovered, no duplicates or none",all.length===FETISHES.length-1 && all[0].strength===300 && !all.some(f=>f.name==="none"));
+    const {proposalBlend:fullBlend,proposalProfile}=await import("../src/engine/pursuits.ts");
+    const eligible=fullBlend(office,expanded,"praise");
+    const allGoals=proposalProfile(expanded,eligible);
+    check("weekly decisions cover the full catalogue without undefined motivations",all.every(f=>eligible.includes(f.name) && allGoals.includes(f.name+" (")) && !allGoals.includes("undefined"));
+    expanded.persona.fetishes=[{name:"dom",strength:0,known:true},{name:"praise",strength:1,known:false}];
+    check("zero drops out and an undiscovered low-strength preference stays",fullBlend(office,expanded,"praise").join()==="praise");
+    const banned=structuredClone(office);
+    banned.bans=[{id:"b",week:1,words:["praise"],faces:[],what:"praise"}];
+    check("dropped subjects cannot leak through private profiles",!preferenceList(banned,expanded).length && !fullBlend(banned,expanded,"praise").length);
     check("follow-up advances the turn and keeps the open wish",current.preferenceTurn===2 &&
       second.user.includes("private wish") && !second.user.includes("Take the lead. Her interest"));
     check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Current emphasis:")));
@@ -354,22 +361,22 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     cam.persona.fetishes=[{name:"sph",strength:90,known:true}];
     specific.player.body.dick=1;
     const ask=(text:string,i:number)=>personalFloor(specific,cam,text,floorFor(cam,text,{recent:"",step:i}),i);
-    check("a direct size question uses the current body even when the roll misses",Array.from({length:16},(_,i)=>ask("You don't have a problem with my size right?",i)).every(f=>f.direction.includes("current size is tiny")));
+    check("a direct size question always uses the current body",Array.from({length:16},(_,i)=>ask("You don't have a problem with my size right?",i)).every(f=>f.direction.includes("current size is tiny")));
     specific.player.body.dick=4;
     check("a body edit changes the response immediately",ask("My size?",0).direction.includes("current size is large"));
     check("clothing sizes do not trigger intimate facts",!ask("Is that shirt in my size?",0).direction.includes("current size"));
     check("continuation keeps narrator focus on every draw",Array.from({length:10},(_,i)=>ask("Continue.",i)).every(f=>f.direction.includes("Advance the ongoing action")));
     cam.persona.fetishes=["sph","cuckoldress","denial","gangbang"].map(name=>({name,strength:90,known:true}));
     const blend=ask("Hey there",0);
-    check("the entire profile informs one goal even if only a subset fires",!!blend.profile && ["size humiliation","cuckoldress","orgasm denial","gangbang"].every(x=>blend.profile?.includes(x)));
+    check("the entire profile informs one goal",!!blend.profile && ["size humiliation","cuckoldress","orgasm denial","gangbang"].every(x=>blend.profile?.includes(x)));
     cam.persona.fetishes=[{name:"denial",strength:90,known:true}];
     check("standalone denial has the character directing the player",!!ask("Hey there",0).profile?.includes("she leads the player"));
     const cuePerson=structuredClone(cam);
     cuePerson.persona.fetishes=["denial","chastity","dom","pregnancy"].map(name=>({name,strength:90,known:true}));
     const respond=(text:string,i:number,prior="")=>personalFloor(specific,cuePerson,text,floorFor(cuePerson,text,{recent:prior,step:i}),i,false,prior);
     const warning="If I keep going I'll probably cum";
-    check("an imminent cue overrides every missed roll and joins complementary preferences",Array.from({length:100},(_,i)=>respond(warning,i)).every(f=>
-      ["denial","chastity","dom"].every(id=>f.activePreferences?.includes(id)) && !f.activePreferences?.includes("pregnancy") && f.direction.includes("Address timing NOW")));
+    check("an imminent cue prioritizes timing over unrelated goals without dropping them",Array.from({length:100},(_,i)=>respond(warning,i)).every(f=>
+      ["denial","chastity","dom"].every(id=>f.activePreferences?.includes(id)) && f.activePreferences!.indexOf("denial")<f.activePreferences!.indexOf("pregnancy") && f.direction.includes("Address timing NOW")));
     check("continuation carries the unresolved cue",respond("Continue.",4,warning).direction.includes("Address timing NOW"));
     check("ambiguous timing depends on context",respond("I'm close.",1,"We discussed intimacy").direction.includes("Address timing NOW") &&
       ["I'm close.","Can I finish the report?","I finished work."].every(t=>!respond(t,2).direction.includes("Address timing NOW")));
@@ -403,7 +410,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     reply=JSON.stringify({say:"Go on."});
     bodies.length=0;
     await playMoment(office,summon,"What were you thinking?");
-    check("the same underlying goal survives a new draw",JSON.stringify(bodies[0]).includes(privateWish));
+    check("the same underlying goal survives another exchange",JSON.stringify(bodies[0]).includes(privateWish));
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     bodies.length=0;
     await playMoment(office,summon,"Hey again");
@@ -431,20 +438,26 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const same=JSON.stringify(a.pursuit);
   tickPursuit(w,a);
   check("weekly decision is idempotent",same===JSON.stringify(a.pursuit));
-  check("one combined approach uses care, authority and standards",["care","deciding","standards","bravado","attention"].every(x=>pursuitBrief(w,a).includes(x)));
+  check("the plan is marked as a private aim",pursuitBrief(w,a).includes("Private aim"));
   const reason=reasonsOf(w,a).find(r=>r.tag==="pursuit")!;
   check("the goal can compete for a weekly event",!!reason);
   reply=JSON.stringify({motive:1,trigger:1,title:"The new rota",situation:"At the desk, she draws a line through two overlapping shifts. “Can I fix the rota for you?”",offer:"Show me your changes",intention:"Try arranging the next shift together",options:[]});
   check("a shift change is not evidence of an intimate approach",!await generateWant(w,a,[reason],""));
   const {proposalBlend}=await import("../src/engine/pursuits.ts");
   const ids=proposalBlend(w,a,a.pursuit!.focus!);
-  const idea="two taps for a kiss";
+  const idea="agree on a private signal";
+  check("all current preferences are considered for a weekly idea",ids.length===5);
   reply=JSON.stringify({title:"A kiss",situation:"At the window she offers her hand.",dialogue:"Let me take care of you. Can I decide when we kiss?",invitation:"offers her hand",offer:"Agree to a kiss",intention:idea,evidence:{[ids[0]]:"Let me take care of you",[ids[1]]:"Can I decide when we kiss?",[ids[2]]:"take care of you"}});
   const e=await generateWant(w,a,[reason],"");
   check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
   if(e){
     w.events.push(e);
     resolveDynamic(w,e,"plan:yes");
+    const {initiativeStatus,onHold}=await import("../src/engine/pursuits.ts");
+    check("a welcomed idea remains active during the scheduling cooldown",!onHold(w,a) && initiativeStatus(w,a).startsWith("Next check"));
+    const tired=structuredClone(a);
+    tired.health.energy=5;
+    check("the status explains a blocked initiative",initiativeStatus(w,tired)==="Low energy");
     check("one response advances once and persists after reload",JSON.parse(JSON.stringify(a)).pursuit.stage===1 && !resolveDynamic(w,e,"plan:yes"));
     w.arcology.week++;tickPursuit(w,a);
     check("the next idea persists privately during the wait",!!a.pursuit?.intention?.includes(idea) && !pursuitBrief(w,a).includes(idea));
@@ -456,13 +469,31 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     check("welcomed preferences and next intention reach direct dialogue",ids.every(id=>resumed.activePreferences?.includes(id)) && resumed.direction?.includes(idea));
     const next=structuredClone(w);
     const nextPerson=next.people[a.id];
+    nextPerson.persona.fetishes.push({name:"praise",strength:9,known:false});
     const {pickWants}=await import("../src/engine/wants.ts");
     next.people={[a.id]:nextPerson};
     const picked=pickWants(next)[0];
     bodies.length=0;
     reply=JSON.stringify({title:"A signal",situation:"In the study she holds out two fingers.",dialogue:"How about two taps for a kiss? I'll choose the moment. I want to look after you.",invitation:"How about two taps for a kiss?",offer:"Agree on two taps",intention:"Ask about a second signal",evidence:{[ids[0]]:"I want to look after you",[ids[1]]:"I'll choose the moment",[ids[2]]:"look after you"}});
     const follow=picked && await generateWant(next,nextPerson,picked.reasons,"");
-    check("a weekly follow-up uses her private intention and same pair without a player message",JSON.stringify(bodies[0]??"").includes(idea) && follow?.proposal?.stage===1 && follow.proposal.blend?.join()===ids.join());
+    check("a weekly follow-up uses her private intention and live profile without a player message",JSON.stringify(bodies[0]??"").includes(idea) && follow?.proposal?.stage===1 && follow.proposal.blend?.join()===ids.slice(0,3).join() && JSON.stringify(bodies[0]).includes("strength 9"));
+    check("the previous intention is a goal rather than a mandatory line",!!follow && !follow.seed.includes(idea));
+    check("a new week carries an answer and a wish, never a completed action",JSON.stringify(bodies[0]).includes("confirmedPerformance") && JSON.stringify(bodies[0]).includes("NEW MEETING"));
+    const quieter=structuredClone(next);
+    const q=quieter.people[a.id];
+    const opportunity=reasonsOf(quieter,q);
+    reply=JSON.stringify({title:"A compliment",situation:"She reaches out a hand.",dialogue:"I liked how you listened. Can I pick the next song?",invitation:"Let her pick the music",offer:"Let her choose",intention:"Share a favourite song",evidence:{praise:"I liked how you listened"}});
+    const grounded=reply;
+    reply=JSON.stringify({...JSON.parse(grounded),assumedPlayerAction:"The player has already chosen a song"});
+    check("an event needing an unobserved action cannot be committed",!await generateWant(quieter,q,opportunity,""));
+    reply=grounded;
+    const specific=await generateWant(quieter,q,opportunity,"");
+    check("a quieter situational motive can replace the scheduling focus",specific?.proposal?.blend?.join()==="praise");
+    if(specific){
+      quieter.events.push(specific);
+      resolveDynamic(quieter,specific,"plan:yes");
+      check("acceptance stores the motive actually used",q.pursuit?.focus==="praise" && q.pursuit?.blend?.join()==="praise");
+    }
     const alternate=structuredClone(a);
     signalPursuit(w,alternate,"later");
     signalPursuit(w,alternate,"later");

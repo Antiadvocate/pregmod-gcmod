@@ -1,4 +1,5 @@
-import { activePlan, onHold, signalPursuit } from "../engine/pursuits";
+import { matchesTaste, preferenceList } from "../engine/preferenceList";
+import { activePlan, initiativeStatus, signalPursuit } from "../engine/pursuits";
 import { actDirection } from "../engine/partnerRoles";
 /**
  * WITH HER.
@@ -403,7 +404,10 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
   }
 
   const pursuit=activePlan(save,p);
-  const knownFetish = p.persona.fetishes.filter((f) => f.known && f.name !== "none");
+  const knownFetish = preferenceList(save,p).filter(f=>f.known);
+  const pendingProposal=save.events.find(e=>e.person===p.id && e.proposal);
+  const influences=pendingProposal?.proposal?.blend ?? p.pursuit?.blend;
+  const visibleInterests=knownFetish.filter(f=>influences?.includes(f.name)).map(f=>FETISH_BY_ID[f.name].name);
   const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 900px)").matches;
 
   return (
@@ -431,10 +435,12 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
         ) : null}
 
       {p.age>=18 && (p.status==="owned" || p.status==="indentured") && (knownFetish.length>0 || p.pursuit?.stopped || pursuit || p.pursuit?.last) && !typing && <details className="px-3 py-1 text-xs shrink-0">
-        <summary className="cursor-pointer">Personal initiative · {p.pursuit?.stopped ? "closed" : pursuit ? ["Considering","Exploring","Discussing","Proposing"][pursuit.stage] : onHold(save,p) ? "on hold" : "no proposal"}</summary>
+        <summary className="cursor-pointer">Personal initiative · {initiativeStatus(save,p)}</summary>
+        <p className="dim py-1">This tracks weekly invitations. In conversation, her interests can shape how she reacts at any time.</p>
+        {visibleInterests.length>0 && <p>{pendingProposal ? "Current invitation" : "Last welcomed invitation"} · {visibleInterests.join(" · ")}</p>}
         <div className="flex flex-wrap gap-2 py-1">
           {p.pursuit?.stopped ? <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"resume"))}>Reopen</button> : <>
-            {pursuit?.ready && <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"encourage"))}>Encourage one step</button>}
+            {pursuit?.ready && !pendingProposal && <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"encourage"))}>Encourage one step</button>}
             <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"later"))}>{p.pursuit?.last?.result==="later" ? "Close after second deferral" : "Pause 4 weeks"}</button>
             <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"stop"))}>Stop until reopened</button>
           </>}
@@ -530,7 +536,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
             <div className="grid grid-cols-2 gap-1.5">
               {acts.filter((x) => showBlocked || !x.blocked).map(({ a, blocked, aff }) => {
                 const count = p.acts?.[a.id] ?? 0;
-                const known = count > 0 || p.persona.fetishes.some((f) => f.known && FETISH_BY_ID[f.name]?.acts.some((t) => a.tags.includes(t))) || !!p.persona.flaw?.known;
+                const known = count > 0 || knownFetish.some(f=>matchesTaste(f.name,a)) || !!p.persona.flaw?.known;
                 const hint = blocked ? blocked : known && aff > 0.35 ? "she's into this" : known && aff < -0.35 ? "she hates this" : count ? `×${count}` : "";
                 return (
                   <button key={a.id} disabled={!!blocked || busy} onClick={() => doAct(a.id)} className={cx("actbtn", blocked && "opacity-40")}>

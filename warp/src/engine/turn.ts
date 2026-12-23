@@ -142,9 +142,11 @@ export async function runTurn(
           .slice(-3) : [];
     const recent=recentTurns.map(h => h.action + "\n" + historyForDialogue(h.prose));
     const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
-    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,`say:${s.arcology.week}:${s.scene.location}`,false,recentTurns.at(-1)?.action ?? "") : baseFloor;
+    const recentAction=recentTurns.findLast(h=>(h.mode==="say" || h.mode==="do") &&
+      !/^(?:continue|go on|keep going)[.! ]*$/i.test(h.action.trim()))?.action ?? "";
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.turn,false,recentAction) : baseFloor;
     const actionCue=cast.length===1 && (mode==="do" || mode==="say" && direction)
-      ? actionPreferences(s,cast[0],action,recentTurns.at(-1)?.action) : "";
+      ? actionPreferences(s,cast[0],action,recentAction) : "";
     const aimKey=floor?.profile ? JSON.stringify([s.arcology.week,s.scene.location,cast[0].id,motiveKey(cast[0]),floor.profile]) : undefined;
     const priorAim=aimKey && s.scene.privateAim?.key===aimKey ? s.scene.privateAim.text : undefined;
     let wish:string|undefined;

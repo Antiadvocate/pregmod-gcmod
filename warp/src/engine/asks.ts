@@ -1,4 +1,6 @@
-import { preferencePair } from "./kinks";
+import { matchesTaste, preferenceList } from "./preferenceList";
+import { onHold } from "./pursuits";
+import { isBanned } from "./bans";
 /**
  * WHAT SHE WANTS, AND WHETHER YOU DO IT.
  *
@@ -31,7 +33,7 @@ import { remember } from "./memory";
 import { romanceOf, shiftDominion, herReach } from "./romance";
 import { rng } from "./rng";
 import { registerOf, say } from "./voice";
-import { canDo, resolveAct, matchesTaste } from "./intimacy";
+import { canDo, resolveAct } from "./intimacy";
 import { call, parseJson } from "../llm";
 import { modelsAvailable } from "../config";
 import { lawsOf } from "./court";
@@ -126,8 +128,13 @@ const IN_HER_WORDS: Record<string, string> = {
   getoff: "you getting me off", toys: "the drawer, and all of it", "public use": "you taking me out on the concourse",
   exposure: "you showing me off", degradation: "you putting me in my place in front of people",
   restraint: "you tying me down", discipline: "you punishing me", orders: "you giving me orders",
-  "suck her": "you sucking my cock", "stroke her": "your hand on my cock", "ride her": "you riding me", "take charge": "you letting me take charge",
+  "suck her": "you sucking my cock", "stroke her": "your hand on my cock", "ride her": "you riding me",
   "eat her": "you going down on me", "worship her": "you worshipping me", "worship feet": "you worshipping my feet",
+  "lock you": "you giving me the key", "take charge": "you letting me choose the pace",
+  "footstool": "you being my footstool", "toe suck": "your attention on my toes",
+  "pedicure": "a pedicure", "lick boots": "you tending to my boots", "tribute": "a tribute",
+  "mothered": "me looking after you", "tied by her": "me tying you up",
+  "spanked by her": "me setting the rules and the forfeit",
   "breed her back": "me breeding you", kissing: "you kissing me", slow: "a whole night, slow",
   "sleeping together": "staying the night", milking: "you milking me", suckle: "you nursing from me",
   "belly worship": "you worshipping my belly", "nipple fuck": "you fucking my nipples", rimming: "my tongue on you",
@@ -400,30 +407,36 @@ export function generateAsk(s: SaveState, p: Person, world: AskWorld = askWorld(
   };
 
   // ── what her body wants ──────────────────────────────────────────────────────────────────
-  const pair = preferencePair(p, s.arcology.week, "", 40);
-  if (pair.length && r.trust > 30) {
-    const hates = new Set(FLAW_BY_ID[p.persona.flaw?.id ?? ""]?.hates ?? []);
-    const acts = Object.values(ACT_BY_ID).filter((a) => pair.some(f => matchesTaste(f.name, a))
-      && !hates.has(a.id) && !a.tags.some(tag => hates.has(tag)) && !canDo(p, a, s));
-    const shared = acts.filter(a => pair.every(f => matchesTaste(f.name, a)));
-    const options = shared.length ? shared : acts;
-    if (options.length) {
-      const actId = rng_.pick(options).id;
-      push({ kind: "intimate", key: "act", payload: { kind: "act", value: actId }, vars: { act: IN_HER_WORDS[actId] ?? "that" }, gain: 6, loss: 5, weight: 3 });
-    }
-  }
-  if (p.psyche.arousal > 70 && r.trust > 25) {
-    push({ kind: "intimate", key: "getoff", payload: { kind: "act", value: "getoff" }, gain: 5, loss: 6, weight: 3 });
-  }
-  if (p.persona.quirk?.id === "romantic" && r.devotion > 40) {
-    push({ kind: "intimate", key: "stay", payload: { kind: "act", value: "sleeping together" }, gain: 8, loss: 8, weight: 2 });
-  }
-  // Past forty she stops asking to be used and starts telling you to serve her.
-  if (rom.dominion >= 40) {
-    const serve = ["worship her", "eat her", "suck her", "worship feet"].filter((a) => ACT_BY_ID[a] && !canDo(p, ACT_BY_ID[a], s));
-    if (serve.length) {
-      const actId = rng_.pick(serve);
-      push({ kind: "instruction", key: "serve", payload: { kind: "act", value: actId }, vars: { act: { "worship her": "worship me", "eat her": "go down on me", "suck her": "suck my cock", "worship feet": "worship my feet" }[actId] ?? "serve me" }, gain: 7, loss: 7, weight: 4 });
+  // The ordinary request scheduler can still choose a non-intimate need. Within
+  // an intimate request choose the best available fit across her entire profile.
+  const mayAsk = p.age >= 18 && !onHold(s,p) && !p.health.recovery_weeks;
+  const preferences = preferenceList(s,p);
+  const hates = new Set(FLAW_BY_ID[p.persona.flaw?.id ?? ""]?.hates ?? []);
+  const rank = (ids: string[]) => ids.map(id => ACT_BY_ID[id])
+    // These menu actions assume a third person or reverse the character's
+    // preferred role. Let the event writer handle those wishes in context.
+    .filter(a => a && !["watch her","group","servicing","gangbang","praise her","leash her",
+      "tickle her","tickle feet","free use","ravish her","knife her","wax her","latex her"].includes(a.id)
+      && !hates.has(a.id) && !a.tags.some(t => hates.has(t))
+      && !canDo(p,a,s) && !isBanned(s,a.id+" "+a.name))
+    .map(act => ({
+      act, score: preferences.reduce((sum,f) => sum + (matchesTaste(f.name,act) ? f.strength : 0), 0),
+    }))
+    .sort((a,b) => b.score - a.score || (p.acts?.[a.act.id] ?? 0) - (p.acts?.[b.act.id] ?? 0) ||
+      a.act.id.localeCompare(b.act.id))[0];
+  const match = mayAsk && preferences.length && r.trust > 30 ? rank(Object.keys(ACT_BY_ID)) : undefined;
+  if (match?.score) {
+    const {id,name} = match.act;
+    const words = IN_HER_WORDS[id] ?? name.replace(/^Let her /,"let me ").replace(/\bher (?=(?:boots|feet|soles|thighs|hair|balls|hands|face|mouth)\b)/g,"my ").replace(/\bher\b/g,"me");
+    push({ kind: "intimate", key: "act", payload: { kind: "act", value: id }, vars: { act: words }, gain: 6, loss: 5, weight: 3 });
+  } else if (mayAsk) {
+    if (p.psyche.arousal > 70 && r.trust > 25 && rank(["getoff"]))
+      push({ kind: "intimate", key: "getoff", payload: { kind: "act", value: "getoff" }, gain: 5, loss: 6, weight: 3 });
+    if (p.persona.quirk?.id === "romantic" && r.devotion > 40 && rank(["sleeping together"]))
+      push({ kind: "intimate", key: "stay", payload: { kind: "act", value: "sleeping together" }, gain: 8, loss: 8, weight: 2 });
+    if (rom.dominion >= 40) {
+      const actId = rank(["worship her", "eat her", "suck her", "worship feet"])?.act.id;
+      if (actId) push({ kind: "instruction", key: "serve", payload: { kind: "act", value: actId }, vars: { act: { "worship her": "worship me", "eat her": "go down on me", "suck her": "suck my cock", "worship feet": "worship my feet" }[actId] ?? "serve me" }, gain: 7, loss: 7, weight: 4 });
     }
   }
 
@@ -451,7 +464,7 @@ export function generateAsk(s: SaveState, p: Person, world: AskWorld = askWorld(
   // Contraception: only when what she wants is not already what she has. The old version asked
   // for the pill every week whether or not she was on it.
   if (p.womb.fertility > 40 && !p.womb.sterile && !p.womb.fetuses.length && p.body.vagina !== null) {
-    const wantsIt = p.persona.fetishes.some((f) => f.name === "pregnancy" && f.strength > 50) || p.persona.paraphilia === "breeder";
+    const wantsIt = preferences.some((f) => f.name === "pregnancy" && f.strength > 50) || p.persona.paraphilia === "breeder";
     if (wantsIt && p.womb.contraceptives) {
       push({ kind: "personal", key: "contraceptives_off", payload: { kind: "contraceptives", value: "off" }, gain: 9, loss: 9, weight: 3 });
     } else if (!wantsIt && !p.womb.contraceptives && r.trust > 15) {

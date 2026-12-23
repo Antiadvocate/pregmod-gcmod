@@ -9,7 +9,7 @@ import { parseJson } from "../llm";
 export const SCENE_TOKENS=1400;
 export interface Floor {
   contributing?: boolean;
-  // An empty draw is deliberate. Do not inject the old strongest-only cue.
+  // Empty suppresses a second prompt after a boundary or resolved action.
   activePreferences?: string[];
   profile?: string;
   continuation?: boolean;
@@ -69,16 +69,16 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
 export const SPEAKER = `You continue a scene as both narrator and the character taking this turn. Narration is present tense, referring to the character by name or pronoun and to the player as "you". Her dialogue is first person. Never supply the player's reaction, thoughts, speech or next move.
 ${NARRATION}
 Use WHERE THE SCENE IS, HER OWN LIFE and the current record. Treat the supplied facts as complete. Leave unknowns unknown. Never add an order, item, location, specification, number, past incident or relationship just for color. Specificity can come from your opinion, humor or preference. A request happens only as far as HOW SHE TAKES ORDERS permits. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Don't presume they know private thoughts.
-Speak casually. Omit time of day, offers and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
+Speak casually. Omit time of day and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
 Return one JSON object with string fields in reading order:
 "basis": copy the relevant facts and any objects used from the record. These are the only props available. If none, use an empty string. An occupation supplies no tools, habits, income or events. A question supplies no evidence. Admit uncertainty when needed.
-"aim": when given a private profile, write a single private wish in her voice joining compatible interests into one outcome. Keep it stable across replies. Use an empty string if dropped, declined or fulfilled. Never include instructions or presumed events.
+"aim": when given a private profile, choose a result she wants now. Connect every compatible interest that the situation gives her a chance to express. State how those interests work together and her next move privately. Preserve unfinished goals while they fit. Use an empty string for unrelated exchanges or dropped, declined or fulfilled goals. Never include instructions or presumed events.
 "before": narrator prose leading into her words or describing a silent action. Use her body and position for detail. Use only the listed objects. For an introduction or a question about her life, keep hands and props out of it unless the player has already described a physical action.
 "say": only what she says aloud, without quotation marks, tags or stage directions. Leave empty when speech is unnecessary.
 "act": narrator prose continuing the action after speech. Keep physical continuity with "before". Never repeat the same action.
 "pending": optional private aim if the player has a choice to answer.
 Use empty strings for unused fields. Paragraph breaks are welcome. Only leave both narrative fields empty for pure conversation or silence. Write all dialogue in say. Both narrative fields must be plain prose without quotations or asterisks.
-Before returning, check every prop, past event and habit against the record. Remove anything inferred from the setting or occupation. For a personal question develop an opinion on known facts instead of inventing an anecdote. For physical scenes concentrate on motion, contact and changes in position.`;
+Before returning, if she chose a move, show its effect in her speech or action now. Private thoughts alone do not advance a scene. Check every prop, past event and habit against the record. Remove anything inferred from the setting or occupation. For a personal question develop an opinion on known facts instead of inventing an anecdote. For physical scenes concentrate on motion, contact and changes in position.`;
 
 export function instruction(f:Floor, name:string,previousAim?:string) {
   const profile=f.profile ? "Private profile: "+f.profile+". "+(previousAim ? "Her underlying wish: "+JSON.stringify(previousAim)+". Keep the same direction while it fits. " : "")+

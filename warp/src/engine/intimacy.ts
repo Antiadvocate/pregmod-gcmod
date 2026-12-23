@@ -1,3 +1,5 @@
+import { matchesTaste, preferenceList } from "./preferenceList";
+import { motives } from "./preferenceMotives";
 import { signalPursuit } from "./pursuits";
 import { setByYou } from "./locks";
 import { actDirection, directionLine } from "./partnerRoles";
@@ -108,10 +110,7 @@ export function canDo(p: Person, act: ActDef, s?: SaveState): string | null {
   return null;
 }
 
-export function matchesTaste(name: string, act: ActDef): boolean {
-  const ids = FETISH_BY_ID[name]?.acts;
-  return !!ids && (ids.includes(act.id) || act.tags.some((tag) => ids.includes(tag)));
-}
+export { matchesTaste };
 
 /** How strongly this act hits what she is into. −1 (her flaw) … +1 (her fetish). */
 export function affinity(p: Person, act: ActDef): { score: number; why: string } {
@@ -136,7 +135,7 @@ export function affinity(p: Person, act: ActDef): { score: number; why: string }
     why = why || `it's her quirk (${quirk.id}). ${quirk.note}`;
   }
 
-  for (const f of p.persona.fetishes) {
+  for (const f of preferenceList(undefined,p)) {
     const def = FETISH_BY_ID[f.name];
     if (!def) continue;
     if (matchesTaste(f.name, act)) {
@@ -184,7 +183,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   const sed = skill.seduction(s);
   if (sed > 0 && act.group !== "discipline" && act.group !== "display") aff.score = clamp(aff.score + sed * 0.25, -1.5, 1.5);
   // Something she's into, given to her: it counts as fed this week (engine/sexlife).
-  for (const f of p.persona.fetishes) {
+  for (const f of preferenceList(undefined,p)) {
     if (f.strength >= 30 && matchesTaste(f.name, act)) fed(p, s.arcology.week, f.name);
   }
   // Her own moves when she holds your collar are hers; everything else she's told to do, and how she
@@ -240,7 +239,7 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   // DISCOVERY. You find out what she is into by doing it to her and watching, which is the only way
   // anybody has ever found out.
   const discoveredIds: string[] = [];
-  for (const f of p.persona.fetishes) {
+  for (const f of preferenceList(undefined,p)) {
     const def = FETISH_BY_ID[f.name];
     if (!def || f.known) continue;
     if (matchesTaste(f.name, act) && f.strength >= 40 - 25 * Math.max(sed, skill.insight(s))) {
@@ -275,11 +274,11 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
     }
   }
   // And a fetish that is fed forever stops being a preference.
-  for (const f of p.persona.fetishes) {
+  for (const f of preferenceList(undefined,p)) {
     if (aff.score <= 0.2 || !matchesTaste(f.name, act)) continue;
     const def = FETISH_BY_ID[f.name];
     if (!def?.becomes) continue;
-    if (!setByYou(p,"fetishes")) f.strength = clamp(f.strength + 0.6, 0, 130);
+    if (!setByYou(p,"fetishes") && f.strength < 130) f.strength = clamp(f.strength + 0.6, 0, 130);
     if (!setByYou(p,"paraphilia") && f.strength >= 110 && p.persona.paraphilia !== def.becomes) {
       p.persona.paraphilia = def.becomes;
       converted = converted ?? `${def.name} → ${def.becomes}`;
@@ -370,6 +369,14 @@ export function actDirective(s: SaveState, p: Person, out: ActOutcome): string {
   if (out.stance) lines.push(`${OBEY_ACT[out.stance]} How that comes out is up to her, in her own voice, words and habits from her card, and not in a stock slave's.`);
   const skill = actSkillLine(p, out.act);
   if (skill) lines.push(skill);
+  const matched = preferenceList(s,p).filter(f=>matchesTaste(f.name,act));
+  if (matched.length && !p.pursuit?.stopped && out.landing === "wanted") {
+    lines.push("Show how the parts she likes shape one reaction during this act. Preserve its roles and outcome. No new acts or agreements.",
+      ...matched.flatMap(f=>{
+        const def=FETISH_BY_ID[f.name];
+        return def.id==="none" ? [] : [def.name+" ("+f.strength+"): "+motives[def.id]];
+      }));
+  }
   const want = direction ? "" : actDesireLine(s, p, out.act);
   if (want) lines.push(want);
   if (!out.strain && holeFor(p, out.act) && ownerLimp(s)) lines.push(LIMP_LINE);

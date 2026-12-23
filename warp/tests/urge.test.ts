@@ -76,5 +76,8 @@ check("free, she's wherever her day puts her", !!w2 && !/kept to her room/.test(
   check("she angles for it subtly, by name, with no one else to get it from", /masochist/.test(line) && /subtly and without seeming too eager or too direct/.test(line) && /hardly leave it alone/.test(line), line);
   k.persona.fetishes = [{ name: "masochist", strength: 60, known: false }];
   check("at 60 it's one sideways move", /one sideways move/.test(urgeLine(s3, k)));
-  check("and her own time has it in it", goingsCandidates(s3).some((g) => g.main === k && g.kind === "pursuit" && g.facts.some((f) => /Her fetish is masochist at 60/.test(f))));
+  check("and her own time has it in it", goingsCandidates(s3).some((g) => g.main === k && g.kind === "pursuit" && g.facts.some((f) => /masochist 60/.test(f))));
+  k.persona.interests=[];k.persona.goals=[];
+  k.persona.fetishes.push({name:"praise",strength:10,known:false},{name:"denial",strength:65,known:true});
+  check("a complete preference profile can motivate an event without a hobby or existing goal", goingsCandidates(s3).some(g=>g.main===k && g.kind==="pursuit" && ["denial 65","masochist 60","praise 10"].every(x=>g.facts.join(" ").includes(x))));
 }

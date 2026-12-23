@@ -1,3 +1,4 @@
+import { preferenceList } from "./preferenceList";
 /**
  * WHO SHE IS, NOT WHAT SHE DOES IN BED.
  *
@@ -193,7 +194,7 @@ export function natureLines(s: SaveState, p: Person): string[] {
   };
   const bossy = bossyReach(s, p);
   const onTop = bossy === "takes" || bossy === "slips";
-  for (const f of p.persona.fetishes) if (f.name !== "none" && FETISH_BY_ID[f.name]) add(f.name, `HER NATURE (${FETISH_BY_ID[f.name].name})`, f.strength, !!f.known);
+  for (const f of preferenceList(s,p)) add(f.name, `HER NATURE (${FETISH_BY_ID[f.name].name})`, f.strength, !!f.known);
   if (p.persona.paraphilia) add(p.persona.paraphilia, `HER NATURE (${p.persona.paraphilia}, a need)`, 100, true);
   const q = p.persona.quirk;
   if (q && QUIRK_BY_ID[q.id]) add(q.id, `HER NATURE (${q.id})`, 65, !!q.known);

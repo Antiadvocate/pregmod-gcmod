@@ -1,3 +1,4 @@
+import { preferenceList } from "./preferenceList";
 import { onHold } from "./pursuits";
 import { preferenceLine } from "./kinks";
 /**
@@ -161,27 +162,23 @@ export function weeklyRelease(s: SaveState, p: Person): void {
 }
 
 /** Her strongest fetish at 50 or over, and how hard it pulls: 0 at 50, 1 at 100, more past it. */
-export function fetishPull(p: Person): { name: string; note: string; strength: number; pull: number } | undefined {
-  const top = [...(p.persona.fetishes ?? [])].filter((f) => f.name !== "none" && f.strength >= 50).sort((a, b) => b.strength - a.strength)[0];
+export function fetishPull(p: Person, s?: SaveState): { name: string; note: string; strength: number; pull: number } | undefined {
+  if (p.pursuit?.stopped || (s && onHold(s,p))) return;
+  const top = preferenceList(s,p).find(f => f.strength >= 50);
   if (!top) return undefined;
   const def = FETISH_BY_ID[top.name];
   return { name: def?.name ?? top.name, note: def?.note ?? "", strength: top.strength, pull: clamp((top.strength - 50) / 50, 0, 1.4) };
 }
 
-/**
- * HER BODY. How likely she is to make a move on the owner this time, 0–1. Arousal and appetite push
- * it, and a fetish of 50 or more pushes it whatever her arousal, harder the stronger it is, because
- * she needs it and has nobody else to get it from. Being allowed nobody but the owner pushes it
- * harder still, and so does being kept in her room; trusting him makes her bolder; fear holds it back
- * but doesn't stop it when she's wound up enough. Rolled by the engine per reply, so it happens
- * without anyone asking for it.
- */
+/** Combined pressure for the weekly writer. This is a descriptive score,
+ * independent of which preferences are relevant to the interaction. */
 export function urgeOf(s: SaveState, p: Person): number {
-  if (onHold(s,p)) return 0;
+  if (p.age < 18 || onHold(s,p)) return 0;
   const r = rulesFor(s, p);
   const arousal = clamp((p.psyche.arousal ?? 0) / 100, 0, 1);
   const appetite = clamp((p.psyche.libido ?? 50) / 100, 0, 1);
-  const kink = fetishPull(p)?.pull ?? 0;
+  const kink = Math.min(1.4, preferenceList(s,p).reduce((sum,f) =>
+    sum + Math.max(0, (f.strength - 50) / 50), 0));
   let u = Math.max(0, arousal - 0.3) * 1.1 + appetite * 0.15 + kink * 0.4;
   if (r.release === "you") u *= 1.3;
   if (contactOf(s, p) === "none") u *= 1.25;
@@ -193,19 +190,19 @@ export function urgeOf(s: SaveState, p: Person): number {
   return clamp(u, 0, 0.85);
 }
 
-/** Told to the narrator when the roll comes up. */
+/** Describe a move using the whole profile and current subject. */
 export function urgeLine(s: SaveState, p: Person, step = s.turn, subject = ""): string {
-  if (onHold(s,p)) return "";
+  if (p.age < 18 || onHold(s,p)) return "";
   const first = p.name.split(" ")[0];
   const r = rulesFor(s, p);
   const only = contactOf(s, p) === "none" && r.release === "you";
   const close = r.speech !== "free"
     ? "Her rule about speaking still holds, so all of it is in what she does and how she does it rather than in anything she says out loud."
     : "None of it is said outright, because she'd far rather he took the hint than make her come out and ask for it.";
-  const k = fetishPull(p);
+  const blend = preferenceLine(p, step, subject, s);
+  if (blend) return [blend, "She hints at it in her own way.", close].join(" ");
+  const k = fetishPull(p,s);
   if (k) {
-    const blend = preferenceLine(p, step, subject);
-    if (blend) return [blend, "She hints at it in her own way.", close].join(" ");
     const how = k.strength >= 95
       ? "She can hardly leave it alone, and she pushes it about as far as she dares while still making it look as if she isn't pushing at all, coming back to it, setting it up, leaving him every chance to take her up on it."
       : k.strength >= 70

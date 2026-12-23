@@ -571,7 +571,7 @@ export function apply(s: SaveState, x: Saga, ch: Chapter, o: SagaOption): { outc
         if (!f && e.fetish.by > 0) { f = { name: e.fetish.fetish, strength: 0, known: true }; p.persona.fetishes.push(f); }
         if (f) {
           const was = f.strength;
-          f.strength = clamp(f.strength + e.fetish.by, 0, 120);
+          f.strength = clamp(f.strength + e.fetish.by, 0, Math.max(120, f.strength));
           f.known = true;
           out.push(was < 10 && f.strength >= 10 ? `${first} discovers she likes ${FETISH_NAME(f.name)}` : `${first}'s taste for ${FETISH_NAME(f.name)} ${e.fetish.by > 0 ? "deepens" : "fades"}`);
         }
