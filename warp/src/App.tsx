@@ -284,7 +284,7 @@ function Shell({ onSwitch }: { onSwitch: () => void }) {
             {route === "doctrine" && <Held domain="laws"><Doctrine /></Held>}
             {route === "market" && <Held domain="money"><Market /></Held>}
             {route === "orders" && <Held domain="people"><Orders /></Held>}
-            {route === "report" && <Report />}
+            {route === "report" && <Report onEvents={()=>setRoute("penthouse")} />}
             {route === "you" && <You />}
             {route === "cheats" && <Cheats />}
             {route === "settings" && <SettingsView onSwitch={onSwitch} />}
