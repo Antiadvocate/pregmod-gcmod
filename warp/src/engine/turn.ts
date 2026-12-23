@@ -20,7 +20,7 @@ import { recordContact } from "./acquaintance";
  * pipeline runs identically. You lose the paragraph. You do not lose the game.
  */
 import { plainer } from "./tack";
-import { practiseFrom } from "./player";
+import { conversationCheck, practiseFrom } from "./player";
 import { meet as meetFace } from "./faces";
 import { fitOf, ownerLimp, ownerSize } from "./fit";
 import { applyMarks, marksForAct } from "./marks";
@@ -123,6 +123,9 @@ export async function runTurn(
   }
   if (mode === "say" || mode === "do") notes.push(...captureInstructions(s, action, present(s).filter((p) => p.status !== "free" || s.player.owned_by !== p.id)));
   if (mode === "say" || mode === "do") { const paid = captureAllowance(s, action, present(s).filter((p) => p.status === "owned" || p.status === "indentured")); if (paid) notes.push(paid); }
+  const listeners=present(s);
+  const attempt=listeners.length===1 && (mode==="say" || mode==="do") && !directBoundary(action)
+    ? conversationCheck(s,listeners[0],action) : undefined;
   if (mode === "say" || mode === "do") practiseFrom(s, action);
 
   let prose = "";
@@ -141,7 +144,7 @@ export async function runTurn(
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3) : [];
     const recent=recentTurns.map(h => h.action + "\n" + historyForDialogue(h.prose));
-    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
     const recentAction=recentTurns.findLast(h=>(h.mode==="say" || h.mode==="do") &&
       !/^(?:continue|go on|keep going)[.! ]*$/i.test(h.action.trim()))?.action ?? "";
     const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.turn,false,recentAction) : baseFloor;
@@ -158,7 +161,8 @@ export async function runTurn(
         currentCast(s,cast), MODE_FRAME[mode](action), roles, actionCue,
         ...cast.map(p => actionCue || floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
         floor && instruction(floor,cast[0].name,priorAim),
-      ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n${actionCue}\n\n${REGISTER_TAIL}${roles}`,
+        !floor?.correction && attempt?.cue,
+      ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n${actionCue}\n${attempt?.cue ?? ""}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
       onDelta: floor || direction ? undefined : opts?.onDelta,
