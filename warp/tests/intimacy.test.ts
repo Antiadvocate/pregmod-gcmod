@@ -24,7 +24,7 @@ import { PLACE_BY_ID } from "../src/data/places.ts";
 {
   const idsFor = (id: string) => FETISHES.filter(f => matchesTaste(f.id,ACT_BY_ID[id])).map(f => f.id).sort().join();
   check("all declared matches refer to actions in the catalog",FETISHES.every(f=>f.acts.every(id=>!!ACT_BY_ID[id])));
-  check("a pedicure only serves the two relevant interests",idsFor("pedicure")==="footworship,goddess",idsFor("pedicure"));
+  check("a pedicure counts as service without establishing erotic foot interest",idsFor("pedicure")==="goddess",idsFor("pedicure"));
   check("direction matters when the action has the same subject",!matchesTaste("footworship",ACT_BY_ID["make her worship"]) &&
     !matchesTaste("denial",ACT_BY_ID["deny her"]) && matchesTaste("denial",ACT_BY_ID["lock you"]));
   check("a shared tag never awards unrelated progress",!matchesTaste("sph",ACT_BY_ID["spit"]) &&
@@ -365,7 +365,7 @@ import { requestedDirection, reversed } from "../src/engine/partnerRoles.ts";
   p.persona.fetishes = ["footworship", "goddess", "findom"].map((name, i) => ({ name, known: false, strength: 80 - i * 10 }));
   check("the third preference gets a turn", preferencePair(p, 1).some(f => f.name === "findom"));
   check("a specific request takes priority", preferencePair(p, 0, "findom")[0].name === "findom");
-  const o = resolveAct(s, p, "pedicure");
+  const o = resolveAct(s, p, "worship feet");
   check("one action reveals both matches", !("error" in o) && o.discoveredIds?.length === 2 && !!o.discovered?.includes("foot worship") && o.discovered.includes("goddess"));
   const [a,b,c] = p.persona.fetishes;
   const before = [a.strength, b.strength];
