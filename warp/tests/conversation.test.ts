@@ -348,7 +348,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const {motives}=await import("../src/engine/preferenceMotives.ts");
     const {inBed,desireLines}=await import("../src/engine/sexlife.ts");
     const {privateProfile}=await import("../src/engine/prompts.ts");
-    const description=privateProfile(expanded,0,"",false,office);
+    const description=privateProfile(expanded,0,"",false,office) || "";
     const dialogue=interactionBeat(office,expanded,"Hi");
     const cardLines=desireLines(expanded,office).join("\n");
     const growth=inBed(expanded);
