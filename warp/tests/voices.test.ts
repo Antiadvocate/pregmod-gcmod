@@ -255,7 +255,7 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   Object.assign(talker.health,{health:95,recovery_weeks:0,injuries:[]});
   const chat={recent:"",step:0,alone:true};
   const hello=floorFor(talker,"Hey Mia",chat);
-  check("an outgoing speaker brings a real interest to a greeting",hello.contributing && hello.direction.includes("restores radios") && hello.words>14);
+  check("an outgoing speaker brings a real interest to a greeting",!!hello.contributing && hello.direction.includes("restores radios") && hello.words>14);
   check("a recently discussed interest is not pitched again",!floorFor(talker,"What's new?",{...chat,recent:"We talked about radios."}).direction.includes("restores radios"));
   check("an unanswered choice comes first",!floorFor(talker,"Hey Mia",{...chat,pending:true}).contributing);
   check("acknowledgements can still end",!floorFor(talker,"Ok",chat).contributing);
