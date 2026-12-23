@@ -20,8 +20,46 @@ export interface Floor {
 }
 
 // Only live conversations invite initiative. Keep consultations focused.
+// Treat feedback on delivery as a change of direction, not a new subject.
+export function repetitionFeedback(input:string) {
+  const line=input.trim().replace(/’/g,"'");
+  return /^(?:a )?parrot[.!? ]*$/i.test(line) ||
+    /\b(?:like a parrot|you(?:'re| are) (?:just )?(?:a parrot|(?:still )?(?:repeating|echoing|parroting) (?:me|yourself|what I say|my words))|(?:stop|quit|don't|do not) (?:just )?(?:repeat(?:ing)?|echo(?:ing)?|parrot(?:ing)?)(?:\s+(?:me|yourself|my words|what I say)|(?=[.!?]|$))|you keep (?:repeating|echoing|parroting)|you(?:'re| are) being repetitive)\b/i.test(line);
+}
+
+const normalize=(s:string)=>s.toLowerCase().replace(/[’']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const gestures=[
+  /\bshifts? (?:her|his|their) weight\b/i, /\btilts? (?:her|his|their) head\b/i,
+  /\b(?:half[- ]?)?steps? (?:in|closer)\b/i,
+  /\b(?:voice drops|lowers? (?:her|his|their) voice)\b/i,
+  /\b(?:bobs?|bobbing)\b/i, /\b(?:lips?|mouth) twitch(?:es)?\b/i,
+  /\b(?:eyes|gaze) (?:flick|drop|dart)s?\b/i,
+];
+
+// A style issue earns at most one rewrite. It never invalidates a reply.
+export function dialogueIssue(input:string,prose:string,recent:string[]):string {
+  const quoted=/["“]([^"”]+)["”]/g;
+  const speech=quoted.exec(prose)?.[1] ?? prose;
+  const player=" "+normalize(input).replace(/\byour\b/g,"my")+" ";
+  const first=normalize(speech.split(/[.!?…,;:—]/,1)[0]);
+  const feedback=repetitionFeedback(input);
+  const copying=first && first.split(" ").length<=6 && player.includes(" "+first.replace(/\byour\b/g,"my")+" ");
+  const requested=/\b(?:repeat after me|repeat (?:that|it|what I said)|say it back|say after me|quote me)\b/i.test(input);
+  if(!requested && ((feedback && /\b(?:parrot\w*|repeat\w*|echo\w*)\b/i.test(speech)) ||
+    (copying && (/\b(?:she|he) (?:echoes|repeats)\b/i.test(prose) || /[.!?…]\s*(?:so|maybe you|you (?:mean|want|think))\b/i.test(speech)))))
+    return "Start with an original answer. Skip the quotation, the commentary on wording and guesses about the player's intent.";
+  const narration=(s:string)=>s.replace(quoted," ");
+  const older=recent.slice(-3).map(narration);
+  const now=narration(prose);
+  if(gestures.some(re=>re.test(now) && older.filter(x=>re.test(x)).length>=2))
+    return "A gesture has already appeared in two recent turns. Omit the repeated movement. Speech alone can carry this reply.";
+  return "";
+}
+
 interface Conversation { persuasion?: number; recent:string; step:number; alone?:boolean; pending?:boolean }
 export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
+  if(repetitionFeedback(input))return {tokens:SCENE_TOKENS,mute:p.body.voice===0,correction:true,
+    direction:"The player is correcting the delivery. Drop the previous pursuit. No new physical action, joke, mimicry or commentary about their wording. Give a fresh direct answer to the last real question if one remains, otherwise acknowledge briefly or stay quiet. Leave aim and pending empty."};
   const d=disposition(p);
   const ranked=subjects(p,input,chat?.recent).filter(x=>!chat?.alone || !OTHERS_RE.test(x.text));
   const topic=ranked.find(x=>x.direct && x.kind!=="current concern");
@@ -71,6 +109,8 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
 export const SPEAKER = `You continue a scene as both narrator and the character taking this turn. Narration is present tense, referring to the character by name or pronoun and to the player as "you". Her dialogue is first person. Never supply the player's reaction, thoughts, speech or next move.
 ${NARRATION}
 Use WHERE THE SCENE IS, HER OWN LIFE and the current record. Treat the supplied facts as complete. Leave unknowns unknown. Never add an order, item, location, specification, number, past incident or relationship just for color. Specificity can come from your opinion, humor or preference. A request happens only as far as HOW SHE TAKES ORDERS permits. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Don't presume they know private thoughts.
+Answer the meaning directly. Skip copied openings, especially a fragment of the player's sentence followed by “So”. Never turn a tentative suggestion into a claim about what the player thinks. A greeting or a question about the week or a job deserves an answer on that subject. Interests are not past events. Ground any account of last week in recorded events. A change of subject ends the previous approach. Do not escalate contact on the strength of arousal alone.
+Let dialogue stand without stage business. Compare with the last three turns. Leave unchanged posture, anatomy, movements and expressions implicit. Narrate only a meaningful change.
 Keep the current facts straight. When the record is uncertain, leave the detail out instead of stating both possibilities. Never diagnose the player's feelings, retell their last line, or explain their body to them. Put visible changes in narration. Let her say what she actually means, one connected thought at a time. Give pronouns clear referents. Finish the thought and stop there. A pause or silence can carry a reaction.
 Speak casually. Omit time of day and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
 Return one JSON object with string fields in reading order:
