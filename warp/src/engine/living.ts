@@ -25,7 +25,8 @@ import { slopSlips } from "./slop";
  * Without a model, each of these returns nothing and the game's own text stands.
  */
 import { fromLine } from "./origins";
-import { purgeBanned } from "./bans";
+import { silenced } from "./agreements";
+import { isBanned, purgeBanned } from "./bans";
 import { hasPending, oneEach } from "./pending";
 import { toWrite, writeNext } from "./saga";
 import { dueToGrow, growPersona } from "./growth";
@@ -154,6 +155,39 @@ export function characterCandidates(s:SaveState) {
     (p.status==="owned" || p.status==="indentured") && p.age>=18 && !p.governs &&
     p.psyche.state!=="broken" && !hasPending(s,p.id) && since(p)<s.arcology.week)
     .sort((a,b)=>since(a)-since(b));
+}
+
+// A local invitation, separate from the pending-event queue. It must not
+// prevent a generated proposal for the only person in a household.
+export function weeklyCheckIn(s:SaveState) {
+  const week=s.arcology.week;
+  if (!s.reports?.length || s.event_log?.["checkin:week"]===week ||
+      s.events.some(e=>e.person && ["owned","indentured"].includes(s.people[e.person]?.status??"")) ||
+      s.asks?.length || s.goings_seen?.some(x=>x.week===week && x.person && ["owned","indentured"].includes(s.people[x.person]?.status??""))) return;
+  const last=(p:Person)=>s.event_log?.["checkin:person:"+p.id]??-1;
+  const pool=characterCandidates(s).filter(p=>!onHold(s,p) && p.body.voice!==0 &&
+    (p.rules?.speech ?? s.slave_rules?.speech ?? "free")==="free" && !silenced(p) &&
+    !p.health.recovery_weeks && p.health.illness<3 && p.health.energy>=25 &&
+    !s.moments?.some(m=>m.open && m.source==="checkin" && m.person===p.id))
+    .sort((a,b)=>last(a)-last(b));
+  for(const p of pool) {
+    const interests=(p.persona.interests??[]).filter(x=>x.trim() && !isBanned(s,x));
+    const topics=interests.map(x=>"An interest of "+p.name+"’s: "+x);
+    if(p.assignment)topics.push("Current assignment: "+p.assignment);
+    if(p.psyche.mood)topics.push("Current mood: "+p.psyche.mood);
+    if(!topics.length)continue;
+    const topic=topics[week%topics.length];
+    const setup=p.name+" asks for a moment to talk. "+topic;
+    if(!isBanned(s,setup))return {id:"checkin-"+week+"-"+p.id,person:p.id,setup};
+  }
+}
+
+export function takeCheckIn(s:SaveState,id:string) {
+  const offer=weeklyCheckIn(s);
+  if(!offer || offer.id!==id)return;
+  const log=(s.event_log ??= {});
+  log["checkin:week"]=log["checkin:person:"+offer.person]=s.arcology.week;
+  return offer;
 }
 
 // Final continuity checks belong before cooldowns, memory and story direction.
