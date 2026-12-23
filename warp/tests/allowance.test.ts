@@ -46,8 +46,8 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   other.persona.behavior = { quirk: "Findom" } as never;
   const card = personCard(s, other, "");
   check("a strong kink is loved, not just liked", /HER FETISH: findom, and she loves it/.test(card));
-  check("findom reads as day to day, not only bed", /HER FETISH: findom[^\n]*Day to day as much as in bed/.test(card));
-  check("a quirk written in by hand says what it means", /HER WAY: Findom\. This is how she is day to day[^\n]*wetter than anything/.test(card));
+  check("financial dominance can extend into daily life", /HER FETISH: findom[^\n]*voluntary surrender[^\n]*daily life/.test(card));
+  check("a hand-entered quirk uses the same meaning", /HER WAY: Findom\.[^\n]*financial dominance[^\n]*tribute/.test(card));
   check("and being paid is her kink on the money line too", /HER MONEY[^\n]*Being paid is her kink/.test(card));
   check("but she never says that's why", /HER MONEY[^\n]*She never says that's why/.test(card) && !/brings it up in ordinary conversation/.test(card));
   check("and her nature is for showing, not saying", /HER NATURE, below, is for you to show[^\n]*never names it/.test(card));
@@ -66,19 +66,19 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   const easy = () => { her.bond.fear = 10; her.psyche.relaxation = 6; her.bond.bond = 95; her.bond.hope = 90; };
   tight();
   const lines = natureLines(s, her);
-  check("a kink is written as who she is, all day", lines.some((l) => /HER NATURE \(dom\)\. It shows all day, not just in bed\. She's bossy by nature/.test(l)), lines);
+  check("dominance does not impose an everyday personality", lines.some(l=>l.startsWith("HER NATURE (dom).")) && !lines.join(" ").includes("bossy by nature"));
   check("a paraphilia is who she is", lines.some((l) => /HER NATURE \(abusive, a need\)\. It's who she is, all day/.test(l)));
-  check("afraid of you, she buries it around you", reachOf(s, her, 100) === "held" && lines.some((l) => /Around you she buries it/.test(l)));
+  check("fear keeps the preference private",reachOf(s,her,100)==="held" && lines.some(l=>l.includes("She keeps this private")));
   her.bond.fear = 30; her.psyche.relaxation = 3; her.bond.bond = 80; her.bond.hope = 80;
   refresh(her, s.memory[her.id]);
-  check("comfortable, a strong one slips out on you, and she backs off", reachOf(s, her, 70) === "slips" && natureLines(s, her).some((l) => /HER NATURE \(dom\)[^\n]*slips out on you before she thinks[^\n]*backs off at once/.test(l)), natureLines(s, her));
+  check("comfort permits spontaneous disclosure",reachOf(s,her,70)==="slips" && natureLines(s,her).some(l=>l.includes("HER NATURE (dom). She may reveal it unprompted")));
   check("a weak one stays in its place", reachOf(s, her, 40) === "kept");
   easy(); refresh(her, s.memory[her.id]);
   const r = reachOf(s, her, 100);
-  check("very strong, relaxed, trusting and unafraid, she just does it", r === "takes" && natureLines(s, her).some((l) => /abusive, a need[^\n]*With you, she does it without asking, like shoving you down/.test(l)), [r, her.bond]);
+  check("high trust permits a direct proposal",r==="takes" && natureLines(s,her).some(l=>/abusive, a need[^\n]*directly propose/.test(l)));
   her.bond.fear = 30; her.psyche.relaxation = 3;
   setLatitude(s, her, "free");
-  check("with room given, a slip isn't something she backs off from", natureLines(s, her).some((l) => /HER NATURE \(dom\)[^\n]*she doesn't back off/.test(l)));
+  check("greater latitude allows open expression",natureLines(s,her).some(l=>l.includes("HER NATURE (dom). She can raise it openly")));
   check("and her card carries it", /HER NATURE \(dom\)/.test(personCard(s, her, "")));
 }
 
@@ -96,18 +96,18 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
 }
 
 
-// Keyholder means the whole dynamic: the cage and the key, denial and ruined release, teasing and
-// hurting through the cage, and other men while he's locked.
+// Keyholding does not establish either a current device or an additional partner.
+
 {
   const s = newGame({ seed: "keyholder", starting_slaves: 1 } as never);
   const her = Object.values(s.people).find((p) => p.status === "owned")!;
   her.persona.fetishes = [{ name: "keyholder", strength: 85, known: true }];
   her.persona.paraphilia = undefined; her.persona.quirk = undefined; her.persona.flaw = undefined;
   const card = personCard(s, her, "");
-  check("a keyholder's card has the cage, the key and the denial", /HER FETISH: keyholder[^\n]*only key on a chain[^\n]*ruins it/.test(card));
-  check("and the cuckolding that goes with it", /HER FETISH: keyholder[^\n]*other men while he's locked[^\n]*clean up/.test(card));
-  check("and it's who she is outside bed too", /HER NATURE \(keyholder\)[^\n]*key on her neck/.test(card));
-  check("and with an owner who isn't locked, she owns when he comes and wants him caged", /HER NATURE \(keyholder\)[^\n]*decides when they get to come[^\n]*until he is, she brings it up/.test(card) && /Until he is, she owns when he comes/.test(card));
+  check("keyholding includes custody and control of release",/HER FETISH: keyholder[^\n]*key to a partner’s chastity cage[^\n]*orgasm denial/.test(card));
+  check("keyholding alone cannot establish another partner",/HER FETISH: keyholder[^\n]*Other partners are a separate preference/.test(card) && !card.includes("other men while he's locked"));
+  check("the card carries keyholding without inventing a worn key",card.includes("HER NATURE (keyholder)") && !card.includes("key on her neck"));
+  check("device ownership and agreement must be established",card.includes("Without an established device and agreement, this remains a fantasy"));
 }
 
 // What's locked and what isn't, her breasts as something to use, and a cold conscience.
@@ -163,6 +163,6 @@ check("but a price isn't an allowance", readAllowance("That dress cost 100k.") =
   const c = card();
   check("an abusive woman on top has no meek samples on her card", !/SAMPLE EXCHANGE|stops an arm's length/.test(c), c.match(/HER NATURE \(abusive[^\n]*/)?.[0]);
   check("her romance comes out as possession, not tears", /HER NATURE \(romantic\)[^\n]*possession[^\n]*doesn't make her soft, tearful or kneeling/.test(c));
-  check("asked to force him, she takes it without a talk about how he asked", /IF HE ASKS FOR IT\.[^\n]*rape him[^\n]*She doesn't make him ask properly/.test(c));
+  check("confidence and a dare do not establish agreement",c.includes("Neither a preference, a dare nor authority establishes agreement") && !c.includes("IF HE ASKS FOR IT."));
   check("and no one in any scene negotiates consent", /NOBODY TALKS ABOUT CONSENT/.test(PLAIN_RULES) && /without stopping for a negotiation/.test(PLAIN_RULES));
 }
