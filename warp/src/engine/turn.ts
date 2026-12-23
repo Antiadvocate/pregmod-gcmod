@@ -1,4 +1,4 @@
-import { directBoundary, signalPursuit } from "./pursuits";
+import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
@@ -142,6 +142,7 @@ export async function runTurn(
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3).map(h => h.action + "\n" + h.prose),
         currentCast(s,cast), MODE_FRAME[mode](action), roles,
+        ...cast.map(p => interactionBeat(s,p,action,s.turn)),
       ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,

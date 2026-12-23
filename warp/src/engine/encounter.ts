@@ -262,12 +262,21 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Ask her something. Truth depends on trust; asking costs nothing and moves a little. */
+// A model-written answer gets the same social credit as a topic button offline.
+// Any facts learned must come from the real transcript when the scene closes.
+export function creditTalk(s: SaveState, p: Person, trust = read(p).trust + skill.charisma(s) * 25) {
+  p.counters.talks = (p.counters.talks ?? 0) + 1;
+  practise(s, "charisma", 0.2);
+  p.bond.bond = clamp(p.bond.bond + (trust > 0 ? 0.8 : 0.3), -100, 100);
+  p.bond.weeks_since_kindness = Math.min(p.bond.weeks_since_kindness, 1);
+  refresh(p, s.memory[p.id]);
+}
+
 export function talk(s: SaveState, id: string, topic: string): Beat {
   const p = s.people[id];
   if (!p) return { you: "", ends: true };
   const r = rng(`talk:${p.id}:${topic}:${s.turn}:${p.counters.talks ?? 0}`);
   recordContact(s, p);
-  p.counters.talks = (p.counters.talks ?? 0) + 1;
   const reg = registerOf(p);
   // Charm buys the trust it would take weeks to earn, for the length of one conversation; reading
   // people gets past the polite lie. Neither changes what she actually feels about you.
@@ -342,11 +351,7 @@ export function talk(s: SaveState, id: string, topic: string): Beat {
     else if (p.persona.flaw && !p.persona.flaw.known) { p.persona.flaw.known = true; noticed = `You can read it in her: ${p.name} ${p.persona.flaw.id}.`; }
   }
   if (noticed) practise(s, "insight", 0.6);
-  practise(s, "charisma", 0.2);
   if (learned) learn(s.memory[p.id], `told the owner: ${learned}`, week);
-  // Being asked about yourself is a small kindness, at any trust.
-  p.bond.bond = clamp(p.bond.bond + (rd.trust > 0 ? 0.8 : 0.3), -100, 100);
-  p.bond.weeks_since_kindness = Math.min(p.bond.weeks_since_kindness, 1);
-  refresh(p, s.memory[p.id]);
+  creditTalk(s,p,rd.trust);
   return { you, said, learned: learned ?? noticed };
 }

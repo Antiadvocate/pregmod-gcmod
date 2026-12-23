@@ -4,7 +4,7 @@ import { writeLaw } from "../src/engine/court.ts";
 import { answerOwn, choose, cleanOption, locked, pickSeed, running, sagasOf, seedsFor, tickSagas, toWrite, writeNext, type Saga, type Writer } from "../src/engine/saga.ts";
 import { facesOf, pruneFaces } from "../src/engine/faces.ts";
 
-const s = newGame({ seed: "saga-a" });
+const s = newGame({ seed: "saga-a", presets: true });
 s.arcology.rep = 20000; s.arcology.cash = 100000;
 writeLaw(s, { name: "Quiet Hours", text: "No slave may speak above a whisper on the residential floors after the tenth hour.", push: [{ norm: "order", dir: 1 }], effects: [] });
 const her = Object.values(s.people).find((p) => p.status === "owned")!;
@@ -126,7 +126,7 @@ check("a face in a running story is kept", !!t.faces["oren kade"]);
 /* ── changing what a story is about ────────────────────────────────────────────────────────── */
 {
   const { rerollSaga, steerSaga, restartSaga, biblePrompt } = await import("../src/engine/saga.ts");
-  const t = newGame({ seed: "saga-steer" });
+  const t = newGame({ seed: "saga-steer", presets: true });
   t.arcology.rep = 20000;
   writeLaw(t, { name: "Open Doors", text: "No slave's door may be locked.", push: [{ norm: "exposure", dir: 1 }], effects: [] });
   const girl = Object.values(t.people).find((p) => p.status === "owned")!;
@@ -159,7 +159,11 @@ import { storyWith } from "../src/engine/saga.ts";
   // "I should be able to catch up with them": a story with her, now, not when the dice offer one.
   const s = newGame({ seed: "story-with", starting_slaves: 2 } as never);
   const her = Object.values(s.people).find((p) => p.status === "owned")!;
+  sagasOf(s).next_start=s.arcology.week;
+  for (let n=0;n<24;n++) { tickSagas(s,true); s.arcology.week++; }
+  check("the writer alone never opts into automatic seeds",!running(s).length);
   const x = storyWith(s, her.id)!;
+  check("a requested story starts from her current circumstances",x.seed.id.startsWith("with:"));
   check("a story starts with her on demand", !!x && x.status === "unwritten" && !!x.seed.people?.includes(her.id), x?.seed);
   check("and asking again goes back to it rather than starting another", storyWith(s, her.id) === x);
   const other = Object.values(s.people).find((p) => p.status === "owned" && p.id !== her.id)!;

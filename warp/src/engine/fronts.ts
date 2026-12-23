@@ -278,10 +278,13 @@ export function tickFronts(s: SaveState): string[] {
     if (kind === "power" && f.target && here) { const p = powerById(s, f.target); if (p) { p.rec.grudge = clamp(p.rec.grudge + here * 0.6, 0, 100); shift(s, p.id, -here * 0.5); } }
     if (f.clock <= 0 && f.quiet >= 3) {
       end(s, kind, "it went quiet");
-      if (f.stage >= 1) lines.push(LAPSE[kind](f));
+      if (s.story?.presets && f.stage >= 1) lines.push(LAPSE[kind](f));
     }
   }
   fs.list = fs.list.filter((f) => !f.ended || week - f.ended.week < 52);
+
+  // Clocks still track the causes. Only the optional deck converts them to a fixed plot.
+  if (!s.story?.presets) return tickWatch(s);
 
   // Stages. Signs are free; one move, blow or crisis reaches your desk a week, the most urgent first.
   let fired = false;
@@ -785,7 +788,7 @@ function tickWatch(s: SaveState): string[] {
   if (w.temper > 0.3) { crime(s, -w.temper); if (rng(`${seedOf(s)}:temper:${week}`).chance(w.temper * 0.3)) std(s, -0.5); }
   if (w.temper < -0.3) { crime(s, -w.temper * 1.2); if (rng(`${seedOf(s)}:temper:${week}`).chance(-w.temper * 0.3)) std(s, 0.5); }
   w.temper *= 0.97;
-  if (week < 2 || s.events.some((e) => e.kind === "watch_case")) return lines;
+  if (!s.story?.presets || week < 2 || s.events.some((e) => e.kind === "watch_case")) return lines;
   const due = week - w.last_case >= 2 && rng(`${seedOf(s)}:watch:${week}`).chance(0.55 + Math.min(0.3, s.arcology.crime / 200));
   if (!due) return lines;
   w.case = rollCase(s);
@@ -822,6 +825,10 @@ registerEvents([...POWER_STAGES, ...INSURGENCY_STAGES, ...SYNDICATE_STAGES, ...R
 const STAGE_WORD = ["brewing", "showing itself", "moving against you", "has struck", "at crisis"];
 
 export function frontsBrief(s: SaveState): string {
+  if (!s.story?.presets) {
+    const risks = openFronts(s).filter(f => f.clock >= STAGES[0] && !f.quiet).map(f => f.why);
+    return risks.length ? "Current pressures only. No incident is established. " + risks.join(" / ") : "";
+  }
   const open = openFronts(s).filter((f) => f.stage >= 1);
   if (!open.length) return "";
   return `THREATS TO THE OWNER RIGHT NOW (the game's, so keep to them): ${open.map((f) => `${f.name} (${f.kind === "ringleader" ? "a slave plotting against the owner" : f.kind === "syndicate" ? "organised crime" : f.kind === "insurgency" ? "an insurgency in the city" : "a hostile power"}), ${STAGE_WORD[f.stage]}, because ${f.why}`).join(" | ")}.`;

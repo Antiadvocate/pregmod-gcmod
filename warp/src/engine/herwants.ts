@@ -22,8 +22,8 @@ export function wantsOf(s: SaveState, h: Person): Want[] {
   const cock = (h.body.dick ?? 0) > 0;
   const pussy = h.body.vagina !== null && h.body.vagina !== undefined;
   const between = `${(h.ways ?? []).map((w) => w.text).join(" ")} ${s.player.self ?? ""} ${(h.persona.quirk?.id ?? "")}`.toLowerCase();
-  const feet = /feet|foot|sole|toe|arch/.test(between) || fet(h, "feet") >= 30;
-  const humil = fet(h, "humiliation") >= 30 || /humiliat|tiny|small cock|small dick/.test(between);
+  const feet = /feet|foot|sole|toe|arch/.test(between) || Math.max(fet(h, "footworship"), fet(h, "boots"), fet(h, "feet")) >= 30;
+  const humil = fet(h, "sph") >= 30 || /humiliat|tiny|small cock|small dick/.test(between);
   const hard = fet(h, "dom") + fet(h, "sadist") >= 40 || /gag|throat/.test(between);
   const cum = fet(h, "cumslut") >= 30 || /\bcum\b/.test(between);
   const shown = s.reign?.shown !== "private";

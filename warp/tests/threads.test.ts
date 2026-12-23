@@ -123,6 +123,7 @@ function house(seed: string, n = 6) {
 /* ── answering it, and it staying answered ─────────────────────────────────────────────────── */
 {
   const s = house("answer", 4);
+  s.story!.presets = true;
   const [a, b] = Object.values(s.people);
   for (const p of [a, b]) { p.bond.resentment = 85; p.bond.bond = -25; refresh(p, s.memory[p.id]); }
   let asked: string | undefined;

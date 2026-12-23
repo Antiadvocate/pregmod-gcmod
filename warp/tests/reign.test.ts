@@ -85,6 +85,7 @@ function hand(s: SaveState, h: Person) {
   hq.bond.resentment = 0; hq.persona.fetishes = [{ name: "submissive", strength: 80, known: true }];
   check("a submissive never wanted it", styleOf(q, hq) === "reluctant");
 
+  s.story!.presets = true;
   // A long reign: orders, set points, laws, and it keeps going.
   const kinds = new Set<string>();
   for (let w = 0; w < 32; w++) {
@@ -122,6 +123,7 @@ function hand(s: SaveState, h: Person) {
   tickReign(s);
   resolveEvent(s, s.events.find((e) => e.kind === "reign_terms")!, "accept");
   const said = askForLover(s);
+  s.story!.presets = true;
   check("you can ask her to take a lover", !!said && !!s.reign!.cuck && s.events.some((e) => e.kind === "cuck_lover"), said);
   resolveEvent(s, s.events.find((e) => e.kind === "cuck_lover")!, "watch");
   const seen = new Set<string>();

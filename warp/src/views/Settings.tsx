@@ -1,3 +1,4 @@
+import { setPresets } from "../engine/story";
 /** SETTINGS — models, saves, and the two dials that change how the world behaves. */
 import { setLayout, setNav, useLayout } from "../lib/layout";
 import { setFigures, setGraphics, useFigures, useGraphics } from "../lib/graphics";
@@ -244,6 +245,12 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
 
       <Section title="How much the world does on its own">
         <Card>
+          {save.story && <Field label="Prewritten storylines" hint="Turning this off closes preset arcs and stops random story decks. Stories you started with a character and consequences of your choices remain.">
+            <div className="flex gap-1.5">
+              <Chip on={!save.story.presets} onClick={() => mutate(s => setPresets(s,false))}>Off</Chip>
+              <Chip on={!!save.story.presets} onClick={() => mutate(s => setPresets(s,true))}>On</Chip>
+            </div>
+          </Field>}
           <Field label={`Tension — ${save.models.tension}`} hint="0 means only your own household causes events. Higher means outside events come more often and escalate faster.">
             <input type="range" min={0} max={10} value={save.models.tension} onChange={(e) => mutate((s) => { s.models.tension = Number(e.target.value); })} />
           </Field>

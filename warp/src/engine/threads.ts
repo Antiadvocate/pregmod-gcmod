@@ -393,6 +393,7 @@ export function tickThreads(s: SaveState, signalsOnly = false): ThreadWeek {
   for (const p of people) recordTrace(s, p);
   const sig = new Map(people.map((p) => [p.id, signalsFor(s, p)]));
   const live = liveThreads(s);
+  if (signalsOnly && !s.story?.presets) for (const t of live) delete t.pending;
 
   // 1. HEAT. Everything that is still true gets hotter; everything else cools out.
   for (const t of live) {
@@ -852,6 +853,10 @@ export function threadBrief(s: SaveState): string {
     const def = THREAD_BY_KIND[t.kind];
     if (!def) continue;
     const names = Object.values(t.cast).map((id) => s.people[id]?.name).filter(Boolean);
+    if (!s.story?.presets) {
+      out.push("Possible tension involving " + names.join(" and ") + ". " + (t.facts[0] ?? "") + " No incident is established.");
+      continue;
+    }
     out.push(`· ${def.blurb}${names.length ? ` — ${names.join(" and ")}` : ""}. ${t.facts[0] ?? ""}`);
   }
   return out.join("\n");

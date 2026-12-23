@@ -32,7 +32,7 @@ import { pickSubject } from "../src/engine/dynamic.ts";
 import { ensureSlaveEvent, hasSlaveEvent, resolveEvent } from "../src/engine/events.ts";
 {
   // The player got events from the city and nothing from their own women, week after week.
-  const s = newGame({ seed: "every-week", starting_slaves: 2 } as never);
+  const s = newGame({ seed: "every-week", presets: true, starting_slaves: 2 } as never);
   s.models.tension = 0;
   let every = true;
   for (let w = 0; w < 6; w++) {
@@ -41,7 +41,7 @@ import { ensureSlaveEvent, hasSlaveEvent, resolveEvent } from "../src/engine/eve
     endWeek(s);
     if (!hasSlaveEvent(s)) every = false;
   }
-  check("every week, something from one of your own slaves is waiting", every, s.events.map((e) => e.kind));
+  check("in a preset game every week, something from one of your own slaves is waiting", every, s.events.map((e) => e.kind));
 
   s.events = [];
   const e = ensureSlaveEvent(s)!;

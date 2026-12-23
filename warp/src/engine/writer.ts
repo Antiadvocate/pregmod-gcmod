@@ -131,9 +131,9 @@ const GREET: Record<Register, string[]> = {
 
 /** The opening line of a visit: where you find her and what she's in the middle of, or her
  *  coming to you when you've sent for her (engine/whereabouts). */
-export function arrivalLead(p: Person, w: Whereabouts, summoned: boolean, r: Rng): string {
+export function arrivalLead(p: Person, w: Whereabouts, summoned: boolean, r: Rng, greetHere = true): string {
   const first = p.name.split(" ")[0];
-  const greet = p.body.eyes === "blind" ? "She waits for you to speak." : r.pick(GREET[registerOf(p)]);
+  const greet = !greetHere ? "" : p.body.eyes === "blind" ? "She waits for you to speak." : r.pick(GREET[registerOf(p)]);
   if (summoned) return `${first} comes when she's sent for, from ${w.name}, where she was ${w.doing}. ${greet}`;
   if (w.withYou) return `${first} is ${inPlace(w.name)}, ${w.doing}. ${greet}`;
   return `You find ${first} ${inPlace(w.name)}, ${w.doing}. ${greet}`;
