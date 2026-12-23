@@ -18,8 +18,10 @@ export interface Pursuit {
   stopped?: boolean;
   last?: { week:number; result:string; proposal?:string };
   intention?: string;
+  nextPhrase?: string;
+  blend?: string[];
 }
-export interface Proposal { focus:string; stage:number; intention:string }
+export interface Proposal { invitation?:string; focus:string; stage:number; intention:string; blend?:string[] }
 export type Signal = "encourage" | "later" | "stop" | "resume" | "fulfilled" | "setback";
 const eligible = (p:Person) => p.age>=18 && (p.status==="owned" || p.status==="indentured");
 const styles:Record<string,string> = {
@@ -59,6 +61,7 @@ export function activePlan(s:SaveState,p:Person) {
   const a=p.pursuit;
   if(!a?.focus || a.stopped || a.until>s.arcology.week || !available(s,p))return;
   const focus=a.focus;
+  if(a.blend?.some(id=>!tastes(p).some(([k,n])=>k===id && n>=20) || isBanned(s,FETISH_BY_ID[id]?.name ?? id)))return;
   if(!tastes(p).some(([id,n])=>id===focus && n>=20) || isBanned(s,FETISH_BY_ID[focus].name+" "+(a.intention??"")))return;
   return {focus,stage:a.stage,ready:(a.drives[focus]??0)>=100};
 }
@@ -73,8 +76,9 @@ export function tickPursuit(s:SaveState,p:Person) {
   if (a.intention && isBanned(s,a.intention)) { signalPursuit(s,p,"stop"); return; }
   a.week=week;
   for(const id of Object.keys(a.drives))if(!list.some(([k])=>k===id))delete a.drives[id];
-  if(a.focus && !list.some(([id])=>id===a.focus)) {
-    delete a.focus; delete a.intention; a.stage=0;
+  if(a.focus && (!list.some(([id])=>id===a.focus) || a.blend?.some(id=>!list.some(([k])=>k===id)))) {
+    delete a.blend; delete a.last;
+    delete a.focus; delete a.intention; delete a.nextPhrase; a.stage=0;
   }
   if(!available(s,p) || week<a.until || s.events.some(e=>e.person===p.id && e.proposal))return;
   const d=disposition(p);
@@ -107,6 +111,28 @@ export function pursuitBrief(s:SaveState,p:Person):string {
     plan && "Use subtext when it fits. Neither a preference nor a polite answer establishes permission. Respect a refusal immediately. Don't keep asking what the player wants."
   ].filter(Boolean).join("\n");
 }
+// Pick a partner preference once for this proposal. A welcomed pairing
+// survives future weekly rolls, but an edit or ban retires the old idea.
+export function proposalBlend(s:SaveState,p:Person,focus:string) {
+  const list=tastes(p).filter(([id,n])=>n>=20 && !isBanned(s,FETISH_BY_ID[id].name));
+  if(!list.some(([id])=>id===focus))return [];
+  if(p.pursuit?.blend?.includes(focus) && p.pursuit.blend.every(id=>list.some(([k])=>k===id)))
+    return p.pursuit.blend;
+  const rest=list.filter(([id])=>id!==focus);
+  if(!rest.length)return [focus];
+  const roll=rng(JSON.stringify([s.story?.seed??s.id,p.id,s.arcology.week,focus]));
+  return [focus,roll.weighted(rest,([,n])=>n)[0]];
+}
+
+export function proposalProfile(p:Person,ids:string[]) {
+  return ids.map(id=>{
+    const key=FETISH_BY_ID[id].id;
+    if(key==="none")return "";
+    return id+" ("+FETISH_BY_ID[id].name+", "+(preferenceRole(id)==="player"?"player leads":"she leads")+
+      ", strength "+tastes(p).find(([k])=>k===id)?.[1]+"): "+(aims[key]??motives[key]);
+  }).join("\n");
+}
+
 export function pursuitReason(s:SaveState,p:Person) {
   const plan=activePlan(s,p);
   if(!plan?.ready)return;
@@ -119,7 +145,7 @@ export function signalPursuit(s:SaveState,p:Person,result:Signal,proposal?:strin
   if(result==="resume" && !a.stopped)return;
   if (result==="encourage" && !activePlan(s,p)?.ready)return;
   if (result==="later" && a.last?.result==="later")result="stop";
-  a.last={week,result,proposal:proposal?.slice(0,220)};
+  a.last={week,result,proposal:proposal?.slice(0,500)};
   a.week=week;
   if(result==="stop" || result==="resume" || result==="fulfilled" || result==="setback"){
     a.stopped=result==="stop";
@@ -127,7 +153,7 @@ export function signalPursuit(s:SaveState,p:Person,result:Signal,proposal?:strin
       // Satisfying one interest need not erase the others.
       a.drives[a.focus]=0;
     } else a.drives={};
-    a.stage=0;delete a.focus;delete a.intention;
+    a.stage=0;delete a.focus;delete a.intention; delete a.nextPhrase;delete a.blend;
   } else {
     if(a.focus)a.drives[a.focus]=0;
     if(result==="encourage")a.stage=Math.min(3,a.stage+1);
@@ -145,9 +171,12 @@ export function answerProposal(s:SaveState,e:PendingEvent,id:string) {
   s.events=s.events.filter(x=>x.id!==e.id);
   if(!eligible(p) || p.pursuit?.stopped)return "The proposal is no longer active.";
   if(id==="plan:stop")signalPursuit(s,p,"stop",e.seed);
-  else if(id==="plan:yes" && plan?.ready && plan.focus===q.focus && plan.stage===q.stage) {
-    signalPursuit(s,p,"encourage",e.seed);
+  else if(id==="plan:yes" && (!q.blend || q.blend.every(k=>tastes(p).some(([id,n])=>id===k && n>=20) && !isBanned(s,FETISH_BY_ID[k].name))) && plan?.ready && plan.focus===q.focus && plan.stage===q.stage) {
+    signalPursuit(s,p,"encourage",q.invitation ?? e.seed);
     p.pursuit!.intention=q.intention;
+    // Only new proposals supply reusable dialogue. Legacy saves contain prose summaries.
+    p.pursuit!.nextPhrase=q.invitation ? q.intention : undefined;
+    p.pursuit!.blend=q.blend;
     return "You welcomed this step. Nothing further was agreed.";
   } else signalPursuit(s,p,"later",e.seed);
   return id==="plan:stop"?"You closed the subject.":"The proposal was set aside.";
@@ -199,7 +228,7 @@ const motives: Record<Exclude<FetishId,"none">,string> = {
   goddess: "expect a small courtesy and visibly enjoy receiving it",
   keyholder: "want to be the one entrusted with a decision about timing",
   praise: FETISH_BY_ID.praise.note,
-  denial: FETISH_BY_ID.denial.note,
+  denial: "She wants to decide together whether she can delay the player’s climax during intimacy. Waiting for an ordinary task or permission to move does not express this preference.",
   rigger: "take charge of practical preparation and check comfort",
   exhibitionism: "choose to be seen doing something she takes pride in",
   voyeur: FETISH_BY_ID.voyeur.note,
@@ -265,8 +294,13 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
     /\b(?:my size|size of (?:my|it)|my (?:dick|penis|cock) size|am i (?:too )?(?:small|big|tiny))\b/i.test(input) &&
     !/\b(?:clothes|clothing|wear|shoe|shirt|suit|dress|ring|glove|height|weight|pants|boots?|room)\b/i.test(input);
   if(sizeQuestion && !draws.some(([id])=>id==="sph"))draws.unshift(size);
-  const activePreferences=draws.map(([id])=>id);
   const accepted=plan?.ready && plan.stage>0 ? plan : undefined;
+  // A welcomed plan survives a new draw. Other interests can still join it.
+  if(accepted)for(const id of p.pursuit?.blend ?? [accepted.focus]){
+    const item=list.find(([k])=>k===id);
+    if(item && !draws.some(([k])=>k===id))draws.push(item);
+  }
+  const activePreferences=draws.map(([id])=>id);
   const mix=draws.flatMap(([id])=>{
     const key=FETISH_BY_ID[id].id;
     if(key==="none")return [];
@@ -281,7 +315,8 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const hot=p.psyche.arousal>=70;
   const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
   const strong=draws.some(([,n])=>n>=90);
-  const thread=accepted ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage] : "";
+  const thread=accepted ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage]+
+    (p.pursuit?.intention ? " Her next idea, still unagreed: "+p.pursuit.intention : "") : "";
   const aim=[thread,...mix].filter(Boolean).join(" ");
   const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
     invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :

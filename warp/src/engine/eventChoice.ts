@@ -65,5 +65,5 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
     s.goings_seen = [...(s.goings_seen ?? []), { week: s.arcology.week, person: p.id, key,
       title: String(title ?? "").slice(0,60), who: names, topic: situation.slice(0, 350) }].slice(-30);
   }
-  return { brief, accepts, remember, selectedTrigger };
+  return { brief, accepts, remember, selectedTrigger, triggerNumber:(text:string)=>triggers.indexOf(text)+1 };
 }

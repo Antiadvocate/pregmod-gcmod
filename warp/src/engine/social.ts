@@ -48,7 +48,8 @@ export function addRole(edges: Edge[], from: string, to: string, role: string): 
  *  room; the streets are a room. */
 export function roomOf(p: Person): string {
   if (p.facility) return p.facility;
-  if (p.assignment === "whore" || p.assignment === "public servant") return "the promenade";
+  if (p.assignment === "public servant") return "the concourse";
+  if (p.assignment === "whore") return "the promenade";
   return "the penthouse";
 }
 

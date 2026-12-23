@@ -14,9 +14,10 @@ import { inHousehold } from "./romance";
 import { availableActs } from "./intimacy";
 
 const JOB_LINES: [RegExp, string[]][] = [
-  [/servant|clean/i, ["is on her knees scrubbing the hallway floor", "goes past with a basket of laundry on her hip", "is polishing the glass by the lift, and missed a spot"]],
+  [/^public servant$/, ["is heading to the concourse for her public service shift", "is on her way back from serving citizens on the concourse"]],
+  [/^(house servant|work as a servant)$/, ["is on her knees scrubbing the hallway floor", "goes past with a basket of laundry on her hip", "is polishing the glass by the lift, and missed a spot"]],
   [/brothel|whore/i, ["is on her way down to the brothel for her shift, already made up", "comes back up from the brothel walking carefully"]],
-  [/club|entertain|public|slut/i, ["heads out to the club in something that barely counts as clothes", "comes in from the concourse smelling of other people"]],
+  [/club|entertain|slut/i, ["heads out to the club in something that barely counts as clothes", "comes in from the concourse smelling of other people"]],
   [/milk|dairy|cow/i, ["waddles past on her way to the milkers, leaking through her top", "comes back from milking with her tits sore and empty"]],
   [/rest|spa/i, ["is curled up on the couch doing nothing at all", "pads past, still damp from the spa"]],
   [/please you|fucktoy|concubine/i, ["is hanging about the penthouse in case you want her", "is lying across your bed, waiting, and doesn't get up"]],
@@ -46,7 +47,7 @@ export function passingBy(s: SaveState, turn: number): Passer | null {
   else if (p.bond.resentment > 60) extra.push("and doesn't look at you");
   if (extra.length) doing += `, ${extra.join(", ")}`;
   doing += ".";
-  const says = s.player.owned_by === p.id ? "" : say(s, p, "open", r);
+  const says = s.player.owned_by === p.id ? "" : say(s, p, "talk_open", r);
   const acts = availableActs(p, s).filter((a) => !a.blocked).sort((a, b) => b.affinity - a.affinity).slice(0, 3).map((a) => ({ id: a.act.id, name: a.act.name }));
   return { person: p, doing, says, acts };
 }

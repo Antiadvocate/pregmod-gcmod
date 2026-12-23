@@ -336,6 +336,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
   if (!people.length) return "";
   return [
     `## CURRENT FACTS • WEEK ${s.arcology.week}`,
+    "Arcology security is automated. No human guard shifts. Do not invent witnesses, gossip or reporting. A character’s worry is not evidence of what security does.",
     "These override old dialogue, portraits and guesses. Use each person's own record. A question, rumor or lie proves nothing. Leave missing personal history, relatives, promises and diagnoses unknown. Use these facts silently.",
     ...people.map((p) => {
       const b = p.body, r = read(p, s.memory[p.id]);
@@ -344,7 +345,9 @@ export function currentCast(s: SaveState, people: Person[]): string {
       const kids = p.age >= 18 ? childrenOf(s, p).map((k) => k.name) : [];
       return [
         `${p.name}${p.surname ? " " + p.surname : ""} [${p.id}], ${p.age}, ${p.status}${owned ? " since week " + p.origin.acquired_week : ""}`,
-        job, owned && p.facility && s.arcology.facilities[p.facility]?.name,
+        owned && job === "public servant" && p.age >= 18
+          ? "public servant — provides sexual services to adult citizens free of charge on the concourse during shifts. Work contact is permitted. Public service is ordinary here. Keep personal privacy, comfort and consent separate from occupation. Do not assume shame or scandal."
+          : job, owned && p.facility && s.arcology.facilities[p.facility]?.name,
         owned && lockedUp(p) && "confined", `from ${fromOf(s, p)}`, p.origin.career && "formerly " + p.origin.career,
         owned && p.room && "Current residence (already assigned) " + roomSetting(p)?.look,
         p.clothes, b.hair_length ? b.hair_color + " hair" : "no hair", b.eye_color + " eyes",
