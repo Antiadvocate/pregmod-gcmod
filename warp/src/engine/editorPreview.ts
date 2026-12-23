@@ -1,3 +1,10 @@
+import { dossier } from "./dynamic";
+import { whereabouts } from "./whereabouts";
+import { reasonsOf } from "./wants";
+import { weeklyMoney, valuePerson } from "./economy";
+import { nextRung } from "./romance";
+import { roomUpkeep, comfort } from "./rooms";
+import { eventChoice } from "./eventChoice";
 import { call } from "../llm";
 import { DIALOGUE, disposition, socialRead, subjects } from "./dialogue";
 import { conversationCard, currentCast, personCard } from "./prompts";
@@ -23,17 +30,24 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
   // Both sides see the same week, query, witnesses and surroundings. Some
   // helpers look the person up by ID rather than using the argument directly.
   const p = editablePerson(person);
-  const banks = { ...save.memory };
-  if (memory) banks[p.id] = structuredClone(memory);
-  else delete banks[p.id];
-  const s = { ...save, people: { ...save.people, [p.id]: p }, memory: banks };
+  const s = structuredClone(save);
+  s.people[p.id] = p;
+  if (memory) s.memory[p.id] = structuredClone(memory);
+  else delete s.memory[p.id];
   const d = disposition(p);
+  const owned = (p.status === "owned" || p.status === "indentured") && p.age >= 18;
+  const simulation = owned ? [
+    ["Last applied rules",p.rules_applied], ["Location", whereabouts(s,p)], ["Motives",reasonsOf(s,p)], ["Weekly finances",weeklyMoney(s,p)],
+    ["Value",valuePerson(s,p)], ["Next relationship step",nextRung(s,p)],
+    ["Room comfort",comfort(p)],["Room cost",roomUpkeep(p)]
+  ].map(([key,v])=>key+" — "+JSON.stringify(v)).join("\n") : "";
   const scores = {
     Initiative: d.initiative, Disclosure: d.disclosure, Pushback: d.challenge,
     Curiosity: d.curiosity, Persistence: d.persistence, Tact: d.tact, Bandwidth: d.bandwidth,
   };
   return {
-    scores,
+    scores, simulation,
+    event: owned ? [dossier(s,p,query),eventChoice(s,p,[]).brief].join("\n") : "",
     social: socialRead(p),
     topics: subjects(p, query).slice(0, 2).map(x => x.text).join(" · "),
     conversation: [conversationCard(s, p, query), currentCast(s, [p])].join("\n\n"),

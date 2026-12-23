@@ -1,8 +1,9 @@
+import { setByYou } from "./locks";
 import { purseLine } from "./allowance";
 import { contactLine } from "./houserules";
 import { today } from "./alive";
 import { characterFacts } from "./characterFacts";
-import { personality, sensesLine } from "./prompts";
+import { personality, sensesLine, privateProfile } from "./prompts";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
 import { acquaintance } from "./acquaintance";
@@ -143,12 +144,14 @@ export function dossier(s: SaveState, p: Person, topic = ""): string {
   const r = read(p, s.memory[p.id]);
   const rom = romanceOf(p);
   const mem = s.memory[p.id];
-  const fetish = p.persona.fetishes.filter((f) => f.name !== "none").map((f) => `${f.name} (${f.strength}${f.known ? ", you know" : ", you do not know yet"})`).join(", ");
   const history = mem?.episodic.filter(e => !isRoomReceipt(e)).slice(-5) ?? [];
   const facility = p.facility && s.arcology.facilities[p.facility]?.name;
   const lines = [
-    `HER: ${p.name}, ${p.age}, from ${fromLine(undefined, p)}. Was a ${p.origin.career}. ${p.origin.background}`,
+    `HER: ${p.name}, ${p.age}, from ${fromLine(s, p)}. Was a ${p.origin.career}. ${p.origin.background}`,
     p.persona.background !== p.origin.background && p.persona.background,
+    "Current status " + p.status, p.pronouns, p.surname && "Surname " + p.surname,
+    setByYou(p,"portrait") && p.persona.portrait,
+    setByYou(p,"anecdotes") && p.persona.anecdotes?.join(" "),
     p.persona.signature, p.persona.life_history,
     "BODY: " + bodyNow(p) + " " + outfitLine(p),
     gearLine(p), sensesLine(p), healthLine(p), today(s,p), purseLine(p),
@@ -164,7 +167,7 @@ export function dossier(s: SaveState, p: Person, topic = ""): string {
     p.body.lactation ? "Lactating." : "",
     roomLine(p),
     "WHAT SHE'S DOING: " + (p.status === "free" ? p.free_life?.job ?? "independent" : p.assignment + (facility ? " in the " + facility : "")) + ".",
-    `WHAT SHE'S INTO: ${fetish || "no particular fetish"}${p.persona.quirk ? `, and the quirk she's known for is ${p.persona.quirk.id}` : ""}${p.persona.flaw ? `, and her flaw, the thing that gets her into trouble, is that she ${p.persona.flaw.id}` : ""}${p.persona.paraphilia ? `, and on top of all that she has a PARAPHILIA, ${p.persona.paraphilia}, which is more a need than a taste` : ""}.`,
+    privateProfile(p,s.turn,topic),
     `HOW SHE IS: she's ${condition(p)}, her arousal is ${Math.round(p.psyche.arousal)}, and her mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` What's on her mind is ${p.psyche.active_states.join(", ")}.` : ""}`,
     `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}), and ${Math.round(r.fragility * 100)}% of the obedience she shows you is really fear, while her resentment stands at ${Math.round(p.bond.resentment)} and her hope at ${Math.round(p.bond.hope)}.`,
     `HER STANDING: ${rom.standing}${rom.dominion > -80 ? `, with ${Math.round(rom.dominion)} out of 100 say in the household` : ""}.`,

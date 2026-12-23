@@ -459,6 +459,7 @@ export interface Person {
   pronouns: Pronouns;
   age: number;
   birth_week: number;       // world week they were born, when known — otherwise derived from age
+  inherited?: GeneRecord; // Preserved at birth for maturation and family history.
   physical_age: number;     // diverges from `age` under age-altering treatment
   origin: {
     nationality: string;
