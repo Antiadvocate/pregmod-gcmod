@@ -206,7 +206,7 @@ export function effectList(): string {
   return Object.entries(DYNAMIC_EFFECTS).map(([id, e]) => `${id}: ${e.note}${e.value ? ` (value: ${e.value})` : ""}`).join("\n");
 }
 
-export async function generateDynamicEvent(s: SaveState, subject?: Person, hint = ""): Promise<PendingEvent | null> {
+export async function generateDynamicEvent(s: SaveState, subject?: Person, hint = "", accept:(seed:string)=>boolean=()=>true): Promise<PendingEvent | null> {
   if (!modelsAvailable()) return null;
   const p = subject ?? pickSubject(s);
   if (!p || p.age < 18 || hasPending(s, p.id)) return null;
@@ -239,7 +239,7 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
       label: String(o.label).slice(0, 60),
       note: o.note ? String(o.note).slice(0, 90) : undefined,
     }));
-  if (options.length < 2) return null;
+  if (options.length < 2 || !accept(out.situation.slice(0,1600))) return null;
   choice.remember("manual:" + p.id, out.situation, out.title);
   noteSign(s, out.sign);
 

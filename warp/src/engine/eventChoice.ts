@@ -52,7 +52,10 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
     if (out.quiet === true || !text.trim() || p.age < 18) return false;
     if (impossibleGuard(text) || unclearEvent(text)) return false;
     if (/\b(?:the way she usually does|as (?:she|you) (?:always|usually) (?:do|does)|her usual (?:seat|chair|spot) (?:at|by) your)\b/i.test(text) && contactWeeks(s, p).length < 2) return false;
-    const valid = (n: unknown, xs: string[]) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= xs.length;
+    const valid = (n: unknown, xs: string[]) => {
+      const index=typeof n==="string" && /^[1-9]\d*$/.test(n.trim()) ? Number(n) : n;
+      return typeof index==="number" && Number.isInteger(index) && index>=1 && index<=xs.length;
+    };
     if (!valid(out.motive, who) || !valid(out.trigger, triggers)) return false;
     const evidence = [who[Number(out.motive) - 1], selectedTrigger(out), p.persona.behavior?.flaw].join(" ");
     for (const theme of [camera, meals]) {

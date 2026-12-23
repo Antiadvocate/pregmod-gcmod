@@ -448,6 +448,29 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   const idea="agree on a private signal";
   check("all current preferences are considered for a weekly idea",ids.length===5);
   reply=JSON.stringify({title:"A kiss",situation:"At the window she offers her hand.",dialogue:"Let me take care of you. Can I decide when we kiss?",invitation:"offers her hand",offer:"Agree to a kiss",intention:idea,evidence:{[ids[0]]:"Let me take care of you",[ids[1]]:"Can I decide when we kiss?",[ids[2]]:"take care of you"}});
+  {
+    const {characterCandidates,requestCharacterEvent}=await import("../src/engine/living.ts");
+    const {eventChoice}=await import("../src/engine/eventChoice.ts");
+    const lean=structuredClone(w);
+    lean.models.lean_mode=true;
+    const speaker=lean.people[a.id];
+    const calls=bodies.length;
+    check("lean mode offers an eligible character without generating anything",characterCandidates(lean).some(p=>p.id===a.id) && bodies.length===calls);
+    const selector=eventChoice(lean,speaker,["A chance to talk."]);
+    check("numeric strings are accepted but out-of-range choices still fail",
+      selector.accepts({motive:"1",trigger:"1"},"She holds out a hand.") && !selector.accepts({motive:"999",trigger:"1"},"She holds out a hand."));
+    const before=JSON.stringify([lean.event_log,lean.goings_seen]);
+    let validated=false;
+    const veto=await generateWant(lean,speaker,[reason],"",()=>{validated=true;return false;});
+    check("rejected drafts do not spend the character's cooldown",validated && !veto && before===JSON.stringify([lean.event_log,lean.goings_seen]));
+    const invitation=await requestCharacterEvent(lean,a.id);
+    check("a requested event uses the character's ready initiative in lean mode",invitation?.person===a.id && !!invitation.proposal);
+    if(invitation) {
+      lean.events.push(invitation);
+      const count=bodies.length;
+      check("an unanswered event blocks duplicate requests",!await requestCharacterEvent(lean,a.id) && count===bodies.length);
+    }
+  }
   const e=await generateWant(w,a,[reason],"");
   check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
   if(e){

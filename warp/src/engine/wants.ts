@@ -230,7 +230,9 @@ type InitiativeDraft = {
 const normalized = (text:string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
 const filled = (text:unknown): text is string => typeof text === "string" && !!normalized(text);
 
-async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reason:Reason, plan:NonNullable<ReturnType<typeof activePlan>>): Promise<PendingEvent|null> {
+// Only published drafts should consume a character's weekly opportunity.
+type AcceptDraft = (seed:string)=>boolean;
+async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reason:Reason, plan:NonNullable<ReturnType<typeof activePlan>>, accept:AcceptDraft): Promise<PendingEvent|null> {
   const ids = proposalBlend(s,p,plan.focus);
   if (!ids.length || hasPending(s,p.id)) return null;
   const choice = eventChoice(s,p,[reason.why]);
@@ -307,6 +309,7 @@ async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reaso
       (plan.stage && last?.proposal && normalized(invitation) === normalized(last.proposal)) ||
       !choice.accepts({trigger,motive:1},seed) || continuitySlips(s,seed,[p]).length ||
       isBanned(s,[title,seed,invitation,out.offer,intention].join(" "))) return null;
+  if(!accept(seed))return null;
   (s.event_log ??= {})["want:"+p.id] = week;
   s.event_log["want:last"] = week;
   choice.remember("want:"+p.id,seed,title);
@@ -321,10 +324,10 @@ async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reaso
 }
 
 /** Write her event. Null when there's no model or it came back unusable. */
-export async function generateWant(s: SaveState, p: Person, reasons: Reason[], snapshot: string): Promise<PendingEvent | null> {
+export async function generateWant(s: SaveState, p: Person, reasons: Reason[], snapshot: string, accept:AcceptDraft=()=>true): Promise<PendingEvent | null> {
   const plan=activePlan(s,p);
   const aim=reasons.find(r=>r.tag==="pursuit");
-  if (aim && plan?.ready && aim.weight >= reasons[0].weight) return generateInitiative(s,p,reasons,aim,plan);
+  if (aim && plan?.ready && aim.weight >= reasons[0].weight) return generateInitiative(s,p,reasons,aim,plan,accept);
   reasons=reasons.filter(r=>r.tag!=="pursuit");
   if(!reasons.length)return null;
   const choice = eventChoice(s, p, reasons.slice(0, 6).map(r => r.why));
@@ -360,7 +363,7 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
   const options = kept
     .map((o, i) => ({ id: `d${i}:${o.effect}:${o.value ?? ""}`, label: String(o.label).slice(0, 80), note: o.note ? String(o.note).slice(0, 90) : undefined }));
-  if (options.length < 2) return null;
+  if (options.length < 2 || !accept(out.situation.slice(0,2400))) return null;
   const week = s.arcology.week;
   (s.event_log ??= {})[`want:${p.id}`] = week;
   s.event_log["want:last"] = week;

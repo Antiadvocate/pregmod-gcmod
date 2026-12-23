@@ -42,7 +42,7 @@ import { coarsen, REGISTER_TAIL } from "./register";
 import { NOT_PAPERWORK, HOUSE_STYLE, BOOKKEEPER_SYSTEM, bookkeeperContext, currentCast, personCard } from "./prompts";
 import { asksForContext, PLAIN_RULES } from "./style";
 import { chronicle, chronicleBrief, chronicleOf } from "./chronicle";
-import { DYNAMIC_EFFECTS, effectList, dossier, npcEffect, resolveDynamic } from "./dynamic";
+import { generateDynamicEvent, DYNAMIC_EFFECTS, effectList, dossier, npcEffect, resolveDynamic } from "./dynamic";
 import { EVENT_BY_ID, resolveEvent } from "./events";
 import { ACT_BY_ID } from "../data/intimacy";
 import { EXTRA_BY_ID } from "../data/rooms";
@@ -54,8 +54,8 @@ import { cultureBrief } from "./culture";
 import { worldBrief } from "./world";
 import { activeGovernors, governorBrief, governorshipOf, GOV_ORDERS } from "./governor";
 import { grantAsk, refuseAsk, voiceAsk } from "./asks";
-import { eventPreferences } from "./pursuits";
-import { generateWant, pickWants } from "./wants";
+import { eventPreferences, onHold } from "./pursuits";
+import { generateWant, pickWants, reasonsOf, type Reason } from "./wants";
 import { generatePlanEvent } from "./yourweek";
 import { generateGoing, pickGoings } from "./goings";
 import { aroundBrief, weekSnapshot } from "./snapshot";
@@ -134,7 +134,7 @@ Output ONE strict JSON object and nothing else:
 {"title":"2-5 words","situation":"the scene","choices":[{"id":"the original choice id","label":"new label"}],"extra":[{"label":"...","note":"a few plain words for the player, like \"she won't forget it\" or \"costs you ¤2,000\", and never the effect's description","effect":"effect id","value":"optional"}]}`;
 
 /** Everything one event must pass: the people in it as they are, nothing the game hasn't got. */
-function vet(s: SaveState, e: PendingEvent): string[] {
+function vet(s: SaveState, e: Pick<PendingEvent,"seed"|"person"|"other">): string[] {
   const cast = [e.person, e.other].map((id) => (id ? s.people[id] : undefined)).filter((x): x is Person => !!x);
   const text = e.seed;
   return [
@@ -142,6 +142,43 @@ function vet(s: SaveState, e: PendingEvent): string[] {
     ...unclearSlips(text, "", Math.max(1, cast.length), visibleWorld(s).text),
     ...inventedSlips(s, text, "", cast.map((p) => p.name.split(" ")[0])),
   ];
+}
+
+// Lean mode shows this queue without making any background model calls.
+// Rotate recent speakers behind characters who have waited longer.
+export function characterCandidates(s:SaveState) {
+  const last=new Map<string,number>();
+  for(const seen of s.goings_seen??[])if(seen.person)last.set(seen.person,seen.week);
+  const since=(p:Person)=>Math.max(last.get(p.id)??-1,s.event_log?.["want:"+p.id]??-1);
+  return Object.values(s.people).filter(p=>
+    (p.status==="owned" || p.status==="indentured") && p.age>=18 && !p.governs &&
+    p.psyche.state!=="broken" && !hasPending(s,p.id) && since(p)<s.arcology.week)
+    .sort((a,b)=>since(a)-since(b));
+}
+
+// Final continuity checks belong before cooldowns, memory and story direction.
+export async function characterEvent(s:SaveState,p:Person,snap:string, reasons?:Reason[]) {
+  const week=s.arcology.week;
+  const valid=()=>week===s.arcology.week && s.people[p.id]===p && !hasPending(s,p.id) &&
+    p.age>=18 && (p.status==="owned" || p.status==="indentured") && !p.governs && p.psyche.state!=="broken";
+  if(!valid())return null;
+  const accept=(seed:string)=>valid() && !vet(s,{seed,person:p.id}).length;
+  const event=reasons ? await generateWant(s,p,reasons,snap,accept) :
+    await generateDynamicEvent(s,p,"Use a present concern, interest or goal. Make the choice specific to this character. Do not invent a past incident.",accept);
+  if(!event || !valid())return null;
+  return Object.assign(event,{vetted:true});
+}
+
+export async function requestCharacterEvent(s:SaveState,id?:string) {
+  const wants=pickWants(s);
+  const pool=characterCandidates(s);
+  const candidate=id ? pool.find(p=>p.id===id) : wants.find(w=>pool.includes(w.p))?.p ?? pool[0];
+  if(!candidate)return null;
+  const selected=wants.find(w=>w.p.id===candidate.id);
+  // A ready personal plan must still use the proposal-specific validation
+  // and decisions even when it wasn't among this week's top two scores.
+  const reasons=selected?.reasons ?? reasonsOf(s,candidate);
+  return characterEvent(s,candidate,weekSnapshot(s,null),selected || reasons.some(r=>r.tag==="pursuit") ? reasons : undefined);
 }
 
 /** Rewrite one pending event. Mutates it in place; returns whether it was written. */
@@ -541,10 +578,12 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
   for (const e of fresh) { step(e.person ? `${s.people[e.person]?.name ?? "her"}` : "what happened"); await writeEvent(s, e, snap); }
   // One event waiting per person (engine/pending): nobody gets a second before the first is answered.
   oneEach(s);
+  const attempted=new Set<string>();
   for (const w of pickWants(s)) {
     if (hasPending(s, w.p.id)) continue;
     step(w.p.name);
-    const e = await generateWant(s, w.p, w.reasons, snap);
+    attempted.add(w.p.id);
+    const e = await characterEvent(s, w.p, snap, w.reasons);
     if (e) s.events.push(e);
   }
   // And what's going on between people this week, that you can walk into (engine/goings).
@@ -572,7 +611,17 @@ export async function liveWeek(s: SaveState, report: WeekReport | null, step: (w
   purgeBanned(s);
   purgeInvented(s, (e) => vet(s, e));
   oneEach(s);
-  // An uneventful week, a declined premise or a failed generation stays quiet.
+  // One alternate speaker at most. Never retry a declined premise with
+  // looser checks, and don't consume the turn of someone already waiting.
+  if(!s.events.some(e=>e.person && e.week===s.arcology.week && ["owned","indentured"].includes(s.people[e.person]?.status??""))) {
+    const other=characterCandidates(s).find(p=>!attempted.has(p.id) && !onHold(s,p));
+    if(other) {
+      step(other.name);
+      const reasons=reasonsOf(s,other);
+      const e=await characterEvent(s,other,snap,reasons.some(r=>r.tag==="pursuit") ? reasons : undefined);
+      if(e)s.events.push(e);
+    }
+  }
   // Any request still waiting (a model failed, or it came from her page) is written as a moment too.
   for (const a of s.asks ?? []) { step(`${s.people[a.person]?.name ?? "her"}'s request`); a.text = await voiceAsk(s, a); }
   if (report) { step("the laws"); await writeLawPulse(s, report, snap); }
