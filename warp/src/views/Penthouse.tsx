@@ -30,7 +30,7 @@ import { useGame } from "../lib/game";
 import { Button, Card, Fold, Meter, Money, cx } from "../lib/ui";
 import { endWeek } from "../engine/week";
 import { dynamicReadiness } from "../engine/dynamic";
-import { characterCandidates, requestCharacterEvent, choicesOf, liveWeek, narrateOutcome, playOwnAnswer, readOwnAnswer, resolveAny } from "../engine/living";
+import { weeklyCheckIn, takeCheckIn, characterCandidates, requestCharacterEvent, choicesOf, liveWeek, narrateOutcome, playOwnAnswer, readOwnAnswer, resolveAny } from "../engine/living";
 import { governedPlaces } from "../engine/governor";
 import { AskList } from "./AskCard";
 import StoryCard from "./StoryCard";
@@ -153,7 +153,8 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
   const asks = save.asks ?? [];
   const storyDue = !!pendingBeat(save);
   const sagasReady = sagasWaiting(save).filter((x) => !!x.chapter && x.status === "running");
-  const waitingCount = sagasReady.length + (cuckReady(save) ? 1 : 0) + (storyDue ? 1 : 0) + waiting.length + (chain ? 1 : 0) + asks.length + save.events.length;
+  const checkIn=weeklyCheckIn(save);
+  const waitingCount = (checkIn ? 1 : 0) + sagasReady.length + (cuckReady(save) ? 1 : 0) + (storyDue ? 1 : 0) + waiting.length + (chain ? 1 : 0) + asks.length + save.events.length;
   const unread = save.notifications.filter((n) => !n.seen);
   const running = threads.filter((t) => t.pending === undefined && t.heat > 18);
   const delta = lastReport ? lastReport.cash_end - lastReport.cash_start : 0;
@@ -168,6 +169,23 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
     } catch {
       setEventNotice("The writer couldn't finish an event. Try again later.");
     } finally { setInventing(false); }
+  };
+
+  const answerCheckIn=(typed?:string)=>{
+    if(!checkIn || inventing || running_)return "This conversation is unavailable.";
+    let mid="";
+    mutate(s=>{
+      const current=takeCheckIn(s,checkIn.id);
+      if(!current || !typed)return;
+      mid=openMoment(s,{person:current.person,source:"checkin",title:"Weekly check-in",setup:current.setup,happened:"",ready:true});
+      const m=momentsOf(s).find(x=>x.id===mid)!;
+      m.options=[];
+      m.queuedReply=typed;
+    });
+    if(!typed)return "";
+    if(!mid)return "This conversation is no longer available.";
+    setOutcomes(xs=>[...xs,{id:checkIn.id,person:checkIn.person,setup:checkIn.setup,chose:"",text:"",own:true,moment:mid,chips:[]}]);
+    return "";
   };
 
   /** Answer an event: one of its choices, or your own words read as one of them. */
@@ -264,6 +282,15 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       </div>}
 
       {eventNotice && <p role="status" className="text-[13px] dim mb-2">{eventNotice}</p>}
+      {checkIn && !running_ && !inventing && <Card key={checkIn.id} className="mb-3">
+        <Kicker>Weekly check-in</Kicker>
+        <p className="font-prose my-2">{checkIn.setup}</p>
+        <div className="flex gap-2">
+          <Button size="sm" kind="primary" onClick={()=>answerCheckIn("I'm listening. What's on your mind?")}>Hear her out</Button>
+          <Button size="sm" onClick={()=>answerCheckIn()}>Skip this week</Button>
+        </div>
+        <AnswerOwn placeholder="Write your own reply" onSay={async typed=>answerCheckIn(typed)} />
+      </Card>}
       <StoryCard />
       {/* A story chapter that's been written waits here like any event; one still being written is a line. */}
       {sagasReady.map((x) => <div key={x.id} className="mb-4"><SagaCard id={x.id} /></div>)}
