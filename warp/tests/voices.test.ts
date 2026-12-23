@@ -217,6 +217,32 @@ const kept = await playMoment(s, id, "Where?", { onDelta: chunk => { preview += 
 check("a genuinely empty reply still retries without leaking a plan", resets === 1 && preview.includes("Kitchen") && !preview.includes("<plan>") && kept.prose === '"Kitchen."', { resets, preview });
 
 {
+  const w=structuredClone(s);
+  const before=bodies.length;
+  const bad='<plan>WANTS: the entire ledger</plan>"Say it plain." She rehearses the filing order again.\n\nOPTIONS:\n- Take the ledger';
+  sceneReplies=[bad,'"Come with me."'];
+  const result=await playMoment(w,id,"Work still ok?");
+  const calls=bodies.slice(before);
+  check("a stock phrase triggers a whole new reply",result.prose==='"Come with me."' && calls.filter(c=>c.messages[0].content.includes("You continue a scene")).length===2);
+  check("discarded details never reach memory, options or the rewrite",!JSON.stringify([momentsOf(w),calls]).includes("the entire ledger") && !JSON.stringify([momentsOf(w),calls]).includes("filing order"));
+  sceneReplies=[bad,'She says it plainly. "Fine."'];
+  const start=bodies.length;
+  const failed=await playMoment(w,id,"Ready?");
+  check("a second failure stops before bookkeeping",!failed.ok && !failed.prose && bodies.length===start+2 && !JSON.stringify(momentsOf(w)).includes("filing order"));
+  sceneReplies=['"Fine."'];
+  const count=bodies.length;
+  await playMoment(w,id,"Say it plain.");
+  check("player words are unaffected",bodies[count].messages[1].content.includes("Say it plain.") && bodies.slice(count).filter(c=>c.messages[0].content.includes("You continue a scene")).length===1);
+  const {runTurn}=await import("../src/engine/turn.ts");
+  w.scene.present=[her.id];
+  sceneReplies=['"Say it plain."','"Coffee?"'];
+  const room=await runTurn(w,"Morning.","say");
+  check("room dialogue replaces the entire draft too",room.prose==='"Coffee?"' && w.history.at(-1)?.prose===room.prose);
+  const {historyForDialogue}=await import("../src/engine/slop.ts");
+  check("past narration keeps the event without repeating the delivery cue",historyForDialogue("She says it plain. The window closes.")==="She says it. The window closes.");
+}
+
+{
   const { disposition, approachWeight, subjects, characterVoice } = await import("../src/engine/dialogue.ts");
   const { conversationCard } = await import("../src/engine/prompts.ts");
   const { markSet } = await import("../src/engine/locks.ts");

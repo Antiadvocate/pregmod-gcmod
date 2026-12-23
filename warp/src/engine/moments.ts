@@ -16,7 +16,7 @@ import { recordContact } from "./acquaintance";
  * picked back up. With no model, the written game answers in her voice and still offers you the next
  * thing to say.
  */
-import { slopSlips } from "./slop";
+import { freshDelivery, historyForDialogue, staleDelivery, slopSlips } from "./slop";
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
@@ -341,7 +341,7 @@ export function closeMoment(s: SaveState, id: string): void {
  *  scene doesn't resend every line every turn; what happened in the middle is already in her
  *  memory and the deeds. */
 function transcript(m: Moment, keep = 6): string {
-  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : l.text);
+  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : historyForDialogue(l.text));
   // The head is everything the game handed over: the situation, your choice, what came of it.
   const top = Math.max(2, m.seeded ?? 2);
   if (m.log.length <= keep + top) return m.log.map(line).join("\n\n");
@@ -539,7 +539,7 @@ export async function playMoment(
   // as though he'd already been told what it was (engine/unclear).
   const before = `${prior}\n${reply ?? ""}`;
   const conflicts = (text: string) => [...continuitySlips(s, text, inScene), ...(reversed(text, direction) ? [roles] : [])];
-  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(personal ? [] : slopSlips(text))];
+  const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(staleDelivery(text) ? [freshDelivery] : personal ? [] : slopSlips(text))];
   let slips = slipsIn(prose);
   if (slips.length) {
     const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
@@ -547,17 +547,22 @@ export async function playMoment(
       const next = parse(again.text);
       const left = slipsIn(next.prose);
       const was = conflicts(prose).length, now = conflicts(next.prose).length;
-      if (next.prose.trim() && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
+      if (next.prose.trim() && !staleDelivery(next.prose) && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
-  const missed = orderMissed(reply, prose);
+  const missed = !staleDelivery(prose) && orderMissed(reply, prose);
   if (missed) {
     const again = await retry(`## THE ORDER WASN'T CARRIED OUT\n${missed} The owner said: "${reply}". His people do exactly that, now.`);
     if (again.ok) {
       const next = parse(again.text);
       if (next.prose.trim() && !orderMissed(reply, next.prose) && conflicts(next.prose).length <= conflicts(prose).length) { slips = slipsIn(next.prose); res = again; ({ prose, cast, options, lies } = next); wants = next.wants; }
     }
+  }
+  if (staleDelivery(prose)) {
+    opts?.onReset?.();
+    m.options = [];
+    return { ok:false, prose:"", error:"The narrator repeated a stock line. The draft was discarded. You can retry." };
   }
   // Citizens on the street call him sir, not Master (engine/unclear).
   if (walking || city) prose = freeAddress(prose, s.player.address ?? "Master", s.player.pronouns, Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => x.name.split(" ")[0]));
