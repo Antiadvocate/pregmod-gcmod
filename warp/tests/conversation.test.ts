@@ -40,8 +40,8 @@ check("other women are never written in", !(m.others ?? []).includes(other.id));
 // The scene call, not the bookkeeper that follows it.
 const scenes = bodies.filter((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[]; temperature: number; presence_penalty?: number; max_tokens: number }[];
 const last = scenes.at(-1)!;
-check("a settled conversation need not continue", last.messages[0].content.includes("OPTIONS: QUIET") && !last.messages[0].content.includes(CONVERSATION));
-check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens <= 360);
+check("a settled conversation need not continue", last.messages[0].content.includes("Leave all fields empty") && !last.messages[0].content.includes(CONVERSATION));
+check("no novelty penalty and room for narration", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens >= 1200);
 check("what she's been overusing is named for the next reply", /TOO MUCH LATELY[\s\S]*"bon"/.test(overused(s, her, m)), overused(s, her, m));
 check("diagnostics stay out of dialogue", !last.messages[1].content.includes("TOO MUCH LATELY"));
 
@@ -333,6 +333,16 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const paused=structuredClone(mia);
     paused.pursuit!.stopped=true;
     check("paused goals cannot return from a greeting",!personalFloor(office,paused,"Hey you",floorFor(paused,"Hey you"),0).direction.includes("Your own aim:"));
+    const specific=structuredClone(office);
+    const cam=specific.people[mia.id];
+    cam.persona.fetishes=[{name:"sph",strength:90,known:true}];
+    specific.player.body.dick=1;
+    const ask=(text:string,i:number)=>personalFloor(specific,cam,text,floorFor(cam,text,{recent:"",step:i}),i);
+    check("a direct size question uses the current body even when the roll misses",Array.from({length:16},(_,i)=>ask("You don't have a problem with my size right?",i)).every(f=>f.direction.includes("current size is tiny")));
+    specific.player.body.dick=4;
+    check("a body edit changes the response immediately",ask("My size?",0).direction.includes("current size is large"));
+    check("clothing sizes do not trigger intimate facts",!ask("Is that shirt in my size?",0).direction.includes("current size"));
+    check("continuation keeps narrator focus on every draw",Array.from({length:10},(_,i)=>ask("Continue.",i)).every(f=>f.direction.includes("Advance the ongoing action")));
     mia.psyche.arousal=0;
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     const third=await send("Oh ok. Let's go together now...",'She opens the door.');

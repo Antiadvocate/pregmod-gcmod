@@ -1,3 +1,5 @@
+import { dickWord } from "./genitals";
+import { playerBody } from "./you";
 import { rng } from "./rng";
 import type { Person, SaveState, PendingEvent } from "./types";
 import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
@@ -242,6 +244,7 @@ export function preferenceDraw(list:readonly [string,number][], seed:string) {
 }
 
 export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:string|number,ongoing=false):Floor {
+
   if(f.mute || f.correction || !available(s,p))return f;
   if(brief(p) ||
     /^(?:ok(?:ay)?|yes|no|sure|thanks?|got it|bye|goodbye|alright|fine|go ahead)[.! ]*$/i.test(input.trim()))return {...f,activePreferences:[]};
@@ -251,15 +254,25 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const d=disposition(p);
   if(d.pressure>=.6)return {...f,activePreferences:[]};
   const draws=preferenceDraw(list,JSON.stringify([s.story?.seed ?? s.id,p.id,turn]));
+  // A direct question makes an existing preference relevant even on a
+  // missed roll. The player's anatomy is a scene fact, not automatic knowledge.
+  const size=list.find(([id])=>id==="sph");
+  const bodySize=playerBody(s).dick;
+  const sizeQuestion=size && bodySize && bodySize>0 &&
+    /\b(?:my size|size of (?:my|it)|my (?:dick|penis|cock) size|am i (?:too )?(?:small|big|tiny))\b/i.test(input) &&
+    !/\b(?:clothes|clothing|wear|shoe|shirt|suit|dress|ring|glove|height|weight|pants|boots?|room)\b/i.test(input);
+  if(sizeQuestion && !draws.some(([id])=>id==="sph"))draws.unshift(size);
   const activePreferences=draws.map(([id])=>id);
   const accepted=plan?.ready && plan.stage>0 ? plan : undefined;
   const mix=draws.flatMap(([id])=>{
     const key=FETISH_BY_ID[id].id;
     if(key==="none")return [];
+    if(key==="sph" && sizeQuestion && bodySize)
+      return ["If the question concerns intimate size, the player's current size is "+dickWord(bodySize)+". Only use what she can see or already knows. Answer the question in her own voice. Her enjoyment of size comparisons shapes her honest reaction. Never assume permission to tease or invent a comparison partner."];
     if(key==="dom" && draws.length>1)return ["You choose the terms. Keep control implicit."];
     return [aims[key] ?? motives[key]];
   });
-  if(!mix.length && !accepted)return {...f,activePreferences,...(ongoing ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
+  if(!mix.length && !accepted)return {...f,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
   const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
   const hot=p.psyche.arousal>=70;
   const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
@@ -269,7 +282,9 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
     invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :
     "Keep it subtle. Let it color the response only where relevant.";
-  return {...f,activePreferences,words:Math.max(mix.length>2 ? 44 : 36,f.words),tokens:Math.max(256,f.tokens),
+  if(f.continuation)return {...f,activePreferences,direction:f.direction+" Let these preferences shape how she continues only where relevant. Stay with what is underway. "+aim};
+  if(sizeQuestion)return {...f,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
+  return {...f,activePreferences,
     direction:"Answer the player first. "+heat+" Your own aim: "+aim+" "+pace+
     " Weave two compatible wants into one simple offer when possible. Make clear what you are asking for. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
     " Use everyday words. Keep the planning language private. No setup, abstract metaphors, either-or quiz or speech about power. Generic orders alone miss the point. If they change subjects, decline or need care, let the aim wait. Privacy matters. In public be discreet and never invent witnesses, objects or prior arrangements. A wish grants no permission. Leave the choice with them."};

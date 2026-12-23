@@ -17,7 +17,7 @@ import { call } from "../llm";
 import { modelsAvailable } from "../config";
 import { condition, conversationCard, currentCast } from "./prompts";
 
-const SYSTEM = "Answer the player's private question in character, first person. In the record, you refers to the player. Give her actual answer without narrating a scene. She may disagree, decline, or be uncertain. Respect any limits on speaking or hearing. Use only her own knowledge. Current facts take priority over beliefs and earlier recollections. Never invent shared history. A word can be enough. If the question touches something she cares about, let her make a specific point in her own idiom.";
+const SYSTEM = "Answer the player's private question in character, first person. In the record, you refers to the player. Give her actual answer without narrating a scene. She may disagree, decline, or be uncertain. Respect any limits on speaking or hearing. Use only her own knowledge. Current facts take priority over beliefs and earlier recollections. Never invent shared history. Leave before and act empty. Choose how fully to answer based on the subject. If the question touches something she cares about, let her make a specific point in her own idiom.";
 
 export async function askHer(s: SaveState, personId: string, question: string): Promise<{ ok: boolean; says: string }> {
   const p = s.people[personId];

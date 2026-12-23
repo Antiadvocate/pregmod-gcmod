@@ -456,7 +456,7 @@ export async function playMoment(
     ...motives,
     !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
     floor && instruction(floor,p.name),
-    !floor && reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
+    !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -548,7 +548,7 @@ export async function playMoment(
   wants = firstWants;
   // Only the hidden plan came back, or nothing: ask once more instead of showing an empty reply.
   if (!prose.trim()) {
-    const again = await retry(floor ? "Return one short JSON answer with say and act. Stay inside the word limits." : "");
+    const again = await retry(floor?.continuation ? "Show the next visible development in before or act. Return complete JSON." : floor ? "Return a complete JSON object. Use before and act for narration and say for spoken dialogue." : "");
     if (again.ok && again.text!=="OPTIONS: QUIET" && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
   }
   if (personal && !prose.trim()) return { ok: false, prose: "", error: "The narrator returned no usable response. Try again." };

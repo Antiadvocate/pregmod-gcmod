@@ -7,7 +7,7 @@ import { nextRung } from "./romance";
 import { roomUpkeep, comfort } from "./rooms";
 import { eventChoice } from "./eventChoice";
 import { call } from "../llm";
-import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
+import { floorFor, instruction, readExchange, SCENE_TOKENS, SPEAKER } from "./speaking";
 import { disposition, socialRead, subjects } from "./dialogue";
 import { conversationCard, currentCast, personCard } from "./prompts";
 import { feetOf } from "./genitals";
@@ -43,7 +43,7 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
     ["Value",valuePerson(s,p)], ["Next relationship step",nextRung(s,p)],
     ["Room comfort",comfort(p)],["Room cost",roomUpkeep(p)]
   ].map(([key,v])=>key+" — "+JSON.stringify(v)).join("\n") : "";
-  const floor=personalFloor(s,p,query,floorFor(p,query),`say:${s.turn+1}`);
+  const floor=personalFloor(s,p,query,floorFor(p,query,{recent:"",step:s.turn+1}),`say:${s.turn+1}`);
   const scores = {
     Initiative: d.initiative, Disclosure: d.disclosure, Pushback: d.challenge,
     Curiosity: d.curiosity, Persistence: d.persistence, Tact: d.tact, Bandwidth: d.bandwidth,
@@ -80,13 +80,13 @@ export async function compareReplies(model: string, query: string, before: strin
     if (signal.aborted) return [];
     const result = await call({
       model, signal, tag: "dialogue preview", narration: true,
-      temperature: 0, maxTokens: 360, json:true, shortDialogue:true,
+      temperature: 0, maxTokens: SCENE_TOKENS, json:true, shortDialogue:true,
       system: SPEAKER,
       user: card + "\n\n## THE PLAYER'S REPLY\n" + query.trim(),
     });
     if (signal.aborted) return [];
     if (!result.ok || !result.text.trim()) throw new Error(result.error || "No usable reply from the narrator.");
-    const answer=readExchange(result.text,{words:85,tokens:360,direction:"",mute:false,correction:false});
+    const answer=readExchange(result.text,{tokens:SCENE_TOKENS,direction:"",mute:false,correction:false});
     if(answer.invalid) throw new Error("No usable reply in the comparison.");
     replies.push(answer.quiet ? "(No reply.)" : answer.prose);
   }
