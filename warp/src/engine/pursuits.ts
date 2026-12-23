@@ -207,11 +207,16 @@ function pulls(s:SaveState,p:Person,input:string) {
 
 // These cues only establish priority for unambiguous opportunities. The
 // writer sees the full profile, including interests with no literal match.
+// Literal everyday uses of these labels do not establish an opportunity.
+const ambiguous=new Set(["praise","boots","wax","spit","latex","goddess","pregnancy","furniture","denial","scat","watersports","tickling","musk","humiliation","disciplinarian","chastity","submissive","degradation","armpits","boobs"]);
 function contextIds(list:[string,number][],text:string,prior=""){
   const ids=new Set<string>();
   const line=text.toLowerCase().replace(/’/g,"'");
   const words=" "+line.replace(/[^a-z]+/g," ")+" ";
+  const explicit=/\b(?:fetish|kink|fantasy|orgasm denial|boot worship|roleplay|role play|turns? (?:me|you|her) on|worship|erotic|intimate|sex|bdsm|power exchange)\b/.test(line);
   for(const [id] of list){
+    if(!explicit && ambiguous.has(id) && words.trim()!==id && words.trim()!==FETISH_BY_ID[id].name)continue;
+    if(id==="dom" && /\b(?:mommy|mummy|maternal|nurturing) dom\b/.test(words))continue;
     const name=FETISH_BY_ID[id].name.toLowerCase();
     if(words.includes(" "+name+" ") || words.includes(" "+id+" "))ids.add(id);
   }
@@ -221,8 +226,14 @@ function contextIds(list:[string,number][],text:string,prior=""){
   const completed=/\bi (?:just |already )?(?:climaxed|orgasmed|cum)\b/.test(line) ||
     intimate && /\bi(?:'ve)? (?:just |already )?(?:came|finished|come)[.!?, "'”]*$/.test(line);
   if(imminent && !completed)for(const id of ["denial","chastity","keyholder"])ids.add(id);
-  if(/\b(?:her|your) (?:feet|soles|toes|boots)\b/.test(line))ids.add("footworship");
-  if(/\b(?:tease me|make fun of my size)\b/.test(line))ids.add("sph");
+  if(/\b(?:mommy|mummy|maternal|nurturing) (?:dom|domme|dominance|domination)\b/.test(line))ids.add("mommydom");
+  if(/\b(?:coprophilia|scat play|fecal play|faecal play)\b/.test(line))ids.add("scat");
+  if(/\b(?:urophilia|urine play|golden showers?)\b/.test(line))ids.add("watersports");
+  if(/\b(?:worship|adore|kiss|revere)\b/.test(line) || explicit) {
+    if(/\b(?:feet|soles|toes|foot)\b/.test(line))ids.add("footworship");
+    if(/\b(?:boots|heels|boot)\b/.test(line))ids.add("boots");
+  }
+  if(/\b(?:make fun of my size|tease me about my size)\b/.test(line))ids.add("sph");
   return {ids,imminent:imminent && !completed,completed};
 }
 
@@ -296,7 +307,7 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,_turn:st
   const direction=[
     f.continuation || !canStart || !invited && !direct.length && !hot ? f.direction : "Answer the player's actual question or action first.",
     heat,
-    "Private motivations in order of relevance, strength in parentheses. Read them together. Let the scene decide which apply. Strength sets how much she wants it, never chance or permission.",
+    "Adult preferences in order of relevance, strength in parentheses. Show the specific source of attraction and who takes which role. Ordinary activity alone never expresses a kink. Never recite definitions. Let the scene decide which apply. Strength sets how much she wants it, never chance or permission.",
     describe(ordered),
     direct.length && "Immediate opportunity: "+direct.map(([id])=>FETISH_BY_ID[id].name).join(", ")+". Give this priority over unrelated wishes.",
     sizeQuestion && "The player's current size is "+dickWord(bodySize)+". Answer in her own voice using only what she can perceive or knows. No invented comparisons.",
