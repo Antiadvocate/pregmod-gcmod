@@ -43,7 +43,7 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
     ["Value",valuePerson(s,p)], ["Next relationship step",nextRung(s,p)],
     ["Room comfort",comfort(p)],["Room cost",roomUpkeep(p)]
   ].map(([key,v])=>key+" — "+JSON.stringify(v)).join("\n") : "";
-  const floor=personalFloor(s,p,query,floorFor(p,query),s.arcology.week);
+  const floor=personalFloor(s,p,query,floorFor(p,query),`say:${s.turn+1}`);
   const scores = {
     Initiative: d.initiative, Disclosure: d.disclosure, Pushback: d.challenge,
     Curiosity: d.curiosity, Persistence: d.persistence, Tact: d.tact, Bandwidth: d.bandwidth,
@@ -53,7 +53,7 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
     event: owned ? [dossier(s,p,query),eventChoice(s,p,[]).brief].join("\n") : "",
     social: socialRead(p),
     topics: subjects(p, query).slice(0, 2).map(x => x.text).join(" · "),
-    conversation: [conversationCard(s, p, query), currentCast(s, [p]), floor.correction ? "" : interactionBeat(s,p,query), instruction(floor,p.name)].join("\n\n"),
+    conversation: [conversationCard(s, p, query), currentCast(s, [p]), floor.correction || floor.activePreferences ? "" : interactionBeat(s,p,query), instruction(floor,p.name)].join("\n\n"),
     narrator: personCard(s, p, query),
   };
 }

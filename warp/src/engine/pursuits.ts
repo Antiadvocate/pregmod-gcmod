@@ -1,3 +1,4 @@
+import { rng } from "./rng";
 import type { Person, SaveState, PendingEvent } from "./types";
 import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
@@ -228,39 +229,49 @@ const aims:Partial<Record<FetishId,string>>={
   cuckoldress:"You like the idea of the player watching you flirt. Find out how they would feel seeing you attracted to someone else. No actual third person unless on record.",
   sph:"Find out whether the player would welcome private teasing about intimate size comparisons. No judgments or measurements.",
   mommydom:"Offer to look after the player on your terms. Pick one small comfort they could accept right here and decide exactly how you would provide it.",
-  disciplinarian:"You want to set a playful rule for a real activity here. Include the specific forfeit for breaking it. It only applies if they agree.",
+  disciplinarian:"Make one playful offer. State exactly what to do and the specific forfeit for skipping it. Nothing has been agreed yet.",
+  praise:"You want a compliment about something specific the player has seen you do. If there is no such example, ask what they like about you.",
   dom:"Choose a specific decision you want the player to let you make for them.",
 };
 
-// Use a stable visit index, independent of the changing speech/gesture seed.
-// A welcomed proposal wins. Otherwise strength sets the pool of live aims.
-export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,visit:number,ongoing=false):Floor {
-  if(f.mute || f.correction || brief(p) || !available(s,p) ||
-    /^(?:ok(?:ay)?|yes|no|sure|thanks?|got it|bye|goodbye|alright|fine|go ahead)[.! ]*$/i.test(input.trim()))return f;
+// Independent streams keep unrelated edits from rerolling every preference.
+// At 150 strength a preference joins half the turns. There is no winner,
+// minimum strength, forced fallback, or saturation at 100.
+export function preferenceDraw(list:readonly [string,number][], seed:string) {
+  return list.filter(([id,n])=>n>0 && rng(seed+":"+id).chance(n/(n+150)));
+}
+
+export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:string|number,ongoing=false):Floor {
+  if(f.mute || f.correction || !available(s,p))return f;
+  if(brief(p) ||
+    /^(?:ok(?:ay)?|yes|no|sure|thanks?|got it|bye|goodbye|alright|fine|go ahead)[.! ]*$/i.test(input.trim()))return {...f,activePreferences:[]};
   const state=pulls(s,p,input);
   if(!state)return f;
-  const {list,lead,plan}=state;
+  const {list,plan}=state;
   const d=disposition(p);
+  if(d.pressure>=.6)return {...f,activePreferences:[]};
+  const draws=preferenceDraw(list,JSON.stringify([s.story?.seed ?? s.id,p.id,turn]));
+  const activePreferences=draws.map(([id])=>id);
+  const accepted=plan?.ready && plan.stage>0 ? plan : undefined;
+  const mix=draws.flatMap(([id])=>{
+    const key=FETISH_BY_ID[id].id;
+    if(key==="none")return [];
+    if(key==="dom" && draws.length>1)return ["You choose the terms. Keep control implicit."];
+    return [aims[key] ?? motives[key]];
+  });
+  if(!mix.length && !accepted)return {...f,activePreferences,...(ongoing ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
   const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
   const hot=p.psyche.arousal>=70;
-  if(d.pressure>=.6 || lead[1]<40 || (!invited && !ongoing && !(hot && (lead[1]>=90 || d.initiative>.55))))return f;
-  const style=lead[0]==="dom" || lead[0]==="submissive";
-  const candidates=list.filter(([id,n])=>n>=40 && (!style || id!==lead[0]));
-  const peak=candidates[0]?.[1] ?? 0;
-  // Strong interests return more often. Lesser ones still get a turn.
-  const options=[...candidates.filter(([,n])=>n===peak),...candidates.filter(([,n])=>n>=peak*.7),...candidates];
-  const [id,n]=(plan?.ready && plan.stage>0 || !options.length) ? lead : options[Math.abs(visit)%options.length];
-  const target=FETISH_BY_ID[id];
-  if(target.id==="none")return f;
-  const aim=aims[target.id] ?? motives[target.id];
-  const manner=FETISH_BY_ID[lead[0]].id;
-  const how=manner==="dom" && id!=="dom" ? " You choose the terms. Express that through the choice itself. Keep control implicit." :
-    id!==lead[0] && manner!=="none" ? " Approach it your way: "+motives[manner]+"." : "";
+  const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
+  const strong=draws.some(([,n])=>n>=90);
+  const thread=accepted ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage] : "";
+  const aim=[thread,...mix].filter(Boolean).join(" ");
   const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
-    invited || (hot && n>=90) ? "Make the wish recognizable in one candid remark or optional invitation." :
-    "Test interest with one small opening.";
-  return {...f,words:Math.max(32,f.words),tokens:Math.max(256,f.tokens),
-    direction:"Answer the player first. Your own aim: "+aim+how+" "+pace+
+    invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :
+    "Keep it subtle. Let it color the response only where relevant.";
+  return {...f,activePreferences,words:Math.max(mix.length>2 ? 44 : 36,f.words),tokens:Math.max(256,f.tokens),
+    direction:"Answer the player first. "+heat+" Your own aim: "+aim+" "+pace+
+    " Weave two compatible wants into one simple offer when possible. Make clear what you are asking for. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
     " Use everyday words. Keep the planning language private. No setup, abstract metaphors, either-or quiz or speech about power. Generic orders alone miss the point. If they change subjects, decline or need care, let the aim wait. Privacy matters. In public be discreet and never invent witnesses, objects or prior arrangements. A wish grants no permission. Leave the choice with them."};
 }
 

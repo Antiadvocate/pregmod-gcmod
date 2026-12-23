@@ -299,7 +299,8 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     };
     const {user,response}=await send("Hey there. Work still ok?",'<plan>WANTS: to see if he will follow her lead | OPEN: yes</plan>"Fine. Got a minute?"');
     const cue=user.slice(user.lastIndexOf("Hey there. Work still ok?"));
-    check("Mia's actual values retain their order in conversation",cue.includes("Strongest pull: dom (300)") && cue.includes("size humiliation (200)") && cue.includes("cuckoldress (200)"));
+    const current=momentsOf(office).find(m=>m.id===mid)!;
+    check("a completed reply advances the preference draw",current.preferenceTurn===1 && !cue.includes("Strongest pull:"));
     check("arousal affects the move independently of intensity",cue.includes("High arousal") && !user.includes("a responsibility she would relish") && !user.includes("300/100"));
     check("the plan stays offscreen",response.prose.includes("Got a minute") && !response.prose.includes("follow her lead"));
     const second=await send("How do I do that for you? Exactly...?",'<plan>WANTS: ten minutes together | OPEN: yes</plan>"Come with me."');
@@ -307,13 +308,27 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const {personalFloor}=await import("../src/engine/pursuits.ts");
     const {floorFor}=await import("../src/engine/speaking.ts");
     const goal=(line:string,i:number)=>personalFloor(office,mia,line,floorFor(mia,line),i).direction;
-    const objectives=Array.from({length:8},(_,i)=>goal("Did you need me for anything?",i));
-    check("dominance shapes the approach while specific goals get their own turns",
-      ["attracted to someone else","size comparisons","specific forfeit","look after the player"].every(x=>objectives.some(y=>y.includes(x))) &&
-      objectives.every(y=>y.includes("You choose the terms")) && objectives.filter(y=>y.includes("size comparisons")).length===3);
-    check("follow-up keeps the same goal without a new small talk assignment",
-      second.user.includes("Your own aim:") && second.user.includes("Continue only the part") &&
-      second.user.includes("attracted to someone else") && !second.user.includes("Take the lead. Her interest"));
+    const {preferenceDraw}=await import("../src/engine/pursuits.ts");
+    const weights=mia.persona.fetishes.map(f=>[f.name,f.strength] as [string,number]);
+    const counts:Record<string,number>={};
+    let all=0,none=0;
+    for(let i=0;i<10000;i++){
+      const picks=preferenceDraw(weights,"trial:"+i);
+      if(!picks.length)none++;
+      if(picks.length===weights.length)all++;
+      for(const [id] of picks)counts[id]=(counts[id]??0)+1;
+    }
+    check("independent probabilities match live strengths, including values over 100",
+      weights.every(([id,n])=>Math.abs(counts[id]/10000-n/(n+150))<.02), counts);
+    check("even all five together and a quiet turn are possible",all>0 && none>0);
+    check("no minimum strength and zero stays off",Array.from({length:500},(_,i)=>preferenceDraw([["a",10],["b",0]],"low:"+i)).some(x=>x.length) && !preferenceDraw([["b",0]],"zero").length);
+    const objectives=Array.from({length:50},(_,i)=>goal("Did you need me for anything?",i));
+    check("specific goals overlap within the same conversation",
+      objectives.some(y=>y.includes("attracted to someone else") && y.includes("size comparisons")) &&
+      objectives.some(y=>y.includes("specific forfeit") && y.includes("look after the player")));
+    check("retrying a turn preserves its draw",objectives.every((x,i)=>x===goal("Did you need me for anything?",i)));
+    check("follow-up draws again and keeps the open wish",current.preferenceTurn===2 &&
+      second.user.includes("private wish") && !second.user.includes("Take the lead. Her interest"));
     check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Your own aim:")));
     const paused=structuredClone(mia);
     paused.pursuit!.stopped=true;
@@ -321,7 +336,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     mia.psyche.arousal=0;
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     const third=await send("Oh ok. Let's go together now...",'She opens the door.');
-    check("live edits replace the previous objective",third.user.includes("Low arousal") && third.user.includes("Strongest pull: praise") && !third.user.includes("ten minutes together"));
+    check("live edits replace the previous objective",third.user.includes("praise 70") && !third.user.includes("size comparisons") && !third.user.includes("ten minutes together"));
   }
   const edited=structuredClone(a);
   edited.persona.fetishes=[{name:"submissive",strength:80,known:true}];

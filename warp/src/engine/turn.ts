@@ -141,14 +141,14 @@ export async function runTurn(
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)) : [];
     const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
-    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.arcology.week) : baseFloor;
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,`say:${s.turn}`) : baseFloor;
     const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
       system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
         s.scene.location, ...cast.map(p => conversationCard(s,p,action)),
         ...recent,
         currentCast(s,cast), MODE_FRAME[mode](action), roles,
-        ...cast.map(p => floor?.correction ? "" : interactionBeat(s,p,action,s.turn)),
+        ...cast.map(p => floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
         floor && instruction(floor,cast[0].name),
       ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,

@@ -9,6 +9,8 @@ import { parseJson } from "../llm";
 // directed actions and cutscenes keep their separate contracts.
 export interface Floor {
   contributing?: boolean;
+  // An empty draw is deliberate. Do not inject the old strongest-only cue.
+  activePreferences?: string[];
   words: number;
   tokens: number;
   direction: string;

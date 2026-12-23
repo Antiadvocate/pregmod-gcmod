@@ -58,6 +58,7 @@ export interface MomentLine { direction?: Direction; role: "you" | "scene"; text
 
 export interface Moment {
   preferenceStep?: number;
+  preferenceTurn?: number;
   id: string;
   person?: string;
   /** Other slaves in the scene with her. */
@@ -435,9 +436,10 @@ export async function playMoment(
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
     {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
+  const turnIndex=m.preferenceTurn ?? m.log.filter(l=>l.role==="you").length-1;
   const floor = baseFloor && p && reply && !blocked
-    ? personalFloor(s,p,reply,baseFloor,m.preferenceStep ?? 0,!!previous) : baseFloor;
-  const motives = personal && !floor?.correction && (!reply || !blocked) && !direction
+    ? personalFloor(s,p,reply,baseFloor,`moment:${m.id}:${m.preferenceStep}:${turnIndex}`,!!previous) : baseFloor;
+  const motives = personal && !floor?.activePreferences && !floor?.correction && (!reply || !blocked) && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
   const user = personal ? [
     rulesLine(s),
@@ -528,6 +530,7 @@ export async function playMoment(
     m.pictured = true;
     m.chron = (s.chronicle ?? []).length;
     m.options = [];
+    m.preferenceTurn=turnIndex+1;
     m.winding = "nothing more to add";
     m.unexpanded = false;
     m.agenda = undefined;
@@ -606,6 +609,7 @@ export async function playMoment(
   } else {
     slips = [...new Set([...slips, ...remaining])];
   }
+  if (solo) m.preferenceTurn=turnIndex+1;
   m.log.push({ role: "scene", text: prose, week: s.arcology.week, ...(disputed ? { disputed: true } : {}), ...(slips.length ? { slips } : {}) });
   m.options = personal ? (disputed ? [] : options) : options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
