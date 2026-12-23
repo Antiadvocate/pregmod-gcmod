@@ -376,7 +376,7 @@ export function personality(p: Person, query: string, recent = "") {
     a.intelligence + " intellect, schooling " + a.education + "/100",
     a.voice?.agenda && "Private motive " + a.voice.agenda,
     characterVoice(p),
-    relevant.length && "If relevant to this exchange, draw on " + relevant.slice(0, 2).map(x => x.kind + " (" + x.text + ")").join(" or ") + ". Never change topics to work it in.",
+    relevant.length && "If relevant to this exchange, draw on " + relevant.slice(0, 2).map(x => x.kind + " (" + x.text + ")").join(" or ") + ". Let the current conversation guide the choice.",
   ].filter(Boolean).join("\n");
 }
 
