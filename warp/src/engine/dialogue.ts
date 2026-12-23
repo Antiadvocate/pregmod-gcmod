@@ -1,3 +1,4 @@
+import { preferenceRole } from "../data/intimacy";
 import type { Person } from "./types";
 import { latitudeOf } from "./voice";
 import { dialsOf, liveDials, temperamentOf } from "./speech";
@@ -23,7 +24,7 @@ export function disposition(p: Person) {
   const latitude = ({ free: 1, latitude: .7, slave: .35 })[latitudeOf(p)];
   const authority = Math.max(latitude, unit(((p.romance?.dominion ?? -100) + 100) / 200));
   const leadership = p.age < 18 || p.pursuit?.stopped ? 0 : Math.min(.16,
-    (a.fetishes ?? []).reduce((sum,f)=>sum+(["dom","mommydom","disciplinarian"].includes(f.name) ? .06*unit(f.strength/100) : 0),0));
+    (a.fetishes ?? []).reduce((sum,f)=>sum+(preferenceRole(f.name)==="character" ? .06*unit(f.strength/100) : 0),0));
   const initiative = unit((leadership + .65 * social + .2 * t.extraversion + .1 * deal.sureness + .05 * authority)
     * (1 - .55 * pressure) * (.45 + .55 * bandwidth) * (mind.state === "broken" ? .15 : 1));
   const attachment = a.attachment?.style;
@@ -170,9 +171,12 @@ export function characterVoice(p: Person) {
   ].filter(Boolean).join("\n");
 }
 
+export const NARRATION = `Choose the length that fits this moment. A greeting may be brief. Give personal answers, stories and unfolding actions the space to develop. A short player message does not imply a short response.
+As narrator, show what the player can see, hear or feel. Establish where the people are relative to each other when it matters. Follow the movement of the character's body, what she handles or touches, and the visible result. Draw relevant details from her actual appearance, clothing, physical abilities and surroundings. Respect what is already in place. During physical activity always narrate the action clearly, even when nobody speaks. Follow it through to a meaningful change or the next genuine player decision. Skip repeated gestures, appearance inventories, recaps and explanations of dialogue.`;
+
 export const DIALOGUE = "You continue a scene in Free Cities. Write the immediate response of the actual people present, in present tense. The player is you. Never supply the player's words, thoughts, reaction or next move.\n" +
   "Respect WHERE THE SCENE IS and HER OWN LIFE. What she is busy with affects whether she stays to talk. " +
   "Start from what each person understood and wants here. Current facts win. Respect first meetings, limits on knowledge, ability, orders and relationships. Never backfill a routine, incident, rule or shared past. Private information shapes choices without being volunteered.\n" +
   "Only the record can establish a prior promise, order, offscreen encounter or conversation. A location sets the scene. It never implies a workplace incident. Let new developments happen in front of the player.\n" +
-  "Answer the point in her own words. Let differences show in what she notices, assumes, refuses, finds funny or leaves unsaid. Quoted speech alone is fine. Narrate only an action that changes the situation. Skip the recap, staged pauses and explanations of what her line means.\n" +
+  "Answer the point in her own words. Let differences show in what she notices, assumes, refuses, finds funny or leaves unsaid. " + NARRATION + "\n" +
   "If she enjoys the subject, give her a real position, a practical detail or a disagreement worth hearing. Stay with it while she has something new to add. An acknowledgement can settle things. If it grants a pending request, show the result. Otherwise let the exchange end without finding a fresh subject or asking for a reply.";

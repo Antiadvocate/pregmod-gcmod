@@ -1,6 +1,6 @@
 import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
-import { motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -32,7 +32,7 @@ import { modelsAvailable } from "../config";
 import { castBrief, facesIn, keyOf, meet, parseCast } from "./faces";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief } from "./share";
-import { CONVERSATION, HOUSE_STYLE, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, fearLine } from "./prompts";
+import { CONVERSATION, HOUSE_STYLE, sceneFrame, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, fearLine } from "./prompts";
 import { didntFollow, finishLast } from "./style";
 import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
@@ -58,6 +58,7 @@ export interface MomentLine { direction?: Direction; role: "you" | "scene"; text
 
 export interface Moment {
   preferenceStep?: number;
+  preferenceTurn?: number;
   id: string;
   person?: string;
   /** Other slaves in the scene with her. */
@@ -85,6 +86,8 @@ export interface Moment {
   /** What each woman in it was last after, by id, from the plan the narrator writes first. See engine/agenda. */
   agenda?: Record<string, string>;
   agendaKey?: string;
+  privateAim?: {key:string; text:string};
+  arrivalLocation?: string;
   /** How each woman in it played her last reply, by id, so she doesn't play two the same way running. See engine/tack. */
   tack?: Record<string, TackKind>;
   /** Picked back up after it ended: where the next ending starts reading from, so what the first
@@ -411,12 +414,17 @@ export async function playMoment(
   // A private scene stays private: nobody walks in and she doesn't mishear on a dice roll. Both used
   // to be thrown in from here to make the house feel alive, and read as the writer losing the plot.
   // Free-form replies do not increment s.turn. Keep one focus for a few exchanges.
-  const step = (m.preferenceStep ??= momentsOf(s).filter((x) => x.person === m.person).length - 1)
-    + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
+  // Once the rolling history fills up its length stops changing.
+  if (m.preferenceStep == null) {
+    m.preferenceStep = p?.counters.preferenceVisits ?? momentsOf(s).filter(x=>x.person===m.person).length-1;
+    if (p && !walking) p.counters.preferenceVisits=m.preferenceStep+1;
+  }
+  const step = m.preferenceStep + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
   const lost = didntFollow(reply);
   const personal = !!p && !walking;
   // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
   if (lastMoved < s.arcology.week) {
+    m.arrivalLocation=undefined;
     m.where = undefined;
     m.agenda = undefined;
   }
@@ -429,11 +437,18 @@ export async function playMoment(
   const blocked = !reply || lost || LEAVING.test(reply) || directBoundary(reply);
   const key = solo && p && !blocked && speakers.length===1 ? motiveKey(p) : undefined;
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
-  const floor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
+  const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
     {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
-  const motives = personal && !floor?.correction && !lost && !direction
+  const turnIndex=m.preferenceTurn ?? m.log.filter(l=>l.role==="you").length-1;
+  const floor = baseFloor && p && reply && !blocked
+    ? personalFloor(s,p,reply,baseFloor,`moment:${m.id}:${m.preferenceStep}:${turnIndex}`,!!previous) : baseFloor;
+  const motives = personal && !floor?.activePreferences && !floor?.correction && (!reply || !blocked) && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
+  const aimKey=floor?.profile && key ? JSON.stringify([key,floor.profile,s.arcology.week]) : undefined;
+  const aim=aimKey && m.privateAim?.key===aimKey ? m.privateAim.text : undefined;
+  if(personal && !m.arrivalLocation)m.arrivalLocation=m.where && !m.where.summoned ? m.where.name : s.scene.location;
   const user = personal ? [
+    sceneFrame(s,m.where && !m.where.summoned ? m.where.name+" ("+m.where.privacy+")" : m.arrivalLocation),
     rulesLine(s),
     !m.pictured && cityPicture(s, { forces: false }),
     lastMoved < s.arcology.week && aroundBrief(s, { since: lastMoved, scene: m.title }),
@@ -447,8 +462,8 @@ export async function playMoment(
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
     ...motives,
     !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
-    floor && instruction(floor,p.name),
-    !floor && reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
+    floor && instruction(floor,p.name,aim),
+    !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
@@ -497,9 +512,9 @@ export async function playMoment(
     onDelta: !floor && !direction && opts?.onDelta ? (c) => plan.push(c) : undefined,
     onReset: () => { shown = ""; plan.reset(); opts?.onReset?.(); },
     });
-    if (!floor || !result.ok) return { ...result, pending: undefined as string|undefined };
+    if (!floor || !result.ok) return { ...result, aim: undefined as string|undefined, pending: undefined as string|undefined };
     const line = readExchange(result.text,floor);
-    return { ...result, text: line.quiet ? "OPTIONS: QUIET" : line.prose, pending: line.pending };
+    return { ...result, text: line.quiet ? "OPTIONS: QUIET" : line.prose, aim: line.aim, pending: line.pending };
   };
   // Every fresh generation starts with its own hidden plan, including engine retries.
   const retry = (extra = "") => {
@@ -522,6 +537,8 @@ export async function playMoment(
     m.pictured = true;
     m.chron = (s.chronicle ?? []).length;
     m.options = [];
+    m.preferenceTurn=turnIndex+1;
+    m.privateAim=undefined;
     m.winding = "nothing more to add";
     m.unexpanded = false;
     m.agenda = undefined;
@@ -539,7 +556,7 @@ export async function playMoment(
   wants = firstWants;
   // Only the hidden plan came back, or nothing: ask once more instead of showing an empty reply.
   if (!prose.trim()) {
-    const again = await retry(floor ? "Return one short JSON answer with say and act. Stay inside the word limits." : "");
+    const again = await retry(floor?.continuation ? "Show the next visible development in before or act. Return complete JSON." : floor ? "Return a complete JSON object. Use before and act for narration and say for spoken dialogue." : "");
     if (again.ok && again.text!=="OPTIONS: QUIET" && parse(again.text).prose.trim()) { res = again; ({ prose, cast, options, wants, lies } = parse(again.text)); }
   }
   if (personal && !prose.trim()) return { ok: false, prose: "", error: "The narrator returned no usable response. Try again." };
@@ -586,6 +603,10 @@ export async function playMoment(
   // Run the final check before this exchange itself becomes evidence of contact.
   const remaining = conflicts(prose);
   const disputed = remaining.length > 0;
+  if(personal){
+    const wish=res.aim ?? aim;
+    m.privateAim=!disputed && aimKey && wish ? {key:aimKey,text:wish} : undefined;
+  }
   if (personal && disputed) m.agenda = undefined;
   if (!disputed) {
     if (personal) {
@@ -600,6 +621,7 @@ export async function playMoment(
   } else {
     slips = [...new Set([...slips, ...remaining])];
   }
+  if (solo) m.preferenceTurn=turnIndex+1;
   m.log.push({ role: "scene", text: prose, week: s.arcology.week, ...(disputed ? { disputed: true } : {}), ...(slips.length ? { slips } : {}) });
   m.options = personal ? (disputed ? [] : options) : options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;

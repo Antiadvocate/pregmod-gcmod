@@ -1,9 +1,9 @@
 import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
-import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { motiveKey, personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
-import { conversationCard, currentCast } from "./prompts";
+import { sceneFrame, conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
@@ -140,15 +140,19 @@ export async function runTurn(
     const recent = conversational ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
           h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
           .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)) : [];
-    const floor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,`say:${s.turn}`) : baseFloor;
+    const aimKey=floor?.profile ? JSON.stringify([s.arcology.week,s.scene.location,cast[0].id,motiveKey(cast[0]),floor.profile]) : undefined;
+    const priorAim=aimKey && s.scene.privateAim?.key===aimKey ? s.scene.privateAim.text : undefined;
+    let wish:string|undefined;
     const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
       system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
-        s.scene.location, ...cast.map(p => conversationCard(s,p,action)),
+        sceneFrame(s), ...cast.map(p => conversationCard(s,p,action)),
         ...recent,
         currentCast(s,cast), MODE_FRAME[mode](action), roles,
-        ...cast.map(p => floor?.correction ? "" : interactionBeat(s,p,action,s.turn)),
-        floor && instruction(floor,cast[0].name),
+        ...cast.map(p => floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
+        floor && instruction(floor,cast[0].name,priorAim),
       ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
       fallback: s.models.fallback_model,
@@ -160,6 +164,7 @@ export async function runTurn(
     const decode = (text:string) => {
       if (!floor) return salvage(text).trim();
       const result = readExchange(text,floor);
+      wish=result.aim ?? priorAim;
       return result.quiet ? "(No reply.)" : floor.mute && result.prose.includes('"') ? "" : result.prose;
     };
     const res = await call(request);
@@ -182,6 +187,7 @@ export async function runTurn(
       if (!rejected && reversed(prose, direction)) { rejected = true; prose = ""; notes.push("The narrator reversed the roles. Kept the stage direction."); }
       if (floor && !rejected && prose!=="(No reply.)") opts?.onDelta?.(prose);
       if (floor && prose==="(No reply.)") rejected=true;
+      if(conversational)s.scene.privateAim=!rejected && aimKey && wish ? {key:aimKey,text:wish} : undefined;
       tokensIn += res.usage.prompt_tokens; tokensOut += res.usage.completion_tokens; cost += res.usage.cost ?? 0;
     } else {
       notes.push(`the narrator did not answer (${res.error ?? "unknown"}), so the turn stands as a stage direction`);

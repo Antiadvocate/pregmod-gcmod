@@ -40,8 +40,8 @@ check("other women are never written in", !(m.others ?? []).includes(other.id));
 // The scene call, not the bookkeeper that follows it.
 const scenes = bodies.filter((b) => JSON.stringify(b).includes("You continue a scene")) as { messages: { content: string }[]; temperature: number; presence_penalty?: number; max_tokens: number }[];
 const last = scenes.at(-1)!;
-check("a settled conversation need not continue", last.messages[0].content.includes("OPTIONS: QUIET") && !last.messages[0].content.includes(CONVERSATION));
-check("no novelty penalty and a smaller reply budget", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens <= 360);
+check("a settled conversation need not continue", last.messages[0].content.includes("Leave all fields empty") && !last.messages[0].content.includes(CONVERSATION));
+check("no novelty penalty and room for narration", last.temperature <= 0.85 && !last.presence_penalty && last.max_tokens >= 1200);
 check("what she's been overusing is named for the next reply", /TOO MUCH LATELY[\s\S]*"bon"/.test(overused(s, her, m)), overused(s, her, m));
 check("diagnostics stay out of dialogue", !last.messages[1].content.includes("TOO MUCH LATELY"));
 
@@ -299,15 +299,86 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     };
     const {user,response}=await send("Hey there. Work still ok?",'<plan>WANTS: to see if he will follow her lead | OPEN: yes</plan>"Fine. Got a minute?"');
     const cue=user.slice(user.lastIndexOf("Hey there. Work still ok?"));
-    check("Mia's actual values retain their order in conversation",cue.includes("Strongest pull: dom (300)") && cue.includes("size humiliation (200)") && cue.includes("cuckoldress (200)"));
+    const current=momentsOf(office).find(m=>m.id===mid)!;
+    check("a completed reply advances the preference draw",current.preferenceTurn===1 && !cue.includes("Strongest pull:"));
     check("arousal affects the move independently of intensity",cue.includes("High arousal") && !user.includes("a responsibility she would relish") && !user.includes("300/100"));
     check("the plan stays offscreen",response.prose.includes("Got a minute") && !response.prose.includes("follow her lead"));
     const second=await send("How do I do that for you? Exactly...?",'<plan>WANTS: ten minutes together | OPEN: yes</plan>"Come with me."');
     check("the next reply remembers a wish as a wish",second.user.includes("private wish") && second.user.includes("follow her lead"));
+    const {personalFloor}=await import("../src/engine/pursuits.ts");
+    const {floorFor}=await import("../src/engine/speaking.ts");
+    const goal=(line:string,i:number)=>personalFloor(office,mia,line,floorFor(mia,line),i).direction;
+    const {preferenceDraw}=await import("../src/engine/pursuits.ts");
+    const weights=mia.persona.fetishes.map(f=>[f.name,f.strength] as [string,number]);
+    const counts:Record<string,number>={};
+    let all=0,none=0;
+    for(let i=0;i<10000;i++){
+      const picks=preferenceDraw(weights,"trial:"+i);
+      if(!picks.length)none++;
+      if(picks.length===weights.length)all++;
+      for(const [id] of picks)counts[id]=(counts[id]??0)+1;
+    }
+    check("independent probabilities match live strengths, including values over 100",
+      weights.every(([id,n])=>Math.abs(counts[id]/10000-n/(n+150))<.02), counts);
+    check("even all five together and a quiet turn are possible",all>0 && none>0);
+    check("no minimum strength and zero stays off",Array.from({length:500},(_,i)=>preferenceDraw([["a",10],["b",0]],"low:"+i)).some(x=>x.length) && !preferenceDraw([["b",0]],"zero").length);
+    const objectives=Array.from({length:50},(_,i)=>goal("Did you need me for anything?",i));
+    check("specific goals overlap within the same conversation",
+      objectives.some(y=>y.includes("attracted to someone else") && y.includes("size comparisons")) &&
+      objectives.some(y=>y.includes("specific forfeit") && y.includes("look after the player")));
+    check("retrying a turn preserves its draw",objectives.every((x,i)=>x===goal("Did you need me for anything?",i)));
+    check("follow-up draws again and keeps the open wish",current.preferenceTurn===2 &&
+      second.user.includes("private wish") && !second.user.includes("Take the lead. Her interest"));
+    check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Current emphasis:")));
+    const paused=structuredClone(mia);
+    paused.pursuit!.stopped=true;
+    check("paused goals cannot return from a greeting",!personalFloor(office,paused,"Hey you",floorFor(paused,"Hey you"),0).direction.includes("Current emphasis:"));
+    const specific=structuredClone(office);
+    const cam=specific.people[mia.id];
+    cam.persona.fetishes=[{name:"sph",strength:90,known:true}];
+    specific.player.body.dick=1;
+    const ask=(text:string,i:number)=>personalFloor(specific,cam,text,floorFor(cam,text,{recent:"",step:i}),i);
+    check("a direct size question uses the current body even when the roll misses",Array.from({length:16},(_,i)=>ask("You don't have a problem with my size right?",i)).every(f=>f.direction.includes("current size is tiny")));
+    specific.player.body.dick=4;
+    check("a body edit changes the response immediately",ask("My size?",0).direction.includes("current size is large"));
+    check("clothing sizes do not trigger intimate facts",!ask("Is that shirt in my size?",0).direction.includes("current size"));
+    check("continuation keeps narrator focus on every draw",Array.from({length:10},(_,i)=>ask("Continue.",i)).every(f=>f.direction.includes("Advance the ongoing action")));
+    cam.persona.fetishes=["sph","cuckoldress","denial","gangbang"].map(name=>({name,strength:90,known:true}));
+    const blend=ask("Hey there",0);
+    check("the entire profile informs one goal even if only a subset fires",!!blend.profile && ["size humiliation","cuckoldress","orgasm denial","gangbang"].every(x=>blend.profile?.includes(x)));
+    cam.persona.fetishes=[{name:"denial",strength:90,known:true}];
+    check("standalone denial has the character directing the player",!!ask("Hey there",0).profile?.includes("she leads the player"));
+    const {preferenceRole}=await import("../src/data/intimacy.ts");
+    const {dominantInBed}=await import("../src/engine/sexlife.ts");
+    cam.persona.paraphilia=undefined;
+    check("all real preferences use the same three reverse roles",FETISHES.every(({id})=>{
+      if(id==="none")return preferenceRole(id)==="none";
+      const reverse=["submissive","cumslut","masochist"].includes(id);
+      cam.persona.fetishes=[{name:id,strength:90,known:true}];
+      return dominantInBed(cam)===!reverse && preferenceRole(id)===(reverse?"player":"character") &&
+        ask("Hey there",1).profile?.includes(reverse?"player leads her":"she leads the player");
+    }));
+    office.player.clothes="a charcoal coat";
+    office.scene.location="the west study";
+    const summon=openMoment(office,{person:mia.id,title:"A conversation",source:"encounter",where:{...where,summoned:true},happened:"She arrives.",ready:true});
+    const privateWish="I want a quiet conversation together";
+    reply=JSON.stringify({aim:privateWish,before:"She moves closer.",say:"Hello."});
+    bodies.length=0;
+    const opening=await playMoment(office,summon,"Hey you");
+    check("summons locates the player and supplies their outfit",JSON.stringify(bodies[0]).includes("Location: the west study") && JSON.stringify(bodies[0]).includes("a charcoal coat"));
+    check("private wish is excluded from narration and bookkeeping",!opening.prose.includes(privateWish) && !JSON.stringify(bodies.slice(1)).includes(privateWish));
+    reply=JSON.stringify({say:"Go on."});
+    bodies.length=0;
+    await playMoment(office,summon,"What were you thinking?");
+    check("the same underlying goal survives a new draw",JSON.stringify(bodies[0]).includes(privateWish));
+    mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
+    bodies.length=0;
+    await playMoment(office,summon,"Hey again");
+    check("editing the profile invalidates the stored goal",!JSON.stringify(bodies[0]).includes(privateWish));
     mia.psyche.arousal=0;
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     const third=await send("Oh ok. Let's go together now...",'She opens the door.');
-    check("live edits replace the previous objective",third.user.includes("Low arousal") && third.user.includes("Strongest pull: praise") && !third.user.includes("ten minutes together"));
+    check("live edits replace the previous objective",third.user.includes("praise 70") && !third.user.includes("size comparisons") && !third.user.includes("ten minutes together"));
   }
   const edited=structuredClone(a);
   edited.persona.fetishes=[{name:"submissive",strength:80,known:true}];

@@ -117,14 +117,14 @@ const FITS: Record<string, Rule[]> = {
   chastity: [[beh("devout"), 2.5], [job("nun"), 3], [anxious, 1.3], [flaw("repressed"), 1.6]],
 };
 
-const RECEIVING = new Set(["submissive", "masochist", "humiliation", "bondage", "spanking", "denial", "praise", "petplay", "degradation", "freeuse", "ravishment", "chastity", "gangbang", "breathplay", "tickling"]);
+const CAREER_DISCOUNT = new Set(["submissive", "masochist", "humiliation", "bondage", "spanking", "denial", "praise", "petplay", "degradation", "freeuse", "ravishment", "chastity", "gangbang", "breathplay", "tickling"]);
 
 /** How well a fetish fits her: 1 is no opinion, more fits, less doesn't. */
 export function fit(id: string, c: KinkContext): number {
   let m = 1;
   for (const [when, by] of FITS[id] ?? []) if (when(c)) m *= by;
-  // A woman who did it for a living sits on the giving end: the receiving tastes are rare in her.
-  if (c.career === "dominatrix" && RECEIVING.has(id)) m *= 0.3;
+  // Preserve the career distribution for existing seeds. Scene roles use preferenceRole separately.
+  if (c.career === "dominatrix" && CAREER_DISCOUNT.has(id)) m *= 0.3;
   // Schooling and brains lean a little away from the bluntest end and toward the elaborate one.
   if (schooled(c) && ["rigger", "latex", "keyholder", "findom", "disciplinarian", "goddess"].includes(id)) m *= 1.3;
   return m;

@@ -1,7 +1,11 @@
+import { dickWord } from "./genitals";
+import { playerBody } from "./you";
+import { rng } from "./rng";
 import type { Person, SaveState, PendingEvent } from "./types";
-import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
+import { preferenceRole, FETISH_BY_ID, type FetishId } from "../data/intimacy";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
-import { cowed } from "./agreements";
+import type { Floor } from "./speaking";
+import { brief, cowed } from "./agreements";
 import { disposition } from "./dialogue";
 import { isBanned } from "./bans";
 
@@ -154,9 +158,9 @@ export function answerProposal(s:SaveState,e:PendingEvent,id:string) {
 const motives: Record<Exclude<FetishId,"none">,string> = {
   boobs: "enjoy being admired and decide how to present herself",
   buttslut: "express a specific physical preference when intimacy is already on the table",
-  cumslut: "have a definite opinion about how an intimate encounter ends",
-  humiliation: "enjoy being the butt of a joke within established limits",
-  masochist: "prefer a demanding challenge and choose her own limit",
+  cumslut: "prefer the player to lead and enjoy receiving attention",
+  humiliation: FETISH_BY_ID.humiliation.note,
+  masochist: "want the player to set a demanding challenge within her limits",
   sadist: "enjoy setting a tough challenge and watching the effort it takes",
   pregnancy: "give particular weight to future family plans without assuming a pregnancy",
   armpits: "notice how close she can comfortably get and whether her scent is welcome",
@@ -165,24 +169,24 @@ const motives: Record<Exclude<FetishId,"none">,string> = {
   assworship: "enjoy drawing attention to her figure and decide who gets a better view",
   spit: "enjoy testing reactions to deliberately impolite manners",
   ballbusting: "enjoy a contest of nerve and judging a boast",
-  breathplay: "value precise communication about trust and limits in private",
-  tickling: "invite playful teasing and enjoy being made to laugh",
-  scat: "notice how someone handles an embarrassing bodily subject if one arises",
-  watersports: "be unusually frank about bodily needs when relevant",
+  breathplay: FETISH_BY_ID.breathplay.note,
+  tickling: FETISH_BY_ID.tickling.note,
+  scat: FETISH_BY_ID.scat.note,
+  watersports: FETISH_BY_ID.watersports.note,
   trampling: "enjoy the height difference and taking the higher position",
-  bondage: "prefer handing over control for a clearly limited task",
-  spanking: "respond to a correction by testing how strict the standard really is",
-  freeuse: "enjoy spontaneity within an agreement, never presume one",
+  bondage: FETISH_BY_ID.bondage.note,
+  spanking: FETISH_BY_ID.spanking.note,
+  freeuse: FETISH_BY_ID.freeuse.note,
   sissy: "want a say in the player's styling and enjoy choosing something feminine",
   cei: "like holding the player responsible for finishing what they started",
-  degradation: "prefer a blunt private appraisal over polite reassurance",
-  ravishment: "like a partner taking the initiative within explicitly agreed limits",
+  degradation: FETISH_BY_ID.degradation.note,
+  ravishment: FETISH_BY_ID.ravishment.note,
   lactation: "seek a practical way to nurture someone without inventing a bodily state",
-  latex: "care about the fit, texture and finish of something she might wear",
-  knifeplay: "enjoy suspense in a situation she trusts",
-  wax: "notice warmth and enjoy the suspense of waiting for a sensation",
-  gangbang: "prefer being the focus of a group when others are actually present",
-  chastity: "want someone she trusts to decide when she earns a privilege",
+  latex: FETISH_BY_ID.latex.note,
+  knifeplay: FETISH_BY_ID.knifeplay.note,
+  wax: FETISH_BY_ID.wax.note,
+  gangbang: FETISH_BY_ID.gangbang.note,
+  chastity: FETISH_BY_ID.chastity.note,
   mommydom: "take a small decision off the player's hands and give them something manageable to do in return",
   dom: "set the pace between them because she enjoys seeing the player follow her lead",
   disciplinarian: "pick one concrete standard, correct a slip or reward getting it right",
@@ -194,12 +198,12 @@ const motives: Record<Exclude<FetishId,"none">,string> = {
   findom: "take the lead in choosing how a real indulgence gets paid for",
   goddess: "expect a small courtesy and visibly enjoy receiving it",
   keyholder: "want to be the one entrusted with a decision about timing",
-  praise: "seek specific approval and do more of what earned it",
-  denial: "prefer being kept waiting by someone she trusts",
+  praise: FETISH_BY_ID.praise.note,
+  denial: FETISH_BY_ID.denial.note,
   rigger: "take charge of practical preparation and check comfort",
   exhibitionism: "choose to be seen doing something she takes pride in",
-  voyeur: "prefer a chance to watch over being the centre of attention",
-  petplay: "seek attention by doing a small task for a reward",
+  voyeur: FETISH_BY_ID.voyeur.note,
+  petplay: FETISH_BY_ID.petplay.note,
   furniture: "take pleasure in deciding where someone can be useful",
   pegging: "prefer leading physically and choosing the position herself, regardless of the player's gender",
 };
@@ -209,15 +213,91 @@ export function motiveKey(p:Person) {
   return JSON.stringify([tastes(p),p.assignment,p.status,p.pursuit?.stage,p.pursuit?.last]);
 }
 
-export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string {
+function pulls(s:SaveState,p:Person,input:string) {
   if (p.age<18 || (!eligible(p) && s.player.owned_by!==p.id) || onHold(s,p) || cowed(p) || p.health.recovery_weeks ||
-      p.health.illness>=3 || p.health.energy<25 || directBoundary(input)) return "";
+      p.health.illness>=3 || p.health.energy<25 || directBoundary(input)) return;
   const list=tastes(p).filter(([id])=>!isBanned(s,FETISH_BY_ID[id].name));
-  if (!list.length) return "";
+  if (!list.length) return;
   const plan=activePlan(s,p);
   // Only a step the player welcomed outranks current preferences. An old unstarted
   // proposal can still have the alphabetical tie-break from a pre-update save.
   const lead=list.find(([id])=>plan?.ready && plan.stage>0 && plan.focus===id) ?? list[0];
+  return {list,lead,plan};
+}
+
+// A way of relating can be stronger than every concrete wish. It shapes how
+// she asks, but shouldn't crowd out what she wants to ask about.
+const aims:Partial<Record<FetishId,string>>={
+  cuckoldress:"You like the idea of the player watching you flirt. Find out how they would feel seeing you attracted to someone else. No actual third person unless on record.",
+  sph:"Find out whether the player would welcome private teasing about intimate size comparisons. No judgments or measurements.",
+  mommydom:"Offer to look after the player on your terms. Pick one small comfort they could accept right here and decide exactly how you would provide it.",
+  disciplinarian:"Make one playful offer. State exactly what to do and the specific forfeit for skipping it. Nothing has been agreed yet.",
+  dom:"Choose a specific decision you want the player to let you make for them.",
+};
+
+// Independent streams keep unrelated edits from rerolling every preference.
+// At 150 strength a preference joins half the turns. There is no winner,
+// minimum strength, forced fallback, or saturation at 100.
+export function preferenceDraw(list:readonly [string,number][], seed:string) {
+  return list.filter(([id,n])=>n>0 && rng(seed+":"+id).chance(n/(n+150)));
+}
+
+export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:string|number,ongoing=false):Floor {
+
+  if(f.mute || f.correction || !available(s,p))return f;
+  if(brief(p) ||
+    /^(?:ok(?:ay)?|yes|no|sure|thanks?|got it|bye|goodbye|alright|fine|go ahead)[.! ]*$/i.test(input.trim()))return {...f,activePreferences:[]};
+  const state=pulls(s,p,input);
+  if(!state)return f;
+  const {list,plan}=state;
+  const d=disposition(p);
+  if(d.pressure>=.6)return {...f,activePreferences:[]};
+  const profile=list.map(([id,n])=>{
+    const role=preferenceRole(id)==="player" ? "player leads her" : "she leads the player";
+    return FETISH_BY_ID[id].name+" ("+n+", "+role+")";
+  }).join(", ");
+  const draws=preferenceDraw(list,JSON.stringify([s.story?.seed ?? s.id,p.id,turn]));
+  // A direct question makes an existing preference relevant even on a
+  // missed roll. The player's anatomy is a scene fact, not automatic knowledge.
+  const size=list.find(([id])=>id==="sph");
+  const bodySize=playerBody(s).dick;
+  const sizeQuestion=size && bodySize && bodySize>0 &&
+    /\b(?:my size|size of (?:my|it)|my (?:dick|penis|cock) size|am i (?:too )?(?:small|big|tiny))\b/i.test(input) &&
+    !/\b(?:clothes|clothing|wear|shoe|shirt|suit|dress|ring|glove|height|weight|pants|boots?|room)\b/i.test(input);
+  if(sizeQuestion && !draws.some(([id])=>id==="sph"))draws.unshift(size);
+  const activePreferences=draws.map(([id])=>id);
+  const accepted=plan?.ready && plan.stage>0 ? plan : undefined;
+  const mix=draws.flatMap(([id])=>{
+    const key=FETISH_BY_ID[id].id;
+    if(key==="none")return [];
+    if(key==="gangbang")return ["She wants to choose the player’s role in a possible group encounter. Never assume others are present, willing or already invited."];
+    if(key==="sph" && sizeQuestion && bodySize)
+      return ["If the question concerns intimate size, the player's current size is "+dickWord(bodySize)+". Only use what she can see or already knows. Answer the question in her own voice. Her enjoyment of size comparisons shapes her honest reaction. Never assume permission to tease or invent a comparison partner."];
+    if(key==="dom" && draws.length>1)return ["You choose the terms. Keep control implicit."];
+    return [aims[key] ?? motives[key]];
+  });
+  if(!mix.length && !accepted)return {...f,profile,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
+  const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
+  const hot=p.psyche.arousal>=70;
+  const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
+  const strong=draws.some(([,n])=>n>=90);
+  const thread=accepted ? "Follow the agreed step for "+FETISH_BY_ID[accepted.focus].name+" within its limits. "+steps[accepted.stage] : "";
+  const aim=[thread,...mix].filter(Boolean).join(" ");
+  const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
+    invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :
+    "Keep it subtle. Let it color the response only where relevant.";
+  if(f.continuation)return {...f,profile,activePreferences,direction:f.direction+" Let these preferences shape how she continues only where relevant. Stay with what is underway. "+aim};
+  if(sizeQuestion)return {...f,profile,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
+  return {...f,profile,activePreferences,
+    direction:"Answer the player first. "+heat+" Current emphasis: "+aim+" "+pace+
+    " These are influences on one intention, never separate assignments. No need for an offer on every turn. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
+    " Use everyday words. Keep the planning language private. No setup, abstract metaphors, either-or quiz or speech about power. Generic orders alone miss the point. If they change subjects, decline or need care, let the aim wait. Privacy matters. In public be discreet and never invent witnesses, objects or prior arrangements. A wish grants no permission. Leave the choice with them."};
+}
+
+export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string {
+  const state=pulls(s,p,input);
+  if(!state)return "";
+  const {list,lead}=state;
   const rest=list.filter(([id,n])=>id!==lead[0] && n>=40);
   const strong=rest.filter(([,n])=>n>=70);
   const accents=strong.slice(0,2);
