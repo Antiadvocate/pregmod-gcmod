@@ -73,7 +73,7 @@ import { resolveDynamic } from "../src/engine/dynamic.ts";
   check("and when he speaks as her owner the lead is his, with no lecturing", /the lead is yours again[^"]*doesn't argue, correct or lecture you/.test(powerBetween(s, her)));
   her.romance = { ...((her.romance ?? {}) as object), standing: "property", dominion: -50 } as never;
   her.persona.fetishes = [{ name: "keyholder", strength: 80, known: true }];
-  check("a nature fear buries still does what she's ordered", /if you order it, or it's one of her standing orders, she does exactly that/.test(natureLines(s, her).join(" ")), natureLines(s, her).join(" ").slice(0, 400));
+  check("a frightened character keeps her private keyholding preference to herself", /HER NATURE \(keyholder\)\. She keeps this private/.test(natureLines(s, her).join(" ")), natureLines(s, her).join(" ").slice(0, 400));
   addWays(s, her, ["when men rape her in public, she keeps her feet flat on the stone and shows him her slate", "he kneels when she taps her sole twice"]);
   check("a way he rejected is taken out", dropWays(her, ["when men rape her in public, she keeps her feet flat on the stone and shows him her slate to prove she held them"]) === 1 && her.ways!.length === 1 && /taps her sole/.test(her.ways![0].text));
   check("and an order isn't left hanging on 'while'", clipRule("always kicks his dick with her feet, and only cuckolds him, while") === "always kicks his dick with her feet, and only cuckolds him" && clipRule("x ".repeat(300)).length <= 320);
