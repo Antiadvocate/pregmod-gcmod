@@ -517,6 +517,37 @@ check("a past conversation can't revive a dead speaker", !(await playMoment(s, i
   check("continuation preserves the roles", bodies[count].messages[1].content.includes("PLAYER receives"));
   check("persistent reversal never reaches the bookkeeper or transcript", !bad.ok && !bad.prose && !momentsOf(w)[0].log.some(l => l.text.includes("You enter her.")) && bodies.length === count + 2);
 }
+{
+  const {conversationCheck,skillsBrief}=await import("../src/engine/player.ts");
+  const w=structuredClone(s);
+  const actor=w.people[her.id];
+  const ask="Hear me out. What do you really think?";
+  w.player.skills.charisma=15;
+  w.player.skills.engineering=32;
+  const low=conversationCheck(w,actor,ask);
+  check("middle and developing skills reach the narrator",skillsBrief(w).includes("Charisma 15") && skillsBrief(w).includes("Engineering 32"));
+  w.player.skills.charisma=95;
+  const high=conversationCheck(w,actor,ask);
+  check("the same appeal changes with ability",low?.tier===2 && high?.tier===0 && high.effect!==low.effect);
+  check("retry keeps the same outcome",conversationCheck(w,actor,ask)?.cue===high?.cue);
+  check("an ordinary greeting, a refusal and a mention aren't skill attempts",!conversationCheck(w,actor,"Hello.") && !conversationCheck(w,actor,"Don't try to persuade me.") && !conversationCheck(w,actor,"How good is your engineering?"));
+  check("repair uses engineering",conversationCheck(w,actor,"I repair the radio.")?.id==="engineering");
+  w.player.custom_skills=[{id:"custom:reading",name:"Speed reading",does:"Read quickly"}];
+  w.player.skills["custom:reading"]=80;
+  check("explicit custom ability wins over a general cue",conversationCheck(w,actor,"I use my speed reading to find a repair manual.")?.id==="custom:reading");
+  const visit=openMoment(w,{person:actor.id,title:"Conversation",source:"encounter",happened:"You arrive.",ready:true});
+  let start=bodies.length;
+  sceneReplies=['{"say":"I like the idea."}'];
+  await playMoment(w,visit,ask);
+  check("the visit narrator receives the resolved reaction",!!high && bodies[start].messages[1].content.includes(high.effect));
+  w.scene.present=[actor.id];
+  w.player.skills.charisma=15;
+  const {runTurn}=await import("../src/engine/turn.ts");
+  start=bodies.length;
+  sceneReplies=['{"say":"Maybe."}'];
+  await runTurn(w,ask,"say");
+  check("the room narrator receives the weaker result",!!low && bodies[start].messages[1].content.includes(low.effect));
+}
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;
