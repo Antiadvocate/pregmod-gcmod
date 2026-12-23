@@ -255,6 +255,8 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   check("criticism gives the player back the floor",terse.words===12 && terse.correction);
   check("a talker has space for an interest",floorFor(actor,"Tell me about radios").words>floorFor(actor,"Hello").words);
   check("malformed dialogue is never rendered",!!readExchange('{"say":"cut off',terse).invalid);
+  const grounded=readExchange(JSON.stringify({basis:"Coffee is ready.",say:"It's ready.",act:""}),terse);
+  check("supporting facts stay out of the rendered line",grounded.prose==='"It\'s ready."' && !grounded.pending);
   check("quiet is a valid choice",!!readExchange('{"say":"","act":""}',terse).quiet);
   check("a change in the room can stand alone",readExchange('{"act":"She opens the window."}',terse).prose==="She opens the window.");
   const mid=openMoment(w,{person:actor.id,title:"Visit",source:"encounter",happened:"You arrive.",ready:true});
