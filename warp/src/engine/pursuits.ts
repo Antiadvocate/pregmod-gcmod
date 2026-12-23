@@ -242,6 +242,6 @@ export function interactionBeat(s:SaveState,p:Person,input:string,step=0):string
     "Let one personal preference color her answer if there's room.",
     quiet ? "Keep speech restrictions. Use a permitted nonverbal choice." :
     d.initiative>.6 ? "She can take the lead within her role." : "Let her confidence and trust determine how much she risks showing.",
-    "Follow the player's subject. Blend what fits. Never list tastes, assume attraction is mutual or invent another person. Respect privacy, limits and refusals. If the player accepts, show the next action. If they move on, let it go."
+    "When the player raises a subject, follow it. Blend what fits. Never list tastes, assume attraction is mutual or invent another person. Respect privacy, limits and refusals. If the player accepts, show the next action. If they move on, let it go."
   ].filter(Boolean).join("\n");
 }

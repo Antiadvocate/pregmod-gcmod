@@ -1,3 +1,4 @@
+import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
@@ -424,12 +425,14 @@ export async function playMoment(
   const speakers = personal ? inScene.filter(x => x.body.voice !== 0) : [];
   const card = p && walking ? personCard(s, p, reply ?? m.title, step) : "";
   const bond = (a: Person, b: Person) => { const e = s.edges.find((x) => x.from === a.id && x.to === b.id); return e ? `${a.name} toward ${b.name}: ${e.roles.length ? `${e.roles.join(", ")}; ` : ""}warmth ${Math.round(e.warmth)}` : ""; };
-  const floor = personal && p && reply && !direction && !others.length ? floorFor(p,reply) : undefined;
+  const solo = personal && p && reply && !direction && !others.length;
+  const blocked = !reply || lost || LEAVING.test(reply) || directBoundary(reply);
+  const key = solo && p && !blocked && speakers.length===1 ? motiveKey(p) : undefined;
+  const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
+  const floor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
+    {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
   const motives = personal && !floor?.correction && !lost && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
-  const planning = floor && speakers.length===1 && motives.length;
-  const key = planning && p ? motiveKey(p) : undefined;
-  const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const user = personal ? [
     rulesLine(s),
     !m.pictured && cityPicture(s, { forces: false }),
@@ -443,7 +446,7 @@ export async function playMoment(
     currentCast(s,inScene),
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
     ...motives,
-    previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
+    !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
     floor && instruction(floor,p.name),
     !floor && reply && !direction && "A casual check-in can take one or two lines. Answer a follow-up with only the missing detail. When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     lost, roles,
@@ -624,8 +627,11 @@ export async function playMoment(
   // all" in your reply) and the player lost scenes they weren't done with. Now it only says so; the
   // scene stays open until you end it.
   const turns = m.log.slice(m.from ?? 0).filter((l) => l.role === "you").length;
+  const active = floor && !blocked && !floor.correction &&
+    (res.pending || reply?.trim().endsWith("?") || /\?["”]?$/.test(prose.trim()) || floor.contributing && (m.flat ?? 0)<2);
   m.flat = (p ? impactOf(diff) < 2 : true) ? (m.flat ?? 0) + 1 : 0;
   m.winding = reply && LEAVING.test(reply) ? "you sounded like you were leaving"
+    : active ? undefined
     : diff?.settled && turns >= 2 ? "what it was about is settled"
     : p && m.flat >= 2 && turns >= 3 ? "the last few turns didn't change anything"
     : !p && turns >= 8 ? "it's run a long while"

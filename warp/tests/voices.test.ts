@@ -250,6 +250,42 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   actor.persona.speech={...dialsOf(actor),words:95};
   actor.psyche.state="intact"; actor.health.energy=99; actor.health.illness=0;
   actor.psyche.relaxation=2; actor.bond.fear=0; actor.agreements=[];
+  const talker=structuredClone(actor);
+  Object.assign(talker.persona,{gregariousness:1,texture:[],values:[],goals:[],talents:[],fetishes:[]});
+  Object.assign(talker.health,{health:95,recovery_weeks:0,injuries:[]});
+  const chat={recent:"",step:0,alone:true};
+  const hello=floorFor(talker,"Hey Mia",chat);
+  check("an outgoing speaker brings a real interest to a greeting",hello.contributing && hello.direction.includes("restores radios") && hello.words>14);
+  check("a recently discussed interest is not pitched again",!floorFor(talker,"What's new?",{...chat,recent:"We talked about radios."}).direction.includes("restores radios"));
+  check("an unanswered choice comes first",!floorFor(talker,"Hey Mia",{...chat,pending:true}).contributing);
+  check("acknowledgements can still end",!floorFor(talker,"Ok",chat).contributing);
+  talker.persona.gregariousness=0;
+  check("changing only gregariousness changes who leads",!floorFor(talker,"Hey Mia",chat).contributing);
+  talker.persona.gregariousness=1;
+  talker.health.energy=10;
+  check("exhaustion can override sociability",!floorFor(talker,"Hey Mia",chat).contributing);
+  talker.health.energy=99;
+  talker.persona.interests=["teaching the other girls"];
+  check("no new housemates from topic selection",!floorFor(talker,"Hey Mia",chat).direction.includes("other girls"));
+  talker.persona.interests=["restores radios"];
+  const world=structuredClone(w);
+  world.people[talker.id]=talker;
+  const visit=openMoment(world,{person:talker.id,title:"Coffee",source:"encounter",happened:"You arrive.",ready:true});
+  const prompts:string[]=[];
+  for(const [input,answer] of [
+    ["Hey Mia",{say:"I'd love to fix a radio."}],
+    ["I was worried about the manager. How's the new guy?",{say:"Which one?"}],
+    ["Even the new guy?",{say:"I'd like to meet him.",pending:"meet the new guy"}]
+  ] as const) {
+    const firstCall=bodies.length;
+    sceneReplies=[JSON.stringify(answer)];
+    await playMoment(world,visit,input);
+    prompts.push(bodies[firstCall].messages[1].content);
+  }
+  const coffee=momentsOf(world).find(m=>m.id===visit)!;
+  check("the live greeting supplies a personal subject",prompts[0].includes("Take the lead. Her interest: restores radios"));
+  check("follow-up invites a personal take without conflating people",prompts[2]?.includes("Keep different people distinct") && !prompts[2].includes("Take the lead."));
+  check("flat statistics do not end an active exchange",!coffee.winding && coffee.flat===3 && coffee.agenda?.[talker.id]==="meet the new guy",[coffee.winding,coffee.flat,coffee.agenda,coffee.log,prompts.length]);
   const correction="I didn't ask why you're telling me. Anything else you want to post hoc explain?";
   const terse=floorFor(actor,correction);
   check("criticism gives the player back the floor",terse.words===12 && terse.correction);

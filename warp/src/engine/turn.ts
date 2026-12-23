@@ -1,3 +1,4 @@
+import { isAlone } from "./alone";
 import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
 import { interactionBeat, directBoundary, signalPursuit } from "./pursuits";
@@ -136,14 +137,15 @@ export async function runTurn(
     const cast = present(s);
     const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
     if (direction) roles = "\n" + directionLine(s, cast[0], direction);
-    const floor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action) : undefined;
+    const recent = conversational ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
+          h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
+          .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)) : [];
+    const floor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
     const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
       system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
         s.scene.location, ...cast.map(p => conversationCard(s,p,action)),
-        ...s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
-          h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
-          .slice(-3).map(h => h.action + "\n" + historyForDialogue(h.prose)),
+        ...recent,
         currentCast(s,cast), MODE_FRAME[mode](action), roles,
         ...cast.map(p => floor?.correction ? "" : interactionBeat(s,p,action,s.turn)),
         floor && instruction(floor,cast[0].name),
