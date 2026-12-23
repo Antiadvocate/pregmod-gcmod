@@ -78,7 +78,7 @@ export function roomLine(p: Person): string {
   const r = p.room;
   const bits = AXIS_IDS.filter(a => a !== "space").map(a => levelDef(a,r?.levels[a] ?? 0).name);
   const things = (r?.extras ?? []).map(id => EXTRA_BY_ID[id]?.name).filter(Boolean);
-  const touches = (r?.touches ?? []).map(t => t.text);
+  const touches = (r?.touches ?? []).map(t => t.text + (t.week > 0 ? " (in place since week " + t.week + ")" : ""));
   const since = r?.spaceSince && r.spaceSince.level === r.levels.space ? " since week " + r.spaceSince.week : "";
   return "HER ROOM — " + p.name + " already lives in " + setting.look + since + ". " +
     [...bits, ...things, ...touches].join(", ") +

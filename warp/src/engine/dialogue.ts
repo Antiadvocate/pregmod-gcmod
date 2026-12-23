@@ -124,7 +124,8 @@ export function characterVoice(p: Person) {
     band(d.formality, "casual", "ordinary register", "formal"),
     band(d.directness, "hints", "tactful", "blunt"),
     band(d.vocabulary, "everyday words", "", "precise vocabulary"),
-    band(d.spread, "even cadence", "", "varies sentence length sharply"), d.fumble > .24 && "sometimes loses her thread",
+    band(d.feeling, "keeps feelings private", "", "says how she feels readily"),
+    band(d.spread, "even cadence", "", "varies sentence length sharply"), d.fumble > .24 ? "sometimes loses her thread" : d.fumble < .10 && "speaks fluently",
     d.humour > .65 && "finds the funny side", d.humour < .25 && "earnest",
     d.asks > .65 && "curious about others", d.asks < .25 && "rarely asks back",
     d.swearing > 2 ? "swears easily" : d.swearing === 0 && "avoids swearing",
@@ -134,7 +135,7 @@ export function characterVoice(p: Person) {
   ].filter(Boolean);
   const habits = [...(v?.tics ?? []), ...(d.fillers ?? []), d.opener].filter(Boolean);
   const examples = [
-    ...(a.set_by_you?.includes("exchanges") ? (a.exchanges ?? []).map(e => e.her) : []),
+    ...(a.set_by_you?.includes("exchanges") ? (a.exchanges ?? []).map(e => e.you ? "Cue " + e.you + " → reply " + e.her : e.her) : []),
     ...(a.set_by_you?.includes("voice") ? v?.example_lines ?? [] : []),
   ].filter(Boolean).slice(0, 4);
   return [
@@ -150,7 +151,7 @@ export function characterVoice(p: Person) {
       band(deal.sureness, "self-doubting", "", "confident"),
       band(deal.guile, "transparent", "", "strategic about what she reveals"),
       ({ pours: "offers details freely", spare: "holds details back", drifts: "follows associations", vague: "leaves things unsaid", shades: "puts her own spin on things" })[deal.bent],
-      deal.guile > .5 && deal.ploys.length && "when bargaining may use " + deal.ploys.join(" or "),
+      (deal.guile > .5 || a.set_by_you?.includes("dealing")) && deal.ploys.length && "when bargaining may use " + deal.ploys.join(" or "),
     ].filter(Boolean).join(", "),
     silent ? "She communicates without speaking." : own ? "SPEECH STYLE: " + a.speech_pattern + ". The player set this, so it wins." :
       [a.speech_pattern, v?.diction, v?.syntax, v?.rhythm, style.join(", "),

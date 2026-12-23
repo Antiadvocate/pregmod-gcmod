@@ -28,7 +28,7 @@ export function genesOf(p: Person): GeneRecord {
     eye_color: p.body.eye_color,
     intelligence: { impaired: -3, slow: -1.5, average: 0, sharp: 1.5, brilliant: 3 }[p.persona.intelligence],
     fertility: p.womb.fertility,
-    conditions: [],
+    conditions: [...(p.inherited?.conditions ?? [])],
   };
 }
 
@@ -155,7 +155,7 @@ export function giveBirth(state: SaveState, p: Person, opts?: { safe?: boolean }
   {
     const risk = opts?.safe ? 0 : clamp(0.06 + (p.health.health < 0 ? 0.15 : 0) + (w.fetuses.length - 1) * 0.06 - (state.arcology.facilities["clinic"]?.level ? 0.06 : 0), 0.01, 0.5);
     for (const f of w.fetuses) {
-      if (rng(`birth:${state.arcology.week}:${p.id}:${f.id}`)() < risk) { w.miscarriages++; out.notes.push("the birth went badly"); continue; }
+      if (f.viable === false || rng(`birth:${state.arcology.week}:${p.id}:${f.id}`)() < risk) { w.miscarriages++; out.notes.push("the birth went badly"); continue; }
       w.births++;
       const child = birth(state, p, f);
       out.born.push(child);
@@ -190,6 +190,10 @@ function birth(state: SaveState, mother: Person, f: Fetus): Person {
     background: `born in the arcology to ${mother.name}`, acquired_week: state.arcology.week, acquired_how: "born to it",
   };
   // Inherit the genes we actually mixed, over the generator's roll.
+  child.inherited = structuredClone(f.genes);
+  const aptitude = f.genes.intelligence;
+  child.persona.intelligence = aptitude >= 2.25 ? "brilliant" : aptitude >= .75 ? "sharp" :
+    aptitude <= -2.25 ? "impaired" : aptitude <= -.75 ? "slow" : "average";
   child.body.height_cm = Math.round(f.genes.height_cm * 0.28);
   child.body.face = f.genes.face;
   child.body.skin = f.genes.skin;
@@ -261,6 +265,14 @@ export function tickChild(state: SaveState, p: Person): string[] {
     } else {
       if (!setByYou(p,"education")) p.persona.education = clamp(p.persona.education - 2, 0, 100);
       p.psyche.capacity_born = +clamp(p.psyche.capacity_born - 0.08, -6, 6).toFixed(2);
+    }
+    if (p.age === 18 && p.inherited) {
+      const g = p.inherited;
+      p.body.height_cm = clamp(g.height_cm, 100, 240);
+      p.body.hips = clamp(Math.round(g.hips), -2, 3) as Person["body"]["hips"];
+      p.body.waist = clamp(g.waist,-100,100);
+      p.body.butt = clamp(g.butt + p.body.butt_implant,0,10);
+      if (p.body.vagina !== null) p.body.boobs = Math.max(0,g.boobs) + p.body.boob_implant;
     }
     if (p.age === 18) notes.push(`${p.name} is eighteen. ${raised ? "She was raised in your nursery." : "She grew up without proper care."}`);
   }

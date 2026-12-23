@@ -1,3 +1,4 @@
+import { tongueOf } from "./origins";
 import type { Person, SaveState } from "./types";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
 import { mobility, describeFeet, describeGenitals } from "./genitals";
@@ -31,7 +32,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
   // A generated origin story and prior years in service do not establish
   // familiarity with this player. Never seed the first conversation with rituals.
   const o = p.origin;
-  add("Background", o.acquired_how === "conjured"
+  add("Background", !p.persona.speech?.second?.language && tongueOf(p) && "first language " + tongueOf(p), o.acquired_how === "conjured"
     ? "conjured in week " + o.acquired_week + ". No prior stay here is implied"
     : join([o.background !== p.persona.background && o.background, o.how, o.acquired_how]),
     o.acquired_how !== "conjured" && (o.slave_years === -1 ? "born into service" : o.slave_years && o.slave_years > 0 && o.slave_years + " years in service before this household"),
@@ -43,6 +44,11 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
       life.stance + " toward player", p.exit_week != null && "freed week " + p.exit_week, p.exit_note);
   }
 
+  if (adult && p.physical_age !== p.age) add("Physical age", p.physical_age + " years");
+  if (adult && about("body anatomy genitals surgery implants")) add("Physical details",
+    b.butt_implant && "buttock implant " + b.butt_implant, b.prostate && "prostate grade " + b.prostate,
+    b.vagina != null && (b.hymen ? "intact hymen" : "no intact hymen"));
+  if (adult && b.lactation && b.lactation_weeks > 0) add("Lactation", b.lactation_weeks + " weeks");
   const parents = p.parents;
   const relative = (id?: string) => id && id !== p.id && s.people[id] ? named(s.people[id]) : "";
   if (parents) add("Parents", relative(parents.mother) && "mother " + relative(parents.mother),
@@ -63,7 +69,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
   add("How she treats others", ...manners.slice(-3).map(x => (relative(x.id) || x.toward) + " — " + x.how));
   if (established) {
     add("Established habits", ...(p.ways ?? []).filter(x => x.week <= week && x.week >= o.acquired_week).slice(-2).map(x => x.text));
-    if (r && (owned || r.standing !== "property")) add("With player", ...(r.rites ?? []).slice(-3), r.exclusive && "exclusive", r.vow, r.dominion > 40 ? "she usually decides" : r.dominion < -40 && "player usually decides",
+    if (r && (owned || r.standing !== "property")) add("With player", r.since_week > 0 && r.since_week <= week && "current standing since week " + r.since_week, ...(r.rites ?? []).slice(-3), r.exclusive && "exclusive", r.vow, r.dominion > 40 ? "she usually decides" : r.dominion < -40 && "player usually decides",
       (r.granted || r.refused) && "past requests granted " + r.granted + ", refused " + r.refused);
   }
   if (s.player.owned_by === p.id) add("Her rules for player", ...(p.agreements ?? []).filter(x => x.by === "her" && x.week <= week).map(x => x.rule));
@@ -71,7 +77,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
     free: "can speak freely", latitude: "may speak her mind within limits", slave: "expected to defer",
   }[latitudeOf(p)]);
   const mind = p.psyche;
-  add("Coping", mind.state !== "intact" && mind.break_mode,
+  add("Coping", mind.discharge_lift > 0 && "temporary relief from tension", mind.braced_run > 1 && "sustained guardedness", mind.open_run > 1 && "sustained openness", mind.state !== "intact" && mind.break_mode,
     mind.capacity < -2 ? "normally on edge" : mind.capacity > 2 && "normally at ease",
     mind.relaxation < -2 && (mind.recovery < .12 ? "slow to settle" : mind.recovery > .28 && "settles quickly"),
     mind.consecutive_clenched > 1 && "sustained strain",
@@ -79,6 +85,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
     mind.relaxation - mind.prev_relaxation > 3 ? "tension has eased" :
       mind.relaxation - mind.prev_relaxation < -3 && "suddenly tense");
   if (established) add("Recent treatment",
+    p.bond.weeks_since_cruelty > 2 && p.bond.weeks_since_cruelty <= week - o.acquired_week && "no recorded cruelty for " + p.bond.weeks_since_cruelty + " weeks",
     p.bond.weeks_since_kindness > 2 && p.bond.weeks_since_kindness <= week - o.acquired_week &&
       "no recorded kindness for " + p.bond.weeks_since_kindness + " weeks",
     (p.bond.indulged ?? 0) > 65 && "accustomed to getting her way",
@@ -111,7 +118,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
   add("Visible when in view", p.legwear, look?.glasses && "glasses", look?.lips && look.lips + " lips",
     look?.ears && look.ears + " ears", look?.tail && look.tail + " tail",
     ...(b.features ?? []).map(f => join([label(f.id), f.detail, f.where])),
-    ...marks.slice(0,4).map(m => m.kind + " " + m.what + " on " + m.where), marksLine(s,p.stains?.slice(-3)));
+    ...marks.slice(0,4).map(m => m.kind + " " + m.what + " on " + m.where + (m.week > 0 ? " (week " + m.week + ")" : "")), marksLine(s,p.stains?.slice(-3)));
   add("Physical limits", mobility(p).note, describeTraits(p),
     h.attrition > 35 && "lasting wear even after rest",
     ...Object.entries(h.sore ?? {}).filter(([,until]) => until >= week).map(([spot]) => "sore " + spot),
@@ -126,7 +133,8 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
       w.contraceptives && "on contraception", w.fertile_known && !w.sterile && uterus !== "none" && "fertility " + w.fertility + "/100",
       uterus !== "none" && about("cycle period") && "cycle day " + w.cycle_day,
       w.births && w.births + " births", w.miscarriages && w.miscarriages + " miscarriages", w.abortions && w.abortions + " abortions",
-      w.fetuses.length && "carrying " + w.fetuses.length, b.lactation && "lactating");
+      w.fetuses.some(f => f.by_owner) && "player is a recorded parent",
+      w.fetuses.length && w.weeks + " weeks pregnant", w.fetuses.length && "carrying " + w.fetuses.length, b.lactation && "lactating");
   }
   return lines.join("\n");
 }

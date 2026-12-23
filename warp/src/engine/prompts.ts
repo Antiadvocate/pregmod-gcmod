@@ -349,6 +349,15 @@ export function currentCast(s: SaveState, people: Person[]): string {
 
 /** Builds the character sheet for a single person in the scene. Everything here is enforced canon. */
 // Shared by the editor, the scene narrator and private conversations.
+export function privateProfile(p: Person,step: number,query: string) {
+  const a = p.persona;
+  return p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p), "libido " + p.psyche.libido,
+      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + "/100" + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, preferenceLine(p,step,query),
+      a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
+      a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
+      a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / ");
+}
+
 export function personality(p: Person, query: string, recent = "") {
   const a = p.persona;
   const ranked = subjects(p, query, recent);
@@ -391,11 +400,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     today(s,p), p.psyche.active_states.join(", "), dreadLine(s,p),
     owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
-    p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p),
-      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + "/100" + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, preferenceLine(p,step,query),
-      a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
-      a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
-      a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / "),
+    privateProfile(p,step,query),
     deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
     mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
     mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
@@ -422,7 +427,8 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
     // Traits the player set are on her card even under a portrait, and they win over it.
     if (setByYou(p, "core_traits")) lines.push(`PERSONALITY, as the player set it, which is who she is, so where the portrait above leans another way this wins: ${p.persona.core_traits.join("; ")}`);
   }
-  else if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
+  if (p.persona.signature) lines.push(`CORE IDENTITY: ${p.persona.signature}`);
+  if (setByYou(p,"anecdotes") && p.persona.anecdotes?.length) lines.push("Personal anecdotes — " + p.persona.anecdotes.join(" "));
   if (p.persona.life_history) lines.push(`WHO SHE HAS BECOME HERE: ${p.persona.life_history}`);
   // How long she's been owned, by anyone (engine/seasoned): near the top, because it decides whether
   // she's a woman in the middle of a life or a woman a week into a catastrophe.
@@ -483,7 +489,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   if (orders) lines.push(orders);
   lines.push(...characterLines(p), ...mindLines(p));
   { const st = standingLine(p); if (st) lines.push(st); }
-  lines.push(skillsLine(p), ...desireLines(p, s, query, step), ...natureLines(s, p));
+  lines.push(privateProfile(p,step,query) || "", ...desireLines(p, s, query, step), ...natureLines(s, p));
   if (s.player.owned_by !== p.id || p.body.dick) { lines.push(...fitLines(s, p)); const hers = herFitLine(s, p); if (hers) lines.push(hers); }
   lines.push(`CURRENT STATE: ${condition(p)}; mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` Currently on her mind: ${p.psyche.active_states.join(", ")}.` : ""}`);
   if (edge?.roles.length) lines.push(`ROLES: ${edge.roles.join(", ")}`);

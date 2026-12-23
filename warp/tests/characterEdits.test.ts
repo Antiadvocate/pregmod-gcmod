@@ -72,3 +72,32 @@ check("preview cannot alter the original character", JSON.stringify(both.persona
 check("reordering lines does not flag every unchanged fact", changedLines("a\nb\nc","b\na") === "c");
 for(let week=1;week<180;week++) { save.arcology.week = week; tickAwakening(save); }
 check("weekly rolls cannot append to hand-set tastes", reloaded.persona.fetishes.length === 1);
+
+import { entriesOf, stringList, writeField } from "../src/engine/editorFields.ts";
+import { conceive } from "../src/engine/pregnancy.ts";
+{
+  const world=newGame({seed:"editor-routes",starting_slaves:3});
+  const a=editablePerson(Object.values(world.people).find(x=>x.age>=18 && x.status==="owned")!);
+  world.people[a.id]=a;
+  const unchanged=JSON.stringify(world);
+  const b=editablePerson(a);
+  writeField(b,["persona","anecdotes"],["Restored an antique clock"]);
+  writeField(b,["health","recovery_weeks"],3);
+  const view=previewEdit(world,b,world.memory[a.id],"How are you?");
+  for(const k of ["conversation","narrator","event"] as const) {
+    check(k+" uses the authored anecdote and current recovery",view[k].includes("Restored an antique clock") && view[k].includes("recovering from surgery"));
+  }
+  check("simulation preview follows the visit location",view.simulation.includes("recovering from her surgery"));
+  check("preview leaves the entire source world unchanged",JSON.stringify(world)===unchanged);
+  check("editor distinguishes record arrays from text lists",!stringList("womb.fetuses",[]) && !stringList("body.features",[]) && stringList("persona.goals",[]));
+  check("optional fields share the real editor inventory",entriesOf({},["persona"]).some(([key])=>key==="anecdotes"));
+  a.womb.uterus="natal";
+  a.womb.sterile=false;
+  conceive(world,a,{byOwner:true});
+  writeField(a,["womb","fetuses",0,"week"],12);
+  check("individual and summary pregnancy clocks agree",a.womb.weeks===12);
+  writeField(a,["womb","weeks"],19);
+  check("summary edit reaches the simulation clock",a.womb.fetuses[0].week===19);
+  writeField(a,["womb","fetuses"],[]);
+  check("removing the final record clears the clock",!a.womb.weeks);
+}
