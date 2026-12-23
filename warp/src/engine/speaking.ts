@@ -121,7 +121,7 @@ export function readExchange(raw:string,f:Floor):Exchange {
     // Legacy plain text can carry a plan and options for the scene parser.
     const visible=t.split(/\n\s*OPTIONS:/i)[0].replace(/<plan>[\s\S]*?<\/plan>/gi,"").trim();
     if(!visible || /[{}]|^\s*(?:```|\[|(?:player|aim|pending|before|say|act)\s*:)/im.test(visible.replace(/\*/g,"")) ||
-       /<\/?plan\b/i.test(visible) || (f.mute && /["“”]/.test(visible))) return bad;
+       /<\/?plan\b/i.test(visible)) return bad;
     return {prose:t};
   }
   const fields=[obj.before ?? obj.narration, obj.say ?? obj.dialogue, obj.act ?? obj.action];
