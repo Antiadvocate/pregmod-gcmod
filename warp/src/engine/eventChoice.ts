@@ -1,4 +1,4 @@
-import { pursuitReason } from "./pursuits";
+import { eventPreferences, pursuitReason } from "./pursuits";
 import { storyEntry } from "./chronicle";
 import { subjects } from "./dialogue";
 import { eventVoice, impossibleGuard, retiredIncident, unclearEvent } from "./eventContext";
@@ -44,7 +44,7 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
     "Trigger choices from her circumstances\n" + numbered(triggers),
     strongest && "Consider motive " + strongest + " first if it fits the circumstances. A motive is private, never proof that anything happened.",
     "Pick one of each. Set motive and trigger to the matching line numbers in the JSON. The sample numbers are placeholders. Decide what she does first and show the consequence that gives the player a choice. Preserve her voice, limits and actual time here. A former job alone establishes no current ambition. Never invent illness or shared history. If swapping her name would leave the story intact, or nothing fits, return {\"quiet\":true}.",
-    eventVoice(p),
+    eventVoice(p), eventPreferences(s,p,facts),
     recent.length ? "Recent household events to avoid repeating, even with another person: " + recent.slice(-5).map(x => x.title || x.topic).join(" / ") : ""
   ].filter(Boolean).join("\n");
   const selectedTrigger = (out: ChoiceSource) => triggers[Number(out.trigger) - 1];

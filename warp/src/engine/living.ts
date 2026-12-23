@@ -54,6 +54,7 @@ import { cultureBrief } from "./culture";
 import { worldBrief } from "./world";
 import { activeGovernors, governorBrief, governorshipOf, GOV_ORDERS } from "./governor";
 import { grantAsk, refuseAsk, voiceAsk } from "./asks";
+import { eventPreferences } from "./pursuits";
 import { generateWant, pickWants } from "./wants";
 import { generatePlanEvent } from "./yourweek";
 import { generateGoing, pickGoings } from "./goings";
@@ -97,7 +98,7 @@ function eventContext(s: SaveState, e: PendingEvent): { text: string; keys: stri
   const keys: string[] = [];
   const out: string[] = [cityBrief(s)];
   const p = e.person ? s.people[e.person] : undefined;
-  if (p) { out.push(`## SHE IS THE ONE IT'S ABOUT\n${personCard(s, p)}`); keys.push(p.id); }
+  if (p) { out.push(`## SHE IS THE ONE IT'S ABOUT\n${personCard(s, p)}`, eventPreferences(s,p,[e.seed ?? ""])); keys.push(p.id); }
   const o = e.other ? s.people[e.other] : undefined;
   if (o) { out.push(`## ALSO IN IT\n${dossier(s, o)}`); keys.push(o.id); }
   const about = empireOf(s).about[e.kind];

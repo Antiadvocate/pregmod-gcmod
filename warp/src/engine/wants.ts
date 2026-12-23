@@ -233,7 +233,7 @@ async function generateInitiative(s:SaveState,p:Person,reason:Reason,plan:NonNul
     JSON.stringify({
       title:"Short title",situation:"A complete sentence locating her and showing her first move.",
       dialogue:"In her own words, name the intimate contact she wants between them, what she enjoys about it and invite the player.",
-      invitation:p.pursuit?.nextPhrase || "Copy a short physical action phrase from dialogue",
+      invitation:p.pursuit?.nextPhrase || "Copy a short action from the invitation in dialogue or narration",
       evidence:Object.fromEntries(blend.map(id=>[id,"Copy 2-6 words verbatim from dialogue showing this preference"])),
       offer:"Short option welcoming only this invitation",
       intention:"A different intimate touch or kiss to propose later, in her voice. 3-7 words, no time prefix. Same roles."
@@ -254,7 +254,10 @@ async function generateInitiative(s:SaveState,p:Person,reason:Reason,plan:NonNul
   const words=(q:string)=>q.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
   const scene=" "+words(out.dialogue)+" ";
   const quoted=(q:string)=>!!words(q) && scene.includes(" "+words(q)+" ");
-  if(typeof out.invitation!=="string" || out.invitation.trim().length<6 || !quoted(out.invitation))return null;
+  // Flash sometimes cites the move in the opening narration. Check that
+  // citation against the full scene, keeping spoken evidence separate.
+  if(typeof out.invitation!=="string" || words(out.invitation).length<5 ||
+    !(" "+words(out.situation)+" ").includes(" "+words(out.invitation)+" "))return null;
   if(plan.stage && p.pursuit?.last?.proposal && quoted(p.pursuit.last.proposal))return null;
   if(plan.stage && p.pursuit?.nextPhrase && !quoted(p.pursuit.nextPhrase))return null;
   if(!words(out.intention) || quoted(out.intention))return null;

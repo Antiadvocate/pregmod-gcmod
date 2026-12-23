@@ -82,7 +82,7 @@ Before returning, check every prop, past event and habit against the record. Rem
 
 export function instruction(f:Floor, name:string,previousAim?:string) {
   const profile=f.profile ? "Private profile: "+f.profile+". "+(previousAim ? "Her underlying wish: "+JSON.stringify(previousAim)+". Keep the same direction while it fits. " : "")+
-    "The profile shapes one underlying wish. Today's cues affect how she expresses it. Show only the next natural development. A wish is neither history nor permission. Never add bystanders or arrangements. " : "";
+    "The profile shapes one underlying wish. Use the whole profile to recognize opportunities in the current action, even outside the emphasis. Combine relevant interests into one choice. The immediate situation overrides the previous wish. Show only the next natural development. A wish is neither history nor permission. Never add bystanders or arrangements. " : "";
   return "Character: "+name+". "+profile+f.direction+(f.mute ? " Unable to speak. Leave say empty." : "");
 }
 
