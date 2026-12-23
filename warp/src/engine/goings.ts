@@ -1,3 +1,4 @@
+import { preferenceList } from "./preferenceList";
 import { onHold } from "./pursuits";
 import { roomSetting } from "./rooms";
 import { disposition } from "./dialogue";
@@ -40,7 +41,7 @@ import { isBanned } from "./bans";
 import { castBrief, facesIn } from "./faces";
 import { aroundBrief, cityPicture } from "./snapshot";
 import { rng } from "./rng";
-import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, fetishPull, wearingLine } from "./houserules";
+import { betweenEvents, contactLine, contactOf, forcedAllowed, rulesFor, rulesLine, sexBetween, settlingIn, urgeOf, wearingLine } from "./houserules";
 import { directionBrief, leanAsk, leansFrom, noteSign } from "./direction";
 import { pairFitLine } from "./fit";
 import { shortName } from "./faceid";
@@ -172,17 +173,17 @@ export function goingsCandidates(s: SaveState): Going[] {
 
     // What she does with her own time, when someone else gets mixed up in it.
     // One of her interests at a time, a different one each time, so her own time isn't one subject.
-    const pull = onHold(s,p) ? undefined : fetishPull(p);
+    const profile = onHold(s,p) ? [] : preferenceList(s,p);
     const does = p.persona.interests ?? [], wants = p.persona.goals ?? [];
     const turn = recentFor(s, p.id, 52).filter((g) => g.key.startsWith("own:")).length;
-    if (does.length || wants.length) out.push({
+    if (does.length || wants.length || profile.length) out.push({
       key: `own:${p.id}`, kind: "pursuit", main: p, weight: (.65 + .4 * x.bandwidth + .3 * x.curiosity) + (wants.length ? .7 * x.persistence : 0),
       facts: [
         does.length ? `One of her interests: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
         contactLine(s, p),
         wearingLine(p),
-        pull && p.persona.fetishes.length === 1 ? `Her fetish is ${pull.name} at ${pull.strength}. This is context only.` : "",
+        profile.length ? "Private interests, no implied history: "+profile.map(f=>f.name+" "+f.strength).join(", ") : "",
         urgeOf(s, p) >= 0.45 ? "She feels wound up. That does not decide her next move." : "",
         whereFact(s, p, 4, `own:${p.id}:${week}`),
       ].filter(Boolean),

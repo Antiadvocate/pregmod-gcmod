@@ -1,3 +1,5 @@
+import { onHold } from "./pursuits";
+import { matchesTaste, preferenceList } from "./preferenceList";
 import { setByYou } from "./locks";
 /**
  * WHAT SHE'S INTO, AND WHY IT'S HER.
@@ -168,7 +170,7 @@ function exposure(p: Person, id: string): number {
   let n = 0;
   for (const [act, times] of Object.entries(p.acts ?? {})) {
     const a = ACT_BY_ID[act];
-    if (a && (def.acts.includes(a.id) || a.tags.some((t) => def.acts.includes(t)))) n += times;
+    if (a && matchesTaste(id, a)) n += times;
   }
   return n;
 }
@@ -204,43 +206,31 @@ export function tickAwakening(s: SaveState): { person: string; text: string }[] 
   return out;
 }
 
-/** One preference can motivate a choice while another shapes how she goes about it.
- * Keep a strong anchor, rotate its partner, and let the current subject take priority.
- * Ties resolve by id so reordering an editor list does not change the character. */
-export function preferencePair(p: Person, step = 0, subject = "", minimum = 20) {
-  step = Math.max(0, Math.floor(step));
-  const unique = new Map<string, Person["persona"]["fetishes"][number]>();
-  for (const f of p.persona.fetishes) {
-    if (f.name === "none" || !FETISH_BY_ID[f.name] || f.strength < minimum) continue;
-    if ((unique.get(f.name)?.strength ?? -1) < f.strength) unique.set(f.name, f);
-  }
-  const all = [...unique.values()].sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name));
-  if (all.length < 2 || p.age < 18) return all.slice(0, 1);
+/** The legacy API name remains for callers. Every eligible preference participates.
+ * Mentioned topics and the current action come first, with stable strength ordering
+ * within each group. A change of turn alone never changes the list. */
+export function preferencePair(p: Person, _step = 0, subject = "", minimum = 0, s?: SaveState) {
+  const all = preferenceList(s, p).filter(f => f.strength >= minimum);
   const words = " " + subject.toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
-  const mentioned = all.filter((f) => [f.name, FETISH_BY_ID[f.name].name].some((n) => words.includes(" " + n.toLowerCase() + " ")));
-  const action = ACT_BY_ID[subject] ?? Object.values(ACT_BY_ID).find(a => a.name === subject);
-  if (action) for (const f of all) {
-    const cues = FETISH_BY_ID[f.name].acts;
-    if (!mentioned.includes(f) && (cues.includes(action.id) || action.tags.some(tag => cues.includes(tag)))) mentioned.push(f);
-  }
-  if (mentioned.length >= 2) return mentioned.slice(0, 2);
-  const anchor = mentioned[0] ?? all[0];
-  const rest = all.filter((f) => f !== anchor).map((f) => ({ f, count: exposure(p, f.name) }))
-    .sort((a, b) => a.count - b.count || b.f.strength - a.f.strength);
-  const partner = rest[step % rest.length].f;
-  const lead = !mentioned.length && step % 3 !== 2 && (exposure(p, partner.name) < exposure(p, anchor.name) || step % 2 === 1);
-  return lead ? [partner, anchor] : [anchor, partner];
+  const action = Object.values(ACT_BY_ID).find(a => a.id === subject || a.name === subject);
+  const priority = (id: string) => {
+    const def = FETISH_BY_ID[id];
+    if ([id, def.name].some(n => words.includes(" " + n.toLowerCase() + " "))) return 2;
+    return action && matchesTaste(id, action) ? 1 : 0;
+  };
+  return all.sort((a,b) => priority(b.name) - priority(a.name));
 }
 
-export function leaningOf(p: Person, turn = 0): string | undefined {
-  const pair = preferencePair(p, turn);
-  return pair.length === 2 ? pair[0].name : undefined;
+export function leaningOf(p: Person, _turn = 0): string | undefined {
+  const all = preferenceList(undefined, p);
+  if (all.length < 2) return;
+  return all.sort((a,b) => exposure(p,a.name) - exposure(p,b.name))[0].name;
 }
 
-export function preferenceLine(p: Person, step = 0, subject = ""): string {
-  if (p.pursuit?.focus || p.pursuit?.stopped) return "";
-  const pair = preferencePair(p, step, subject);
-  if (pair.length !== 2 || p.psyche.state === "broken") return "";
-  const [a, b] = pair.map((f) => FETISH_BY_ID[f.name].name);
-  return `MORE THAN ONE THING matters to ${p.name}. Where relevant, let ${a} shape what she wants and ${b} shape the way she goes about it. One choice can express both. If they conflict, let the situation decide. Keep undiscovered tastes implicit. Skip the list and leave unrelated scenes alone.`;
+export function preferenceLine(p: Person, step = 0, subject = "", s?: SaveState): string {
+  if (p.pursuit?.stopped || (s && onHold(s,p)) || p.psyche.state === "broken") return "";
+  const all = preferencePair(p, step, subject, 0, s);
+  if (all.length < 2) return "";
+  const names = all.map(f => FETISH_BY_ID[f.name].name);
+  return `MORE THAN ONE THING matters to ${p.name}. Consider ${names.join(", ")} together. Let the current action and circumstances decide what fits. Show compatible motives through one choice. Keep undiscovered tastes implicit. Leave unrelated scenes alone.`;
 }

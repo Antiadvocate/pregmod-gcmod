@@ -440,9 +440,10 @@ export async function playMoment(
   const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
     {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
   const turnIndex=m.preferenceTurn ?? m.log.filter(l=>l.role==="you").length-1;
+  const recentAction=m.log.slice(0,-1).reverse().find(l=>l.role==="you" && l.week===s.arcology.week &&
+    !/^(?:continue|go on|keep going)[.! ]*$/i.test(l.text.trim()))?.text ?? "";
   const floor = baseFloor && p && reply && !blocked
-    ? personalFloor(s,p,reply,baseFloor,`moment:${m.id}:${m.preferenceStep}:${s.arcology.week}`,!!previous,
-      m.log.slice(0,-1).reverse().find(l=>l.role==="you" && l.week===s.arcology.week)?.text ?? "") : baseFloor;
+    ? personalFloor(s,p,reply,baseFloor,step,!!previous,recentAction) : baseFloor;
   const motives = personal && !floor?.activePreferences && !floor?.correction && (!reply || !blocked) && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
   const aimKey=floor?.profile && key ? JSON.stringify([key,floor.profile,s.arcology.week]) : undefined;
@@ -465,7 +466,7 @@ export async function playMoment(
     !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
     floor && instruction(floor,p.name,aim),
     !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
-    direction && p && reply && !blocked && !others.length && actionPreferences(s,p,reply),
+    direction && p && reply && !blocked && !others.length && actionPreferences(s,p,reply,recentAction),
     lost, roles,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a

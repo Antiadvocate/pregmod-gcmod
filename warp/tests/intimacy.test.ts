@@ -11,8 +11,8 @@ import { newGame } from "../src/engine/state.ts";
 import { generatePerson } from "../src/engine/generate.ts";
 import { newMemory } from "../src/engine/memory.ts";
 import { refresh, read } from "../src/engine/obedience.ts";
-import { resolveAct, affinity, canDo, actDirective } from "../src/engine/intimacy.ts";
-import { ACT_BY_ID } from "../src/data/intimacy.ts";
+import { resolveAct, affinity, canDo, actDirective, matchesTaste } from "../src/engine/intimacy.ts";
+import { ACT_BY_ID, FETISHES } from "../src/data/intimacy.ts";
 import { ascend, nextRung, renounce, romanceOf, shiftDominion, herReach, keeperRunsTheWeek, theKeeper } from "../src/engine/romance.ts";
 import { generateAsk, grantAsk, refuseAsk } from "../src/engine/asks.ts";
 import { DYNAMIC_EFFECTS, resolveDynamic } from "../src/engine/dynamic.ts";
@@ -20,6 +20,16 @@ import { personCard, NARRATOR_SYSTEM } from "../src/engine/prompts.ts";
 import { visualSignature, scenePrompt } from "../src/engine/portrait.ts";
 import { goTo, openPlaces, isPublic, groundShove } from "../src/engine/places.ts";
 import { PLACE_BY_ID } from "../src/data/places.ts";
+
+{
+  const idsFor = (id: string) => FETISHES.filter(f => matchesTaste(f.id,ACT_BY_ID[id])).map(f => f.id).sort().join();
+  check("all declared matches refer to actions in the catalog",FETISHES.every(f=>f.acts.every(id=>!!ACT_BY_ID[id])));
+  check("a pedicure only serves the two relevant interests",idsFor("pedicure")==="footworship,goddess",idsFor("pedicure"));
+  check("direction matters when the action has the same subject",!matchesTaste("footworship",ACT_BY_ID["make her worship"]) &&
+    !matchesTaste("denial",ACT_BY_ID["deny her"]) && matchesTaste("denial",ACT_BY_ID["lock you"]));
+  check("a shared tag never awards unrelated progress",!matchesTaste("sph",ACT_BY_ID["spit"]) &&
+    !matchesTaste("cuckoldress",ACT_BY_ID["mock your cock"]) && !matchesTaste("keyholder",ACT_BY_ID["oral"]));
+}
 
 function planted(seed: string, opts: { fetish?: string; flaw?: string; quirk?: string } = {}) {
   const s = newGame({ seed, starting_slaves: 1 });

@@ -1,3 +1,4 @@
+import { matchesTaste, preferenceList } from "./preferenceList";
 import { onHold } from "./pursuits";
 /**
  * WHAT SHE'S LIKE IN BED, AND WHAT HER WORK DOES TO IT.
@@ -20,7 +21,7 @@ import { onHold } from "./pursuits";
  *   · Her quirk makes her better at the work that fits it, her flaw worse at the work it clashes
  *     with, and the money says so.
  */
-import { preferenceLine } from "./kinks";
+import { setByYou } from "./locks";
 import type { Person, SaveState } from "./types";
 import { preferenceRole, FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
 import { clamp, shove } from "./psyche";
@@ -141,8 +142,8 @@ const ABUSIVE = new Set(["abusive", "malicious"]);
 
 /** Whether she's the kind who takes charge in bed: a dom or sadist fetish that's real, or the
  *  paraphilia either becomes. */
-export function dominantInBed(p: Person): boolean {
-  return p.persona.fetishes.some((f) => preferenceRole(f.name)==="character" && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
+export function dominantInBed(p: Person, s?: SaveState): boolean {
+  return preferenceList(s,p).some((f) => preferenceRole(f.name)==="character" && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
 }
 
 /** A devoted woman with a dominant streak: devotion isn't softness. How far it reaches the owner is
@@ -185,15 +186,13 @@ export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.tu
   const out: string[] = [];
   if (s && onHold(s,p)) return [];
   const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and leave it to the owner to put a name to it once they've worked it out.";
-  const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
+  const fets = preferenceList(s, p);
   for (const f of fets) {
     const d = FETISH_BY_ID[f.name];
     const role = preferenceRole(f.name)==="character" ? "She leads the player." : "The player leads her.";
     const shows = f.strength >= 30 && FETISH_SHOWS[f.name] ? ` ${EVERYDAY.has(f.name) ? "Day to day as much as in bed" : "In bed"}, ${FETISH_SHOWS[f.name]}.` : ` ${d.note}`;
     out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows} ${role}${f.known ? "" : ` ${hide}`}`);
   }
-  const blend = preferenceLine(p, step, subject);
-  if (blend) out.push(blend);
   const para = p.persona.paraphilia;
   if (para) out.push(`HER PARAPHILIA: ${para}. It isn't a preference any more but a need, because ${PARAPHILIA_SHOWS[para] ?? "she's restless and miserable without it, and she lights up when she gets it"}.`);
   const q = p.persona.quirk ? QUIRK_BY_ID[p.persona.quirk.id] : undefined;
@@ -203,7 +202,7 @@ export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.tu
   const strong = fets.some((f) => f.strength >= 30) || !!para;
   if (strong && p.psyche.state !== "broken") {
     const parts = ["IN BED. This is a fact. Her desires can win over the quieter reading of her personality, but keep her own vocabulary, rhythm and limits. A preference shapes a reaction without changing who does what, physical ability, or history."];
-    if (s && dominantInBed(p) && dominantStrength(p)>=30) {
+    if (s && dominantInBed(p,s) && dominantStrength(p)>=30) {
       const how = withOrders(obeys(s, p).stance, devotedDom(s, p));
       if (how) parts.push(how);
       if (ABUSIVE.has(para ?? "")) parts.push(targets(s, p));
@@ -216,12 +215,12 @@ export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.tu
 /** Who she is in bed, in a line, for the prompts that write her personality (engine/forge,
  *  engine/growth): what they wrote without it is how a dom ended up meek. */
 export function inBed(p: Person): string {
-  const parts = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 30)
-    .map((f) => `She's into ${f.name} (${f.strength >= 100 ? "past a preference" : f.strength >= 60 ? "strongly" : "for real"})${FETISH_SHOWS[f.name] ? `, and in bed ${FETISH_SHOWS[f.name]}` : ""}.`);
+  const preferences = preferenceList(undefined, p);
+  const parts = preferences.map((f) => `She's into ${f.name} (${f.strength >= 100 ? "past a preference" : f.strength >= 60 ? "strongly" : f.strength >= 30 ? "for real" : "slightly"})${FETISH_SHOWS[f.name] ? `, and in bed ${FETISH_SHOWS[f.name]}` : ""}.`);
   if (p.persona.paraphilia) parts.push(`She has a paraphilia, ${p.persona.paraphilia}, which means ${PARAPHILIA_SHOWS[p.persona.paraphilia] ?? "it's a need rather than a preference"}.`);
   if (p.persona.quirk) parts.push(`Her sexual quirk is that she's a ${p.persona.quirk.id}.`);
   if (p.persona.flaw) parts.push(`Her sexual flaw is that she ${p.persona.flaw.id}.`);
-  if (parts.length && p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 30).length > 1)
+  if (preferences.length > 1)
     parts.push("Let her interests influence each other in the same choice when they fit. Avoid reducing her to one trait.");
   return parts.join(" ");
 }
@@ -229,7 +228,10 @@ export function inBed(p: Person): string {
 /** For an act: what her fetish and paraphilia make of it, beyond liking or not. */
 export function actDesireLine(s: SaveState, p: Person, actId: string): string {
   const act = ACT_BY_ID[actId];
-  if (!act || p.psyche.state === "broken" || !dominantInBed(p)) return "";
+  if (!act || p.age < 18 || onHold(s,p) || p.psyche.state === "broken" || !dominantInBed(p,s)) return "";
+  // A specific role preference is not a license to take over unrelated acts.
+  const relevant=preferenceList(s,p).some(f=>preferenceRole(f.name)==="character" && matchesTaste(f.name,act));
+  if (!relevant && dominantStrength(p)<30) return "";
   const hers = act.tags.some((t) => ["domination", "using another", "pain on another", "punishing another", "femdom"].includes(t));
   const abusive = ABUSIVE.has(p.persona.paraphilia ?? "");
   if (hers) return `SHE'S IN CHARGE HERE, and this is a fact, and it's what she was made for, so she takes control for real, setting the pace and holding you down and telling you what to do and how, and it gets her wetter than anything anyone could do to her.${abusive ? " She's rough with it, and she pushes past what you asked if you let her, and she loves the moment it stops being comfortable for you." : ""}`;
@@ -316,12 +318,13 @@ export function weeklyDesires(s: SaveState, p: Person): string | null {
   if (p.psyche.state === "broken") return null;
   const t = jobTags(s, p);
   const week = s.arcology.week;
-  // Older saves only have an aggregate week. Only a single taste is unambiguous.
-  const legacy = p.persona.fetishes.filter((f) => f.name !== "none").length === 1
+  const preferences = preferenceList(s, p);
+  // An old aggregate counter is usable only for a single unambiguous preference.
+  const legacy = preferenceList(undefined, p).length === 1
     && !Object.keys(p.counters).some((k) => k.startsWith("fed:"));
   let line: string | null = null;
-  for (const f of p.persona.fetishes) {
-    if (f.name === "none" || f.strength < 30) continue;
+  for (const f of preferences) {
+    if (f.strength < 30) continue;
     const def = FETISH_BY_ID[f.name];
     const last = p.counters[`fed:${f.name}`] ?? (legacy ? p.counters.fed : undefined);
     const byYou = (last ?? -99) >= week - 1;
@@ -330,7 +333,7 @@ export function weeklyDesires(s: SaveState, p: Person): string | null {
     if (isFed) {
       shove(p.psyche, para ? 0.5 : 0.2);
       p.psyche.arousal = clamp(p.psyche.arousal - 10, 0, 100);
-      f.strength = Math.min(120, f.strength + 1);
+      if (!setByYou(p,"fetishes") && f.strength < 120) f.strength = Math.min(120, f.strength + 1);
       if (para) { p.bond.bond = clamp(p.bond.bond + 2, -100, 100); line = `${p.name}'s ${p.persona.paraphilia} is fed${byYou ? " by what you do with her" : " by her work"}, and she's never been happier.`; }
     } else if (para) {
       shove(p.psyche, -0.6);
