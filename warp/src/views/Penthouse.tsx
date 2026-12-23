@@ -29,8 +29,8 @@ import type { Route } from "../App";
 import { useGame } from "../lib/game";
 import { Button, Card, Fold, Meter, Money, cx } from "../lib/ui";
 import { endWeek } from "../engine/week";
-import { generateDynamicEvent, dynamicReadiness } from "../engine/dynamic";
-import { choicesOf, liveWeek, narrateOutcome, playOwnAnswer, readOwnAnswer, resolveAny } from "../engine/living";
+import { dynamicReadiness } from "../engine/dynamic";
+import { characterCandidates, requestCharacterEvent, choicesOf, liveWeek, narrateOutcome, playOwnAnswer, readOwnAnswer, resolveAny } from "../engine/living";
 import { governedPlaces } from "../engine/governor";
 import { AskList } from "./AskCard";
 import StoryCard from "./StoryCard";
@@ -94,6 +94,9 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
   const stopper = useRef<{ stopped: boolean } | null>(null);
   const [aftermath, setAftermath] = useState<{ line: string; reactions: Reaction[]; setup?: string; person?: string; others?: string[]; title?: string; chose?: string; key?: number } | null>(null);
   const dyn = dynamicReadiness(save);
+  const [eventPerson,setEventPerson]=useState("");
+  const candidates=dyn.ready ? characterCandidates(save) : [];
+  const selectedPerson=candidates.find(p=>p.id===eventPerson);
   const keeper = theKeeper(save);
   const arc = save.arcology;
   const people = Object.values(save.people).filter((p) => inHousehold(save, p));
@@ -159,9 +162,9 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
     setInventing(true);
     setEventNotice("");
     try {
-      const e = await generateDynamicEvent(save);
+      const e = await requestCharacterEvent(save,selectedPerson?.id);
       if (e) mutate((s) => { s.events.push(e); });
-      else setEventNotice("No new character event came back that fits the current record.");
+      else setEventNotice("No valid event came back. You can try again or choose another character. No decision was made.");
     } catch {
       setEventNotice("The writer couldn't finish an event. Try again later.");
     } finally { setInventing(false); }
@@ -245,12 +248,20 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
       <div className="flex items-baseline gap-2 mb-2.5 mt-2">
         <h2 className="text-[17px] font-semibold tracking-tight">{waitingCount ? "Needs you" : "Nothing waiting"}</h2>
         {waitingCount ? <span className="count">{waitingCount}</span> : null}
-        {dyn.ready ? (
-          <button className="ml-auto text-[13px] dim flex items-center gap-1" disabled={inventing || running_} title={dyn.note} onClick={() => void makeSomething()}>
-            {inventing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {save.events.length ? "something else" : "make something happen"}
-          </button>
-        ) : null}
       </div>
+      {dyn.ready && <div className="mb-3">
+        <div className="flex items-center gap-2">
+          <select aria-label="Character for event" className="min-w-0 flex-1 text-[14px]" value={selectedPerson?.id ?? ""} disabled={inventing || running_ || !candidates.length} onChange={ev=>setEventPerson(ev.target.value)}>
+            <option value="">Choose automatically</option>
+            {candidates.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <Button size="sm" disabled={inventing || running_ || !candidates.length} onClick={()=>void makeSomething()}>
+            {inventing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} Character event
+          </Button>
+        </div>
+        <p className="text-[12px] dim mt-1">{!candidates.length ? "No eligible character is free for a new event this week. Check pending decisions." :
+          save.models.lean_mode ? "Lean mode waits for you to request a character event." : "Choose a character or let the game pick who approaches you."}</p>
+      </div>}
 
       {eventNotice && <p role="status" className="text-[13px] dim mb-2">{eventNotice}</p>}
       <StoryCard />
