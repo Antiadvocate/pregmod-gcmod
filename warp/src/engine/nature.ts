@@ -1,23 +1,6 @@
 import { preferenceList } from "./preferenceList";
-/**
- * WHO SHE IS, NOT WHAT SHE DOES IN BED.
- *
- * A fetish, a paraphilia or a sexual quirk on her card used to read as a bed act: "in bed, she
- * takes the top". A model kept it there, and between scenes of sex the woman was a blank. That's
- * not how it works in a person. A dom bosses the kitchen, a sadist pinches, a findom keeps count,
- * a masochist picks at the bruise. How much of it shows is how strong it is.
- *
- * How much of it lands on the owner is a second question, and the answer is the game's, not the
- * model's. It's her strength against how relaxed she is, how much she trusts him, how afraid she
- * is, and how much room he's given her:
- *   · HELD. She's afraid of him, or wound tight. Around him she buries it. It comes out elsewhere.
- *   · KEPT. She knows her place. With him it shows only in small ways: a look, what she wants.
- *   · SLIPS. Strong, and she's comfortable enough or has the room. Now and then it slips out on him
- *     before she thinks, and the moment she catches herself she backs off, knowing she's overstepped,
- *     unless he's allowed it, in which case she doesn't need to.
- *   · TAKES. Very strong, she's very relaxed, she trusts him and isn't afraid, or he's handed her the
- *     power. She does it to him without asking. It's who she is with him.
- */
+/** Reach affects whether someone volunteers a preference. Keep the meaning
+ * on the character card independent from everyday habits and social rank. */
 import type { Person, SaveState } from "./types";
 import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID } from "../data/intimacy";
 import { read } from "./obedience";
@@ -33,63 +16,12 @@ interface Nature {
 }
 
 const NATURE: Record<string, Nature> = {
-  // fetishes
-  boobs: { is: "She's always aware of her breasts, so she touches them without thinking, dresses to show them off, and lights right up whenever anyone looks." },
-  buttslut: { is: "She's shameless about her ass, and she'll sit on laps, bend over when there's no need to, and make jokes about it to anyone who'll listen.", aim: "backing her ass into you, or bending over in front of you when there's no reason to" },
-  cumslut: { is: "Cum is never very far from her mind, so she talks about it, licks her lips at it, and makes crude jokes about it at meals while other people are trying to eat.", aim: "dropping to her knees or reaching for your belt without being asked" },
-  humiliation: { is: FETISH_BY_ID.humiliation.note },
-  submissive: { is: "She's soft and deferent all day long, not just in bed, so she waits for instructions, asks permission for the smallest things, and melts at a firm word.", aim: "kneeling at your feet unasked and asking you what to do" },
-  dom: { is: "She's bossy by nature, the sort who takes charge of a room, tells people what to do and then corrects how they're doing it, and she doesn't much like being told anything herself.", aim: "telling you what to do, steering you by the wrist, and taking the decision out of your hands" },
-  masochist: { is: "She's drawn to pain in ordinary life, pressing on her bruises, picking the hard way, taking knocks without complaint, and she always seems a little calmer afterwards.", aim: "provoking you on purpose so you'll be rough with her" },
-  sadist: { is: "She likes other people's discomfort, so she pinches, teases until it stings, laughs when someone stubs a toe, and watches pain closely whenever it's on offer.", aim: "pinching, slapping or digging her nails into you, and watching your face" },
-  pregnancy: { is: "She's broody, and she talks about babies, touches her belly when she thinks nobody's looking, and watches pregnant women in the street." },
-  armpits: { is: "She's unselfconscious about her body and its hair, and she lifts her arms when there's no need to and likes being close to people's faces.", aim: "lifting an arm and pulling your face into it" },
-  musk: { is: "She's proud of her smell, so she skips the shower, comes in sweaty on purpose, and pays close attention to how people react to it.", aim: "pressing your face to her neck or armpit after a shift" },
-  facesitting: { is: "She likes being above people, so she perches on armrests and tables, stands over anyone who's sitting down, and always takes the high seat.", aim: "sitting on your face or your chest the moment you lie down" },
-  assworship: { is: "She's vain about her ass, and she checks it in every reflection, wears whatever shows it off, and wants it noticed by everyone she passes.", aim: "presenting her ass to you and telling you where to put your mouth" },
-  goddess: { is: "She expects to be treated as special, so she waits to be served, likes to be praised, and leaves the small chores to other people as if that's simply the natural order of things.", aim: "expecting you to kneel, praise her and serve her, as if it's her due" },
-  pegging: { is: "She has a forward, take-charge streak, and she jokes about turning the tables and plainly likes being the one doing it.", aim: "pushing you face down and reaching for the strap-on" },
-  keyholder: { is: "She's possessive about other people's pleasure, the kind who decides when they get to come, makes them wait and ask, and ruins it when she feels like it. Whoever is hers she wants locked in a cage with the key on her neck, and until he is, she brings it up, shops for one and asks for it, again and again.", aim: "deciding when you get to come, making you ask and telling you no, stopping you right at the edge, treating an orgasm you had without her say-so as hers you wasted, and checking your cage, or, if you aren't locked yet, telling you you will be" },
-  spit: { is: "She's crude and physical, and she spits, wipes her mouth on her hand, and likes nothing better than getting a reaction out of somebody.", aim: "spitting in your mouth or on your face" },
-  ballbusting: { is: "She's rough in play, the kind who shoves and knees and flicks and then laughs when it lands somewhere that hurts.", aim: "kneeing or squeezing your balls and watching you double over" },
-  findom: { is: "Money is personal to her, so she asks for things, names prices, keeps count of every coin spent on her, and makes very sure you see what your money bought.", aim: "naming a number and expecting you to pay it, there and then" },
-  sph: { is: "She's cutting about size, and she compares and measures and laughs at whatever's small, whether it's a car, a man or a promise.", aim: "laughing at your cock and saying exactly how little it does for her" },
-  cuckoldress: { is: "She's a flirt with other people in front of you, and she enjoys you watching her do it rather more than she enjoys the flirting.", aim: "flirting with other men in front of you and telling you about it after" },
-  petplay: { is: FETISH_BY_ID.petplay.note },
-  breathplay: { is: FETISH_BY_ID.breathplay.note },
-  voyeur: { is: FETISH_BY_ID.voyeur.note },
-  tickling: { is: FETISH_BY_ID.tickling.note },
-  furniture: { is: "She treats people like fixtures, putting her feet up on whoever's nearest, handing them her glass, and then forgetting they're there at all.", aim: "putting her feet up on you, using you as a footstool or a table, and forgetting you're there" },
-  scat: { is: FETISH_BY_ID.scat.note },
-  watersports: { is: FETISH_BY_ID.watersports.note },
-  "trampling": { is: "She's careless where she puts her feet, so she steps on people's toes and leaves her foot there, rests a heel on whoever's on the floor, and stands on things to be taller.", aim: "standing on you, grinding her heel into your chest or your hand and watching your face" },
-  "boots": { is: "She's particular about her shoes, so she wears boots and heels everywhere, keeps them polished, and notices exactly whose eyes go to them.", aim: "putting a boot in front of your face and waiting for you to kiss it" },
-  bondage: { is: FETISH_BY_ID.bondage.note },
-  "rigger": { is: "She's good with knots and likes being the one who decides where people go and how long they stay there, and she has a habit of keeping hold of people by the wrist.", aim: "tying your wrists to the bed and leaving you there while she decides what to do with you" },
-  spanking: { is: FETISH_BY_ID.spanking.note },
-  "disciplinarian": { is: "She's strict, and she keeps rules, notices when they're broken, and enjoys handing out whatever's owed for it.", aim: "telling you you've earned a punishment and bending you over her knee or the desk" },
-  "exhibitionism": { is: "She dresses to be looked at and undresses with the curtains open, and she likes windows and crowds for the same reason.", aim: "pulling you to the window or out onto the balcony and getting undressed there" },
-  freeuse: { is: FETISH_BY_ID.freeuse.note },
-  "sissy": { is: "She can't resist dressing other people up, so she does makeup on anyone who sits still long enough and buys clothes for people who never asked.", aim: "holding up a pair of panties and a lipstick and telling you to put them on" },
-  "cei": { is: "She's crude about cum and likes making people clean up their own mess.", aim: "making you lick your own cum off her fingers" },
-  denial: { is: FETISH_BY_ID.denial.note },
-  praise: { is: FETISH_BY_ID.praise.note },
-  degradation: { is: FETISH_BY_ID.degradation.note },
-  ravishment: { is: FETISH_BY_ID.ravishment.note },
-  "lactation": { is: "She's motherly and physical, always feeding people and fussing over them.", aim: "pulling your head to her breast" },
-  "mommydom": { is: "She mothers everyone, feeding people, fixing their collars, calling grown men 'sweetheart' and telling them what's good for them whether they asked or not.", aim: "calling you her good boy, pulling your head to her breast and telling you what you're going to do" },
-  latex: { is: FETISH_BY_ID.latex.note },
-  knifeplay: { is: FETISH_BY_ID.knifeplay.note },
-  wax: { is: FETISH_BY_ID.wax.note },
-  gangbang: { is: FETISH_BY_ID.gangbang.note },
-  "footworship": { is: "She's proud of her feet, so she goes barefoot, keeps her nails painted, and puts her feet in people's laps.", aim: "putting her bare feet in your lap and wiggling her toes at you" },
-  chastity: { is: FETISH_BY_ID.chastity.note },
   // paraphilias: the need, all day
   abusive: { is: "She's domineering and rough with everyone, and she shoves and grabs and orders people about, because she has to be in control of whoever's near her.", aim: "shoving you down and using you rough for her own pleasure" },
   malicious: { is: "She's cruel, and she hurts people and enjoys it, looking for the soft spot in everyone and then pushing on it.", aim: "hurting you for real and watching it" },
   "self hating": { is: "She thinks she's worth nothing, so she apologises for existing, takes the worst of everything, and asks to be punished.", aim: "begging you to hurt or degrade her" },
   "attention whore": { is: "She needs to be looked at, so she's loud and dresses to be seen, and she goes flat as soon as nobody's watching.", aim: "putting herself on show in front of you and anyone else" },
-  "cum addict": { is: "She thinks about cum all day, and she gets shaky and short-tempered when she goes without it.", aim: "reaching for your belt without asking" },
+  "cum addict": { is: "She thinks about cum all day, and she gets shaky and short-tempered when she goes without it.", aim: "asking about her preference" },
   "anal addict": { is: "She's restless and distracted when she hasn't had it, and crude about it with anyone who'll listen.", aim: "pushing herself onto you and asking for it in her ass" },
   "breast growth": { is: "Her breasts are her obsession, and she measures them, talks about them, and keeps asking for bigger." },
   breeder: { is: "She's fixated on being pregnant, so she talks about it, counts the days, and resents anything that gets in the way of it." },
@@ -169,38 +101,40 @@ export function reachOf(s: SaveState, p: Person, strength: number): Reach {
   return "kept";
 }
 
-function reachLine(reach: Reach, aim: string, allowed: boolean): string {
-  switch (reach) {
-    case "takes": return `With you, she does it without asking, like ${aim}, because it's who she is with you now and she's stopped waiting for permission. However she's been told to speak to you makes no difference to it, so she can use your title in the same breath as she does it, and the only thing that stops her is you really, properly stopping her.`;
-    case "slips": return allowed
-      ? `With you it comes out when she feels like it, like ${aim}, and since you've given her the room, she doesn't back off.`
-      : `Now and then it slips out on you before she thinks, like ${aim}, and the moment she catches herself she backs off at once, scared, knowing perfectly well she's overstepped, and apologises.`;
-    case "held": return "Around you she buries it, because she's too afraid or too wound up to let it show, and it comes out on other people or when she's alone instead. But if you order it, or it's one of her standing orders, she does exactly that, at once and properly, because she's afraid not to.";
-    default: return "With you she knows her place, so on her own it only shows in small ways, like a look, what she asks for, or what she reaches for when she's allowed. When you order it, she does it.";
-  }
+function reachLine(reach:Reach):string {
+  return {
+    held:"She keeps this private.",
+    kept:"She may hint at it in a relevant exchange.",
+    slips:"She may reveal it unprompted when the situation fits.",
+    takes:"She can directly propose it within established limits."
+  }[reach];
 }
 
 /** For her card: each of her kinks and quirks as who she is, how strong, and how far it reaches you. */
 export function natureLines(s: SaveState, p: Person): string[] {
   const out: string[] = [];
-  const lat = latitudeOf(p);
-  const allowed = lat !== "slave" || (romanceOf(p).dominion ?? -100) >= 40;
   const add = (id: string, label: string, strength: number, known: boolean) => {
     const n = NATURE[id];
     if (!n || strength < 30) return;
     const how = strength >= 85 ? "It's who she is, all day, not just in bed" : strength >= 60 ? "It shows all day, not just in bed" : "It colours her day, not just her bed";
-    const reach = n.aim ? ` ${reachLine(reachOf(s, p, strength), n.aim, allowed)}` : "";
+    const reach = n.aim ? ` ${reachLine(reachOf(s, p, strength))}` : "";
     out.push(`${label}. ${how}. ${n.is}${reach}${known ? "" : " The owner doesn't know this about her yet, so show it and never name it."}`);
   };
   const bossy = bossyReach(s, p);
   const onTop = bossy === "takes" || bossy === "slips";
-  for (const f of preferenceList(s,p)) add(f.name, `HER NATURE (${FETISH_BY_ID[f.name].name})`, f.strength, !!f.known);
+  // desireLines already gives each exact definition. Temperament determines
+  // how readily she reveals a preference, never a second meaning for it.
+  for (const f of preferenceList(s,p)) {
+    if(f.strength<30)continue;
+    const openness=reachLine(reachOf(s,p,f.strength));
+    out.push(`HER NATURE (${FETISH_BY_ID[f.name].name}). ${openness}${f.known?"":" Keep the label private."}`);
+  }
   if (p.persona.paraphilia) add(p.persona.paraphilia, `HER NATURE (${p.persona.paraphilia}, a need)`, 100, true);
   const q = p.persona.quirk;
   if (q && QUIRK_BY_ID[q.id]) add(q.id, `HER NATURE (${q.id})`, 65, !!q.known);
   if (q?.id === "romantic" && onTop && out.at(-1)?.startsWith("HER NATURE (romantic)")) out[out.length - 1] += " With a nature like hers it comes out as possession, because being chosen means he's hers, and jealousy only makes her claim him harder and rougher; it doesn't make her soft, tearful or kneeling, whatever the romance novels would have her do.";
   const fl = p.persona.flaw;
   if (fl && FLAW_BY_ID[fl.id]) add(fl.id, `HER NATURE (${fl.id})`, Math.max(30, 65 - (fl.worn ?? 0) / 2), !!fl.known);
-  if (onTop && out.length) out.push("IF HE ASKS FOR IT. If he asks her to force him, use him, hurt him or rape him, or dares her to, he's offering her exactly what her nature wants, and she takes it there and then, her own way. She doesn't make him ask properly, or turn it into a talk about how he asked or what it means, or hold back just to make a point, and if she's angry or jealous, that shows in how rough she is with him.");
+  if (out.length) out.push("These are desires. Neither a preference, a dare nor authority establishes agreement. Honor limits and stop on withdrawal.");
   return out.length ? ["HER NATURE, below, is for you to show in what she does and wants and reaches for, the way you'd notice it in anyone you lived with, and she never names it, explains it or talks about it as a trait of hers, any more than a real woman would.", ...out] : out;
 }
