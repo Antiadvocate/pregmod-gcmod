@@ -1,6 +1,6 @@
 import { isAlone } from "./alone";
-import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
-import { actionPreferences, personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { dialogueIssue, floorFor, instruction, readExchange, SPEAKER } from "./speaking";
+import { answerProposal, actionPreferences, personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -113,6 +113,7 @@ export interface Moment {
   /** How many lines at the top came from the game rather than the model: the situation, what you
    *  chose, what came of it. They are already on screen when it's played in place under an event. */
   seeded?: number;
+  queuedReply?: string;
   /** Somebody already walked in on this one (engine/alive): once a scene is enough. */
   walked?: boolean;
   /** The log length when she last misheard you, so it's never twice running. */
@@ -282,6 +283,30 @@ export function openMoment(s: SaveState, o: { person?: string; others?: string[]
     const drop = new Set(list.filter((m) => !m.open).slice(0, list.length - 60));
     s.moments = list.filter((m) => !drop.has(m));
   }
+  return id;
+}
+
+/** Hand off the invitation to a real conversation. Only an unambiguous
+ * decision can advance, pause or stop the recurring proposal. */
+export function replyToProposal(s:SaveState,eventId:string,typed:string) {
+  const e=s.events.find(x=>x.id===eventId);
+  const p=e?.person && s.people[e.person];
+  const reply=typed.trim();
+  if(!e?.proposal || !p || !reply || p.status==="dead" || p.status==="sold")return;
+  const line=reply.toLowerCase().replace(/’/g,"'").replace(/[.!]+$/,"").trim();
+  const decision=directBoundary(reply) ? "plan:stop" :
+    /^(?:not now|maybe later|later|another time|not today)$/.test(line) ? "plan:later" :
+    /^(?:yes|yes please|yes, please|i agree|i accept|go ahead|let's do it)$/.test(line) ? "plan:yes" : "";
+  if(decision) {
+    if(!answerProposal(s,e,decision))return;
+  } else {
+    // A question or a counteroffer is neither agreement nor a deferral.
+    s.events=s.events.filter(x=>x.id!==eventId);
+  }
+  const id=openMoment(s,{person:p.id,title:e.written?.title || "Your reply",source:"proposal",setup:e.seed,happened:"",ready:true});
+  const m=momentsOf(s).find(x=>x.id===id)!;
+  m.queuedReply=reply;
+  m.options=[];
   return id;
 }
 
@@ -573,14 +598,17 @@ export async function playMoment(
   const before = `${prior}\n${reply ?? ""}`;
   const conflicts = (text: string) => [...continuitySlips(s, text, inScene), ...(reversed(text, direction) ? [roles] : [])];
   const slipsIn = (text: string) => [...conflicts(text), ...unclearSlips(text, before, inScene.length, `${visibleWorld(s).text}\n${before}`), ...inventedSlips(s, text, before, inScene.map((x) => x.name.split(" ")[0])), ...(staleDelivery(text) ? [freshDelivery] : personal ? [] : slopSlips(text))];
+  const priorScenes = floor ? m.log.filter(l=>l.role==="scene" && !l.disputed).slice(-3).map(l=>l.text) : [];
+  const style = (draft:string)=>floor && reply ? dialogueIssue(reply,draft,priorScenes) : "";
+  const issue = style(prose);
   let slips = slipsIn(prose);
-  if (slips.length) {
-    const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${slips.map((x) => `· ${x}`).join("\n")}`);
+  if (slips.length || issue) {
+    const again = await retry(`## CONTINUITY\nYour last draft broke facts the game keeps, couldn't be followed, or read like something a machine wrote. Write your reply again, keeping to these:\n${[...slips,issue].filter(Boolean).map((x) => `· ${x}`).join("\n")}`);
     if (again.ok && again.text!=="OPTIONS: QUIET") {
       const next = parse(again.text);
       const left = slipsIn(next.prose);
       const was = conflicts(prose).length, now = conflicts(next.prose).length;
-      if (next.prose.trim() && !staleDelivery(next.prose) && (now < was || (now === was && left.length <= slips.length))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
+      if (next.prose.trim() && !staleDelivery(next.prose) && (now < was || (now === was && (left.length < slips.length || left.length === slips.length && (!issue || !style(next.prose)))))) { res = again; ({ prose, cast, options, lies } = next); slips = left; wants = next.wants; }
     }
   }
   // An order to kill that came back as an arrest, a question or people waiting is written again.
@@ -616,9 +644,9 @@ export async function playMoment(
   if (personal && disputed) m.agenda = undefined;
   if (!disputed) {
     if (personal) {
-      m.agenda = res.pending && p && key ? { [p.id]:res.pending } : Object.keys(wants).length ? wants : undefined;
+      m.agenda = floor?.correction ? undefined : res.pending && p && key ? { [p.id]:res.pending } : Object.keys(wants).length ? wants : undefined;
       const planText = res.text.trim().split("</plan>",1)[0];
-      m.agendaKey = res.pending || planText.startsWith("<plan>") && planText.toLowerCase().includes("| open: yes") ? key : undefined;
+      m.agendaKey = floor?.correction ? undefined : res.pending || planText.startsWith("<plan>") && planText.toLowerCase().includes("| open: yes") ? key : undefined;
     } else if (Object.keys(wants).length) m.agenda = { ...(m.agenda ?? {}), ...wants };
     // Anyone new the model put in the scene goes on file with their face; anyone on file who turned up is seen again.
     const ours = new Set(Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => keyOf(x.name)));
