@@ -551,6 +551,37 @@ check("a past conversation can't revive a dead speaker", !(await playMoment(s, i
   await runTurn(w,ask,"say");
   check("the room narrator receives the weaker result",!!low && !!bodies[start]?.messages[1].content.includes(low.effect));
 }
+{
+  const {dialogueIssue,floorFor,repetitionFeedback}=await import("../src/engine/speaking.ts");
+  const w=newGame({seed:"echo-repair",starting_slaves:1,kit:"cock"});
+  w.models.lean_mode=true;
+  const actor=Object.values(w.people)[0];
+  actor.age=28;
+  actor.body.voice=1;
+  const complaint="You're just like a parrot right now";
+  check("repetition feedback takes precedence over initiative", [complaint,"Parrot","Stop repeating me.","You're echoing my words."].every(x=>floorFor(actor,x,{step:1,recent:""}).correction));
+  check("ordinary bird talk is not a correction",!repetitionFeedback("Did you see the parrot?"));
+  check("a borrowed fragment and a stock transition trigger repair",!!dialogueIssue("I could offer you a job.",'She looks up. "A job. So now you want my help?"',[]));
+  check("pronoun inversion does not disguise a copied opening",!!dialogueIssue("How was your week?",'"My week? So. Quiet."',[]));
+  check("an actual clarification stays intact",!dialogueIssue("I could offer you a job.",'"A job? Which department?"',[]));
+  check("requested repetition is allowed",!dialogueIssue("Repeat after me. Hello.",'"Hello." she echoes.',[]));
+  check("movement is assessed against narration only",!!dialogueIssue("Go on.","She shifts her weight again.",["She shifts her weight.","Mia shifts her weight."]) && !dialogueIssue("Go on.","She shifts her weight.",['"She shifts her weight."',"Mia shifts her weight."]));
+  const visit=openMoment(w,{person:actor.id,title:"Passing by",source:"encounter",happened:"You arrive.",ready:true});
+  const start=bodies.length;
+  let shown="";
+  sceneReplies=[JSON.stringify({say:"A parrot. So I repeat you?",pending:"stale aim"}),JSON.stringify({say:"Fair enough."})];
+  const answer=await playMoment(w,visit,complaint,{onDelta:c=>{shown+=c;}});
+  const saved=momentsOf(w).find(m=>m.id===visit)!;
+  check("only the replacement reaches display and memory",answer.prose==='"Fair enough."' && shown===answer.prose && !saved.agenda && !JSON.stringify([saved,bodies.slice(start+1)]).includes("So I repeat you?"));
+  const {runTurn}=await import("../src/engine/turn.ts");
+  w.scene.present=[actor.id];
+  sceneReplies=['{"say":"Parrot. So I repeat."}','{"say":"Sorry."}'];
+  const room=await runTurn(w,"Parrot","say");
+  check("room dialogue repairs echoes too",room.prose==='"Sorry."' && w.history.at(-1)?.prose===room.prose);
+  sceneReplies=['{"say":"A job. So what are the hours?"}','{"say":"cut off'];
+  const backup=await runTurn(w,"I could offer you a job.","say");
+  check("a broken style rewrite preserves the usable original",backup.prose==='"A job. So what are the hours?"');
+}
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;
