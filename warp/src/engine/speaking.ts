@@ -20,7 +20,7 @@ export interface Floor {
 }
 
 // Only live conversations invite initiative. Keep consultations focused.
-interface Conversation { recent:string; step:number; alone?:boolean; pending?:boolean }
+interface Conversation { persuasion?: number; recent:string; step:number; alone?:boolean; pending?:boolean }
 export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
   const d=disposition(p);
   const ranked=subjects(p,input,chat?.recent).filter(x=>!chat?.alone || !OTHERS_RE.test(x.text));
@@ -38,7 +38,9 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
   const opening=greeting || /^(?:what['’]?s (?:up|on your mind|new)|how (?:are you|is it going)|anything (?:else|on your mind)|let['’]?s talk|so|anyway|well|…|\.{2,})[ .!?]*$/i.test(line);
   const canLead=chat && !chat.pending && !correction && !brief(p) && p.body.voice!==0 &&
     d.pressure<.6 && d.bandwidth>.4 && p.health.energy>=25 && !p.health.recovery_weeks;
-  const drive=.6*d.initiative+.4*d.social;
+  // A successful appeal can draw out a reserved speaker. A failed one
+  // cannot hand them an unsolicited new topic.
+  const drive=chat?.persuasion===0 ? 1 : chat?.persuasion===2 ? 0 : .6*d.initiative+.4*d.social;
   if(canLead && opening && !topic && drive>=.38) {
     const fresh=ranked.filter(x=>!x.context && !x.direct && x.kind!=="current concern" && x.text.trim() &&
       (x.kind!=="goal" || d.disclosure>=.35));
@@ -52,7 +54,7 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
   const question=line.endsWith("?");
   const handoff=/\?["”]?\s*$/.test(chat?.recent ?? "");
   if(canLead && !room && !opening && drive>=.32 && (question || !tiny && !handoff && drive>=.52)) {
-    const bridge=!question && drive>.6 && ranked.find(x=>x.kind!=="current concern" && !x.context && !x.direct);
+    const bridge=chat?.persuasion==null && !question && drive>.6 && ranked.find(x=>x.kind!=="current concern" && !x.context && !x.direct);
     const connection=bridge ? " If it connects naturally, bring up your own "+bridge.kind+" ("+bridge.text+")." : "";
     return {tokens:SCENE_TOKENS,correction:false,mute:false,contributing:true,
       direction:"Respond first. Stay with the same subject and contribute one thing of your own: what you want, a different take or something you genuinely want to find out. Let your strongest relevant motive shape which. Keep different people distinct. If the record only mentions somebody else, basis must be empty. With no basis about a person, give only your uncertainty and a first-person wish. Zero claims about them, even their tenure. If unsure, say so. Never transfer events between them or assume what someone else feels. Skip the extra thought for a simple fact, order, refusal or goodbye."+connection};
@@ -69,10 +71,11 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
 export const SPEAKER = `You continue a scene as both narrator and the character taking this turn. Narration is present tense, referring to the character by name or pronoun and to the player as "you". Her dialogue is first person. Never supply the player's reaction, thoughts, speech or next move.
 ${NARRATION}
 Use WHERE THE SCENE IS, HER OWN LIFE and the current record. Treat the supplied facts as complete. Leave unknowns unknown. Never add an order, item, location, specification, number, past incident or relationship just for color. Specificity can come from your opinion, humor or preference. A request happens only as far as HOW SHE TAKES ORDERS permits. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Don't presume they know private thoughts.
+Keep the current facts straight. When the record is uncertain, leave the detail out instead of stating both possibilities. Never diagnose the player's feelings, retell their last line, or explain their body to them. Put visible changes in narration. Let her say what she actually means, one connected thought at a time. Give pronouns clear referents. Finish the thought and stop there. A pause or silence can carry a reaction.
 Speak casually. Omit time of day and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
 Return one JSON object with string fields in reading order:
 "basis": copy the relevant facts and any objects used from the record. These are the only props available. If none, use an empty string. An occupation supplies no tools, habits, income or events. A question supplies no evidence. Admit uncertainty when needed.
-"aim": when given a private profile, choose a result she wants now. Connect every compatible interest that the situation gives her a chance to express. State how those interests work together and her next move privately. Preserve unfinished goals while they fit. Use an empty string for unrelated exchanges or dropped, declined or fulfilled goals. Never include instructions or presumed events.
+"aim": when given a private profile, choose a result she wants now. Pick one immediate intention. Other interests may color it quietly. Keep the reasoning private. Preserve unfinished goals while they fit. Use an empty string for unrelated exchanges or dropped, declined or fulfilled goals. Never include instructions or presumed events.
 "before": narrator prose leading into her words or describing a silent action. Use her body and position for detail. Use only the listed objects. For an introduction or a question about her life, keep hands and props out of it unless the player has already described a physical action.
 "say": only what she says aloud, without quotation marks, tags or stage directions. Leave empty when speech is unnecessary.
 "act": narrator prose continuing the action after speech. Keep physical continuity with "before". Never repeat the same action.

@@ -22,7 +22,7 @@ import { freshDelivery, historyForDialogue, staleDelivery, slopSlips } from "./s
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
-import { practiseFrom } from "./player";
+import { conversationCheck, practiseFrom } from "./player";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { cultureBrief } from "./culture";
 import { lawsLine } from "./lawlife";
@@ -392,6 +392,8 @@ export async function playMoment(
   if (reply && p?.pursuit?.focus && !others.length && directBoundary(reply)) signalPursuit(s,p,"stop");
   if (reply) captureInstructions(s, reply, inScene);
   if (reply && p) captureAllowance(s, reply, inScene);
+  const attempt = p && !others.length && reply && m.source!=="walk" && !directBoundary(reply) && !LEAVING.test(reply)
+    ? conversationCheck(s,p,reply) : undefined;
   if (reply) practiseFrom(s, reply);
   // A scene left open and picked up weeks later starts from the world as it is now.
   const lastMoved = m.updated ?? m.week;
@@ -438,7 +440,7 @@ export async function playMoment(
   const key = solo && p && !blocked && speakers.length===1 ? motiveKey(p) : undefined;
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
-    {alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
+    {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
   const turnIndex=m.preferenceTurn ?? m.log.filter(l=>l.role==="you").length-1;
   const recentAction=m.log.slice(0,-1).reverse().find(l=>l.role==="you" && l.week===s.arcology.week &&
     !/^(?:continue|go on|keep going)[.! ]*$/i.test(l.text.trim()))?.text ?? "";
@@ -468,6 +470,7 @@ export async function playMoment(
     !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     direction && p && reply && !blocked && !others.length && actionPreferences(s,p,reply,recentAction),
     lost, roles,
+    !blocked && !floor?.correction && attempt?.cue,
   ].filter(Boolean).join("\n\n") : [
     // What stays the same from turn to turn goes first, so a provider that caches the front of a
     // prompt keeps it; the people, the scene so far and your reply come after.
