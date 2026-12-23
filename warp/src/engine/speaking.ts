@@ -88,27 +88,54 @@ export function instruction(f:Floor, name:string,previousAim?:string) {
 
 const count=(s:string)=>s.trim() ? s.trim().split(/\s+/).length : 0;
 export interface Exchange { prose:string; aim?:string; pending?:string; quiet?:boolean; invalid?:boolean }
+// Normalize only the narrator's visible fields. Never stringify arbitrary
+// objects, or try to guess where an unterminated private string ends.
+function visibleField(value: unknown): string | undefined {
+  if (Array.isArray(value) && value.every(x => typeof x === "string")) value = value.join("\n");
+  if (typeof value !== "string") return undefined;
+  return value.replace(/\*+/g,"").trim();
+}
+
+function exchangeObject(text:string) {
+  const parsed = parseJson<Record<string,unknown>>(text);
+  if (parsed || !text.startsWith("{")) return parsed;
+  // Some local models emit literal line breaks in strings or stop just
+  // before the closing brace. Still require a complete JSON string value.
+  let quoted=false, escaped=false, fixed="";
+  for (const ch of text) {
+    if (quoted && /[\r\n\t]/.test(ch)) fixed+=JSON.stringify(ch).slice(1,-1);
+    else fixed+=ch;
+    if (!escaped && ch==='"') quoted=!quoted;
+    escaped=!escaped && ch==="\\";
+  }
+  if (quoted) return null;
+  return parseJson<Record<string,unknown>>(fixed.endsWith("}") ? fixed : fixed+"}");
+}
+
 export function readExchange(raw:string,f:Floor):Exchange {
-  const t=raw.trim();
+  const t=raw.trim().replace(/^```(?:json|text|plaintext|markdown|md)?\s*\n([\s\S]*?)\n\s*```$/i,"$1").trim();
   if(t==="OPTIONS: QUIET" || t==="QUIET") return {prose:"",quiet:true};
-  const obj=parseJson<Record<string,unknown>>(t);
+  const obj=exchangeObject(t);
   const bad={prose:"",invalid:true};
   if(!obj) {
-    // Older local providers sometimes ignore JSON mode. Never pass broken
-    // wire data or a fabricated player turn through to the player.
-    if(!t || t.startsWith("{") || t.startsWith("[") || t.startsWith("```")) return bad;
-    const visible=t.split(/\n\s*OPTIONS:/i)[0].replace(/<plan>[\s\S]*?<\/plan>/i,"").trim();
-    if(!visible || /^\s*PLAYER:/im.test(visible)) return bad;
+    // Legacy plain text can carry a plan and options for the scene parser.
+    const visible=t.split(/\n\s*OPTIONS:/i)[0].replace(/<plan>[\s\S]*?<\/plan>/gi,"").trim();
+    if(!visible || /[{}]|^\s*(?:```|\[|(?:player|aim|pending|before|say|act)\s*:)/im.test(visible.replace(/\*/g,"")) ||
+       /<\/?plan\b/i.test(visible) || (f.mute && /["“”]/.test(visible))) return bad;
     return {prose:t};
   }
-  const fields=[obj.before,obj.say,obj.act];
-  if(!fields.some(x=>typeof x==="string") || fields.some(x=>x!=null && typeof x!=="string"))return bad;
-  const [before,spoken,act]=fields.map(x=>String(x??"").trim());
-  const say=spoken.replace(/^["“]|["”]$/g,"");
-  if((f.mute && say) || fields.some(x=>/[<>*]|(?:OPTIONS|CAST|PLAYER):/i.test(String(x))) ||
-      /["“”]/.test(before+act))return bad;
+  const fields=[obj.before ?? obj.narration, obj.say ?? obj.dialogue, obj.act ?? obj.action];
+  const parts=fields.map(visibleField);
+  const [before,spoken,act]=parts.map(x=>x??"");
+  const say=spoken.replace(/^["“]([\s\S]*)["”]$/,"$1").trim();
+  if(parts.every(x=>x===undefined) ||
+     parts.some(x=>x && /[<>]|\b(?:OPTIONS|CAST|PLAYER|AIM|PENDING)\s*:/i.test(x)) ||
+     (f.mute && (say || /["“”]/.test(before+act))))return bad;
   if(f.continuation && say && !before && !act)return bad;
-  if(!before && !say && !act)return {prose:"",quiet:true};
+  if(!before && !say && !act) {
+    if(fields.some((x,i)=>x!=null && parts[i]===undefined)) return bad;
+    return {prose:"",quiet:true};
+  }
   const aim=f.profile && typeof obj.aim==="string" && !/[<>\r\n]/.test(obj.aim) && obj.aim.length<=400 ? obj.aim.trim() : undefined;
   const pending=typeof obj.pending==="string" && count(obj.pending)<=16 ? obj.pending.trim() : "";
   return {prose:[before,say && '"'+say+'"',act].filter(Boolean).join("\n"),aim,pending:pending||undefined};
