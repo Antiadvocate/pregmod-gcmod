@@ -312,6 +312,8 @@ input[type="range"]:focus { outline: none; }
 .actbtn:hover { border-color: var(--accent-glow); }
 .actbtn:disabled { pointer-events: none; }
 
+.scene-run { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.scene-run + .scene-run { margin-top: .8em; }
 .said-line {
   font-family: var(--font-prose); font-size: 17px; line-height: 1.5; color: var(--text-hi);
   padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);

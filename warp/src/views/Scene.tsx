@@ -29,7 +29,7 @@ import { band } from "../engine/psyche";
 import { goTo, openPlaces, placeOf } from "../engine/places";
 import { SlaveHead } from "./SlaveArt";
 import { keepLine, saveRewrite } from "../engine/yourvoice";
-import { ProsePara, VoiceSwitch } from "./Rewrite";
+import { ProsePara, proseParagraphs, VoiceSwitch } from "./Rewrite";
 
 const MODES: { id: ActionMode; label: string; hint: string }[] = [
   { id: "do", label: "do", hint: "you act, and the world resolves it" },
@@ -169,7 +169,7 @@ export default function Scene() {
             ) : null}
             {t.image ? <SceneImage src={t.image} className="!mt-0 mb-3" /> : null}
             <div className={t.bookkeeping === "offline" ? "stage" : "prose-stream"}>
-              {t.prose.split(/\n\n+/).map((para, i) => <ProsePara key={`${i}-${para.length}`} text={para} onRewrite={busy || t.bookkeeping === "offline" ? undefined : (txt) => mutate((s) => {
+              {proseParagraphs(t.prose).map((para, i) => <ProsePara key={`${i}-${para.length}`} text={para} onRewrite={busy || t.bookkeeping === "offline" ? undefined : (txt) => mutate((s) => {
                 const h = s.history.find((x) => x.turn === t.turn);
                 if (h && h.prose.includes(para)) { h.prose = h.prose.replace(para, txt); saveRewrite(s, { original: para, rewrite: txt, where: "scene", model: s.models.narrator_model }); }
               })} />)}
@@ -195,7 +195,7 @@ export default function Scene() {
         ))}
         {painting ? <div className="text-[12px] dim mb-3">painting…</div> : null}
         {streaming ? (
-          <div className="prose-stream opacity-80">{streaming.split(/\n\n+/).map((para, i) => <p key={i}>{para}</p>)}</div>
+          <div className="prose-stream opacity-80">{proseParagraphs(streaming).map((para, i) => <ProsePara key={i} text={para} />)}</div>
         ) : null}
         {notes.length ? (
           <div className="card-2 p-3 text-[12px] mid space-y-1">

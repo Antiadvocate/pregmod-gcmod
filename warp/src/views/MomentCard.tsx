@@ -18,7 +18,7 @@ import { acceptCollar, concludeMoment, deedsOf, refuseCollar, DEED_TAGS } from "
 import { modelsAvailable } from "../config";
 import Portrait, { castOf } from "./Portrait";
 import { keepLine, rewriteInMoment, saveRewrite } from "../engine/yourvoice";
-import { ProsePara, VoiceSwitch } from "./Rewrite";
+import { ProsePara, proseParagraphs, VoiceSwitch } from "./Rewrite";
 import SceneImage from "./SceneImage";
 import { autoPaint, paintMoment } from "../engine/paint";
 import { getLocalImage } from "../config";
@@ -171,7 +171,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
       <div className="space-y-3">
         {lines.map((l, i) => l.role === "you"
           ? <div key={i} className="player-line !my-1">{l.text}</div>
-          : [...l.text.split(/\n\n+/).map((para, j) => <ProsePara key={`${i}-${j}-${para.length}`} text={para} className="text-[15px]" style={{ color: "#e6dfd1" }}
+          : [...proseParagraphs(l.text).map((para, j) => <ProsePara key={`${i}-${j}-${para.length}`} text={para} className="text-[15px]" style={{ color: "#e6dfd1" }}
               onRewrite={busy ? undefined : (t) => mutate((s) => { if (rewriteInMoment(s, id, para, t)) saveRewrite(s, { original: para, rewrite: t, where: "moment", person: m.person, model: s.models.narrator_model }); })} />),
             // What the narrator still got wrong after being told once (engine/continuity).
             ...(l.slips?.length ? [<div key={`${i}-slips`} className="text-[12px] warn leading-snug">Continuity slip: {l.slips.join(" ")}</div>] : []),
@@ -181,7 +181,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
               if (l.image || painting === at) return <SceneImage key={`${i}-img`} src={l.image} painting={painting === at} note={paintNote} />;
               return getLocalImage() && !busy && painting === null ? <button key={`${i}-paint`} className="text-[12px] dim underline flex items-center gap-1" onClick={() => void paint(at)}><ImageIcon size={12} /> picture</button> : null;
             })()])}
-        {stream ? <p className="font-prose text-[15px] leading-relaxed mid whitespace-pre-line">{stream}</p> : null}
+        {stream ? <ProsePara text={stream} className="text-[15px] mid" /> : null}
         {busy && !stream ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
         {busy && stopper.current ? <button className="btn btn-sm btn-danger" onClick={() => stopper.current?.abort()} title="Stop the model and throw this reply away"><Square size={12} /> stop</button> : null}
         {context && <p className="text-[14px]" role="status">{context}</p>}
