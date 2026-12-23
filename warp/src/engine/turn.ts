@@ -1,5 +1,5 @@
 import { isAlone } from "./alone";
-import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
+import { dialogueIssue, floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
 import { actionPreferences, motiveKey, personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
@@ -179,13 +179,19 @@ export async function runTurn(
     const res = await call(request);
     if (res.ok) {
       prose = conversational ? decode(res.text) : plainer(coarsen(finishLast(salvage(res.text))), `turn:${s.turn}`);
-      if (conversational && (!prose || staleDelivery(prose))) {
+      const style = (draft:string)=>floor ? dialogueIssue(action,draft,recentTurns.map(h=>h.prose)) : "";
+      const issue=style(prose);
+      const usable=!!prose && !staleDelivery(prose);
+      if (conversational && (!usable || issue)) {
+        const originalWish=wish;
         opts?.onReset?.();
-        const again = await call({ ...request, user: request.user + "\n\n" + freshDelivery });
+        const again = await call({ ...request, user: request.user + "\n\n" + (issue || freshDelivery) });
         if (again.ok) {
           tokensIn += again.usage.prompt_tokens; tokensOut += again.usage.completion_tokens; cost += again.usage.cost ?? 0;
         }
-        prose = again.ok ? decode(again.text) : "";
+        const candidate = again.ok ? decode(again.text) : "";
+        if (!usable || (candidate && candidate!=="(No reply.)" && !staleDelivery(candidate) && !style(candidate) && !reversed(candidate,direction))) prose=candidate;
+        else wish=originalWish;
         if (!prose || staleDelivery(prose)) {
           opts?.onReset?.();
           rejected = true;
