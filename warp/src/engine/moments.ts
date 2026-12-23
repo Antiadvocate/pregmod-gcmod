@@ -1,3 +1,4 @@
+import { directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -382,6 +383,7 @@ export async function playMoment(
   const roles = p ? directionLine(s, p, direction) : "";
   if (reply) m.log.push({ role: "you", text: reply, week: s.arcology.week, direction });
   // What you tell her about how to treat you outlasts the scene.
+  if (reply && p?.pursuit?.focus && !others.length && directBoundary(reply)) signalPursuit(s,p,"stop");
   if (reply) captureInstructions(s, reply, inScene);
   if (reply && p) captureAllowance(s, reply, inScene);
   if (reply) practiseFrom(s, reply);

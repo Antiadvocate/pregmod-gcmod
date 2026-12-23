@@ -1,3 +1,4 @@
+import { tickPursuit } from "./pursuits";
 import { setByYou } from "./locks";
 /**
  * THE WEEK — the macro tick, and the only place the arcology's clock advances.
@@ -161,6 +162,7 @@ export function endWeek(s: SaveState): WeekReport {
   const housed = alive(s);
   const meanComfort = housed.length ? housed.reduce((n, p) => n + comfort(p), 0) / housed.length : 0;
   for (const p of alive(s)) {
+    tickPursuit(s,p);
     p.economics.weeks_owned++;
     const fac = p.facility ? s.arcology.facilities[p.facility] : undefined;
     const facDef = fac ? FACILITY_BY_ID[fac.kind] : undefined;

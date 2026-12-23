@@ -1,3 +1,4 @@
+import { onHold } from "./pursuits";
 /**
  * WHAT SHE'S LIKE IN BED, AND WHAT HER WORK DOES TO IT.
  *
@@ -182,6 +183,7 @@ const EVERYDAY = new Set(["findom", "goddess", "furniture", "keyholder", "cuckol
 /** What she wants and hates in bed, known or not, and who she is when sex happens. */
 export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.turn ?? 0): string[] {
   const out: string[] = [];
+  if (s && onHold(s,p)) return [];
   const hide = "The owner doesn't know this yet, so show it in what she does and how she reacts, and leave it to the owner to put a name to it once they've worked it out.";
   const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
   for (const f of fets) {

@@ -1,3 +1,4 @@
+import { onHold } from "./pursuits";
 import { roomSetting } from "./rooms";
 import { disposition } from "./dialogue";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
@@ -171,7 +172,7 @@ export function goingsCandidates(s: SaveState): Going[] {
 
     // What she does with her own time, when someone else gets mixed up in it.
     // One of her interests at a time, a different one each time, so her own time isn't one subject.
-    const pull = fetishPull(p);
+    const pull = onHold(s,p) ? undefined : fetishPull(p);
     const does = p.persona.interests ?? [], wants = p.persona.goals ?? [];
     const turn = recentFor(s, p.id, 52).filter((g) => g.key.startsWith("own:")).length;
     if (does.length || wants.length) out.push({

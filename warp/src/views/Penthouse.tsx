@@ -1,3 +1,4 @@
+import { directBoundary } from "../engine/pursuits";
 import { impossibleGuard } from "../engine/eventContext";
 /** THE PENTHOUSE — what needs you this week, and the button that ends it.
  *
@@ -195,7 +196,7 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
     // Once she holds your collar, what you pick goes through her.
     mutate((s) => {
       const before = takeStats(s, [e.person, e.other]);
-      const via = e.kind.startsWith("reign_") ? { id: o.id, line: "" } : throughHer(s, "people", o, choicesOf(e));
+      const via = e.proposal || e.kind.startsWith("reign_") ? { id: o.id, line: "" } : throughHer(s, "people", o, choicesOf(e));
       // What you ordered done in your own words is done first, and is part of what happened.
       const done = applyOrders(s, orders);
       text = [via.line, resolveAny(s, e, via.id), ...done].filter(Boolean).join("\n\n");
@@ -382,6 +383,11 @@ export default function Penthouse({ go }: { go: (r: Route) => void }) {
             {clarifications[e.id] && <p className="mb-3 text-[14px]" role="status">{clarifications[e.id]}</p>}
             <Options options={choicesOf(e)} onPick={(o) => pick(e, o)} />
             {modelsAvailable() ? <AnswerOwn onSay={async (typed, signal) => {
+              if(e.proposal) {
+                if(!directBoundary(typed)) return "Choose the step, pause or close it with the buttons above.";
+                pick(e,{id:"plan:stop",label:typed});
+                return "";
+              }
               const r = await readOwnAnswer(save, e, typed, signal);
               if (r.clarification) {
                 const text = r.clarification;

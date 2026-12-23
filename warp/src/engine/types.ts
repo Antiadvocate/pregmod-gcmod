@@ -452,6 +452,7 @@ export interface Romance {
 }
 
 export interface Person {
+  pursuit?: import("./pursuits").Pursuit;
   id: string;
   name: string;
   surname?: string;
@@ -905,6 +906,7 @@ export interface Notification {
 
 /** A pending event: chosen deterministically at week's end, played as a scene. */
 export interface PendingEvent {
+  proposal?: import("./pursuits").Proposal;
   id: string;
   kind: string;                 // key into data/events.ts
   person?: string;

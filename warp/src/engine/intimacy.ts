@@ -1,3 +1,4 @@
+import { signalPursuit } from "./pursuits";
 import { setByYou } from "./locks";
 import { actDirection, directionLine } from "./partnerRoles";
 /**
@@ -327,6 +328,10 @@ export function resolveAct(s: SaveState, p: Person, actId: string, opts?: { publ
   if (discovered) practise(s, "insight", 0.8);
   if (actId === "bastinado") p.health.health = clamp(p.health.health - 3, -100, 100);
   if (actId === "cbt") p.health.health = clamp(p.health.health - 2, -100, 100);
+  if (!opts?.withId && p.pursuit?.focus && matchesTaste(p.pursuit.focus,act)) {
+    if (landing==="wanted") signalPursuit(s,p,"fulfilled");
+    else if (landing==="hated") signalPursuit(s,p,"setback");
+  }
   const believers = act.tags.includes("feet") ? footAct(s, p, actId, !!opts?.public) : undefined;
 
   moveEdge(s.edges, p.id, "owner", { warmth: bond, attraction: aff.score > 0.4 ? 2 : 0 });

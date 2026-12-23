@@ -1,3 +1,4 @@
+import { answerProposal, onHold } from "./pursuits";
 import { setByYou } from "./locks";
 import { purseLine } from "./allowance";
 import { contactLine } from "./houserules";
@@ -167,7 +168,7 @@ export function dossier(s: SaveState, p: Person, topic = ""): string {
     p.body.lactation ? "Lactating." : "",
     roomLine(p),
     "WHAT SHE'S DOING: " + (p.status === "free" ? p.free_life?.job ?? "independent" : p.assignment + (facility ? " in the " + facility : "")) + ".",
-    privateProfile(p,s.turn,topic),
+    !onHold(s,p) && privateProfile(p,s.turn,topic),
     `HOW SHE IS: she's ${condition(p)}, her arousal is ${Math.round(p.psyche.arousal)}, and her mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` What's on her mind is ${p.psyche.active_states.join(", ")}.` : ""}`,
     `TOWARD YOU she's ${r.label} (${r.devotion}) and ${r.trust_label} (${r.trust}), and ${Math.round(r.fragility * 100)}% of the obedience she shows you is really fear, while her resentment stands at ${Math.round(p.bond.resentment)} and her hope at ${Math.round(p.bond.hope)}.`,
     `HER STANDING: ${rom.standing}${rom.dominion > -80 ? `, with ${Math.round(rom.dominion)} out of 100 say in the household` : ""}.`,
@@ -291,6 +292,11 @@ const cityCruelty = (s: SaveState): number => clamp((s.culture?.norms?.cruelty ?
 export function resolveDynamic(s: SaveState, e: PendingEvent, optionId: string): string {
   const p = e.person ? s.people[e.person] : undefined;
   const o = e.other ? s.people[e.other] : undefined;
+  if (e.proposal) {
+    const result=answerProposal(s,e,optionId);
+    if(result && p) chronicle(s,{keys:[p.id],title:e.written?.title,text:result});
+    return result;
+  }
   const [, aimed, value] = optionId.split(":");
   // "kindness@other": which of the two women in an event between them it lands on (engine/goings).
   const [effect, on = "main"] = (aimed ?? "").split("@");

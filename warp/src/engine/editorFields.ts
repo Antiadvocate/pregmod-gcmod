@@ -122,7 +122,7 @@ const OPTIONAL: Record<string, () => unknown> = {
 };
 
 /** Things that are not hers to edit here, or that break the save if touched. */
-const SKIP = new Set(["inherited","womb.fetuses.*.id","womb.fetuses.*.mother_id","today", "room.spaceSince", "id", "portrait_url", "visual_signature", "bond.read", "persona.set_by_you",
+const SKIP = new Set(["pursuit","inherited","womb.fetuses.*.id","womb.fetuses.*.mother_id","today", "room.spaceSince", "id", "portrait_url", "visual_signature", "bond.read", "persona.set_by_you",
   "persona.speech_own", "persona.speech.v", "persona.dealing.v"]);
 const UNIT = new Set(["persona.gregariousness", "persona.conscience", "persona.dealing.guile", "persona.dealing.sureness",
   ...["spread", "fumble", "formality", "directness", "tangents", "humour", "asks", "feeling", "vocabulary", "second.fluency"]

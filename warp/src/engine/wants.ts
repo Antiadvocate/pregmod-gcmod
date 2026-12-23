@@ -1,3 +1,4 @@
+import { activePlan, pursuitReason, onHold } from "./pursuits";
 import { approachWeight, disposition } from "./dialogue";
 import { retiredIncident } from "./eventContext";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
@@ -96,12 +97,12 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   if (p.womb.fetuses.length && p.womb.weeks >= 28) add("body", `She's ${p.womb.weeks} weeks pregnant.`, 1.8);
   if (p.health.health < -30) add("body", `She's ill (health ${p.health.health}).`, 2);
   if (p.health.energy < 15) add("body", "She's exhausted.", 1.2);
-  if (p.psyche.arousal > 80) add("body", "She's aroused right now.", 1.2 * (p.psyche.libido / 60));
+  if (!onHold(s,p) && p.psyche.arousal > 80) add("body", "She's aroused right now.", 1.2 * (p.psyche.libido / 60));
   if (p.health.addiction > 40) add("body", "She has a chemical dependency.", 1.5);
 
   // What she likes, and what she's worked out the owner likes. Sex is the coin of the house, and
   // plenty of the women in it are good at it, enjoy it, or have learned to spend it to stay safe.
-  if (p.psyche.state !== "broken") {
+  if (!onHold(s,p) && p.psyche.state !== "broken") {
     if (experienced(p)) add("pleasure", "She has experience. Let her own preferences decide how she feels about using it.", 1.8, false);
     if (p.psyche.libido > 60) add("pleasure", `She has a high libido (${Math.round(p.psyche.libido)}). This says nothing about her wishes right now.`, 1 + p.psyche.libido / 80, false);
     const fierce = ["arrogant", "bitchy", "liberated", "spiteful"].includes(p.persona.behavior?.flaw ?? "");
@@ -150,6 +151,8 @@ export function reasonsOf(s: SaveState, p: Person): Reason[] {
   // Threads left open between you.
   for (const h of hotHooks(s, [p.id]).slice(0, 2)) add("thread", `Left open from week ${h.week}: ${h.hook}`, 2.5);
 
+  const aim = pursuitReason(s,p);
+  if (aim) add("pursuit",aim,5 + 2*x.initiative,true);
   return out.sort((a, b) => b.weight - a.weight);
 }
 
@@ -170,7 +173,7 @@ export function pickWants(s: SaveState): { p: Person; reasons: Reason[]; score: 
     .filter((p) => (p.status === "owned" || p.status === "indentured") && p.age >= 18 && !p.governs && p.psyche.state !== "broken")
     .map((p) => { const reasons = reasonsOf(s, p); return { p, reasons, score: wantScore(s, p, reasons) }; })
     // Something has to have happened: how things have been for weeks is not, on its own, an event.
-    .filter((x) => x.score >= WANT_THRESHOLD && x.reasons.length >= 2 && (x.reasons.some((r) => r.fresh) || x.score >= WANT_THRESHOLD * 1.6))
+    .filter((x) => x.score >= WANT_THRESHOLD && (x.reasons.length >= 2 || x.reasons.some(r=>r.tag==="pursuit")) && (x.reasons.some((r) => r.fresh) || x.score >= WANT_THRESHOLD * 1.6))
     .sort((a, b) => b.score - a.score);
   // A house that had one last week needs more to have one again.
   const last = (s.event_log ?? {})["want:last"];
@@ -199,6 +202,8 @@ Output ONE strict JSON object and nothing else:
 
 /** Write her event. Null when there's no model or it came back unusable. */
 export async function generateWant(s: SaveState, p: Person, reasons: Reason[], snapshot: string): Promise<PendingEvent | null> {
+  const plan=activePlan(s,p);
+  const aim=reasons.slice(0,6).find(r=>r.tag==="pursuit");
   const choice = eventChoice(s, p, reasons.slice(0, 6).map(r => r.why));
   const res = await call({ narration: true, tag: "want",
     system: WANT_SYSTEM,
@@ -216,6 +221,7 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
       PLAIN_RULES,
       REGISTER_TAIL,
       choice.brief,
+      aim && plan?.ready && "If you choose personal initiative, use its trigger number and motive 1. Make one reversible offer rooted in her real circumstances. Only show what she does now. Add JSON fields offer (short player response accepting just this step) and intention (her concrete private next idea IF welcomed, under 140 characters, no assumed outcome). Never assume the player agreed. The game supplies deferral and refusal.",
     ].filter(Boolean).join("\n\n"),
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,
@@ -224,9 +230,28 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
     temperature: 0.95,
   });
   if (!res.ok) return null;
-  const out = parseJson<ChoiceSource & { title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
+  const out = parseJson<ChoiceSource & { offer?:string; intention?:string; title?: string; situation?: string; options?: { label?: string; note?: string; effect?: string; value?: string | number; toward?: number }[]; hook?: string; sign?: string }>(coarsen(res.text));
   if (typeof out?.situation !== "string" || !Array.isArray(out.options) || !choice.accepts(out, out.situation)) return null;
   if (isBanned(s, [out.title, out.situation, out.hook].join(" ")) || continuitySlips(s, out.situation, [p]).length) return null;
+  const selected = reasons.find(r => r.why === choice.selectedTrigger(out));
+  if (selected?.tag==="pursuit") {
+    const live=activePlan(s,p);
+    if (out.motive!==1 || !plan?.ready || !live?.ready || plan.focus!==live.focus || plan.stage!==live.stage ||
+        typeof out.offer!=="string" || !out.offer.trim() || typeof out.intention!=="string" || !out.intention.trim() ||
+        isBanned(s,out.offer+" "+out.intention)) return null;
+    const week=s.arcology.week;
+    (s.event_log??={})["want:"+p.id]=week;
+    s.event_log["want:last"]=week;
+    choice.remember("want:"+p.id,out.situation,out.title);
+    return {id:"want-"+week+"-"+p.id,kind:"dynamic",person:p.id,week,severity:"notable",
+      seed:out.situation.slice(0,2400), written:{model:res.model,title:String(out.title||"A proposal").slice(0,60)},
+      proposal:{focus:plan.focus,stage:plan.stage,intention:out.intention.trim().slice(0,140)},
+      options:[
+        {id:"plan:yes",label:out.offer.trim().slice(0,90),note:"Encourage this step only"},
+        {id:"plan:later",label:"Not now",note:p.pursuit?.last?.result==="later"?"Close after a second deferral":"Pause for four weeks"},
+        {id:"plan:stop",label:"Drop it",note:"Stop private approaches until you reopen them"}
+      ]};
+  }
   const known = (id: string) => !!DYNAMIC_EFFECTS[id];
   const kept = out.options.filter((o) => o?.label && o.effect && known(String(o.effect))).slice(0, 4);
   const options = kept
@@ -236,7 +261,6 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
   (s.event_log ??= {})[`want:${p.id}`] = week;
   s.event_log["want:last"] = week;
   // Only the selected reason goes on cooldown.
-  const selected = reasons.find(r => r.why === choice.selectedTrigger(out));
   if (selected) s.event_log[`wanttag:${p.id}:${selected.tag}`] = week;
   choice.remember("want:" + p.id, out.situation, out.title);
   noteSign(s, out.sign);

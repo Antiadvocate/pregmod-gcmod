@@ -1,3 +1,4 @@
+import { directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
@@ -113,6 +114,10 @@ export async function runTurn(
   for (const p of present(s)) { p.psyche.prev_relaxation = p.psyche.relaxation; tickPsyche(p.psyche); }
 
   // Anything you just told them about how to treat you is kept, whatever the narrator does with it.
+  if (mode === "say" && directBoundary(action)) {
+    const here=present(s);
+    if(here.length===1 && here[0].pursuit?.focus) signalPursuit(s,here[0],"stop");
+  }
   if (mode === "say" || mode === "do") notes.push(...captureInstructions(s, action, present(s).filter((p) => p.status !== "free" || s.player.owned_by !== p.id)));
   if (mode === "say" || mode === "do") { const paid = captureAllowance(s, action, present(s).filter((p) => p.status === "owned" || p.status === "indentured")); if (paid) notes.push(paid); }
   if (mode === "say" || mode === "do") practiseFrom(s, action);
