@@ -105,7 +105,7 @@ function reachLine(reach:Reach):string {
   return {
     held:"She keeps this private.",
     kept:"She may hint at it in a relevant exchange.",
-    slips:"She may reveal it unprompted when the situation fits.",
+    slips:"She may reveal it unprompted when the situation fits, then give the player room to respond.",
     takes:"She can directly propose it within established limits."
   }[reach];
 }
@@ -126,7 +126,10 @@ export function natureLines(s: SaveState, p: Person): string[] {
   // how readily she reveals a preference, never a second meaning for it.
   for (const f of preferenceList(s,p)) {
     if(f.strength<30)continue;
-    const openness=reachLine(reachOf(s,p,f.strength));
+    const reach=reachOf(s,p,f.strength);
+    const openness=reach==="slips" && latitudeOf(p)==="free"
+      ? "She can raise it openly and wait for a response."
+      : reachLine(reach);
     out.push(`HER NATURE (${FETISH_BY_ID[f.name].name}). ${openness}${f.known?"":" Keep the label private."}`);
   }
   if (p.persona.paraphilia) add(p.persona.paraphilia, `HER NATURE (${p.persona.paraphilia}, a need)`, 100, true);
