@@ -1,3 +1,4 @@
+import { pursuitBrief } from "./pursuits";
 import { tongueOf } from "./origins";
 import type { Person, SaveState } from "./types";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
@@ -136,5 +137,7 @@ export function characterFacts(s: SaveState, p: Person, query = ""): string {
       w.fetuses.some(f => f.by_owner) && "player is a recorded parent",
       w.fetuses.length && w.weeks + " weeks pregnant", w.fetuses.length && "carrying " + w.fetuses.length, b.lactation && "lactating");
   }
+  const aim = pursuitBrief(s,p);
+  if (aim) lines.push(aim);
   return lines.join("\n");
 }

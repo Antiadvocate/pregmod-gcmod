@@ -1,3 +1,4 @@
+import { pursuitReason } from "./pursuits";
 import { storyEntry } from "./chronicle";
 import { subjects } from "./dialogue";
 import { eventVoice, impossibleGuard, retiredIncident, unclearEvent } from "./eventContext";
@@ -25,6 +26,8 @@ function opening(s: SaveState, text: string) {
 
 export function eventChoice(s: SaveState, p: Person, facts: string[]) {
   const who = motives(p);
+  const aim = pursuitReason(s,p);
+  if (aim && facts.includes(aim)) who.unshift(aim.slice(0,140));
   if (!who.length) who.push("Her current mood: " + p.psyche.mood);
   const recent = (s.goings_seen ?? []).filter(x => s.arcology.week - x.week < 8);
   const triggers = [...new Set([

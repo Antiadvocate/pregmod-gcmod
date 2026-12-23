@@ -238,6 +238,7 @@ export function leaningOf(p: Person, turn = 0): string | undefined {
 }
 
 export function preferenceLine(p: Person, step = 0, subject = ""): string {
+  if (p.pursuit?.focus || p.pursuit?.stopped) return "";
   const pair = preferencePair(p, step, subject);
   if (pair.length !== 2 || p.psyche.state === "broken") return "";
   const [a, b] = pair.map((f) => FETISH_BY_ID[f.name].name);

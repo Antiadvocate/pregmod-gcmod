@@ -1,3 +1,4 @@
+import { activePlan, signalPursuit } from "../engine/pursuits";
 import { actDirection } from "../engine/partnerRoles";
 /**
  * WITH HER.
@@ -389,6 +390,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
     else setReplies([`Ask ${p.name} to say more`, "Tell her that's enough", "Kiss her"]);
   }
 
+  const pursuit=activePlan(save,p);
   const knownFetish = p.persona.fetishes.filter((f) => f.known && f.name !== "none");
   const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 900px)").matches;
 
@@ -416,6 +418,16 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
           </div>
         ) : null}
 
+      {p.age>=18 && (p.pursuit?.stopped || pursuit || p.pursuit?.last) && !typing && <details className="px-3 py-1 text-xs shrink-0">
+        <summary className="cursor-pointer">Personal initiative · {p.pursuit?.stopped ? "closed" : pursuit ? ["Considering","Exploring","Discussing","Proposing"][pursuit.stage] : "on hold"}</summary>
+        <div className="flex flex-wrap gap-2 py-1">
+          {p.pursuit?.stopped ? <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"resume"))}>Reopen</button> : <>
+            {pursuit?.ready && <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"encourage"))}>Encourage one step</button>}
+            <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"later"))}>{p.pursuit?.last?.result==="later" ? "Close after second deferral" : "Pause 4 weeks"}</button>
+            <button className="chip" disabled={busy} onClick={()=>mutate(s=>signalPursuit(s,s.people[id],"stop"))}>Stop until reopened</button>
+          </>}
+        </div>
+      </details>}
       <div className="interact-body flex-1 min-h-0 flex flex-col">
       {/* her, when you want to see her (on a desk she stays while you type: there's no keyboard to make room for) */}
       {figure && (!typing || wide) ? <div className="interact-stage stage-room shrink-0 relative flex justify-center" style={{ height: tray ? "24dvh" : "32dvh", transition: "height .25s ease" }}>

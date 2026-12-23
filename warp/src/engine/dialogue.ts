@@ -22,7 +22,9 @@ export function disposition(p: Person) {
     - pressure * .4 - b.resentment / 350);
   const latitude = ({ free: 1, latitude: .7, slave: .35 })[latitudeOf(p)];
   const authority = Math.max(latitude, unit(((p.romance?.dominion ?? -100) + 100) / 200));
-  const initiative = unit((.65 * social + .2 * t.extraversion + .1 * deal.sureness + .05 * authority)
+  const leadership = p.age < 18 || p.pursuit?.stopped ? 0 : Math.min(.16,
+    (a.fetishes ?? []).reduce((sum,f)=>sum+(["dom","mommydom","disciplinarian"].includes(f.name) ? .06*unit(f.strength/100) : 0),0));
+  const initiative = unit((leadership + .65 * social + .2 * t.extraversion + .1 * deal.sureness + .05 * authority)
     * (1 - .55 * pressure) * (.45 + .55 * bandwidth) * (mind.state === "broken" ? .15 : 1));
   const attachment = a.attachment?.style;
   const disclosure = unit(.6 * safe + .25 * d.feeling + .15 * social

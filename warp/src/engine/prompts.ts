@@ -1,3 +1,4 @@
+import { onHold } from "./pursuits";
 import { characterFacts } from "./characterFacts";
 import { characterVoice, subjects } from "./dialogue";
 import { preferenceLine } from "./kinks";
@@ -400,7 +401,7 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     today(s,p), p.psyche.active_states.join(", "), dreadLine(s,p),
     owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
-    privateProfile(p,step,query),
+    !onHold(s,p) && privateProfile(p,step,query),
     deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
     mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
     mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
@@ -489,7 +490,7 @@ export function personCard(s: SaveState, p: Person, query = "", step = s.turn): 
   if (orders) lines.push(orders);
   lines.push(...characterLines(p), ...mindLines(p));
   { const st = standingLine(p); if (st) lines.push(st); }
-  lines.push(privateProfile(p,step,query) || "", ...desireLines(p, s, query, step), ...natureLines(s, p));
+  lines.push(!onHold(s,p) && privateProfile(p,step,query) || "", ...desireLines(p, s, query, step), ...natureLines(s, p));
   if (s.player.owned_by !== p.id || p.body.dick) { lines.push(...fitLines(s, p)); const hers = herFitLine(s, p); if (hers) lines.push(hers); }
   lines.push(`CURRENT STATE: ${condition(p)}; mood is ${p.psyche.mood}.${p.psyche.active_states.length ? ` Currently on her mind: ${p.psyche.active_states.join(", ")}.` : ""}`);
   if (edge?.roles.length) lines.push(`ROLES: ${edge.roles.join(", ")}`);

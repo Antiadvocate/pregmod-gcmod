@@ -247,6 +247,70 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   check("a downgrade removes the suite from live settings", !placeOf(world).look.includes("suite") && placeOf(world).privacy === "household" && !conversationCard(world,a).includes("private suite"));
 }
 
+{
+  const { activePlan, pursuitBrief, tickPursuit, signalPursuit }=await import("../src/engine/pursuits.ts");
+  const {generateWant,reasonsOf}=await import("../src/engine/wants.ts");
+  const {resolveDynamic}=await import("../src/engine/dynamic.ts");
+  const {recordContact}=await import("../src/engine/acquaintance.ts");
+  const w=newGame({seed:"plans",starting_slaves:2} as never);
+  w.models.narrator_model="test/model";
+  const a=Object.values(w.people).find(p=>p.status==="owned"&&p.age>=18)!;
+  a.psyche.state="intact";a.psyche.relaxation=2;a.bond.fear=0;a.body.voice=2;
+  a.health.energy=95;a.health.illness=0;a.health.recovery_weeks=0;
+  a.rules={speech:"free"};a.agreements=[];
+  a.persona.fetishes=["mommydom","dom","disciplinarian","sph","cuckoldress"].map((name,i)=>({name,strength:100-i*10,known:true}));
+  tickPursuit(w,a);
+  check("first contact does not fabricate a relationship",!activePlan(w,a));
+  recordContact(w,a);
+  const slow=structuredClone(a);
+  slow.persona.fetishes=[{name:"mommydom",strength:25,known:true}];
+  for(let n=0;n<4;n++){w.arcology.week++;tickPursuit(w,a);tickPursuit(w,slow)}
+  check("strength changes pace without skipping stages",!!activePlan(w,a)?.ready && !activePlan(w,slow)?.ready && a.pursuit?.stage===0);
+  const same=JSON.stringify(a.pursuit);
+  tickPursuit(w,a);
+  check("weekly decision is idempotent",same===JSON.stringify(a.pursuit));
+  check("one combined approach uses care, authority and standards",["care","deciding","standards","bravado","attention"].every(x=>pursuitBrief(w,a).includes(x)));
+  const reason=reasonsOf(w,a).find(r=>r.tag==="pursuit")!;
+  check("the goal can compete for a weekly event",!!reason);
+  reply=JSON.stringify({motive:1,trigger:1,title:"The new rota",situation:"At the desk, she draws a line through two overlapping shifts. “Can I fix the rota for you?”",offer:"Show me your changes",intention:"Try arranging the next shift together",options:[]});
+  const e=await generateWant(w,a,[reason],"");
+  check("the model supplies a real offer and an unexecuted intention",!!e?.proposal && e.options.length===3);
+  if(e){
+    w.events.push(e);
+    resolveDynamic(w,e,"plan:yes");
+    check("one response advances once and persists after reload",JSON.parse(JSON.stringify(a)).pursuit.stage===1 && !resolveDynamic(w,e,"plan:yes"));
+    w.arcology.week++;tickPursuit(w,a);
+    check("the next idea persists privately during the wait",!!a.pursuit?.intention?.includes("arranging the next shift") && !pursuitBrief(w,a).includes("arranging the next shift"));
+    for(let i=0;i<3;i++){w.arcology.week++;tickPursuit(w,a)}
+    check("the plan returns when ready, without inventing completion",pursuitBrief(w,a).includes("arranging the next shift"));
+    const alternate=structuredClone(a);
+    signalPursuit(w,alternate,"later");
+    signalPursuit(w,alternate,"later");
+    check("two deferrals close the subject",!!alternate.pursuit?.stopped);
+    const recovering=structuredClone(a);
+    recovering.health.recovery_weeks=2;
+    check("recovery suspends a ready proposal",!activePlan(w,recovering));
+    const edited=structuredClone(a);
+    edited.persona.fetishes=[];
+    check("an editor change suppresses an obsolete plan immediately",!activePlan(w,edited));
+    signalPursuit(w,a,"later");
+    check("deferral puts the plan on hold",!activePlan(w,a));
+    w.arcology.week+=4;
+    tickPursuit(w,a);
+    check("a deferral does not erase progress",activePlan(w,a)?.stage===1);
+    signalPursuit(w,a,"stop");
+    w.arcology.week+=50;tickPursuit(w,a);
+    check("time cannot undo a refusal",!activePlan(w,a)&&!reasonsOf(w,a).some(r=>r.tag==="pursuit"));
+    signalPursuit(w,a,"resume");
+    w.arcology.week++;tickPursuit(w,a);
+    check("reopening starts from scratch",activePlan(w,a)?.stage===0);
+    signalPursuit(w,a,"fulfilled");
+    check("satisfaction retires the intention",!a.pursuit?.focus&&!a.pursuit?.intention&&!activePlan(w,a));
+    w.arcology.week+=6;a.persona.fetishes=[];tickPursuit(w,a);
+    check("removed interests stay gone",!activePlan(w,a));
+  }
+}
+
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
 if (!hadLoc) delete g.location; else g.location = oldLoc;

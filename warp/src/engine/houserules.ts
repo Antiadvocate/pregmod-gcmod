@@ -1,3 +1,4 @@
+import { onHold } from "./pursuits";
 import { preferenceLine } from "./kinks";
 /**
  * THE HOUSE RULES — what your slaves may do with each other, and with themselves.
@@ -176,6 +177,7 @@ export function fetishPull(p: Person): { name: string; note: string; strength: n
  * without anyone asking for it.
  */
 export function urgeOf(s: SaveState, p: Person): number {
+  if (onHold(s,p)) return 0;
   const r = rulesFor(s, p);
   const arousal = clamp((p.psyche.arousal ?? 0) / 100, 0, 1);
   const appetite = clamp((p.psyche.libido ?? 50) / 100, 0, 1);
@@ -193,6 +195,7 @@ export function urgeOf(s: SaveState, p: Person): number {
 
 /** Told to the narrator when the roll comes up. */
 export function urgeLine(s: SaveState, p: Person, step = s.turn, subject = ""): string {
+  if (onHold(s,p)) return "";
   const first = p.name.split(" ")[0];
   const r = rulesFor(s, p);
   const only = contactOf(s, p) === "none" && r.release === "you";
