@@ -519,8 +519,11 @@ check("a past conversation can't revive a dead speaker", !(await playMoment(s, i
 }
 {
   const {conversationCheck,skillsBrief}=await import("../src/engine/player.ts");
-  const w=structuredClone(s);
-  const actor=w.people[her.id];
+  const w=newGame({seed:"skill-reaction",starting_slaves:1,kit:"cock"});
+  const actor=Object.values(w.people)[0];
+  actor.age=28;
+  actor.body.voice=1;
+  w.models.lean_mode=true;
   const ask="Hear me out. What do you really think?";
   w.player.skills.charisma=15;
   w.player.skills.engineering=32;
@@ -539,14 +542,14 @@ check("a past conversation can't revive a dead speaker", !(await playMoment(s, i
   let start=bodies.length;
   sceneReplies=['{"say":"I like the idea."}'];
   await playMoment(w,visit,ask);
-  check("the visit narrator receives the resolved reaction",!!high && bodies[start].messages[1].content.includes(high.effect));
+  check("the visit narrator receives the resolved reaction",!!high && !!bodies[start]?.messages[1].content.includes(high.effect));
   w.scene.present=[actor.id];
   w.player.skills.charisma=15;
   const {runTurn}=await import("../src/engine/turn.ts");
   start=bodies.length;
   sceneReplies=['{"say":"Maybe."}'];
   await runTurn(w,ask,"say");
-  check("the room narrator receives the weaker result",!!low && bodies[start].messages[1].content.includes(low.effect));
+  check("the room narrator receives the weaker result",!!low && !!bodies[start]?.messages[1].content.includes(low.effect));
 }
 g.fetch = oldFetch;
 if (hadLS) g.localStorage = oldLS; else delete g.localStorage;
