@@ -266,8 +266,8 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   await playMoment(visit,first,"Would you like an office job?");
   const input=(bodies[0] as {messages:{content:string}[]}).messages[1].content;
   const tail=input.slice(input.lastIndexOf("Would you like an office job?"));
-  check("first reply gets a concrete goal and a second influence after player input",tail.includes("off the player's hands") && tail.includes("set the pace"));
-  check("all five tastes can influence decisions",["small decision","set the pace","concrete standard","attraction to someone else","size comparison"].every(word=>
+  check("first reply gets a concrete goal and a second influence after player input",tail.includes("nurturing dominance") && tail.includes("set the pace"));
+  check("all five tastes can influence decisions",["willing submission","set the pace","concrete standard","attraction to someone else","size comparison"].every(word=>
     [0,1,2,3].some(n=>interactionBeat(w,a,"Hi",n).includes(word))));
   const {FETISHES}=await import("../src/data/intimacy.ts");
   check("each individual preference has a decision cue",FETISHES.filter(f=>f.id!=="none").every(f=>{
@@ -327,7 +327,7 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const {preferenceList}=await import("../src/engine/preferenceList.ts");
     const full=mia.persona.fetishes.map(f=>f.name);
     const objective=goal("Did you need me for anything?",0);
-    check("all five goals reach the same decision",["attraction to someone else","size comparisons","specific forfeit","look after the player","set the pace"].every(x=>objective.includes(x)));
+    check("all five goals reach the same decision",["attraction to someone else","size comparisons","specific forfeit","nurturing dominance","set the pace"].every(x=>objective.includes(x)));
     check("no seed, turn or list order can roll out a goal",Array.from({length:30},(_,i)=>i).every(i=>{
       const model=structuredClone(office);
       if(model.story) model.story.seed="trial:"+i;
@@ -345,6 +345,24 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     const eligible=fullBlend(office,expanded,"praise");
     const allGoals=proposalProfile(expanded,eligible);
     check("weekly decisions cover the full catalogue without undefined motivations",all.every(f=>eligible.includes(f.name) && allGoals.includes(f.name+" (")) && !allGoals.includes("undefined"));
+    const {motives}=await import("../src/engine/preferenceMotives.ts");
+    const {inBed,desireLines}=await import("../src/engine/sexlife.ts");
+    const {privateProfile}=await import("../src/engine/prompts.ts");
+    const description=privateProfile(expanded,0,"",false,office);
+    const dialogue=interactionBeat(office,expanded,"Hi");
+    const cardLines=desireLines(expanded,office).join("\n");
+    const growth=inBed(expanded);
+    check("all real tags share one role-specific meaning across prompts",FETISHES.every(def=>def.id==="none" ||
+      def.note===motives[def.id] && [description,dialogue,cardLines,growth,allGoals].every(text=>text.includes(def.note))));
+    check("each preference has a distinct meaning",new Set(Object.values(motives)).size===FETISHES.length-1);
+    check("nurturing authority requires an adult power dynamic",motives.mommydom.includes("adult partners") && motives.mommydom.includes("willing submission") && !description.includes("small decision about comfort"));
+    check("body-fluid and waste tags have explicit, distinct meanings",motives.scat.includes("feces") && motives.scat.includes("player as recipient") && motives.watersports.includes("urine"));
+    const focus=structuredClone(mia);
+    focus.persona.fetishes=["dom","mommydom","scat","watersports","footworship","wax"].map(name=>({name,strength:80,known:true}));
+    const opportunity=(text:string)=>personalFloor(office,focus,text,floorFor(focus,text),0).direction.split("Immediate opportunity: ")[1]?.split(".")[0];
+    check("aliases distinguish specific preferences from general dominance",opportunity("Mommy dom") === "mommy dom" && opportunity("Coprophilia")==="scat" && opportunity("Urophilia")==="watersports");
+    check("ordinary activities alone trigger no intimate priority",["Are your feet cold?","Wax the table.","I need the bathroom.","I like watersports on the lake."].every(line=>!opportunity(line)));
+    check("explicit foot worship still has priority",opportunity("I want to worship your feet")==="foot worship");
     expanded.persona.fetishes=[{name:"dom",strength:0,known:true},{name:"praise",strength:1,known:false}];
     check("zero drops out and an undiscovered low-strength preference stays",fullBlend(office,expanded,"praise").join()==="praise");
     const banned=structuredClone(office);
