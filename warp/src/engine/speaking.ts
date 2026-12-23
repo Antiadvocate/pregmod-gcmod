@@ -11,6 +11,7 @@ export interface Floor {
   contributing?: boolean;
   // An empty draw is deliberate. Do not inject the old strongest-only cue.
   activePreferences?: string[];
+  profile?: string;
   continuation?: boolean;
   tokens: number;
   direction: string;
@@ -71,6 +72,7 @@ Use WHERE THE SCENE IS, HER OWN LIFE and the current record. Treat the supplied 
 Speak casually. Omit time of day, offers and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
 Return one JSON object with string fields in reading order:
 "basis": copy the relevant facts and any objects used from the record. These are the only props available. If none, use an empty string. An occupation supplies no tools, habits, income or events. A question supplies no evidence. Admit uncertainty when needed.
+"aim": when given a private profile, write a single private wish in her voice joining compatible interests into one outcome. Keep it stable across replies. Use an empty string if dropped, declined or fulfilled. Never include instructions or presumed events.
 "before": narrator prose leading into her words or describing a silent action. Use her body and position for detail. Use only the listed objects. For an introduction or a question about her life, keep hands and props out of it unless the player has already described a physical action.
 "say": only what she says aloud, without quotation marks, tags or stage directions. Leave empty when speech is unnecessary.
 "act": narrator prose continuing the action after speech. Keep physical continuity with "before". Never repeat the same action.
@@ -78,12 +80,14 @@ Return one JSON object with string fields in reading order:
 Use empty strings for unused fields. Paragraph breaks are welcome. Only leave both narrative fields empty for pure conversation or silence. Write all dialogue in say. Both narrative fields must be plain prose without quotations or asterisks.
 Before returning, check every prop, past event and habit against the record. Remove anything inferred from the setting or occupation. For a personal question develop an opinion on known facts instead of inventing an anecdote. For physical scenes concentrate on motion, contact and changes in position.`;
 
-export function instruction(f:Floor, name:string) {
-  return "Character: "+name+". "+f.direction+(f.mute ? " Unable to speak. Leave say empty." : "");
+export function instruction(f:Floor, name:string,previousAim?:string) {
+  const profile=f.profile ? "Private profile: "+f.profile+". "+(previousAim ? "Her underlying wish: "+JSON.stringify(previousAim)+". Keep the same direction while it fits. " : "")+
+    "The profile shapes one underlying wish. Today's cues affect how she expresses it. Show only the next natural development. A wish is neither history nor permission. Never add bystanders or arrangements. " : "";
+  return "Character: "+name+". "+profile+f.direction+(f.mute ? " Unable to speak. Leave say empty." : "");
 }
 
 const count=(s:string)=>s.trim() ? s.trim().split(/\s+/).length : 0;
-export interface Exchange { prose:string; pending?:string; quiet?:boolean; invalid?:boolean }
+export interface Exchange { prose:string; aim?:string; pending?:string; quiet?:boolean; invalid?:boolean }
 export function readExchange(raw:string,f:Floor):Exchange {
   const t=raw.trim();
   if(t==="OPTIONS: QUIET" || t==="QUIET") return {prose:"",quiet:true};
@@ -105,6 +109,7 @@ export function readExchange(raw:string,f:Floor):Exchange {
       /["“”]/.test(before+act))return bad;
   if(f.continuation && say && !before && !act)return bad;
   if(!before && !say && !act)return {prose:"",quiet:true};
+  const aim=f.profile && typeof obj.aim==="string" && !/[<>\r\n]/.test(obj.aim) && obj.aim.length<=400 ? obj.aim.trim() : undefined;
   const pending=typeof obj.pending==="string" && count(obj.pending)<=16 ? obj.pending.trim() : "";
-  return {prose:[before,say && '"'+say+'"',act].filter(Boolean).join("\n"),pending:pending||undefined};
+  return {prose:[before,say && '"'+say+'"',act].filter(Boolean).join("\n"),aim,pending:pending||undefined};
 }

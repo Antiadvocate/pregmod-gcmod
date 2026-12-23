@@ -76,13 +76,13 @@ function whatSheLiked(p: Person, s: SaveState): { liked?: string; learned?: stri
   const pair = preferencePair({ ...p, persona: { ...p.persona, fetishes: relevant } }, s.turn, "", 30);
   const phrases: Record<string, string> = {
     boobs: "your hands on my tits", buttslut: "when you're in my ass", cumslut: "tasting you",
-    humiliation: "when people watch", submissive: "being told", dom: "being the one on top",
+    humiliation: "making you blush", submissive: "being told", dom: "being the one on top",
     masochist: "when it hurts a bit", sadist: "being mean to you", pregnancy: "thinking about being bred",
     armpits: "your face under my arm", musk: "you smelling me before I'd washed", facesitting: "sitting on your face",
     assworship: "your tongue on my ass", goddess: "you on your knees, worshipping me", pegging: "the thought of fucking you",
     keyholder: "keeping you locked up while other men have me", spit: "spitting in your mouth", ballbusting: "the face you make when I knee you",
     findom: "you paying for it", sph: "laughing at your cock", cuckoldress: "you watching me with someone bigger",
-    petplay: "being your pet", breathplay: "a hand on my throat", voyeur: "watching", tickling: "being tickled till I can't breathe",
+    petplay: "having you as my pet", breathplay: "setting the pace", voyeur: "watching you", tickling: "making you laugh",
     furniture: "using you as a footstool", footworship: "the attention you give my feet",
   };
   if (pair.length) {

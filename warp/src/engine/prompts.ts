@@ -1,3 +1,4 @@
+import { preferenceRole } from "../data/intimacy";
 import { onHold } from "./pursuits";
 import { characterFacts } from "./characterFacts";
 import { characterVoice, subjects } from "./dialogue";
@@ -323,6 +324,14 @@ export function fearLine(s: SaveState, people: Person[]): string {
 
 // The transcript can predate a job change, recovery, release or new relationship.
 // Repeat only the live facts most easily confused, after history and close to the action.
+export function sceneFrame(s:SaveState,place=s.scene.location) {
+  return [
+    "## SCENE CONTEXT", "Location: "+place, s.scene.time, s.scene.weather,
+    "Player outfit on file: "+(s.player.clothes?.trim() || "unspecified")+".",
+    "Use the event and recent action for current positions, clothing changes and movement. Do not reset to arrival. Describe what is happening and its effect on the people present. Let them notice only what they can perceive."
+  ].filter(Boolean).join("\n");
+}
+
 export function currentCast(s: SaveState, people: Person[]): string {
   if (!people.length) return "";
   return [
@@ -353,7 +362,7 @@ export function currentCast(s: SaveState, people: Person[]): string {
 export function privateProfile(p: Person,step: number,query: string, blend = true) {
   const a = p.persona;
   return p.age >= 18 && ["Private preferences, only when relevant", skillsLine(p), "libido " + p.psyche.libido,
-      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, blend && preferenceLine(p,step,query),
+      a.fetishes.filter(f => f.strength > 0).map(f => f.name + " " + f.strength + (preferenceRole(f.name)==="player" ? " (player leads)" : preferenceRole(f.name)==="character" ? " (she leads the player)" : "") + (f.known ? "" : " undiscovered")).join(", "), "Attracted to " + a.attracted_to, a.taste, blend && preferenceLine(p,step,query),
       a.quirk && "likes " + a.quirk.id + (a.quirk.known ? "" : " (private)"),
       a.flaw && "aversion " + a.flaw.id + (a.flaw.known ? "" : " (private)") + (a.flaw.worn > 0 ? ", fading" : ""),
       a.paraphilia, a.preferred_hole && "prefers " + a.preferred_hole.hole + (a.preferred_hole.known ? "" : " (private)")].filter(Boolean).join(" / ");

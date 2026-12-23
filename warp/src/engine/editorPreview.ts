@@ -9,7 +9,7 @@ import { eventChoice } from "./eventChoice";
 import { call } from "../llm";
 import { floorFor, instruction, readExchange, SCENE_TOKENS, SPEAKER } from "./speaking";
 import { disposition, socialRead, subjects } from "./dialogue";
-import { conversationCard, currentCast, personCard } from "./prompts";
+import { sceneFrame, conversationCard, currentCast, personCard } from "./prompts";
 import { feetOf } from "./genitals";
 import { romanceOf } from "./romance";
 import { dealingOf } from "./tack";
@@ -53,7 +53,7 @@ export function previewEdit(save: SaveState, person: Person, memory: PersonMemor
     event: owned ? [dossier(s,p,query),eventChoice(s,p,[]).brief].join("\n") : "",
     social: socialRead(p),
     topics: subjects(p, query).slice(0, 2).map(x => x.text).join(" · "),
-    conversation: [conversationCard(s, p, query), currentCast(s, [p]), floor.correction || floor.activePreferences ? "" : interactionBeat(s,p,query), instruction(floor,p.name)].join("\n\n"),
+    conversation: [sceneFrame(s),conversationCard(s, p, query), currentCast(s, [p]), floor.correction || floor.activePreferences ? "" : interactionBeat(s,p,query), instruction(floor,p.name)].join("\n\n"),
     narrator: personCard(s, p, query),
   };
 }

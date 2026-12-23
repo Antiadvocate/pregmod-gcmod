@@ -329,10 +329,10 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     check("retrying a turn preserves its draw",objectives.every((x,i)=>x===goal("Did you need me for anything?",i)));
     check("follow-up draws again and keeps the open wish",current.preferenceTurn===2 &&
       second.user.includes("private wish") && !second.user.includes("Take the lead. Her interest"));
-    check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Your own aim:")));
+    check("corrections and refusals take priority",["Stop.","Just answer."].every(line=>!goal(line,0).includes("Current emphasis:")));
     const paused=structuredClone(mia);
     paused.pursuit!.stopped=true;
-    check("paused goals cannot return from a greeting",!personalFloor(office,paused,"Hey you",floorFor(paused,"Hey you"),0).direction.includes("Your own aim:"));
+    check("paused goals cannot return from a greeting",!personalFloor(office,paused,"Hey you",floorFor(paused,"Hey you"),0).direction.includes("Current emphasis:"));
     const specific=structuredClone(office);
     const cam=specific.people[mia.id];
     cam.persona.fetishes=[{name:"sph",strength:90,known:true}];
@@ -343,6 +343,38 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     check("a body edit changes the response immediately",ask("My size?",0).direction.includes("current size is large"));
     check("clothing sizes do not trigger intimate facts",!ask("Is that shirt in my size?",0).direction.includes("current size"));
     check("continuation keeps narrator focus on every draw",Array.from({length:10},(_,i)=>ask("Continue.",i)).every(f=>f.direction.includes("Advance the ongoing action")));
+    cam.persona.fetishes=["sph","cuckoldress","denial","gangbang"].map(name=>({name,strength:90,known:true}));
+    const blend=ask("Hey there",0);
+    check("the entire profile informs one goal even if only a subset fires",!!blend.profile && ["size humiliation","cuckoldress","orgasm denial","gangbang"].every(x=>blend.profile?.includes(x)));
+    cam.persona.fetishes=[{name:"denial",strength:90,known:true}];
+    check("standalone denial has the character directing the player",!!ask("Hey there",0).profile?.includes("she leads the player"));
+    const {preferenceRole}=await import("../src/data/intimacy.ts");
+    const {dominantInBed}=await import("../src/engine/sexlife.ts");
+    cam.persona.paraphilia=undefined;
+    check("all real preferences use the same three reverse roles",FETISHES.every(({id})=>{
+      if(id==="none")return preferenceRole(id)==="none";
+      const reverse=["submissive","cumslut","masochist"].includes(id);
+      cam.persona.fetishes=[{name:id,strength:90,known:true}];
+      return dominantInBed(cam)===!reverse && preferenceRole(id)===(reverse?"player":"character") &&
+        ask("Hey there",1).profile?.includes(reverse?"player leads her":"she leads the player");
+    }));
+    office.player.clothes="a charcoal coat";
+    office.scene.location="the west study";
+    const summon=openMoment(office,{person:mia.id,title:"A conversation",source:"encounter",where:{...where,summoned:true},happened:"She arrives.",ready:true});
+    const privateWish="I want a quiet conversation together";
+    reply=JSON.stringify({aim:privateWish,before:"She moves closer.",say:"Hello."});
+    bodies.length=0;
+    const opening=await playMoment(office,summon,"Hey you");
+    check("summons locates the player and supplies their outfit",JSON.stringify(bodies[0]).includes("Location: the west study") && JSON.stringify(bodies[0]).includes("a charcoal coat"));
+    check("private wish is excluded from narration and bookkeeping",!opening.prose.includes(privateWish) && !JSON.stringify(bodies.slice(1)).includes(privateWish));
+    reply=JSON.stringify({say:"Go on."});
+    bodies.length=0;
+    await playMoment(office,summon,"What were you thinking?");
+    check("the same underlying goal survives a new draw",JSON.stringify(bodies[0]).includes(privateWish));
+    mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
+    bodies.length=0;
+    await playMoment(office,summon,"Hey again");
+    check("editing the profile invalidates the stored goal",!JSON.stringify(bodies[0]).includes(privateWish));
     mia.psyche.arousal=0;
     mia.persona.fetishes=[{name:"praise",strength:70,known:true}];
     const third=await send("Oh ok. Let's go together now...",'She opens the door.');

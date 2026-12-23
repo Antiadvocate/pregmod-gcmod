@@ -22,7 +22,7 @@ import { onHold } from "./pursuits";
  */
 import { preferenceLine } from "./kinks";
 import type { Person, SaveState } from "./types";
-import { FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
+import { preferenceRole, FETISH_BY_ID, FLAW_BY_ID, QUIRK_BY_ID, ACT_BY_ID, fetishBand } from "../data/intimacy";
 import { clamp, shove } from "./psyche";
 import { obeys, type Stance } from "./compliance";
 import { forcedAllowed, slaveSex } from "./houserules";
@@ -65,7 +65,7 @@ const FETISH_SHOWS: Record<string, string> = {
   sadist: "someone else's pain is what gets her off, so she pinches and slaps and bites and digs her nails in, and all the while she watches the face she's hurting, because a wince or a whimper does more for her than anything anyone could do to her",
   masochist: "pain is what gets her off, so she wants it rough and pushes into the slap rather than away from it, and she asks to be hurt and comes harder for a bruise, while gentle sex does nothing for her at all and she gets visibly impatient with it",
   submissive: "she wants to be told what to do and held down, and an order or a hand on her throat melts her, so she goes soft and wet when she's gripped and used, and she's quite lost when someone asks her what she wants",
-  humiliation: "being watched and shamed is what gets her off, so she wants an audience, and to be exposed in front of it and called what she is, and she blushes scarlet and gets wetter for every word of it, while privacy just bores her",
+  humiliation: FETISH_BY_ID.humiliation.note.slice(0,-1),
   cumslut: "she's after cum, and she wants it in her mouth or on her face, so she asks for it and swallows it and licks up whatever she missed, and the taste of it is what finishes her",
   buttslut: "she wants it in her ass, so she pushes back onto it and asks for it there by name, and it's anal that makes her come hardest of anything",
   boobs: "her breasts are everything to her, and having them played with or sucked or squeezed or fucked gets her off faster than anything else, so they're the first thing she offers whenever anyone comes near her",
@@ -82,34 +82,34 @@ const FETISH_SHOWS: Record<string, string> = {
   findom: "money spent on her because she said so is what gets her wet. She puts a price on things, holds out her hand and waits, and makes sure the owner sees what his money bought. The handing over does more for her than being touched, and it shows in her face and her mood, never in her explaining it",
   sph: "she gets off on laughing at a cock, so she measures it with her fingers and compares it to her toys and to men she's had, and says exactly how little it does for her, and a properly small one is a real delight to her",
   cuckoldress: "she wants her partner to watch her with someone bigger and better, and then to hear all about it afterwards in detail, because his face while it happens is the whole point of it for her",
-  petplay: "she wants to be a pet, with ears and a collar and a leash, down on all fours being praised and petted with a bowl on the floor, and once she's in it she'll happily stay there for hours",
-  breathplay: "a hand on a throat is her thing, whether it's hers on her partner's or someone else's on hers, because right at the edge of running out of air is where she comes",
-  voyeur: "she gets off watching other people fuck, her owner with someone else or anyone at all who doesn't know she's there, and given the choice she'd rather watch than join in",
-  tickling: "being tickled until she can't breathe gets her off, and she begs for it to stop and for it to go on in the very same breath",
-  "scat": "shit gets her off. She wants to squat over a partner and go on him, or to have it done on her, to smear it and smell it and be filthy with it, and the disgust on someone's face is half of it",
-  "watersports": "piss gets her off. She wants to piss on a partner, in his mouth and over his face, or to kneel in the shower and be pissed on and made to drink it, and the warmth and the shame of it is what does it",
+  petplay: FETISH_BY_ID.petplay.note.slice(0,-1),
+  breathplay: FETISH_BY_ID.breathplay.note.slice(0,-1),
+  voyeur: FETISH_BY_ID.voyeur.note.slice(0,-1),
+  tickling: FETISH_BY_ID.tickling.note.slice(0,-1),
+  scat: FETISH_BY_ID.scat.note.slice(0,-1),
+  watersports: FETISH_BY_ID.watersports.note.slice(0,-1),
   "trampling": "she wants to stand on her partner. She walks up and down his body, grinds a heel into his stomach, stands on his hands and his face and shifts her weight while he takes it",
   "boots": "she wants her boots worshipped. She sits with her boot held out and has her partner lick the leather clean, sole and heel, and kiss it, and thank her for letting him",
-  "bondage": "she wants to be tied, with rope or cuffs or a spreader bar or anything else that means she can't move, and being used or simply left like that is what gets her off, and the tighter it is the better she likes it",
+  bondage: FETISH_BY_ID.bondage.note.slice(0,-1),
   "rigger": "she wants to tie her partner up. She trusses him wrist to ankle, gags him, and uses him, teases him or leaves him there as she likes, and his struggling in the ropes is what does it for her",
-  "spanking": "she wants to be spanked, over a knee with her ass bare, hard and for a long time, counting them out, and she comes harder sore",
+  spanking: FETISH_BY_ID.spanking.note.slice(0,-1),
   "disciplinarian": "she wants to punish her partner. She bends him over, spanks him or canes him, makes him count each one and thank her, and stops when she's satisfied, not when he asks",
   "exhibitionism": "she wants to be watched, so she likes the window open and the door unlocked and a crowd on the concourse, and the more strangers who see her fucked the harder she comes",
-  "freeuse": "she wants to be free use, taken whenever someone wants her, without warning or asking, in the middle of whatever she's doing, and to just carry on while it's done to her",
+  freeuse: FETISH_BY_ID.freeuse.note.slice(0,-1),
   "sissy": "she wants to sissify her partner. She puts him in panties, a skirt and heels, does his makeup, gives him a girl's name, and fucks him like a girl, and his shame is what gets her off",
   "cei": "she wants a man to eat his own cum. She makes him come on her feet, her hand or her belly and lick it up, or makes him swallow it out of her, and watching him do it is what gets her off",
-  "denial": "she wants to be denied, brought right to the edge over and over and then stopped and told no, for hours or for days, until she's begging, so that coming at all is the reward",
-  "praise": "praise is what gets her off, so being told she's a good girl and that she's beautiful and that she's doing well while she's being fucked does more for her than any touch, and she comes on the words",
-  "degradation": "she wants to be degraded, called a whore and a slut and a cunt and a hole, spat on and slapped and treated like a thing, and the filthier it gets the harder she comes",
-  "ravishment": "she wants to be taken, ambushed and held down while she fights with a hand over her mouth and fucked whatever she says, because losing the fight is what gets her off",
+  denial: FETISH_BY_ID.denial.note.slice(0,-1),
+  praise: FETISH_BY_ID.praise.note.slice(0,-1),
+  degradation: FETISH_BY_ID.degradation.note.slice(0,-1),
+  ravishment: FETISH_BY_ID.ravishment.note.slice(0,-1),
   "lactation": "milk is what gets her off, whether she's being milked by hand or by a pump or has someone nursing at her, and with her breasts full and leaking she can come from that alone",
   "mommydom": "she wants to mother her partner. He's her good boy, she nurses him, praises him, tells him what's good for him and fucks him slow, and his needing her is what gets her off",
-  "latex": "she wants latex, whether she's sealed in it head to foot or putting her partner in it, all polished and tight and squeaking, and the smell of rubber alone is enough to get her wet",
-  "knifeplay": "she wants a blade, the flat of a knife drawn over her skin or the point at her throat or the edge resting on a nipple, and it's the fear of it that gets her off",
-  "wax": "she wants hot wax, dripped slow onto her breasts and her belly and between her legs so that she flinches at every drop, and then peeled off her afterwards",
-  "gangbang": "she wants a crowd, a whole room of men using her one after another and all at once in every hole until she's dripping and can't stand, and she wants to lose count of them",
+  latex: FETISH_BY_ID.latex.note.slice(0,-1),
+  knifeplay: FETISH_BY_ID.knifeplay.note.slice(0,-1),
+  wax: FETISH_BY_ID.wax.note.slice(0,-1),
+  gangbang: FETISH_BY_ID.gangbang.note.slice(0,-1),
   "footworship": "she wants her feet worshipped, rubbed and kissed with her toes sucked one at a time and her soles licked by someone down on his knees, and she can come from that alone",
-  "chastity": "she wants to be locked, in a chastity belt she can't take off with the key on her owner's neck, so she's touched only when he decides, and it's the wanting that does it for her",
+  chastity: FETISH_BY_ID.chastity.note.slice(0,-1),
   furniture: "she wants a person for furniture, as a footstool under her feet, a seat, or a table for her drink, and she wants to forget they're there",
 };
 
@@ -142,7 +142,7 @@ const ABUSIVE = new Set(["abusive", "malicious"]);
 /** Whether she's the kind who takes charge in bed: a dom or sadist fetish that's real, or the
  *  paraphilia either becomes. */
 export function dominantInBed(p: Person): boolean {
-  return p.persona.fetishes.some((f) => DOMINANT.has(f.name) && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
+  return p.persona.fetishes.some((f) => preferenceRole(f.name)==="character" && f.strength >= 30) || DOMINANT.has(p.persona.paraphilia ?? "");
 }
 
 /** A devoted woman with a dominant streak: devotion isn't softness. How far it reaches the owner is
@@ -188,8 +188,9 @@ export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.tu
   const fets = p.persona.fetishes.filter((f) => f.name !== "none" && f.strength >= 10 && FETISH_BY_ID[f.name]);
   for (const f of fets) {
     const d = FETISH_BY_ID[f.name];
+    const role = preferenceRole(f.name)==="character" ? "She leads the player." : "The player leads her.";
     const shows = f.strength >= 30 && FETISH_SHOWS[f.name] ? ` ${EVERYDAY.has(f.name) ? "Day to day as much as in bed" : "In bed"}, ${FETISH_SHOWS[f.name]}.` : ` ${d.note}`;
-    out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows}${f.known ? "" : ` ${hide}`}`);
+    out.push(`HER FETISH: ${d.name}, and she ${fetishBand(f.strength)} it.${shows} ${role}${f.known ? "" : ` ${hide}`}`);
   }
   const blend = preferenceLine(p, step, subject);
   if (blend) out.push(blend);
@@ -202,7 +203,7 @@ export function desireLines(p: Person, s?: SaveState, subject = "", step = s?.tu
   const strong = fets.some((f) => f.strength >= 30) || !!para;
   if (strong && p.psyche.state !== "broken") {
     const parts = ["IN BED. This is a fact. Her desires can win over the quieter reading of her personality, but keep her own vocabulary, rhythm and limits. A preference shapes a reaction without changing who does what, physical ability, or history."];
-    if (s && dominantInBed(p)) {
+    if (s && dominantInBed(p) && dominantStrength(p)>=30) {
       const how = withOrders(obeys(s, p).stance, devotedDom(s, p));
       if (how) parts.push(how);
       if (ABUSIVE.has(para ?? "")) parts.push(targets(s, p));

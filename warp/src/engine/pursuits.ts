@@ -2,7 +2,7 @@ import { dickWord } from "./genitals";
 import { playerBody } from "./you";
 import { rng } from "./rng";
 import type { Person, SaveState, PendingEvent } from "./types";
-import { FETISH_BY_ID, type FetishId } from "../data/intimacy";
+import { preferenceRole, FETISH_BY_ID, type FetishId } from "../data/intimacy";
 import { contactWeeks, hasSharedScene } from "./acquaintance";
 import type { Floor } from "./speaking";
 import { brief, cowed } from "./agreements";
@@ -158,9 +158,9 @@ export function answerProposal(s:SaveState,e:PendingEvent,id:string) {
 const motives: Record<Exclude<FetishId,"none">,string> = {
   boobs: "enjoy being admired and decide how to present herself",
   buttslut: "express a specific physical preference when intimacy is already on the table",
-  cumslut: "have a definite opinion about how an intimate encounter ends",
-  humiliation: "enjoy being the butt of a joke within established limits",
-  masochist: "prefer a demanding challenge and choose her own limit",
+  cumslut: "prefer the player to lead and enjoy receiving attention",
+  humiliation: FETISH_BY_ID.humiliation.note,
+  masochist: "want the player to set a demanding challenge within her limits",
   sadist: "enjoy setting a tough challenge and watching the effort it takes",
   pregnancy: "give particular weight to future family plans without assuming a pregnancy",
   armpits: "notice how close she can comfortably get and whether her scent is welcome",
@@ -169,24 +169,24 @@ const motives: Record<Exclude<FetishId,"none">,string> = {
   assworship: "enjoy drawing attention to her figure and decide who gets a better view",
   spit: "enjoy testing reactions to deliberately impolite manners",
   ballbusting: "enjoy a contest of nerve and judging a boast",
-  breathplay: "value precise communication about trust and limits in private",
-  tickling: "invite playful teasing and enjoy being made to laugh",
-  scat: "notice how someone handles an embarrassing bodily subject if one arises",
-  watersports: "be unusually frank about bodily needs when relevant",
+  breathplay: FETISH_BY_ID.breathplay.note,
+  tickling: FETISH_BY_ID.tickling.note,
+  scat: FETISH_BY_ID.scat.note,
+  watersports: FETISH_BY_ID.watersports.note,
   trampling: "enjoy the height difference and taking the higher position",
-  bondage: "prefer handing over control for a clearly limited task",
-  spanking: "respond to a correction by testing how strict the standard really is",
-  freeuse: "enjoy spontaneity within an agreement, never presume one",
+  bondage: FETISH_BY_ID.bondage.note,
+  spanking: FETISH_BY_ID.spanking.note,
+  freeuse: FETISH_BY_ID.freeuse.note,
   sissy: "want a say in the player's styling and enjoy choosing something feminine",
   cei: "like holding the player responsible for finishing what they started",
-  degradation: "prefer a blunt private appraisal over polite reassurance",
-  ravishment: "like a partner taking the initiative within explicitly agreed limits",
+  degradation: FETISH_BY_ID.degradation.note,
+  ravishment: FETISH_BY_ID.ravishment.note,
   lactation: "seek a practical way to nurture someone without inventing a bodily state",
-  latex: "care about the fit, texture and finish of something she might wear",
-  knifeplay: "enjoy suspense in a situation she trusts",
-  wax: "notice warmth and enjoy the suspense of waiting for a sensation",
-  gangbang: "prefer being the focus of a group when others are actually present",
-  chastity: "want someone she trusts to decide when she earns a privilege",
+  latex: FETISH_BY_ID.latex.note,
+  knifeplay: FETISH_BY_ID.knifeplay.note,
+  wax: FETISH_BY_ID.wax.note,
+  gangbang: FETISH_BY_ID.gangbang.note,
+  chastity: FETISH_BY_ID.chastity.note,
   mommydom: "take a small decision off the player's hands and give them something manageable to do in return",
   dom: "set the pace between them because she enjoys seeing the player follow her lead",
   disciplinarian: "pick one concrete standard, correct a slip or reward getting it right",
@@ -198,12 +198,12 @@ const motives: Record<Exclude<FetishId,"none">,string> = {
   findom: "take the lead in choosing how a real indulgence gets paid for",
   goddess: "expect a small courtesy and visibly enjoy receiving it",
   keyholder: "want to be the one entrusted with a decision about timing",
-  praise: "seek specific approval and do more of what earned it",
-  denial: "prefer being kept waiting by someone she trusts",
+  praise: FETISH_BY_ID.praise.note,
+  denial: FETISH_BY_ID.denial.note,
   rigger: "take charge of practical preparation and check comfort",
   exhibitionism: "choose to be seen doing something she takes pride in",
-  voyeur: "prefer a chance to watch over being the centre of attention",
-  petplay: "seek attention by doing a small task for a reward",
+  voyeur: FETISH_BY_ID.voyeur.note,
+  petplay: FETISH_BY_ID.petplay.note,
   furniture: "take pleasure in deciding where someone can be useful",
   pegging: "prefer leading physically and choosing the position herself, regardless of the player's gender",
 };
@@ -232,7 +232,6 @@ const aims:Partial<Record<FetishId,string>>={
   sph:"Find out whether the player would welcome private teasing about intimate size comparisons. No judgments or measurements.",
   mommydom:"Offer to look after the player on your terms. Pick one small comfort they could accept right here and decide exactly how you would provide it.",
   disciplinarian:"Make one playful offer. State exactly what to do and the specific forfeit for skipping it. Nothing has been agreed yet.",
-  praise:"You want a compliment about something specific the player has seen you do. If there is no such example, ask what they like about you.",
   dom:"Choose a specific decision you want the player to let you make for them.",
 };
 
@@ -253,6 +252,10 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const {list,plan}=state;
   const d=disposition(p);
   if(d.pressure>=.6)return {...f,activePreferences:[]};
+  const profile=list.map(([id,n])=>{
+    const role=preferenceRole(id)==="player" ? "player leads her" : "she leads the player";
+    return FETISH_BY_ID[id].name+" ("+n+", "+role+")";
+  }).join(", ");
   const draws=preferenceDraw(list,JSON.stringify([s.story?.seed ?? s.id,p.id,turn]));
   // A direct question makes an existing preference relevant even on a
   // missed roll. The player's anatomy is a scene fact, not automatic knowledge.
@@ -267,12 +270,13 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const mix=draws.flatMap(([id])=>{
     const key=FETISH_BY_ID[id].id;
     if(key==="none")return [];
+    if(key==="gangbang")return ["She wants to choose the player’s role in a possible group encounter. Never assume others are present, willing or already invited."];
     if(key==="sph" && sizeQuestion && bodySize)
       return ["If the question concerns intimate size, the player's current size is "+dickWord(bodySize)+". Only use what she can see or already knows. Answer the question in her own voice. Her enjoyment of size comparisons shapes her honest reaction. Never assume permission to tease or invent a comparison partner."];
     if(key==="dom" && draws.length>1)return ["You choose the terms. Keep control implicit."];
     return [aims[key] ?? motives[key]];
   });
-  if(!mix.length && !accepted)return {...f,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
+  if(!mix.length && !accepted)return {...f,profile,activePreferences,...(ongoing && !f.continuation ? {direction:"Answer the open question or wish in the conversation. Leave the choice with the player."} : {})};
   const invited=/\b(?:(?:do|did|would) you (?:need|want|like)|something you (?:need|want)|what (?:do|did|would) you|what['’]s on your mind|tell me what|what for)\b/i.test(input);
   const hot=p.psyche.arousal>=70;
   const heat=hot ? "High arousal." : p.psyche.arousal>=40 ? "Interested." : "Low arousal.";
@@ -282,11 +286,11 @@ export function personalFloor(s:SaveState,p:Person,input:string,f:Floor,turn:str
   const pace=ongoing ? "Continue only the part they engaged with. Answer questions about it directly. Never repeat a proposal." :
     invited || (hot && (strong || d.initiative>.55)) ? "Make the wish recognizable in one candid remark or optional invitation." :
     "Keep it subtle. Let it color the response only where relevant.";
-  if(f.continuation)return {...f,activePreferences,direction:f.direction+" Let these preferences shape how she continues only where relevant. Stay with what is underway. "+aim};
-  if(sizeQuestion)return {...f,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
-  return {...f,activePreferences,
-    direction:"Answer the player first. "+heat+" Your own aim: "+aim+" "+pace+
-    " Weave two compatible wants into one simple offer when possible. Make clear what you are asking for. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
+  if(f.continuation)return {...f,profile,activePreferences,direction:f.direction+" Let these preferences shape how she continues only where relevant. Stay with what is underway. "+aim};
+  if(sizeQuestion)return {...f,profile,activePreferences,direction:mix.join(" ")+" Keep narrating the ongoing physical action and any change of position. Keep the answer on the current subject."};
+  return {...f,profile,activePreferences,
+    direction:"Answer the player first. "+heat+" Current emphasis: "+aim+" "+pace+
+    " These are influences on one intention, never separate assignments. No need for an offer on every turn. Honor the ongoing conversation before adding anything new. Skip anything that clashes. Never recite a list or reset an unfinished exchange." +
     " Use everyday words. Keep the planning language private. No setup, abstract metaphors, either-or quiz or speech about power. Generic orders alone miss the point. If they change subjects, decline or need care, let the aim wait. Privacy matters. In public be discreet and never invent witnesses, objects or prior arrangements. A wish grants no permission. Leave the choice with them."};
 }
 
