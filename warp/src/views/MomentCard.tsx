@@ -134,6 +134,13 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
   };
 
   useEffect(() => {
+    if(m?.queuedReply && !ran.current) {
+      const reply=m.queuedReply;
+      ran.current=true;
+      mutate(()=>{delete m.queuedReply;});
+      void go(reply);
+      return;
+    }
     if (m?.unexpanded && !ran.current) { ran.current = true; void go(null); }
   }, [id]);
 
