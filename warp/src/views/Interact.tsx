@@ -419,7 +419,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
           <div className="text-[12px] dim truncate"><span className={cx(["resists", "fights"].includes(stand.stance) && "bad", stand.pushes && "warn")}>{stand.label}</span> · {REGISTER_LABEL[reg]} · {place.name}{pub ? " · in public" : ""}</div>
         </div>
         <div className="w-20 shrink-0">
-          <div className="text-[12px] dim text-right mb-0.5">aroused</div>
+          <div className="text-[12px] dim text-right mb-0.5">Arousal · {Math.round(p.psyche.arousal)}%</div>
           <div className="meter"><div style={{ width: `${p.psyche.arousal}%`, background: p.psyche.arousal > 70 ? "var(--danger)" : "var(--accent)" }} /></div>
         </div>
       </header>
