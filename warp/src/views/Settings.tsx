@@ -78,12 +78,19 @@ export default function SettingsView({ onSwitch }: { onSwitch: () => void }) {
             <input value={local} placeholder="http://localhost:5001/v1" onChange={(e) => { setLocal(e.target.value); setLocalEndpoint(e.target.value ? { url: e.target.value } : null); }} onBlur={() => loadModels()} />
           </Field>
           <div className="grid sm:grid-cols-2 gap-3">
-            {([["narrator_model", "Narrator: the long creative call"], ["bookkeeper_model", "Bookkeeper: strict JSON, small model"], ["forge_model", "Forge: writes a person's interior"], ["fallback_model", "Fallback: when the first one fails"]] as const).map(([k, label]) => (
+            {([["narrator_model", "Narrator · dialogue and scenes"], ["bookkeeper_model", "Bookkeeper: strict JSON, small model"], ["forge_model", "Forge: writes a person's interior"], ["fallback_model", "Fallback · optional backup for failed calls"]] as const).map(([k, label]) => (
               <Field key={k} label={label}>
-                <ModelPicker value={save.models[k]} models={models} onChange={(id) => mutate((s) => { s.models[k] = id; })} />
+                <ModelPicker value={save.models[k]} models={models}
+                  emptyLabel={k === "fallback_model" ? "Off — only use the selected models" : undefined}
+                  onChange={(id) => mutate((s) => {
+                    s.models[k] = id;
+                    if (k === "fallback_model") s.models.fallback_chosen = true;
+                  })} />
+                {save.models[k] && <div className="text-[12px] font-mono dim break-all">{save.models[k]}</div>}
               </Field>
             ))}
           </div>
+          <RecentCalls />
           <Field label="City feed: the cheap model that writes the posts" hint="Short posts only, a few at a time. The narrator writes the full story when you open one. Blank uses the bookkeeper.">
             <ModelPicker value={save.models.feed_model ?? ""} models={models} onChange={(id) => mutate((s) => { s.models.feed_model = id; })} />
           </Field>
@@ -368,7 +375,6 @@ function YourWriting() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const recent = llmCalls.filter((c) => c.tag !== "json").slice(-6).reverse();
   return (
     <Field label="Your writing" hint="The narration sees a few of the lines you type yourself and the paragraphs you've rewritten (the pencil after any paragraph), so it writes more like you. Only the narration: the women keep their own voices. Your rewrites replace what the model wrote, and the originals aren't sent again.">
       <div className="flex gap-1.5 items-center flex-wrap">
@@ -380,12 +386,25 @@ function YourWriting() {
         <Button size="sm" disabled={!rewrites} onClick={download}>Download rewrites (.jsonl)</Button>
         <Button size="sm" kind="ghost" disabled={!lines} onClick={() => { if (window.confirm("Forget every line of yours the game has kept? Your rewrites stay.")) mutate((s) => { voiceOf(s).lines = []; }); }}>Forget my lines</Button>
       </div>
-      {recent.length ? (
-        <div className="text-[12px] dim mt-2 space-y-0.5">
-          <div>Recent calls, prompt tokens and how many came from the provider's cache:</div>
-          {recent.map((c, i) => <div key={i} className="font-mono">{c.tag.padEnd(10)} {c.usage.prompt_tokens.toLocaleString()} in · {(c.usage.cached_tokens ?? 0).toLocaleString()} cached · {c.usage.completion_tokens.toLocaleString()} out{c.usage.cost !== undefined ? ` · $${c.usage.cost.toFixed(5)}` : ""}</div>)}
-        </div>
-      ) : null}
     </Field>
+  );
+}
+
+function RecentCalls() {
+  const recent = llmCalls.filter(c => c.tag !== "json").slice(-6).reverse();
+  if (!recent.length) return null;
+  return (
+    <details className="text-[12px] mid">
+      <summary className="cursor-pointer">Recent model calls this session</summary>
+      {recent.map((c, i) => (
+        <div key={i} className="mt-2 break-all">
+          <div>{c.tag} · {new Date(c.at).toLocaleTimeString()}</div>
+          <div className="font-mono">Requested {c.primary}</div>
+          {c.primary !== c.model && <div className="font-mono">Used fallback {c.model}</div>}
+          <div className="font-mono">{c.reported ? `Provider reported ${c.reported}` : "Provider did not report a model"}</div>
+          <div className="dim">{c.usage.prompt_tokens.toLocaleString()} in · {(c.usage.cached_tokens ?? 0).toLocaleString()} cached · {c.usage.completion_tokens.toLocaleString()} out{c.usage.cost !== undefined ? ` · $${c.usage.cost.toFixed(5)}` : ""}</div>
+        </div>
+      ))}
+    </details>
   );
 }

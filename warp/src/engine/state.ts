@@ -238,6 +238,8 @@ export function sanitize(raw: SaveState): SaveState {
   const s = raw;
   s.schema = s.schema ?? SCHEMA_VERSION;
   s.models = { ...DEFAULT_MODELS, ...(s.models ?? {}) };
+  // Older saves populated this backup automatically. A deliberate re-selection survives reload.
+  if (!s.models.fallback_chosen && s.models.fallback_model === "openai/gpt-4o-mini") s.models.fallback_model = "";
   s.people = s.people ?? {};
   s.memory = s.memory ?? {};
   // The owner was "they" for everyone before there was a choice; settle it from body and address.
