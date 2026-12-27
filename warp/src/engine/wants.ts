@@ -37,7 +37,7 @@ import { call, parseJson } from "../llm";
 import { coarsen, REGISTER_TAIL } from "./register";
 import { gearLine } from "./makeup";
 import { anatomyLock } from "./genitals";
-import { currentCast, sceneFrame, HOUSE_STYLE, NOT_PAPERWORK, personCard } from "./prompts";
+import { dialogueContext, currentCast, sceneFrame, HOUSE_STYLE, NOT_PAPERWORK, personCard } from "./prompts";
 import { PLAIN_RULES } from "./style";
 import { chronicleBrief } from "./chronicle";
 import { DYNAMIC_EFFECTS, effectList } from "./dynamic";
@@ -277,7 +277,7 @@ async function generateInitiative(s:SaveState, p:Person, reasons:Reason[], reaso
       intention:"Her private goal for a DIFFERENT meeting next week. Write a short infinitive starting with 'to'. A desired experience, no instructions, actions in progress or assumptions. Under 140 characters."
     })
   ].filter(Boolean).join("\n");
-  const res = await call({narration:true, tag:"want", system:INITIATIVE_SYSTEM, user, model:s.models.narrator_model,
+  const res = await call({narration:true, tag:"want", sceneContext:dialogueContext(s,[p]), system:INITIATIVE_SYSTEM, user, model:s.models.narrator_model,
     fallback:s.models.fallback_model, json:true, shortDialogue:true, maxTokens:1400, temperature:.85});
   if (!res.ok) return null;
   const out = parseJson<InitiativeDraft>(res.text);
@@ -331,14 +331,13 @@ export async function generateWant(s: SaveState, p: Person, reasons: Reason[], s
   reasons=reasons.filter(r=>r.tag!=="pursuit");
   if(!reasons.length)return null;
   const choice = eventChoice(s, p, reasons.slice(0, 6).map(r => r.why));
-  const res = await call({ narration: true, tag: "want",
+  const res = await call({ narration: true, tag: "want", sceneContext:dialogueContext(s,[p]),
     system: WANT_SYSTEM,
     user: [
-      snapshot,
       `## HER\n${personCard(s, p)}`,
       chronicleBrief(s, [p.id], 8),
       cityPicture(s),
-      aroundBrief(s),
+      aroundBrief(s,{publicOnly:true}),
       directionBrief(s, "event", `want:${p.id}`),
       `## HER REASONS THIS WEEK\n${reasons.slice(0, 6).map((r) => `· ${r.why}`).join("\n")}`,
       rulesLine(s),

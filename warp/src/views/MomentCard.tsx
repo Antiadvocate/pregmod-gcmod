@@ -1,3 +1,4 @@
+import ConversationActions from "./ConversationActions";
 import { asksForContext } from "../engine/style";
 import { explainEvent } from "../engine/living";
 /**
@@ -123,7 +124,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
     mutate(() => {});
   };
   // Your own words, not a clicked option: kept as how you write (engine/yourvoice).
-  const typed = (t: string) => { mutate((s) => { keepLine(s, t, momentsOf(s).find((x) => x.id === id)?.options ?? []); }); void go(t); };
+  const typed = (t: string) => { mutate((s) => { keepLine(s, t, momentsOf(s).find((x) => x.id === id)?.options ?? [], [m?.person,...(m?.others ?? [])].filter((x):x is string=>!!x)); }); void go(t); };
   const retry = () => {
     if (busy || last.current === undefined) return;
     const reply = last.current;
@@ -206,6 +207,7 @@ export default function MomentCard({ id, className, bare, onClose }: { id: strin
             <input className="flex-1 min-w-0" value={text} onChange={(e) => setText(e.target.value)} placeholder="Say or do something else" />
             <Button size="sm" kind="primary" disabled={!text.trim()} onClick={() => { if (text.trim()) void typed(text.trim()); }}>Go</Button>
           </form>
+          {p && <ConversationActions person={p} moment={m} advance={()=>void go("Continue.")} onResult={()=>{last.current=undefined;}} />}
           {m.winding ? <div className="text-[13px] dim mt-2">This might have wound down ({m.winding}). It stays open until you say you're done.</div> : null}
           <div className="flex gap-2 mt-2">
             {bare ? null : <Button size="sm" kind="ghost" onClick={() => { setFolded(true); onClose?.(); }}>Continue later</Button>}

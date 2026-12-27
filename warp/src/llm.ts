@@ -71,6 +71,7 @@ function resolveTarget(model: string): Target {
 }
 
 export interface CallOptions {
+  sceneContext?: {owner:string; voice?:string};
   system: string;
   user: string;
   model: string;
@@ -209,8 +210,10 @@ export function withOwner<T extends { system: string; user: string }>(raw: T): T
 }
 
 export async function call(raw: CallOptions): Promise<LLMResult> {
-  const owned = withOwner(raw);
-  const opts = owned.narration && voiceContext && getYourVoice() ? { ...owned, system: `${owned.system}\n\n${voiceContext}` } : owned;
+  const context=raw.sceneContext;
+  const owned=context ? {...raw, system:[raw.system,context.owner].filter(Boolean).join("\n\n")} : withOwner(raw);
+  const voice=context ? context.voice : voiceContext;
+  const opts = owned.narration && voice && getYourVoice() ? { ...owned, system: `${owned.system}\n\n${voice}` } : owned;
   const chain = [opts.model, opts.fallback].filter(Boolean) as string[];
   let lastErr = "";
   for (const model of chain) {

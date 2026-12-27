@@ -10,12 +10,13 @@ export default function AskCard({ ask, onDone }: { ask: Ask; onDone?: () => void
   const { save, mutate } = useGame();
   const [reply, setReply] = useState<(AskReply & { how: "yes" | "no" | "harsh" }) | null>(null);
   const who = save.people[ask.person];
-  if (!who) return null;
+  if (!who || (!reply && !save.asks?.some(a=>a.id===ask.id))) return null;
 
   const answer = (how: "yes" | "no" | "harsh") => {
     let out: AskReply = { what: "", said: "" };
     mutate((s) => {
-      const live = s.asks?.find((a) => a.id === ask.id) ?? ask;
+      const live = s.asks?.find((a) => a.id === ask.id);
+      if(!live)return;
       out = how === "yes" ? grantAsk(s, live) : refuseAsk(s, live, how === "harsh");
     });
     setReply({ ...out, how });

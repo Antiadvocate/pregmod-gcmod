@@ -71,19 +71,19 @@ export function weekSnapshot(s: SaveState, report?: WeekReport | null): string {
  * With `since`, it's what happened after a scene was last played, so a scene picked up again weeks
  * later starts from where things stand now and not from where it stopped.
  */
-export function aroundBrief(s: SaveState, opts: { since?: number; scene?: string } = {}): string {
+export function aroundBrief(s: SaveState, opts: { since?: number; scene?: string; publicOnly?:boolean } = {}): string {
   const week = s.arcology.week;
   const since = opts.since ?? week - 3;
   const items: { week: number; text: string }[] = [];
-  for (const e of s.chronicle ?? []) if (storyEntry(e) && e.week >= since) items.push({ week: e.week, text: e.text });
+  if (!opts.publicOnly) for (const e of s.chronicle ?? []) if (storyEntry(e) && e.week >= since) items.push({ week: e.week, text: e.text });
   for (const d of s.deeds ?? []) if (d.public && d.week >= since && !items.some((x) => x.text === d.summary)) items.push({ week: d.week, text: `${d.summary} (everyone knows)` });
   for (const h of s.world?.headlines ?? []) if (h.week >= since) items.push({ week: h.week, text: `News: ${h.text}` });
-  for (const r of s.reports ?? []) if (r.week >= since) for (const l of r.lines) if (!retiredIncident(l.text) && l.weight >= 7 && !l.facility?.startsWith("law:")) items.push({ week: r.week, text: l.text.split(/\n/)[0] });
+  if (!opts.publicOnly) for (const r of s.reports ?? []) if (r.week >= since) for (const l of r.lines) if (!retiredIncident(l.text) && l.weight >= 7 && !l.facility?.startsWith("law:")) items.push({ week: r.week, text: l.text.split(/\n/)[0] });
   const seen = new Set<string>();
   const list = items.sort((a, b) => b.week - a.week).filter((x) => { const k = x.text.slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10)
     .map((x) => `· week ${x.week}${x.week === week ? " (this week)" : ""}: ${x.text.slice(0, 220)}`);
-  const sagas = (s.sagas?.list ?? []).filter((x) => x.status === "running" && x.title).map((x) => x.title).slice(0, 3);
-  const talk = (s.rumors ?? []).filter((r) => r.week >= since).sort((a, b) => b.salience - a.salience).slice(0, 3).map((r) => r.content);
+  const sagas = opts.publicOnly ? [] : (s.sagas?.list ?? []).filter((x) => x.status === "running" && x.title).map((x) => x.title).slice(0, 3);
+  const talk = opts.publicOnly ? [] : (s.rumors ?? []).filter((r) => r.week >= since).sort((a, b) => b.salience - a.salience).slice(0, 3).map((r) => r.content);
   if (!list.length && !sagas.length && !talk.length) return "";
   const head = opts.since !== undefined
     ? `## WHAT'S HAPPENED SINCE ${opts.scene ? "THIS SCENE LAST MOVED" : "THEN"} (week ${since}, and it's week ${week} now)

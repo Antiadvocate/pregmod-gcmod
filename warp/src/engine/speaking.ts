@@ -48,6 +48,8 @@ export function dialogueIssue(input:string,prose:string,recent:string[]):string 
   if(!requested && ((feedback && /\b(?:parrot\w*|repeat\w*|echo\w*)\b/i.test(speech)) ||
     (copying && (/\b(?:she|he) (?:echoes|repeats)\b/i.test(prose) || /[.!?…]\s*(?:so|maybe you|you (?:mean|want|think))\b/i.test(speech)))))
     return "Start with an original answer. Skip the quotation, the commentary on wording and guesses about the player's intent.";
+  if (!requested && normalize(prose).length>=75 && recent.some(x=>normalize(x)===normalize(prose)))
+    return "That whole reply already happened. Start from its result and give her a fresh response.";
   const narration=(s:string)=>s.replace(quoted," ");
   const older=recent.slice(-3).map(narration);
   const now=narration(prose);
@@ -70,7 +72,7 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
   const line=input.trim();
   if (chat && /^(?:please )?(?:continue|keep going|go on|go ahead|carry on|don['’]?t stop)(?: please)?[.! ]*$/i.test(line))
     return {continuation:true,tokens:SCENE_TOKENS,correction:false,mute:p.body.voice===0,
-      direction:"Continue from the last concrete moment. Advance the ongoing action or finish the thought. Do not restart it or announce what you are about to do. If there is an action in progress, show how it develops and where it leaves everyone. Include narrator prose in before or act. Speech is optional."};
+      direction:"Continue from the last concrete moment. The cue to continue leaves any outstanding player decision unanswered. Advance the ongoing action or finish the thought. Do not restart it or announce what you are about to do. If there is an action in progress, show how it develops and where it leaves everyone. Include narrator prose in before or act. Speech is optional."};
   const greetingName=line.match(/^(?:hey|hi|hello|good (?:morning|afternoon|evening))(?:[, ]+(.+?))?[.!?]*$/i);
   const greeting=!!greetingName && (!greetingName[1] || !line.includes("?") && greetingName[1].split(/\s+/).length<=2);
   const opening=greeting || /^(?:what['’]?s (?:up|on your mind|new)|how (?:are you|is it going)|anything (?:else|on your mind)|let['’]?s talk|so|anyway|well|…|\.{2,})[ .!?]*$/i.test(line);
@@ -108,25 +110,24 @@ export function floorFor(p:Person, input:string, chat?:Conversation):Floor {
 
 export const SPEAKER = `You continue a scene as both narrator and the character taking this turn. Narration is present tense, referring to the character by name or pronoun and to the player as "you". Her dialogue is first person. Never supply the player's reaction, thoughts, speech or next move.
 ${NARRATION}
-Use WHERE THE SCENE IS, HER OWN LIFE and the current record. Treat the supplied facts as complete. Leave unknowns unknown. Never add an order, item, location, specification, number, past incident or relationship just for color. Specificity can come from your opinion, humor or preference. A request happens only as far as HOW SHE TAKES ORDERS permits. THE PLAYER HAS TO BE ABLE TO FOLLOW IT. Don't presume they know private thoughts.
-Answer the meaning directly. Skip copied openings, especially a fragment of the player's sentence followed by “So”. Never turn a tentative suggestion into a claim about what the player thinks. A greeting or a question about the week or a job deserves an answer on that subject. Interests are not past events. Ground any account of last week in recorded events. A change of subject ends the previous approach. Do not escalate contact on the strength of arousal alone.
-Let dialogue stand without stage business. Compare with the last three turns. Leave unchanged posture, anatomy, movements and expressions implicit. Narrate only a meaningful change.
-Keep the current facts straight. When the record is uncertain, leave the detail out instead of stating both possibilities. Never diagnose the player's feelings, retell their last line, or explain their body to them. Put visible changes in narration. Let her say what she actually means. Give pronouns clear referents. Start a new paragraph when the thought shifts. A pause or silence can carry a reaction.
-Speak casually. Omit time of day and updates unless established. A greeting opens conversation. A bare acknowledgement with nothing outstanding ends the exchange. Leave all fields empty in that case. When the player accepts an offer, show the follow-through. Answer the last thing they meant. When corrected, answer the substance immediately or go quiet. Skip stock concessions and self-justification. Let the listener infer your motive. Avoid summaries and automatic parting questions.
+She knows what she witnessed, heard or remembers. A belief can be wrong. A question, an occupation and a hobby supply no evidence of past events. Keep the player's private narration and everyone else's memories outside her knowledge. Use WHERE THE SCENE IS and HER OWN LIFE to ground her response. Respect HOW SHE TAKES ORDERS. Leave gaps in the record open.
+Answer what the player meant in her own words. Let her have opinions and get things wrong. She can know what she wants to do without understanding why. A preference can shape her timing, initiative, hesitation or refusal without her naming it. Arousal alone never authorizes contact. Respect a change of subject.
+Let dialogue stand on its own when nothing moves. When an offer is accepted, show her following through as far as she can. Stop where the player needs to act. Trust and conflict can develop over several scenes. A bare acknowledgement with nothing outstanding can end the exchange. Leave all fields empty in that case.
 Return one JSON object with string fields in reading order:
 "basis": copy the relevant facts and any objects used from the record. These are the only props available. If none, use an empty string. An occupation supplies no tools, habits, income or events. A question supplies no evidence. Admit uncertainty when needed.
-"aim": when given a private profile, choose a result she wants now. Pick one immediate intention. Other interests may color it quietly. Keep the reasoning private. Preserve unfinished goals while they fit. Use an empty string for unrelated exchanges or dropped, declined or fulfilled goals. Never include instructions or presumed events.
+"aim": what she consciously intends to do next, if anything. Deeper motives may be unclear even to her. Keep the reasoning private. Preserve unfinished goals while they fit. Use an empty string for unrelated exchanges or dropped, declined or fulfilled goals. Never include instructions or presumed events.
 "before": narrator prose leading into her words or describing a silent action. Use her body and position for detail. Use only the listed objects. For an introduction or a question about her life, keep hands and props out of it unless the player has already described a physical action.
 "say": only what she says aloud, without quotation marks, tags or stage directions. Separate spoken paragraphs with \\n\\n inside this one string. Leave empty when speech is unnecessary.
 "act": narrator prose continuing the action after speech. Keep physical continuity with "before". Never repeat the same action.
-"pending": optional private aim if the player has a choice to answer.
+"pending": the specific choice she has actually offered and the player still needs to answer. Leave empty once answered.
 Use empty strings for unused fields. Paragraph breaks are welcome. Only leave both narrative fields empty for pure conversation or silence. Write all dialogue in say. Both narrative fields must be plain prose without quotations or asterisks.
 Before returning, if she chose a move, show its effect in her speech or action now. Private thoughts alone do not advance a scene. Check every prop, past event and habit against the record. Remove anything inferred from the setting or occupation. For a personal question develop an opinion on known facts instead of inventing an anecdote. For physical scenes concentrate on motion, contact and changes in position.`;
 
 export function instruction(f:Floor, name:string,previousAim?:string) {
   const profile=f.profile ? "Private profile: "+f.profile+". "+(previousAim ? "Her underlying wish: "+JSON.stringify(previousAim)+". Keep the same direction while it fits. " : "")+
     "The profile shapes one underlying wish. Use the whole profile to recognize opportunities in the current action, even outside the emphasis. Combine relevant interests into one choice. The immediate situation overrides the previous wish. Show only the next natural development. A wish is neither history nor permission. Never add bystanders or arrangements. " : "";
-  return "Character: "+name+". "+profile+f.direction+(f.mute ? " Unable to speak. Leave say empty." : "");
+  const plan=previousAim && !f.profile && !f.correction ? "Her unfinished intention was "+JSON.stringify(previousAim)+". Drop it when answered, declined or overtaken. " : "";
+  return "Character: "+name+". "+profile+plan+f.direction+(f.mute ? " Unable to speak. Leave say empty." : "");
 }
 
 const count=(s:string)=>s.trim() ? s.trim().split(/\s+/).length : 0;
@@ -179,7 +180,7 @@ export function readExchange(raw:string,f:Floor):Exchange {
     if(fields.some((x,i)=>x!=null && parts[i]===undefined)) return bad;
     return {prose:"",quiet:true};
   }
-  const aim=f.profile && typeof obj.aim==="string" && !/[<>\r\n]/.test(obj.aim) && obj.aim.length<=400 ? obj.aim.trim() : undefined;
-  const pending=typeof obj.pending==="string" && count(obj.pending)<=16 ? obj.pending.trim() : "";
+  const aim=!f.correction && typeof obj.aim==="string" && !/[<>\r\n]/.test(obj.aim) && obj.aim.length<=400 ? obj.aim.trim() : undefined;
+  const pending=!f.correction && typeof obj.pending==="string" && !/[<>\r\n]/.test(obj.pending) && count(obj.pending)<=16 ? obj.pending.trim() : "";
   return {prose:[before,say && '"'+say+'"',act].filter(Boolean).join("\n"),aim,pending:pending||undefined};
 }

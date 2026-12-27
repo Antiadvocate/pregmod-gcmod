@@ -1,3 +1,4 @@
+import ConversationActions from "./ConversationActions";
 import { matchesTaste, preferenceList } from "../engine/preferenceList";
 import { activePlan, initiativeStatus, signalPursuit } from "../engine/pursuits";
 import { actDirection } from "../engine/partnerRoles";
@@ -463,6 +464,9 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
             <button className="chip !text-[13px]" onClick={() => sendFor(!summoned)}>{summoned ? `Go to her ${inPlace(spot.name)} instead` : "Send for her instead"}</button>
           </div>
         ) : null}
+        {!ended && !busy && mid && save.moments?.some(m=>m.id===mid) ?
+          <ConversationActions person={p} moment={save.moments.find(m=>m.id===mid)} advance={()=>void carryOn("Continue.")}
+            onResult={text=>{ lastCall.current=null; setReplies([]); setLog(l=>[...l,{k:"prose",text}]); }} /> : null}
         {stream ? <ProsePara text={stream} className="text-[16px] mid" /> : null}
         {busy ? <div className="flex items-center gap-2 dim text-[13px]"><Loader2 size={13} className="animate-spin" /> …</div> : null}
       </div>
@@ -503,7 +507,7 @@ export default function Interact({ id, onClose }: { id: string; onClose: () => v
               onSend={() => {
                 const t = said.trim();
                 // Sent: the keyboard goes, so her answer has the screen. (A disabled field doesn't always say it lost focus.)
-                if (t) { setSaid(""); inputRef.current?.blur(); setTyping(false); mutate((s) => { keepLine(s, t, replies); }); void carryOn(t); }
+                if (t) { setSaid(""); inputRef.current?.blur(); setTyping(false); mutate((s) => { keepLine(s, t, replies, [id]); }); void carryOn(t); }
               }}
             />
           </div>

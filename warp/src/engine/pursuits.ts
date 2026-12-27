@@ -37,7 +37,7 @@ function tastes(p:Person,s?:SaveState):[string,number][] {
 function initial(week:number):Pursuit { return {week:week-1,drives:{},stage:0,until:0}; }
 /** Weekly scheduling has narrower requirements than reacting to an
  * existing situation. Use the same reasons in the interaction panel. */
-function initiativeBlock(s:SaveState,p:Person):string|undefined {
+export function initiativeBlock(s:SaveState,p:Person):string|undefined {
   if(!eligible(p) || p.governs)return "Away from the household";
   if(p.health.recovery_weeks || p.health.illness>=3)return "Recovering";
   if(p.health.energy<25)return "Low energy";

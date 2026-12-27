@@ -45,7 +45,7 @@ import { WARDROBE } from "../data/wardrobe";
 import { FLAW_BY_ID } from "../data/intimacy";
 import { changeRoom, roomWish } from "./rooms";
 import { chronicle, chronicleBrief } from "./chronicle";
-import { conversationCard, currentCast } from "./prompts";
+import { dialogueContext, conversationCard, currentCast } from "./prompts";
 import { roomLine } from "./rooms";
 import { DIALOGUE } from "./dialogue";
 
@@ -604,7 +604,7 @@ export async function voiceAsk(s: SaveState, ask: Ask): Promise<string> {
   const w = askWorld(s);
   const habits = NORM_IDS.filter((k) => Math.abs(w.norms[k]) >= 25).map((k) => `${NORMS[k].name}: ${normLine(k, w.norms[k])}`);
   const doctrines = Object.entries(s.arcology.doctrines).filter(([, d]) => d.adoption >= 30).map(([id, d]) => `${DOCTRINE_BY_ID[id]?.noun ?? id} (${Math.round(d.adoption)}%)`);
-  const res = await call({ narration: true, tag: "ask",
+  const res = await call({ narration: true, tag: "ask", sceneContext:dialogueContext(s,[p]),
     system: DIALOGUE + ' Show how she asks for the given thing. Preserve its exact meaning and leave the answer to the player. Only use recorded reasons. Output JSON only {"says":"her request"}.',
     user: [
       conversationCard(s,p,ask.text),

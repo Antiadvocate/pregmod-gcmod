@@ -15,7 +15,8 @@ import { floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import type { SaveState } from "./types";
 import { call } from "../llm";
 import { modelsAvailable } from "../config";
-import { condition, conversationCard, currentCast } from "./prompts";
+import { perceived } from "./conversation";
+import { dialogueContext, condition, conversationCard, currentCast } from "./prompts";
 
 const SYSTEM = "Answer the player's private question in character, first person. In the record, you refers to the player. Give her actual answer without narrating a scene. She may disagree, decline, or be uncertain. Respect any limits on speaking or hearing. Use only her own knowledge. Current facts take priority over beliefs and earlier recollections. Never invent shared history. Leave before and act empty. Choose how fully to answer based on the subject. If the question touches something she cares about, let her make a specific point in her own idiom.";
 
@@ -31,8 +32,10 @@ export async function askHer(s: SaveState, personId: string, question: string): 
   const view = { ...s, people: { ...s.people, [p.id]: structuredClone(p) },
     memory: { ...s.memory, [p.id]: structuredClone(s.memory[p.id]) } };
   const who = view.people[p.id];
+  question=perceived(question);
   const floor=floorFor(who,question);
   const res = await call({
+    sceneContext:dialogueContext(view,[who]),
     system: SPEAKER+"\n"+SYSTEM, tag:"private question", json:true, shortDialogue:true,
     user: [conversationCard(view,who,question), currentCast(view,[who]), instruction(floor,who.name),
       "Place " + s.arcology.name, "Player's question\n" + question].join("\n\n"),

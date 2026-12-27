@@ -29,7 +29,7 @@ s.models.narrator_model = "test/model";
 const her = Object.values(s.people).find((p) => p.status === "owned" && p.age >= 18)!;
 
 const mine = "Fuck me, Sasha, you've got cream on your nose again. Come here, I'll lick it off, and Marta, stop pretending you're not watching and get the door.";
-check("a long line you typed is kept", keepLine(s, mine));
+check("a long line you typed is kept", keepLine(s, mine, [], [her.id]));
 check("a short command isn't", !keepLine(s, "Kiss her"));
 check("nor a clicked option, however long", !keepLine(s, "Tell her to kneel by the window and wait there quietly for you", ["Tell her to kneel by the window and wait there quietly for you"]));
 
