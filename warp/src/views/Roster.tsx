@@ -189,7 +189,7 @@ function AskHer({ id }: { id: string }) {
           onKeyDown={(e) => { if (e.key === "Enter") void ask(); }} />
         <Button size="sm" onClick={ask} disabled={busy || !q.trim()}>{busy ? "…" : "ask"}</Button>
       </div>
-      {says ? <p className="font-prose text-[15px] leading-relaxed mt-3">{says}</p> : null}
+      {says ? <p className="font-prose text-[15px] leading-relaxed whitespace-pre-line mt-3">{says}</p> : null}
       {!modelsAvailable() ? <div className="text-[12px] dim mt-2">Needs a model set up in Settings. For offline talk, use "Be with her" → Talk.</div> : null}
     </Card>
   );

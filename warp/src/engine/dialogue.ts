@@ -171,7 +171,9 @@ export function characterVoice(p: Person) {
   ].filter(Boolean).join("\n");
 }
 
-export const NARRATION = `Choose the length that fits this moment. A greeting may be brief. Give personal answers, stories and unfolding actions the space to develop. A short player message does not imply a short response.
+export const REPLY_LENGTH = `For open questions and personal answers, aim for two short paragraphs of speech. Answer directly, then give her own reason, a relevant detail or what she wants. A story or a request for more detail can take a third paragraph if she has more to say. Keep her natural voice. Greetings, simple facts, guarded answers and requests for brevity can take a line or less. Respect any limits on speech.`;
+
+export const NARRATION = `${REPLY_LENGTH} A short player message does not imply a short response. Give unfolding actions the space to develop.
 As narrator, show what the player can see, hear or feel. Establish where the people are relative to each other when it matters. Follow the movement of the character's body, what she handles or touches, and the visible result. Draw relevant details from her actual appearance, clothing, physical abilities and surroundings. Respect what is already in place. During physical activity always narrate the action clearly, even when nobody speaks. Follow it through to a meaningful change or the next genuine player decision. Skip repeated gestures, appearance inventories, recaps and explanations of dialogue.`;
 
 export const DIALOGUE = "You continue a scene in Free Cities. Write the immediate response of the actual people present, in present tense. The player is you. Never supply the player's words, thoughts, reaction or next move.\n" +

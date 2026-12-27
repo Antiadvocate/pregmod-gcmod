@@ -286,6 +286,13 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   check("the live greeting supplies a personal subject",prompts[0].includes("Take the lead. Her interest: restores radios"));
   check("follow-up invites a personal take without conflating people",prompts[2]?.includes("Keep different people distinct") && !prompts[2].includes("Take the lead."));
   check("flat statistics do not end an active exchange",!coffee.winding && coffee.flat===3 && coffee.agenda?.[talker.id]==="meet the new guy",[coffee.winding,coffee.flat,coffee.agenda,coffee.log,prompts.length]);
+  const story="I like figuring out why a radio went quiet.\n\nThe best part is hearing music come through again.";
+  sceneReplies=[JSON.stringify({say:story})];
+  const requestIndex=bodies.length;
+  const storyReply=await playMoment(world,visit,"Tell me more about radios.");
+  const [system,request]=bodies[requestIndex].messages;
+  check("open questions invite multiple paragraphs inside a single speech",system.content.includes("two short paragraphs") && system.content.includes("\\n\\n") && request.content.includes("two or three short paragraphs"));
+  check("spoken paragraphs survive in the scene and its log",storyReply.prose==='"'+story+'"' && coffee.log.at(-1)?.text===storyReply.prose,storyReply.prose);
   const correction="I didn't ask why you're telling me. Anything else you want to post hoc explain?";
   const terse=floorFor(actor,correction);
   check("criticism gives the player back the floor",terse.correction);
