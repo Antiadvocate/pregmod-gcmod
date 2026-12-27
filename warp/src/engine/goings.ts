@@ -1,5 +1,5 @@
 import { preferenceList } from "./preferenceList";
-import { onHold } from "./pursuits";
+import { eventPreferences, onHold } from "./pursuits";
 import { roomSetting } from "./rooms";
 import { disposition } from "./dialogue";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
@@ -63,6 +63,8 @@ export interface Going {
   other?: Person;
   /** What the game knows that makes it live now. */
   facts: string[];
+  /** Optional background for the writer. Never a trigger or a record of what happened. */
+  background?: string[];
   weight: number;
   /** Residents of the city offered to it by name; nobody else from outside may be named. */
   offered?: string[];
@@ -178,12 +180,14 @@ export function goingsCandidates(s: SaveState): Going[] {
     const turn = recentFor(s, p.id, 52).filter((g) => g.key.startsWith("own:")).length;
     if (does.length || wants.length || profile.length) out.push({
       key: `own:${p.id}`, kind: "pursuit", main: p, weight: (.65 + .4 * x.bandwidth + .3 * x.curiosity) + (wants.length ? .7 * x.persistence : 0),
-      facts: [
+      background: [
         does.length ? `One of her interests: ${sentences([does[turn % does.length]])}` : "",
         wants.length ? `What she wants in the long run: ${sentences([wants[turn % wants.length]])}` : "",
+        profile.length ? "Private interests, no implied history: "+profile.map(f=>f.name+" "+f.strength).join(", ") : "",
+      ].filter(Boolean),
+      facts: [
         contactLine(s, p),
         wearingLine(p),
-        profile.length ? "Private interests, no implied history: "+profile.map(f=>f.name+" "+f.strength).join(", ") : "",
         urgeOf(s, p) >= 0.45 ? "She feels wound up. That does not decide her next move." : "",
         whereFact(s, p, 4, `own:${p.id}:${week}`),
       ].filter(Boolean),
@@ -304,6 +308,8 @@ export async function generateGoing(s: SaveState, g: Going, snapshot = ""): Prom
       aroundBrief(s),
       directionBrief(s, "event", `going:${g.key}`),
       recentFor(s, g.main.id).length ? `## HER RECENT GOINGS-ON\nAvoid repeating these situations.\n${recentFor(s, g.main.id).map((x) => `· week ${x.week}: ${x.title ?? x.topic ?? "something"}${x.who.length ? `, with ${x.who.join(", ")}` : ""}`).join("\n")}` : "",
+      g.background?.length && "## PERSONAL BACKGROUND (possible motives only)\n"+g.background.join("\n"),
+      g.other && eventPreferences(s,g.other,g.facts),
       `## THE FACTS\n${g.facts.map((f) => `· ${f}`).join("\n")}`,
       rulesLine(s),
       g.other ? `## BETWEEN THEM\n${[betweenThem(s), pairFitLine(s, g.main, g.other), pairFitLine(s, g.other, g.main)].filter(Boolean).join("\n")}` : "",

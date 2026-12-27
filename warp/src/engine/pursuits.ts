@@ -246,19 +246,35 @@ function describe(list:[string,number][]) {
   }).join("\n");
 }
 
-export function eventPreferences(s:SaveState,p:Person,facts:string[]) {
-  if(!available(s,p) || onHold(s,p) || brief(p))return "";
-  const list=tastes(p,s);
-  if(!list.length)return "";
-  const {ids}=contextIds(list,facts.join(" "));
-  const plan=activePlan(s,p);
-  const focus=list.filter(([id])=>ids.has(id)).map(([id])=>id);
-  return [
-    "Private motivation for "+p.name+". Compare all her interests with the actual circumstances. Let compatible ones change one choice she makes or action she starts. Do not add an unrelated incident. Other people do not know her wishes.",
+// A preference can shape a reaction before she is ready to make a proposal.
+// Only real circumstances count as cues. Never match a profile against itself.
+export function canRaisePrivateTopic(s:SaveState,p:Person) {
+  return available(s,p) && !brief(p) && !onHold(s,p) && preferenceList(s,p).length > 0;
+}
+
+export function eventProfile(s:SaveState,p:Person,facts:string[]) {
+  const list = !eligible(p) || onHold(s,p) || p.psyche.state==="broken" ? [] : tastes(p,s);
+  const canInitiate = list.length > 0 && available(s,p) && !brief(p);
+  const {ids} = contextIds(list,facts.join(" "));
+  const plan = canInitiate && activePlan(s,p);
+  const focus = list.filter(([id])=>ids.has(id)).map(([id])=>id);
+  // A specific opportunity can bring a quieter preference forward.
+  const preferred = focus[0] ?? (plan && plan.ready ? plan.focus : undefined);
+  const priority = list.findIndex(([id]) => id === preferred);
+  const options = list.map(([id,n])=>"Private preference: "+FETISH_BY_ID[id].name+" ("+n+")");
+  const text = list.length ? [
+    "Private motivation for "+p.name+". Weigh her sexual preferences alongside her ambitions, mood, trust and recent experiences. Even during a hobby, show how a compatible desire changes what she wants from this particular person, what she risks or where she draws a line.",
+    "Respect the actual roles, privacy and boundaries. Keep undiscovered tastes implicit. Ordinary activities alone establish no sexual interest, consent or shared history. Never recite the profile.",
     describe(list),
     focus.length && "Check the current opportunity for "+focus.join(", ")+".",
-    plan?.ready && plan.stage>0 && p.pursuit?.intention && "Her private next goal (unagreed): "+p.pursuit.intention,
-  ].filter(Boolean).join("\n");
+    !canInitiate && "Let this affect her reaction only. No new approach or invitation.",
+    plan && plan.ready && plan.stage>0 && p.pursuit?.intention && "Her private next goal (unagreed): "+p.pursuit.intention,
+  ].filter(Boolean).join("\n") : "";
+  return {options, text, priority};
+}
+
+export function eventPreferences(s:SaveState,p:Person,facts:string[]) {
+  return eventProfile(s,p,facts).text;
 }
 
 // A directed action still gets an NPC decision. It may affect her reaction

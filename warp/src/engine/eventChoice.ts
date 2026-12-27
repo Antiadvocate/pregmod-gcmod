@@ -1,4 +1,4 @@
-import { eventPreferences, pursuitReason } from "./pursuits";
+import { eventProfile, pursuitReason } from "./pursuits";
 import { storyEntry } from "./chronicle";
 import { subjects } from "./dialogue";
 import { eventVoice, impossibleGuard, retiredIncident, unclearEvent } from "./eventContext";
@@ -34,17 +34,23 @@ export function eventChoice(s: SaveState, p: Person, facts: string[]) {
     ...(s.chronicle ?? []).filter(e => storyEntry(e) && e.keys.includes(p.id) && e.week >= s.arcology.week - 2).slice(-2).map(e => e.text),
     ...facts, ...p.psyche.active_states, "Current assignment: " + p.assignment
   ].filter(x => x && !retiredIncident(x)))].slice(0, 9);
+  const profile = eventProfile(s,p,triggers);
+  const firstPrivate = who.length + 1;
+  who.push(...profile.options);
   const numbered = (xs: string[]) => xs.map((x,i) => (i+1) + ". " + x.slice(0, 180)).join("\n");
   // Keep IDs stable while ranking candidates against the current circumstances.
-  const strongest = subjects(p, triggers.join(" "))
+  const strongest = profile.priority >= 0 ? firstPrivate + profile.priority :
+    subjects(p, triggers.join(" ")).filter(x => x.direct)
     .map(x => who.indexOf(x.text.slice(0, 140)) + 1).find(n => n > 0);
   const brief = [
     "## HER DECISION — " + p.name,
     "Motive choices from her record\n" + numbered(who),
     "Trigger choices from her circumstances\n" + numbered(triggers),
     strongest && "Consider motive " + strongest + " first if it fits the circumstances. A motive is private, never proof that anything happened.",
+    "A hobby can set the scene. Give her a stake beyond doing or talking about it. Connect her motive to another part of her life and show how it changes the decision facing the player.",
+    profile.options.length && "Pair the best fitting private preference with a goal, value or tension in this relationship. Either can drive the choice. Show the difference it makes to an action or option, even when the trigger is ordinary.",
     "Pick one of each. Set motive and trigger to the matching line numbers in the JSON. The sample numbers are placeholders. Decide what she does first and show the consequence that gives the player a choice. Preserve her voice, limits and actual time here. A former job alone establishes no current ambition. Never invent illness or shared history. If swapping her name would leave the story intact, or nothing fits, return {\"quiet\":true}.",
-    eventVoice(p), eventPreferences(s,p,facts),
+    eventVoice(p), profile.text,
     recent.length ? "Recent household events to avoid repeating, even with another person: " + recent.slice(-5).map(x => x.title || x.topic).join(" / ") : ""
   ].filter(Boolean).join("\n");
   const selectedTrigger = (out: ChoiceSource) => triggers[Number(out.trigger) - 1];
