@@ -1,3 +1,4 @@
+import { eventPreferences } from "./pursuits";
 /**
  * WHERE THE WORLD IS GOING — one direction, given to the narrator, that the world drifts toward.
  *
@@ -432,6 +433,7 @@ export async function writeBeat(s: SaveState, snap = ""): Promise<PendingEvent |
       cityPicture(s),
       aroundBrief(s),
       her ? `## SOMEONE OF YOURS (id ${her.id})\n${dossier(s, her)}` : "",
+      her && eventPreferences(s,her,[d.text]),
       `## EFFECT IDS YOU MAY USE\n${effectList()}`,
       PLAIN_RULES,
       REGISTER_TAIL,

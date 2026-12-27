@@ -55,7 +55,7 @@ import { cultureBrief } from "./culture";
 import { worldBrief } from "./world";
 import { activeGovernors, governorBrief, governorshipOf, GOV_ORDERS } from "./governor";
 import { grantAsk, refuseAsk, voiceAsk } from "./asks";
-import { eventPreferences, onHold } from "./pursuits";
+import { eventPreferences, canRaisePrivateTopic, onHold } from "./pursuits";
 import { generateWant, pickWants, reasonsOf, type Reason } from "./wants";
 import { generatePlanEvent } from "./yourweek";
 import { generateGoing, pickGoings } from "./goings";
@@ -101,7 +101,7 @@ function eventContext(s: SaveState, e: PendingEvent): { text: string; keys: stri
   const p = e.person ? s.people[e.person] : undefined;
   if (p) { out.push(`## SHE IS THE ONE IT'S ABOUT\n${personCard(s, p)}`, eventPreferences(s,p,[e.seed ?? ""])); keys.push(p.id); }
   const o = e.other ? s.people[e.other] : undefined;
-  if (o) { out.push(`## ALSO IN IT\n${dossier(s, o)}`); keys.push(o.id); }
+  if (o) { out.push(`## ALSO IN IT\n${dossier(s, o)}`, eventPreferences(s,o,[e.seed ?? ""])); keys.push(o.id); }
   const about = empireOf(s).about[e.kind];
   const power = about ? powerById(s, about) : undefined;
   if (power) { out.push(`## THE OTHER POWER\n${powerBrief(s, power)}`); keys.push(`place:${power.id}`); }
@@ -171,8 +171,15 @@ export function weeklyCheckIn(s:SaveState) {
     !s.moments?.some(m=>m.open && m.source==="checkin" && m.person===p.id))
     .sort((a,b)=>last(a)-last(b));
   for(const p of pool) {
+    // Rotate categories so a long hobby list cannot crowd out other motives.
+    // Keep the invitation public and leave the details for the conversation.
+    const topics:string[]=[];
+    const visit=Math.max(0,last(p));
+    if(canRaisePrivateTopic(s,p))topics.push("She wants to discuss something personal in private.");
+    const goals=(p.persona.goals??[]).filter(x=>x.trim() && !isBanned(s,x));
     const interests=(p.persona.interests??[]).filter(x=>x.trim() && !isBanned(s,x));
-    const topics=interests.map(x=>"An interest of "+p.name+"’s: "+x);
+    if(goals.length)topics.push("One of her goals: "+goals[visit%goals.length]);
+    if(interests.length)topics.push("An interest of hers: "+interests[visit%interests.length]);
     if(p.assignment)topics.push("Current assignment: "+p.assignment);
     if(p.psyche.mood)topics.push("Current mood: "+p.psyche.mood);
     if(!topics.length)continue;
@@ -198,7 +205,7 @@ export async function characterEvent(s:SaveState,p:Person,snap:string, reasons?:
   if(!valid())return null;
   const accept=(seed:string)=>valid() && !vet(s,{seed,person:p.id}).length;
   const event=reasons ? await generateWant(s,p,reasons,snap,accept) :
-    await generateDynamicEvent(s,p,"Use a present concern, interest or goal. Make the choice specific to this character. Do not invent a past incident.",accept);
+    await generateDynamicEvent(s,p,"",accept);
   if(!event || !valid())return null;
   return Object.assign(event,{vetted:true});
 }

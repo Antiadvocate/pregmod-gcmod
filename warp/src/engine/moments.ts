@@ -1,6 +1,6 @@
 import { isAlone } from "./alone";
 import { dialogueIssue, floorFor, instruction, readExchange, SPEAKER } from "./speaking";
-import { answerProposal, actionPreferences, personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
+import { answerProposal, eventPreferences, actionPreferences, personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { forcesBrief } from "./arms";
 import { DIALOGUE } from "./dialogue";
 import { conversationCard } from "./prompts";
@@ -490,6 +490,8 @@ export async function playMoment(
     currentCast(s,inScene),
     reply ? "## THE PLAYER'S REPLY\n" + reply : "Open the scene from these circumstances.",
     ...motives,
+    m.source==="checkin" && p && turnIndex===0 && !blocked && !floor?.correction &&
+      eventPreferences(s,p,[prior,reply ?? ""]),
     !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
     floor && instruction(floor,p.name,aim),
     !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",

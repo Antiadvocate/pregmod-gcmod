@@ -115,9 +115,11 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
   girl.persona.interests = ["sews her own dresses", "plays cards with the guards", "reads trashy novels"];
   const cands = goingsCandidates(w).filter((c) => c.main.id === girl.id);
   check("something big is the city's own story, not told through her", !cands.some((c) => (c.kind as string) === "fallout") && bigLately(w).some((f) => /burned/.test(f)));
-  const own1 = cands.find((c) => c.kind === "pursuit")!.facts.join(" ");
+  const own = cands.find((c) => c.kind === "pursuit")!;
+  const own1 = own.background!.join(" ");
+  check("profile details never count as incidents in her free time", !own.facts.some(x => /One of her interests|Private interests|long run/.test(x)));
   w.goings_seen = [{ week: w.arcology.week - 1, person: girl.id, key: `own:${girl.id}`, title: "The dress", who: ["Yvette Charron"] }];
-  const own2 = goingsCandidates(w).find((c) => c.main.id === girl.id && c.kind === "pursuit")!.facts.join(" ");
+  const own2 = goingsCandidates(w).find((c) => c.main.id === girl.id && c.kind === "pursuit")!.background!.join(" ");
   check("her own time is one interest at a time, and it changes", /sews her own dresses/i.test(own1) && !/sews/i.test(own2) && /plays cards/i.test(own2), [own1, own2]);
   w.faces = { "yvette charron": { name: "Yvette Charron", pronoun: "she", age: 38, first: 1, last: 5, seen: 3, ties: [{ what: "her tailor", person: girl.id }] }, "nel coster": { name: "Nel Coster", pronoun: "she", age: 40, first: 1, last: 5, seen: 2, ties: [{ what: "a regular at the baths", person: girl.id }] } } as never;
   w.deeds.push({ id: "told", week: w.arcology.week - 1, summary: "You told Nel Coster to stop bothering Chloé.", public: false, tags: [], witnesses: [], effects: [], source: "test" } as never);
@@ -480,6 +482,16 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
     quietWeek.events=[];
     quietWeek.asks=[];
     quietWeek.reports.push({week:quietWeek.arcology.week-1} as never);
+    const rotation=structuredClone(quietWeek);
+    const lead=rotation.people[a.id];
+    lead.persona.interests=Array.from({length:12},(_,i)=>"hobby "+i);
+    const offers=Array.from({length:5},()=>{
+      const setup=weeklyCheckIn(rotation)?.setup;
+      rotation.arcology.week++;
+      return setup;
+    });
+    check("weekly invitations leave room for private concerns regardless of hobby count",
+      offers.some(x=>x?.includes("personal in private")) && offers.every(x=>!x?.includes("mommydom")),offers);
     const local=weeklyCheckIn(quietWeek);
     check("a quiet single-character week offers a conversation without a background call",local?.person===a.id && bodies.length===calls);
     if(local){
@@ -494,6 +506,23 @@ check("but one read by the current reading isn't read again", !dueToGrow(s).incl
       quietWeek.arcology.week++;
       check("next week can offer a fresh check-in",weeklyCheckIn(quietWeek)?.person===a.id);
     }
+    const mixed=structuredClone(speaker);
+    mixed.persona.interests=["plays piano"];
+    mixed.persona.goals=["save for a studio"];
+    mixed.persona.fetishes=[{name:"praise",strength:90,known:false},{name:"denial",strength:28,known:true}];
+    mixed.pursuit=undefined;
+    const ordinary=eventChoice(lean,mixed,["There is time to play piano."]);
+    const privateId=Number(ordinary.brief.match(/(\d+)\. Private preference: praise \(90\)/)?.[1]);
+    check("a private motive can drive a hobby event without becoming a factual trigger",privateId>0 &&
+      ordinary.accepts({motive:privateId,trigger:1},"She asks to play for you alone.") &&
+      !ordinary.brief.split("Trigger choices from her circumstances")[1].split("Consider motive")[0].includes("Private preference:"));
+    const opportunity=eventChoice(lean,mixed,["She asks about orgasm denial."]);
+    check("a directly relevant quieter preference can take priority",opportunity.brief.includes("Consider motive "+(privateId+1)+" first"));
+    const banned=structuredClone(lean);
+    banned.bans=[{id:"test",week:banned.arcology.week,words:["praise"],faces:[],what:""}];
+    check("a banned preference stays out of the event choices",!eventChoice(banned,mixed,[]).brief.includes("Private preference: praise"));
+    signalPursuit(lean,mixed,"stop");
+    check("a closed pursuit stays out of the entire decision",!eventChoice(lean,mixed,[]).brief.includes("Private preference:"));
     const selector=eventChoice(lean,speaker,["A chance to talk."]);
     check("numeric strings are accepted but out-of-range choices still fail",
       selector.accepts({motive:"1",trigger:"1"},"She holds out a hand.") && !selector.accepts({motive:"999",trigger:"1"},"She holds out a hand."));
