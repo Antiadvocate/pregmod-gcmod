@@ -91,7 +91,7 @@ const terse = ["Kitchen. Oven broke. Matches.", "Half an hour. Sorry. Told them.
 check("speech nearer a housemate's numbers than her own is named as hers", new RegExp(`sounding like ${first(two)}`).test(voiceMiss(her, terse, [two])), voiceMiss(her, terse, [two]));
 
 /* ── the portrait ──────────────────────────────────────────────────────────────────────────── */
-const bodies: { messages: { content: string }[] }[] = [];
+const bodies: { model: string; messages: { content: string }[] }[] = [];
 let portraitReply = "";
 let sceneReplies: string[] = [];
 g.fetch = async (_u: string, init: { body: string }) => {
@@ -288,9 +288,11 @@ check("a genuinely empty reply still retries without leaking a plan", resets ===
   check("flat statistics do not end an active exchange",!coffee.winding && coffee.flat===3 && coffee.agenda?.[talker.id]==="meet the new guy",[coffee.winding,coffee.flat,coffee.agenda,coffee.log,prompts.length]);
   const story="I like figuring out why a radio went quiet.\n\nThe best part is hearing music come through again.";
   sceneReplies=[JSON.stringify({say:story})];
+  world.models.narrator_model="deepseek/deepseek-v4.1-flash";
   const requestIndex=bodies.length;
   const storyReply=await playMoment(world,visit,"Tell me more about radios.");
   const [system,request]=bodies[requestIndex].messages;
+  check("live dialogue requests the narrator selected in this save", bodies[requestIndex].model===world.models.narrator_model);
   check("open questions invite multiple paragraphs inside a single speech",system.content.includes("two short paragraphs") && system.content.includes("\\n\\n") && request.content.includes("two or three short paragraphs"));
   check("spoken paragraphs survive in the scene and its log",storyReply.prose==='"'+story+'"' && coffee.log.at(-1)?.text===storyReply.prose,storyReply.prose);
   const correction="I didn't ask why you're telling me. Anything else you want to post hoc explain?";

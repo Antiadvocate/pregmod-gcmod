@@ -847,6 +847,7 @@ export interface ModelSettings {
   bookkeeper_model: string;
   forge_model: string;
   fallback_model: string;
+  fallback_chosen?: boolean;
   image_model: string;
   /** An OpenRouter model that outputs images, for the photographic redraws. */
   photo_model?: string;
@@ -1174,7 +1175,7 @@ export const DEFAULT_MODELS: ModelSettings = {
   narrator_model: "deepseek/deepseek-chat",
   bookkeeper_model: "deepseek/deepseek-chat",
   forge_model: "deepseek/deepseek-chat",
-  fallback_model: "openai/gpt-4o-mini",
+  fallback_model: "",
   image_model: "",
   context_memories_k: 4,
   history_window: 6,

@@ -11,7 +11,7 @@ function label(m: ModelInfo): string {
   return `${m.name}${price}${ctx}`;
 }
 
-export default function ModelPicker({ value, models, onChange }: { value: string; models: ModelInfo[]; onChange: (id: string) => void }) {
+export default function ModelPicker({ value, models, onChange, emptyLabel }: { value: string; emptyLabel?: string; models: ModelInfo[]; onChange: (id: string) => void }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -27,14 +27,14 @@ export default function ModelPicker({ value, models, onChange }: { value: string
     }
     return [...out.entries()];
   }, [shown]);
-  const known = models.some((m) => m.id === value);
+  const known = shown.some((m) => m.id === value);
 
   return (
     <div className="space-y-1.5">
       <input value={q} placeholder="search models…" onChange={(e) => setQ(e.target.value)} />
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {!known && value ? <option value={value}>{value} (current)</option> : null}
-        {!value ? <option value="">— choose a model —</option> : null}
+        {emptyLabel || !value ? <option value="">{emptyLabel ?? "— choose a model —"}</option> : null}
         {groups.map(([g, ms]) => (
           <optgroup key={g} label={g}>
             {ms.map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}

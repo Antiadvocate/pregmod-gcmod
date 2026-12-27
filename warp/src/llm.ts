@@ -3,7 +3,7 @@
  *
  * Three things this does that a naive fetch does not, all of them learned the hard way in Weft:
  *
- *   · IT FALLS BACK. A narrator model that 429s or times out costs you the turn, so every call
+ *   · IT CAN FALL BACK. A narrator model that 429s or times out costs you the turn, so every call
  *     carries a fallback slot and reports which one answered.
  *   · IT STRIPS THINKING. A local reasoning model writes `<think>…</think>` straight into content,
  *     and without this the deliberation lands on the page as prose, gets stored as the turn, and is
@@ -20,16 +20,16 @@ const OR_URL = "https://openrouter.ai/api/v1/chat/completions";
 export interface Usage { prompt_tokens: number; completion_tokens: number; cost?: number; /** Prompt tokens the provider served from its cache. */ cached_tokens?: number }
 
 /** The last few calls, for seeing what a turn costs and whether the cache is being hit. */
-export const llmCalls: { at: number; model: string; tag: string; usage: Usage }[] = [];
-function logCall(model: string, tag: string, usage: Usage): void {
-  llmCalls.push({ at: Date.now(), model, tag, usage });
+export const llmCalls: { at: number; model: string; primary: string; reported?: string; tag: string; usage: Usage }[] = [];
+function logCall(primary: string, tag: string, {model, reported, usage}: LLMResult): void {
+  llmCalls.push({ at: Date.now(), primary, model, reported, tag, usage });
   if (llmCalls.length > 40) llmCalls.shift();
 }
 const usageOf = (u: Record<string, unknown> | undefined): Usage => {
   const d = (u?.prompt_tokens_details ?? {}) as Record<string, unknown>;
   return { prompt_tokens: Number(u?.prompt_tokens ?? 0), completion_tokens: Number(u?.completion_tokens ?? 0), cost: u?.cost as number | undefined, cached_tokens: Number(d.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0) || undefined };
 };
-export interface LLMResult { ok: boolean; text: string; usage: Usage; model: string; error?: string }
+export interface LLMResult { ok: boolean; text: string; usage: Usage; model: string; reported?: string; error?: string }
 
 export const llmErrors: { at: number; model: string; message: string }[] = [];
 function logErr(model: string, e: unknown): void {
@@ -224,7 +224,7 @@ export async function call(raw: CallOptions): Promise<LLMResult> {
         opts.onReset?.();
         continue;
       }
-      logCall(model, opts.tag ?? (opts.narration ? "narration" : opts.json ? "json" : "prose"), res.usage);
+      logCall(opts.model, opts.tag ?? (opts.narration ? "narration" : opts.json ? "json" : "prose"), res);
       // Every reply loses the dashes and the markdown before anything keeps it.
       return { ...res, text: plain(res.text) };
     } catch (e) {
@@ -346,18 +346,20 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
     const text = opts.shortDialogue && cutOff(json) ? "" : String(json?.choices?.[0]?.message?.content ?? "");
     return {
       ok: true, text: opts.json ? text : stripThinking(text), model: opts.model,
+      reported: typeof json?.model === "string" ? json.model : undefined,
       usage: usageOf(json?.usage),
     };
   }
 
   // streaming
-  let full = "", usage: Usage = { prompt_tokens: 0, completion_tokens: 0 };
+  let full = "", reported: string | undefined, usage: Usage = { prompt_tokens: 0, completion_tokens: 0 };
   const read = async (r: Response): Promise<string> => {
     const reader = r.body?.getReader();
     if (!reader) throw new Error("no stream body");
     const dec = new TextDecoder();
     let buf = "", finish = "";
     full = "";
+    reported = undefined;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -372,6 +374,7 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
         if (payload === "[DONE]") continue;
         try {
           const j = JSON.parse(payload);
+          if (typeof j?.model === "string" && j.model) reported = j.model;
           const delta = j?.choices?.[0]?.delta?.content;
           if (delta) { full += delta; opts.onDelta!(delta); }
           if (j?.choices?.[0]?.finish_reason) finish = String(j.choices[0].finish_reason);
@@ -389,7 +392,7 @@ async function onceWith(opts: CallOptions, alive: () => void): Promise<LLMResult
     const again = await send();
     if (again.ok) { opts.onReset?.(); await read(again); }
   }
-  return { ok: true, text: stripThinking(full), model: opts.model, usage };
+  return { ok: true, text: stripThinking(full), model: opts.model, reported, usage };
 }
 
 /** Parse JSON out of a model response that may be wrapped in prose or a fence. Returns null rather

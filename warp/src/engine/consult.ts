@@ -33,7 +33,7 @@ export async function askHer(s: SaveState, personId: string, question: string): 
   const who = view.people[p.id];
   const floor=floorFor(who,question);
   const res = await call({
-    system: SPEAKER+"\n"+SYSTEM, json:true, shortDialogue:true,
+    system: SPEAKER+"\n"+SYSTEM, tag:"private question", json:true, shortDialogue:true,
     user: [conversationCard(view,who,question), currentCast(view,[who]), instruction(floor,who.name),
       "Place " + s.arcology.name, "Player's question\n" + question].join("\n\n"),
     model: s.models.narrator_model,

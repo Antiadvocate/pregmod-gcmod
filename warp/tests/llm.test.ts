@@ -42,6 +42,38 @@ const m = bodies.length;
 const stopped = await call({ system: "s", user: "u", model: "some/flash", fallback: "other/model", signal: ctl.signal });
 check("stopping doesn't fall through to the fallback model", !stopped.ok && stopped.error === "stopped" && bodies.length <= m + 1, bodies.length - m);
 
+{
+  const { newGame, sanitize } = await import("../src/engine/state.ts");
+  const { llmCalls } = await import("../src/llm.ts");
+  const save = newGame({seed:"routing"});
+  const model = "deepseek/deepseek-v4.1-flash";
+  const backup = "openai/gpt-4o-mini";
+  check("new games have no automatic backup model", !save.models.fallback_model);
+  save.models.narrator_model = model;
+  save.models.fallback_model = backup;
+  sanitize(save);
+  const sent: string[] = [];
+  g.fetch = async (_url: string, init: {body: string}) => {
+    const body = JSON.parse(init.body);
+    sent.push(body.model);
+    if (body.model === model && !body.stream) return new Response("unavailable", {status: 404});
+    const result = { model: body.model + "-version", choices: [{ message: {content:"Hi."}, delta: {content:"Hi."} }] };
+    return new Response(body.stream ? "data: " + JSON.stringify(result) + "\n\n" : JSON.stringify(result));
+  };
+  const ask = (stream = false) => call({ system: "s", user: "u", model: save.models.narrator_model,
+    fallback: save.models.fallback_model, onDelta: stream ? () => {} : undefined });
+  const failed = await ask();
+  check("an older save stays on the selected narrator when it fails", !failed.ok && sent.length === 1 && sent[0] === model, sent);
+  save.models.fallback_model = backup;
+  save.models.fallback_chosen = true;
+  sanitize(save);
+  await ask();
+  const log = llmCalls.at(-1)!;
+  check("an explicitly selected backup survives reload and is identified", log.primary === model && log.model === backup && log.reported === backup + "-version", log);
+  await ask(true);
+  check("streamed replies report the model from the provider", llmCalls.at(-1)?.reported === model + "-version");
+}
+
 // Rate limits: wait and retry, then say what happened.
 {
   let hits = 0;
