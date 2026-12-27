@@ -830,6 +830,7 @@ export interface TurnEntry {
 }
 
 export interface SceneState {
+  pace?: import("./conversation").Pace;
   privateAim?: {key:string; text:string};
   location: string;
   time: string;                // "Week 12, Tuesday 14:30"

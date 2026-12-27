@@ -15,6 +15,7 @@
  * This is for the narration only. The women keep their own voices; nothing here goes near them.
  */
 import type { SaveState } from "./types";
+import { perceived } from "./conversation";
 import { rng } from "./rng";
 
 export interface Rewrite {
@@ -31,7 +32,7 @@ export interface Rewrite {
 }
 
 export interface YourVoice {
-  lines: { text: string; week: number }[];
+  lines: { text: string; week: number; audience?: string[] }[];
   rewrites: Rewrite[];
 }
 
@@ -45,13 +46,13 @@ const KEEP = 80;
 
 /** Keep a line the player typed, if there's enough of it to show how they write. Clicked options
  *  and short commands aren't. Returns whether it was kept. */
-export function keepLine(s: SaveState, text: string, offered: string[] = []): boolean {
-  const t = text.replace(/\s+/g, " ").trim();
+export function keepLine(s: SaveState, text: string, offered: string[] = [], audience?: string[]): boolean {
+  const t = perceived(text).replace(/\s+/g, " ").trim();
   if (t.length < 50 || t.split(" ").length < 9) return false;
   if (offered.some((o) => o.trim().toLowerCase() === t.toLowerCase())) return false;
   const v = voiceOf(s);
   if (v.lines.some((l) => l.text === t)) return false;
-  v.lines.push({ text: t.slice(0, 900), week: s.arcology.week });
+  v.lines.push({ audience:audience?.slice(), text: t.slice(0, 900), week: s.arcology.week });
   if (v.lines.length > KEEP) v.lines.splice(0, v.lines.length - KEEP);
   return true;
 }
@@ -70,13 +71,14 @@ export function saveRewrite(s: SaveState, r: Omit<Rewrite, "id" | "week" | "at">
  * What goes with every narration call: a few of your lines and a few of your rewrites, picked once
  * a week. Empty until there's something to show.
  */
-export function voiceBrief(s: SaveState): string {
+export function voiceBrief(s: SaveState, audience?:string[]): string {
   const v = s.yourvoice;
   if (!v || (!v.lines?.length && !v.rewrites?.length)) return "";
   const r = rng(`yourvoice:${s.id ?? ""}:${s.arcology.week}`);
-  const lines = r.shuffle([...(v.lines ?? []).slice(-40)]).slice(0, 5);
+  const lines = r.shuffle([...(v.lines ?? []).filter(l=>!audience || (audience.length && audience.every(id=>l.audience?.includes(id)))).slice(-40)]).slice(0, 5);
   // The newest rewrite always, since it's the latest thing you corrected, and up to three others.
-  const rw = v.rewrites ?? [];
+  const rw = (v.rewrites ?? []).filter(r=>!audience || (audience.length===1 && r.person===audience[0]));
+  if(!lines.length && !rw.length)return "";
   const picked = rw.length ? [rw[rw.length - 1], ...r.shuffle(rw.slice(0, -1)).slice(0, 3)] : [];
   const parts = [
     "HOW THE PLAYER WRITES. The narration goes in the player's own register, with the words they use, as crude as they are, with sentences that run as long as theirs do and the same things finding them funny, though that's for the narration only. Every woman keeps her own voice rather than starting to sound like the player, whoever she is, and these lines stay here as a guide rather than being reused or put in the owner's mouth.",

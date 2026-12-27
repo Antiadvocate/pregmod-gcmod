@@ -1,5 +1,5 @@
 import { DIALOGUE, characterVoice } from "./dialogue";
-import { conversationCard } from "./prompts";
+import { conversationCard, dialogueContext } from "./prompts";
 import { impossibleGuard } from "./eventContext";
 import { slopSlips } from "./slop";
 /**
@@ -236,11 +236,12 @@ export async function writeEvent(s: SaveState, e: PendingEvent, snap = ""): Prom
   const ctx = eventContext(s, e);
   let given = "";
   const res = await call({ narration: true, tag: "event",
+    sceneContext:e.person ? dialogueContext(s,ctx.keys.map(k=>s.people[k]).filter(Boolean)) : undefined,
     system: WRITE_SYSTEM,
     user: (given = [
-      snap,
+      !e.person && snap,
       ctx.text,
-      aroundBrief(s),
+      aroundBrief(s,{publicOnly:!!e.person}),
       directionBrief(s, "event", e.id),
       `## THE FACTS\nThis is the game's own version. Rewrite it.\n${e.seed}`,
       // Business and the outside world get a few lines; the people in your house get room.
@@ -365,11 +366,12 @@ export async function narrateOutcome(s: SaveState, o: { person?: string; others?
   const keys = [o.person ?? "", ...(o.others ?? [])].filter(Boolean);
   const p = o.person ? s.people[o.person] : undefined;
   const res = await call({ narration: true, tag: "outcome",
+    sceneContext:p ? dialogueContext(s,keys.map(id=>s.people[id]).filter(Boolean)) : undefined,
     system: p ? DIALOGUE + " Show the direct result. Retain every decided fact and number. Never add consequences." : OUTCOME_SYSTEM,
     user: [
-      p ? conversationCard(s, p, o.chose) : cityBrief(s),
-      ...(o.others ?? []).map((id) => s.people[id]).filter(Boolean).map((x) => `ALSO THERE: ${conversationCard(s, x as Person, o.chose)}`),
-      keys.length ? chronicleBrief(s, keys, 6) : "",
+      p ? conversationCard(s, p, o.chose,s.turn,"",keys.length>1) : cityBrief(s),
+      ...(o.others ?? []).map((id) => s.people[id]).filter(Boolean).map((x) => `ALSO THERE: ${conversationCard(s, x as Person, o.chose,s.turn,"",true)}`),
+      keys.length===1 ? chronicleBrief(s, keys, 6) : "",
       currentCast(s, keys.map((id) => s.people[id]).filter(Boolean)),
       `THE SITUATION: ${o.setup}`,
       `THE PLAYER CHOSE: ${o.chose}`,

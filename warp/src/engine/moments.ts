@@ -1,3 +1,4 @@
+import { currentPace, historyWindow, nextPace, paceCue, perceived, recentDialogue } from "./conversation";
 import { isAlone } from "./alone";
 import { dialogueIssue, floorFor, instruction, readExchange, SPEAKER } from "./speaking";
 import { answerProposal, eventPreferences, actionPreferences, personalFloor, motiveKey, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
@@ -18,7 +19,7 @@ import { recordContact } from "./acquaintance";
  * picked back up. With no model, the written game answers in her voice and still offers you the next
  * thing to say.
  */
-import { freshDelivery, historyForDialogue, staleDelivery, slopSlips } from "./slop";
+import { freshDelivery, staleDelivery, slopSlips } from "./slop";
 import { continuitySlips } from "./continuity";
 import { freeAddress, unclearSlips } from "./unclear";
 import { inventedSlips, visibleWorld } from "./visible";
@@ -32,11 +33,11 @@ import { modelsAvailable } from "../config";
 import { castBrief, facesIn, keyOf, meet, parseCast } from "./faces";
 import { settledBrief, weightBrief } from "./fates";
 import { ownedBrief } from "./share";
-import { CONVERSATION, HOUSE_STYLE, sceneFrame, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, fearLine } from "./prompts";
+import { CONVERSATION, HOUSE_STYLE, dialogueContext, sceneFrame, currentCast, personCard, BOOKKEEPER_SYSTEM, bookkeeperContext, fearLine } from "./prompts";
 import { didntFollow, finishLast } from "./style";
 import { worldBrief } from "./world";
 import { aroundBrief, citySnap, cityDelta, cityPicture, type CitySnap } from "./snapshot";
-import { applySceneDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
+import { advanceClock, applySceneDiff, salvage, noteStock, stockLine, type Diff } from "./turn";
 import { say } from "./voice";
 import { orderMissed } from "./orders";
 import { rng } from "./rng";
@@ -86,6 +87,7 @@ export interface Moment {
   /** What each woman in it was last after, by id, from the plan the narrator writes first. See engine/agenda. */
   agenda?: Record<string, string>;
   agendaKey?: string;
+  pace?: import("./conversation").Pace;
   privateAim?: {key:string; text:string};
   arrivalLocation?: string;
   /** How each woman in it played her last reply, by id, so she doesn't play two the same way running. See engine/tack. */
@@ -324,8 +326,9 @@ export function noteMoment(s: SaveState, id: string, lines: MomentLine[]): void 
 function trimLog(m: Moment): void {
   const cut = m.log.length - 40;
   if (cut <= 0) return;
-  m.log = m.log.slice(cut);
-  if (m.from !== undefined) m.from = Math.max(0, m.from - cut);
+  const head=Math.min(4,m.seeded ?? 0);
+  m.log.splice(head,cut);
+  if (m.from !== undefined) m.from = Math.max(head, m.from - cut);
 }
 
 /** Weekly. A scene still open stays open: the week ending is not you deciding you're done with her.
@@ -358,6 +361,7 @@ export function resumeMoment(s: SaveState, id: string): boolean {
   m.ended = undefined;
   m.winding = undefined;
   m.flat = 0;
+  m.pace = undefined;
   // Keep the week of the last actual exchange until playMoment computes the gap.
   return true;
 }
@@ -370,16 +374,11 @@ export function closeMoment(s: SaveState, id: string): void {
 /** The scene so far, trimmed for the model: how it started and the last few exchanges. A long
  *  scene doesn't resend every line every turn; what happened in the middle is already in her
  *  memory and the deeds. */
-function transcript(m: Moment, keep = 6): string {
-  const line = (l: MomentLine) => (l.role === "you" ? `PLAYER: ${l.text}` : l.disputed ? "(The last account conflicted with the record. Use the current facts.)" : historyForDialogue(l.text));
-  // The head is everything the game handed over: the situation, your choice, what came of it.
-  const top = Math.max(2, m.seeded ?? 2);
-  if (m.log.length <= keep + top) return m.log.map(line).join("\n\n");
-  const head = m.log.slice(0, top);
-  const tail = m.log.slice(-keep);
-  const gap = m.log.length - head.length - tail.length;
-  const said = m.log.slice(top, -keep).filter((l) => l.role === "you").map((l) => l.text.slice(0, 60));
-  return [...head.map(line), `(${gap} lines later. In between, the player had said: ${said.join(" / ")})`, ...tail.map(line)].join("\n\n");
+function transcript(m: Moment, keep: number): string {
+  const head = Math.min(4,m.seeded ?? 0);
+  if (m.log.length <= keep+head) return recentDialogue(m.log);
+  // The opening is provenance, not an instruction to repeat the opening pose.
+  return recentDialogue([...m.log.slice(0,head),{role:"scene",text:"(Earlier exchange omitted. Current facts take priority.)"},...m.log.slice(-keep)]);
 }
 
 export function splitOptions(text: string): { prose: string; options: string[] } {
@@ -407,7 +406,8 @@ export async function playMoment(
   const others = [...new Set(m.others ?? [])].map((id) => s.people[id]).filter((x): x is Person => !!x && x !== p && x.status !== "dead" && x.status !== "sold");
   const inScene = p ? [p, ...others] : others;
   // Capture history before appending the current line. The player gets one turn.
-  const prior = transcript(m);
+  const prior = transcript(m,historyWindow(s)*2);
+  if (reply) reply=perceived(reply) || "(You say nothing.)";
   const last = m.log.findLast((l) => l.role === "you");
   const direction = p && p.age >= 18 && !others.length && m.source !== "walk" && reply
     ? requestedDirection(reply, last && last.week === s.arcology.week ? last.direction : undefined) : undefined;
@@ -432,6 +432,10 @@ export async function playMoment(
     const prose = fallback();
     m.log.push({ role: "scene", text: prose, week: s.arcology.week });
     if (p && reply && prose.trim()) recordContact(s, p);
+    trimLog(m);
+    if (p && reply && !walking) advanceClock(s,5);
+    m.pace=p && reply && !walking && !others.length && !LEAVING.test(reply) && !directBoundary(reply)
+      ? nextPace(s,p,m.pace,null,undefined,m.arrivalLocation) : undefined;
     m.options = fallbackOptions();
     m.unexpanded = false;
     m.winding = reply && LEAVING.test(reply) ? "you sounded like you were leaving" : undefined;
@@ -446,7 +450,7 @@ export async function playMoment(
     m.preferenceStep = p?.counters.preferenceVisits ?? momentsOf(s).filter(x=>x.person===m.person).length-1;
     if (p && !walking) p.counters.preferenceVisits=m.preferenceStep+1;
   }
-  const step = m.preferenceStep + Math.floor(m.log.filter((l) => l.role === "you").length / 4);
+  const step = m.preferenceStep + Math.floor(((m.preferenceTurn ?? 0)+1) / 4);
   const lost = didntFollow(reply);
   const personal = !!p && !walking;
   // The opening activity belongs to the old week. Do not replay it as a fresh arrival.
@@ -465,7 +469,7 @@ export async function playMoment(
   const key = solo && p && !blocked && speakers.length===1 ? motiveKey(p) : undefined;
   const previous = key && p && key===m.agendaKey ? m.agenda?.[p.id] : undefined;
   const baseFloor = solo && p && reply ? floorFor(p,reply,blocked ? undefined :
-    {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent:m.log.slice(-9,-1).map(l=>l.text).join("\n"),step,pending:!!previous}) : undefined;
+    {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent:prior,step,pending:!!previous}) : undefined;
   const turnIndex=m.preferenceTurn ?? m.log.filter(l=>l.role==="you").length-1;
   const recentAction=m.log.slice(0,-1).reverse().find(l=>l.role==="you" && l.week===s.arcology.week &&
     !/^(?:continue|go on|keep going)[.! ]*$/i.test(l.text.trim()))?.text ?? "";
@@ -473,15 +477,15 @@ export async function playMoment(
     ? personalFloor(s,p,reply,baseFloor,step,!!previous,recentAction) : baseFloor;
   const motives = personal && !floor?.activePreferences && !floor?.correction && (!reply || !blocked) && !direction
     ? inScene.map(x => interactionBeat(s,x,reply ?? "",step)).filter(Boolean) : [];
-  const aimKey=floor?.profile && key ? JSON.stringify([key,floor.profile,s.arcology.week]) : undefined;
+  const aimKey=floor && !floor.correction && key ? JSON.stringify([key,floor.profile,s.arcology.week]) : undefined;
   const aim=aimKey && m.privateAim?.key===aimKey ? m.privateAim.text : undefined;
   if(personal && !m.arrivalLocation)m.arrivalLocation=m.where && !m.where.summoned ? m.where.name : s.scene.location;
   const user = personal ? [
     sceneFrame(s,m.where && !m.where.summoned ? m.where.name+" ("+m.where.privacy+")" : m.arrivalLocation),
     rulesLine(s),
     !m.pictured && cityPicture(s, { forces: false }),
-    lastMoved < s.arcology.week && aroundBrief(s, { since: lastMoved, scene: m.title }),
-    ...inScene.map(x => conversationCard(s,x,reply ?? m.title,step,prior)),
+    lastMoved < s.arcology.week && aroundBrief(s, { since: lastMoved, scene: m.title, publicOnly:true }),
+    ...inScene.map(x => conversationCard(s,x,reply ?? m.title,step,prior,inScene.length>1)),
     m.where && whereLine(m.where, m.where.summoned, !!prior.trim()),
     ...others.flatMap(o => [bond(p,o), bond(o,p), pairFitLine(s,p,o)]),
     "## THE SCENE SO FAR (" + m.title + ")\n" + prior,
@@ -494,6 +498,7 @@ export async function playMoment(
       eventPreferences(s,p,[prior,reply ?? ""]),
     !floor?.correction && previous && "Her last private wish (never a fact or promise): "+previous+". Drop it if answered, declined or overtaken by events.",
     floor && instruction(floor,p.name,aim),
+    solo && !blocked && !floor?.correction && paceCue(currentPace(s,p,m.pace,m.arrivalLocation)),
     !floor && reply && !direction && "When the player acts, move with them. Skip the rehearsal, closing summary and waiting for a reaction.",
     direction && p && reply && !blocked && !others.length && actionPreferences(s,p,reply,recentAction),
     lost, roles,
@@ -538,7 +543,7 @@ export async function playMoment(
     if (!/\n\s*(OPTIONS|\**CAST\**\s*:)/i.test(shown)) opts?.onDelta?.(c);
   });
   const ask = async (extra = "") => {
-    const result = await call({ narration: true, tag: "moment", json: !!floor, shortDialogue: !!floor,
+    const result = await call({ narration: true, tag: "moment", sceneContext:personal ? dialogueContext(s,inScene) : undefined, json: !!floor, shortDialogue: !!floor,
     system: floor ? SPEAKER : walking ? WALK_SYSTEM : city ? CITY_SCENE_SYSTEM : MOMENT_SYSTEM, user: extra ? `${user}\n\n${extra}` : user,
     model: s.models.narrator_model, fallback: s.models.fallback_model,
     maxTokens: floor?.tokens ?? (personal ? 900 : 1800), temperature: 0.8, presence: personal ? 0 : 0.3, signal: opts?.signal,
@@ -561,6 +566,7 @@ export async function playMoment(
     const prose = fallback();
     m.log.push({ role: "scene", text: prose, week: s.arcology.week });
     if (p && reply && prose.trim()) recordContact(s, p);
+    trimLog(m);
     m.options = fallbackOptions();
     return { ok: false, prose, error: res.error };
   }
@@ -571,6 +577,8 @@ export async function playMoment(
     m.chron = (s.chronicle ?? []).length;
     m.options = [];
     m.preferenceTurn=turnIndex+1;
+    trimLog(m);
+    m.pace=undefined;
     m.privateAim=undefined;
     m.winding = "nothing more to add";
     m.unexpanded = false;
@@ -630,6 +638,7 @@ export async function playMoment(
   // Citizens on the street call him sir, not Master (engine/unclear).
   if (walking || city) prose = freeAddress(prose, s.player.address ?? "Master", s.player.pronouns, Object.values(s.people).filter((x) => x.status === "owned" || x.status === "indentured").map((x) => x.name.split(" ")[0]));
   if (reversed(prose, direction)) {
+    trimLog(m);
     m.options = fallbackOptions();
     return { ok: false, prose: "", error: "The narrator kept reversing the roles. The scene was discarded. You can retry." };
   }
@@ -659,6 +668,7 @@ export async function playMoment(
   }
   if (solo) m.preferenceTurn=turnIndex+1;
   m.log.push({ role: "scene", text: prose, week: s.arcology.week, ...(disputed ? { disputed: true } : {}), ...(slips.length ? { slips } : {}) });
+  trimLog(m);
   m.options = personal ? (disputed ? [] : options) : options.length >= 2 ? options : fallbackOptions();
   m.unexpanded = false;
 
@@ -668,7 +678,7 @@ export async function playMoment(
     const location = m.where?.summoned ? s.scene.location : m.where?.name ?? (walking ? m.spot ?? "on a walk" : "private conversation");
     const scene = { people: inScene, location };
     const book = await call({
-      system: BOOKKEEPER_SYSTEM,
+      sceneContext:{owner:""}, system: BOOKKEEPER_SYSTEM,
       user: `${bookkeeperContext(s, scene)}\n${roles}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID. Here "I" is the owner: ${reply ?? m.title}\n\nTHE PROSE. Here "you" is the owner:\n${prose}`,
       model: s.models.bookkeeper_model, fallback: s.models.fallback_model, json: true, signal: opts?.signal,
     });
@@ -687,6 +697,10 @@ export async function playMoment(
   const turns = m.log.slice(m.from ?? 0).filter((l) => l.role === "you").length;
   const active = floor && !blocked && !floor.correction &&
     (res.pending || reply?.trim().endsWith("?") || /\?["”]?$/.test(prose.trim()) || floor.contributing && (m.flat ?? 0)<2);
+  const minutes=diff?.minutes;
+  if(personal && reply && !disputed) advanceClock(s,typeof minutes==="number" && Number.isFinite(minutes) ? Math.max(1,Math.round(minutes)) : 5);
+  m.pace=solo && !blocked && !disputed && !floor?.correction
+    ? nextPace(s,p,m.pace,diff,res.pending,m.arrivalLocation) : undefined;
   m.flat = (p ? impactOf(diff) < 2 : true) ? (m.flat ?? 0) + 1 : 0;
   m.winding = reply && LEAVING.test(reply) ? "you sounded like you were leaving"
     : active ? undefined

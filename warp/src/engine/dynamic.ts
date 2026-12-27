@@ -4,7 +4,7 @@ import { purseLine } from "./allowance";
 import { contactLine } from "./houserules";
 import { today } from "./alive";
 import { characterFacts } from "./characterFacts";
-import { personality, sensesLine, privateProfile } from "./prompts";
+import { dialogueContext, personality, sensesLine, privateProfile } from "./prompts";
 import { eventChoice, type ChoiceSource } from "./eventChoice";
 import { continuitySlips } from "./continuity";
 import { acquaintance } from "./acquaintance";
@@ -213,9 +213,9 @@ export async function generateDynamicEvent(s: SaveState, subject?: Person, hint 
 
   const hooks = hotHooks(s, [p.id]).slice(0, 3);
   const choice = eventChoice(s, p, [hint, ...hooks.map(h => h.hook ?? ""), ...(s.memory[p.id]?.episodic ?? []).filter(e => !isRoomReceipt(e)).slice(-3).map(m => m.content)]);
-  const around = [cityPicture(s), aroundBrief(s), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
+  const around = [cityPicture(s), aroundBrief(s,{publicOnly:true}), directionBrief(s, "event", `dyn:${p.id}`)].filter(Boolean).join("\n\n");
   const res = await call({
-    system: SYSTEM,
+    sceneContext:dialogueContext(s,[p]), system: SYSTEM,
     user: `${dossier(s, p, [hint, ...hooks.map(h => h.hook)].join(" "))}${around ? `\n\n${around}` : ""}${hooks.length ? `\n\nOPEN THREADS. You can pick one of these up if it still makes sense after everything that's happened since, though it works better mixed in with whatever else is going on than carried on exactly where it stopped, and it's fine to leave them all and start something else, since the same thread week after week wears thin fast.\n${hooks.map((h) => `· from week ${h.week}: ${h.hook}`).join("\n")}` : ""}${hint ? `\n\nWHAT THE GAME HAS NOTICED THIS WEEK, which is worth building the event around: ${hint}` : ""}\n\nEFFECT IDS YOU MAY USE:\n${effectList()}\n\nACT IDS (for the "act" effect): ${Object.keys(ACT_BY_ID).join(", ")}\n\nROOM ITEM IDS: ${Object.keys(EXTRA_BY_ID).join(", ")}${p.room?.extras.length ? ` (she has: ${p.room.extras.join(", ")})` : ""}${leanAsk(s) ? `\n\n${leanAsk(s)}` : ""}\n\n${PLAIN_RULES}\n\n${REGISTER_TAIL}\n\n${choice.brief}`,
     model: s.models.narrator_model,
     fallback: s.models.fallback_model,

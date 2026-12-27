@@ -1,3 +1,7 @@
+import { voiceBrief } from "./yourvoice";
+import { bansBrief } from "./bans";
+import { skillsBrief } from "./player";
+import { historyWindow, perceived } from "./conversation";
 import { preferenceList } from "./preferenceList";
 import { preferenceRole, FETISH_BY_ID } from "../data/intimacy";
 import { onHold } from "./pursuits";
@@ -40,7 +44,7 @@ import { surgeryPast } from "./health";
 import { purseLine } from "./allowance";
 import { dickCM, dickWord, inches } from "./genitals";
 import { playerBody } from "./you";
-import { powerBetween, selfBrief } from "./self";
+import { powerBetween, selfBrief, selfTally } from "./self";
 import { mannerBrief } from "./manner";
 import { coarsen } from "./register";
 import { forcesBrief } from "./arms";
@@ -312,15 +316,36 @@ export function condition(p: Person): string {
  * the people here are terrified of them, everyone in the scene is told so, and what fear does to
  * people.
  */
+// Only local context can reach a speaker. In particular the global owner
+// brief includes private plans and the voice library spans unrelated scenes.
+function ownerForScene(s: SaveState) {
+  return [
+    "WHO THE OWNER IS. These are directions to the narrator. Each character knows only what they have learned in play. Let the player decide their own words and actions.",
+    s.player.self && perceived(s.player.self),
+    ...(s.house_rules ?? []).filter(r=>r.by==="you").map(r=>r.rule),
+    selfTally(s).bottomed && "Submissive is not subservient. Private tastes confer no authority and imply no agreement.",
+  ].filter(Boolean).join("\n");
+}
+
+export function dialogueContext(s:SaveState, people:Person[], includeOwner=true) {
+  const owner=[includeOwner && ownerLine(s),includeOwner && ownerForScene(s),skillsBrief(s),bansBrief(s)].filter(Boolean).join("\n\n");
+  return {owner,voice:voiceBrief(s,people.map(p=>p.id))};
+}
+
+function witnessed(s: SaveState, people:Person[]) {
+  return (s.deeds ?? []).filter(d=>d.public || (people.length && people.every(p=>
+    d.person===p.id || d.witnesses?.some(w=>w===p.id || w.toLowerCase()===p.name.toLowerCase()))));
+}
+
 export function fearLine(s: SaveState, people: Person[]): string {
   const week = s.arcology.week;
   const VIOLENT = /\b(shot|shoots?|kill(ed|s)?|murder(ed)?|executed?|stabbed|beat(en)?|strangled|dead)\b/i;
-  const deeds = (s.deeds ?? []).filter((d) => week - d.week <= 2 && (VIOLENT.test(d.summary) || (d.tags.includes("cruelty") && (d.public || people.some((p) => p.id === d.person)))));
+  const deeds = witnessed(s,people).filter((d) => week - d.week <= 2 && (VIOLENT.test(d.summary) || (d.tags.includes("cruelty") && (d.public || people.some((p) => p.id === d.person)))));
   const scared = people.filter((p) => p.bond.fear >= 60 || p.psyche.relaxation <= -4 || p.psyche.state === "broken");
   if (!deeds.length && !scared.length) return "";
   const why = deeds.at(-1)?.summary;
   const who = scared.length ? `${scared.map((p) => p.name.split(" ")[0]).join(" and ")} ${scared.length > 1 ? "are" : "is"} frightened of you right now` : "The people around you are frightened of you right now";
-  return `FEAR OF THE OWNER. ${who}${why ? `, and with good reason, because ${why.replace(/^You /, "you ").replace(/[.!]+$/, "")}` : ""}. Being that scared of somebody does things to a person, and none of them are subtle. They go quiet and they make themselves small, and when they have to answer they get it out in as few words as they can manage and then shut their mouths again, because the very last thing anyone wants is to be the one still talking when you turn round. The jokes and the chatter and the little bits of themselves they usually like to show off have all gone somewhere they can't reach just now, and they're watching your hands rather than your face. It isn't only your own people, either: the guards, the citizens on the concourse, whoever happens to be standing nearby have all seen it or heard about it, and they're careful around you the way people are careful around a dog that's just bitten somebody, so they do what you say quickly, find somewhere else to look, leave you a little more room than they used to, and some of them are quietly making up their minds about you for later. If anyone does speak up anyway, it's because the fear has got bigger than their good sense, and it costs them something to do it, and you can see that it does. None of it is funny to anybody in the room, so give it its weight, and let the quiet go on a little longer than is comfortable.`;
+  return `FEAR OF THE OWNER. ${who}${why ? `, and with good reason, because ${why.replace(/^You /, "you ").replace(/[.!]+$/, "")}` : ""}. Let fear affect how much each person risks saying or doing. Some go quiet and they make themselves small. Others talk too much or take a risk. Use her own response to stress. Nobody knows the cause unless they witnessed it or heard about it.`;
 }
 
 // The transcript can predate a job change, recovery, release or new relationship.
@@ -376,14 +401,16 @@ export function personality(p: Person, query: string, recent = "") {
   const a = p.persona;
   const ranked = subjects(p, query, recent);
   // A bare acknowledgement and a conversation in progress do not need a new topic.
-  const relevant = recent ? ranked.filter(x => x.score >= 2.5) : ranked;
+  const broad = !query || /\b(hobbies|interests|goals|talents|skills|passions|about yourself|enjoy|free time|spend your time|for fun|like to do)\b/i.test(query);
+  const relevant = broad ? ranked : ranked.filter(x => x.direct || (recent && x.score>=2.5 && query.split(/\s+/).length<6));
+  const select = (items?:string[]) => broad ? items : items?.filter(x=>relevant.slice(0,2).some(r=>r.text===x));
   const list = (label: string, items?: string[]) => items?.length && label + " " + items.join(", ");
   return [
     "LIVE PERSONALITY (wins over older descriptions)",
     (setByYou(p,"core_traits") ? "PERSONALITY, as the player set it: " : "PERSONALITY: ") + a.core_traits.join(", "),
-    list("Values", a.values), list("Interests", a.interests), list("Goals", a.goals),
-    list("Talents", a.talents), list("Likes and dislikes", a.texture),
-    a.behavior && [a.behavior.quirk, a.behavior.flaw && a.behavior.flaw + " (worn down " + (a.behavior.worn ?? 0) + ")"].filter(Boolean).join(", "),
+    list("Values", a.values), list("Interests", select(a.interests)), list("Goals", select(a.goals)),
+    list("Talents", select(a.talents)), list("Likes and dislikes", select(a.texture)),
+    a.behavior && [(!recent || broad) && a.behavior.quirk, a.behavior.flaw && a.behavior.flaw + " (worn down " + (a.behavior.worn ?? 0) + ")"].filter(Boolean).join(", "),
     a.attachment && [a.attachment.style + " attachment", a.attachment.under_threat && "under threat " + a.attachment.under_threat,
       a.attachment.soothed_by && "soothed by " + a.attachment.soothed_by].filter(Boolean).join(", "),
     a.intelligence + " intellect, schooling " + a.education + "/100",
@@ -395,19 +422,23 @@ export function personality(p: Person, query: string, recent = "") {
 
 // No cached portrait, scene-writing rubric, numeric speech targets or forced plot.
 // Pair with currentCast at the end so the latest facts beat the transcript.
-export function conversationCard(s: SaveState, p: Person, query = "", step = s.turn, recent = "") {
+export function conversationCard(s: SaveState, p: Person, query = "", step = s.turn, recent = "", shared = false) {
   const a = p.persona, mem = s.memory[p.id], r = read(p, mem);
-  const memories = mem ? recall({ ...mem, episodic: mem.episodic.filter(e => !isRoomReceipt(e)) }, query || p.assignment, 3, s.arcology.week) : [];
+  const words = query.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!["what","your","that","this","about","have","tell","would","could","with","from","continue"].includes(w)) ?? [];
+  const recallPast = !query || /\b(remember|recall|earlier|before|last|yesterday|past|history|background|childhood|family|about yourself|grew up)\b/i.test(query);
+  const fits = (text?:string) => !!text && (recallPast || words.some(w=>text.toLowerCase().includes(w)));
+  const memories = !shared && mem ? recall({ ...mem, episodic: mem.episodic.filter(e => !isRoomReceipt(e) && fits(e.content)) }, query || p.assignment, 3, s.arcology.week) : [];
+  const beliefs = !shared && mem?.beliefs?.filter(b=>fits(b.text)).slice(-3);
   const owned = p.status === "owned" || p.status === "indentured";
   return [
     "### " + p.name + " [" + p.id + "] " + p.pronouns,
     setByYou(p,"portrait") && a.portrait,
-    a.background, a.signature, a.life_history,
+    ...(["background","signature","life_history"] as const).filter(k=>(!recent && setByYou(p,k)) || fits(a[k])).map(k=>a[k]),
     characterFacts(s,p,query),
     outfitLine(p), p.romance?.standing && (owned || p.romance.standing !== "property") && "Relationship " + p.romance.standing,
     "Current state " + p.psyche.state + ", energy " + p.health.energy + "/100, arousal " + p.psyche.arousal + "/100",
     isAlone(s) && owned && "Only household member in service. No other housemates or shared routines.",
-    a.anecdotes?.length && setByYou(p, "anecdotes") && a.anecdotes.join(" "),
+    a.anecdotes?.length && setByYou(p, "anecdotes") && (recent ? a.anecdotes.filter(fits) : a.anecdotes).join(" "),
     ...personality(p,query,recent).split("\n").map(line => owned && isAlone(s) ? withoutOthers(line) : line),
     owned ? "With the player " + r.label + ", " + r.trust_label + ". HOW SHE TAKES ORDERS: " + obeys(s,p).stance : "Independent of the household. " + r.trust_label,
     "Address " + (s.player.owned_by === p.id ? s.reign?.your_name ?? "her choice" : owned ? calledBy(s,p) : "no household title required"),
@@ -415,9 +446,9 @@ export function conversationCard(s: SaveState, p: Person, query = "", step = s.t
     owned && contactLine(s,p), owned && agreementsBrief(s,p), liesLine(p), owned && roomLine(p), purseLine(p),
     sensesLine(p), healthLine(p), bodyNow(p), gearLine(p), anatomyLock(p),
     !onHold(s,p) && privateProfile(p,step,query,false,s),
-    deedsBrief(s,p.id), mem && relevantFacts(mem,query,s.arcology.week),
-    mem?.beliefs?.length && "Her beliefs only, possibly mistaken: " + mem.beliefs.slice(-3).map(b => b.text).join(" | "),
-    mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
+    !shared && (recallPast || !recent) && deedsBrief(s,p.id), !shared && mem && relevantFacts(mem,query,s.arcology.week),
+    beliefs && beliefs.length && "Her beliefs only, possibly mistaken: " + beliefs.map(b => b.text).join(" | "),
+    !shared && recallPast && mem?.digest && "Earlier recollections, current facts win: " + mem.digest.slice(-460),
     memories.length && "Her memories " + memories.map(memoryLine).join(" | "),
   ].filter(Boolean).join("\n");
 }
@@ -565,8 +596,9 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   const laws = lawsBrief(s);
   if (laws) out.push(`ACTIVE LAWS (everyone obeys these; whenever a law applies to someone in the scene, including a slave, show it playing out explicitly and plainly):\n${laws}`);
 
-  const done = deedsBrief(s);
-  if (done) out.push(`\n## YOUR REPUTATION AND PAST DEEDS (people remember these, and they shape how everyone acts around you)\n${done}`);
+  const done = deedsBrief(present.length ? {...s,deeds:witnessed(s,present)} : s);
+  const keeper=s.player.owned_by && present.find(p=>p.id===s.player.owned_by);
+  if (keeper || done) out.push(`\n## YOUR REPUTATION AND PAST DEEDS\n${keeper ? keeper.name+" holds your collar. Only the participants know the private details.\n" : ""}${done}`);
   out.push(`\n${historyBrief(s)}`);
   if (s.canon.length) out.push(`\n## ESTABLISHED WORLD FACTS (always true)\n${s.canon.map((c) => `· ${c}`).join("\n")}`);
   if (s.retcons.length) out.push(`\n## RETCONNED EVENTS (these never happened—never mention or allude to them)\n${s.retcons.filter((x) => x.kind !== "correction").map((x) => `· ${x.text}`).join("\n")}`);
@@ -574,7 +606,7 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   if (corrections.length) out.push(`\n## CANON CORRECTIONS (treat these as fact)\n${corrections.map((x) => `· ${x.text}`).join("\n")}`);
 
   // Active storylines so scenes play out within the broader context of current events.
-  const threads = threadBrief(s);
+  const threads = !present.length && threadBrief(s);
   if (threads) out.push(`\n## ${threads}`);
 
   const world = worldBrief(s);
@@ -583,7 +615,7 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   // Everything from here to the scene itself changes week to week at most, so a provider that caches
   // the front of a prompt keeps it from one turn to the next. What changes every turn comes after it.
   out.push(`${ownerLine(s)} Check individual character cards to see if a specific slave uses a custom title for the owner.`);
-  out.push(selfBrief(s));
+  out.push(present.length ? ownerForScene(s) : selfBrief(s));
   const bots = forcesBrief(s);
   if (bots) out.push(bots);
   const hers = reignBrief(s);
@@ -625,7 +657,9 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   const afraid = fearLine(s, present);
   if (afraid) out.push(`\n${afraid}`);
 
-  const corr = s.corrections;
+  const sameScene=(h:SaveState["history"][number])=>(h.mode==="say" || h.mode==="do") && h.location===s.scene.location &&
+    h.present.length===present.length && present.every(p=>h.present.includes(p.id));
+  const corr = s.history.length && !sameScene(s.history.at(-1)!) ? {} : s.corrections;
   if (corr.filler || corr.maxim || corr.echo || corr.reprint || corr.stock || corr.contrast) {
     out.push(`\n## MISTAKES FROM LAST TURN (DO NOT REPEAT THESE)`);
     if (corr.stock) out.push(`· You used a cliché stock line: "${corr.stock}". Nobody here talks like that.`);
@@ -637,7 +671,7 @@ export function digest(s: SaveState, action = "", focus?: string): string {
   }
 
   // Collapse repetitive recent turns so ten turns of "she served him" take up one line instead of ten.
-  const recent = s.history.slice(-Math.max(2, s.models.history_window));
+  const recent = s.history.filter(sameScene).slice(-historyWindow(s));
   if (recent.length) {
     const last = recent.at(-1)!;
     // Each game turn represents a new week, so scenes from earlier weeks are past history.
@@ -645,7 +679,7 @@ export function digest(s: SaveState, action = "", focus?: string): string {
     out.push(`\n## RECENT HISTORY (for continuity only—do not repeat)${over ? `\nIt is now week ${s.arcology.week}. Everything listed below happened in previous weeks and is over and done with, so the scene starts fresh from SETTING THE SCENE rather than picking up where any of those left off.` : ""}`);
     const older = dedupeLines(recent.slice(0, -1).map((h) => `[wk ${h.week}] ${h.summary}`));
     out.push(...older);
-    out.push(`[wk ${last.week}] ${last.action ? `owner: ${last.action}\n` : ""}${last.summary}`);
+    out.push(`[wk ${last.week}] ${last.action ? `owner: ${perceived(last.action)}\n` : ""}${last.summary}`);
   }
   if (present.length) out.push("\n" + currentCast(s, present));
   return coarsen(out.join("\n"));

@@ -1,9 +1,10 @@
+import { currentPace, historyWindow, nextPace, paceCue, perceived, recentDialogue } from "./conversation";
 import { isAlone } from "./alone";
 import { dialogueIssue, floorFor, instruction, readExchange, SPEAKER } from "./speaking";
-import { freshDelivery, historyForDialogue, staleDelivery } from "./slop";
+import { freshDelivery, staleDelivery } from "./slop";
 import { actionPreferences, motiveKey, personalFloor, interactionBeat, directBoundary, signalPursuit } from "./pursuits";
 import { DIALOGUE } from "./dialogue";
-import { sceneFrame, conversationCard, currentCast } from "./prompts";
+import { dialogueContext, sceneFrame, conversationCard, currentCast } from "./prompts";
 import { actDirection, directionLine, requestedDirection, reversed } from "./partnerRoles";
 import { recordContact } from "./acquaintance";
 /**
@@ -107,6 +108,8 @@ export async function runTurn(
   mode: ActionMode = "do",
   opts?: { onDelta?: (c: string) => void; onReset?: () => void; signal?: AbortSignal },
 ): Promise<TurnResult> {
+  const original=action;
+  if(mode==="say" || mode==="do") action=perceived(action) || "(You say nothing.)";
   snapshot(s);
   const started = Date.now();
   const notes: string[] = [];
@@ -132,6 +135,11 @@ export async function runTurn(
   let tokensIn = 0, tokensOut = 0, cost = 0;
   let bookkeeping: TurnEntry["bookkeeping"] = "offline";
 
+  const location=s.scene.location;
+  const speaker=mode==="say" && listeners.length===1 ? listeners[0] : undefined;
+  const pace=speaker && currentPace(s,speaker,s.scene.pace);
+  let pending:string|undefined;
+  let track=!!speaker && !directBoundary(action);
   let roles = "", rejected = false;
   if (modelsAvailable()) {
     // Before the digest, so someone who walks in is in the room the narrator is shown.
@@ -141,26 +149,31 @@ export async function runTurn(
     const direction = cast.length === 1 && cast[0].age >= 18 && (mode === "say" || mode === "do") ? requestedDirection(action) : undefined;
     if (direction) roles = "\n" + directionLine(s, cast[0], direction);
     const recentTurns = conversational || mode==="do" ? s.history.filter(h => h.week === s.arcology.week && h.location === s.scene.location &&
-          h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && h.mode !== "think")
-          .slice(-3) : [];
-    const recent=recentTurns.map(h => h.action + "\n" + historyForDialogue(h.prose));
-    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent:recent.join("\n"),step:s.turn}) : undefined;
+          h.present.length === cast.length && cast.every(p => h.present.includes(p.id)) && (h.mode==="say" || h.mode==="do"))
+          .slice(-historyWindow(s)) : [];
+    const recent=recentDialogue(recentTurns.flatMap(h=>[
+      {role:"you" as const,text:h.action},{role:"scene" as const,text:h.prose}
+    ]));
+    const baseFloor = conversational && !direction && cast.length===1 ? floorFor(cast[0],action,directBoundary(action) ? undefined : {persuasion:attempt?.id==="charisma" ? attempt.tier : undefined,alone:isAlone(s),recent,step:s.turn,pending:!!pace?.pending}) : undefined;
     const recentAction=recentTurns.findLast(h=>(h.mode==="say" || h.mode==="do") &&
       !/^(?:continue|go on|keep going)[.! ]*$/i.test(h.action.trim()))?.action ?? "";
-    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.turn,false,recentAction) : baseFloor;
+    const floor = baseFloor && cast[0] ? personalFloor(s,cast[0],action,baseFloor,s.turn,!!pace?.pending,perceived(recentAction)) : baseFloor;
     const actionCue=cast.length===1 && (mode==="do" || mode==="say" && direction)
-      ? actionPreferences(s,cast[0],action,recentAction) : "";
-    const aimKey=floor?.profile ? JSON.stringify([s.arcology.week,s.scene.location,cast[0].id,motiveKey(cast[0]),floor.profile]) : undefined;
+      ? actionPreferences(s,cast[0],action,perceived(recentAction)) : "";
+    track=track && !!floor && !floor.correction;
+    const aimKey=track && floor ? JSON.stringify([s.arcology.week,s.scene.location,cast[0].id,motiveKey(cast[0]),floor.profile]) : undefined;
     const priorAim=aimKey && s.scene.privateAim?.key===aimKey ? s.scene.privateAim.text : undefined;
     let wish:string|undefined;
-    const request = { narration: true, tag: "scene", json: !!floor, shortDialogue: !!floor,
+    const request = { narration: true, tag: "scene", sceneContext:dialogueContext(s,cast,conversational), json: !!floor, shortDialogue: !!floor,
       system: floor ? SPEAKER : conversational ? DIALOGUE : NARRATOR_SYSTEM,
       user: conversational ? [
-        sceneFrame(s), ...cast.map(p => conversationCard(s,p,action)),
-        ...recent,
+        sceneFrame(s), ...cast.map(p => conversationCard(s,p,action,s.turn,recent,cast.length>1)),
+        recent,
         currentCast(s,cast), MODE_FRAME[mode](action), roles, actionCue,
         ...cast.map(p => actionCue || floor?.correction || floor?.activePreferences ? "" : interactionBeat(s,p,action,s.turn)),
+        track && pace?.pending && "Her outstanding offer, subject to the current reply: "+JSON.stringify(pace.pending),
         floor && instruction(floor,cast[0].name,priorAim),
+        track && paceCue(pace),
         !floor?.correction && attempt?.cue,
       ].filter(Boolean).join("\n\n") : `${digest(s, action)}\n\n## THIS TURN\n${MODE_FRAME[mode](action)}${beats}\n${actionCue}\n${attempt?.cue ?? ""}\n\n${REGISTER_TAIL}${roles}`,
       model: s.models.narrator_model,
@@ -173,6 +186,7 @@ export async function runTurn(
     const decode = (text:string) => {
       if (!floor) return salvage(text).trim();
       const result = readExchange(text,floor);
+      pending=result.pending;
       wish=result.aim ?? priorAim;
       return result.quiet ? "(No reply.)" : floor.mute && result.prose.includes('"') ? "" : result.prose;
     };
@@ -183,7 +197,7 @@ export async function runTurn(
       const issue=style(prose);
       const usable=!!prose && !staleDelivery(prose);
       if (conversational && (!usable || issue)) {
-        const originalWish=wish;
+        const originalWish=wish, originalPending=pending;
         opts?.onReset?.();
         const again = await call({ ...request, user: request.user + "\n\n" + (issue || freshDelivery) });
         if (again.ok) {
@@ -191,7 +205,7 @@ export async function runTurn(
         }
         const candidate = again.ok ? decode(again.text) : "";
         if (!usable || (candidate && candidate!=="(No reply.)" && !staleDelivery(candidate) && !style(candidate) && !reversed(candidate,direction))) prose=candidate;
-        else wish=originalWish;
+        else {wish=originalWish;pending=originalPending;}
         if (!prose || staleDelivery(prose)) {
           opts?.onReset?.();
           rejected = true;
@@ -212,10 +226,10 @@ export async function runTurn(
 
   // ── the bookkeeper ────────────────────────────────────────────────────────────────────────
   let diff: Diff | null = null;
-  if (modelsAvailable() && !rejected) {
+  if (modelsAvailable() && !rejected && mode!=="think") {
     const res = await call({
-      system: BOOKKEEPER_SYSTEM,
-      user: `${bookkeeperContext(s)}${roles}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID, as a ${mode} action. Here "I" is the owner.\n${action}\n\nTHE PROSE, where "you" is the owner:\n${prose}`,
+      sceneContext:{owner:""}, system: BOOKKEEPER_SYSTEM,
+      user: `${bookkeeperContext(s,mode==="say" ? {people:listeners,location} : undefined)}${roles}\n\n## THE TURN\nWHAT THE OWNER DID OR SAID, as a ${mode} action. Here "I" is the owner.\n${mode==="story" ? "(narrative direction only)" : action}\n\nTHE PROSE, where "you" is the owner:\n${prose}`,
       model: s.models.bookkeeper_model,
       fallback: s.models.fallback_model,
       json: true,
@@ -234,8 +248,15 @@ export async function runTurn(
     }
   }
 
-  if (diff) notes.push(...applyDiff(s, diff, prose, action));
+  if (diff) notes.push(...applyDiff(s, diff, prose, mode==="story" ? "" : action));
   else if (!modelsAvailable()) applyOfflineDiff(s, action, mode);
+
+  if (mode!=="think") {
+    s.scene.pace=track && !rejected && speaker && location===s.scene.location &&
+      s.scene.present.length===1 && s.scene.present[0]===speaker.id
+      ? nextPace(s,speaker,pace,diff,pending) : undefined;
+    if(!s.scene.pace)s.scene.privateAim=undefined;
+  }
 
   // ── detectors: what the narrator did wrong, quoted back at it next turn ────────────────────
   s.corrections = {};
@@ -256,7 +277,7 @@ export async function runTurn(
   const entry: TurnEntry = {
     turn: s.turn,
     week: s.arcology.week,
-    action, mode, prose,
+    action:original, mode, prose,
     summary: diff?.summary ?? offlineSummary(s, action, mode),
     present: [...s.scene.present],
     location: s.scene.location,
@@ -825,6 +846,6 @@ export function advanceClock(s: SaveState, minutes: number): void {
   mm += clamp(minutes, 0, 720);
   hh += Math.floor(mm / 60); mm %= 60;
   dayIdx += Math.floor(hh / 24); hh %= 24;
-  if (dayIdx > 6) dayIdx = 6;    // the week ends when you end it, not when the clock says so
+  if (dayIdx > 6) { dayIdx=6; hh=23; mm=59; }    // the week ends when you end it, not when the clock says so
   s.scene.time = `Week ${week}, ${days[dayIdx]} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }

@@ -1,3 +1,4 @@
+import ConversationActions from "./ConversationActions";
 /**
  * THE SCENE — four channels, and a world that is allowed to say no.
  *
@@ -68,7 +69,7 @@ export default function Scene() {
     const m = againMode ?? mode;
     if (!action || busy) return;
     setBusy(true);
-    if (!again) { setText(""); mutate((s) => { keepLine(s, action); }); }
+    if (!again) { setText(""); mutate((s) => { if(m==="say" || m==="do") keepLine(s, action, [], s.scene.present); }); }
     setStreaming("");
     setNotes([]);
     const ctl = new AbortController();
@@ -171,7 +172,7 @@ export default function Scene() {
             <div className={t.bookkeeping === "offline" ? "stage" : "prose-stream"}>
               {proseParagraphs(t.prose).map((para, i) => <ProsePara key={`${i}-${para.length}`} text={para} onRewrite={busy || t.bookkeeping === "offline" ? undefined : (txt) => mutate((s) => {
                 const h = s.history.find((x) => x.turn === t.turn);
-                if (h && h.prose.includes(para)) { h.prose = h.prose.replace(para, txt); saveRewrite(s, { original: para, rewrite: txt, where: "scene", model: s.models.narrator_model }); }
+                if (h && h.prose.includes(para)) { h.prose = h.prose.replace(para, txt); saveRewrite(s, { original: para, rewrite: txt, where: "scene", person: t.present.length===1 && (t.mode==="say" || t.mode==="do") ? t.present[0] : undefined, model: s.models.narrator_model }); }
               })} />)}
             </div>
             <div className="flex items-center gap-2 mt-1.5 opacity-0 hover:opacity-100 transition-opacity">
@@ -202,6 +203,7 @@ export default function Scene() {
             {notes.map((n, i) => <div key={i}>· {n}</div>)}
           </div>
         ) : null}
+        {!busy && present.length===1 && <ConversationActions person={present[0]} advance={()=>void send("Continue.","say")} />}
         <div ref={endRef} />
       </div>
 
